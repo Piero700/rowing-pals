@@ -141,7 +141,10 @@ private struct CheckSplitsTotals: View {
 
     var body: some View {
         GroupedSection(header: "Session total") {
-            GroupedRow(label: "\(distanceM.formattedMetres) · \(timeMs.formattedDurationMs)") {
+            GroupedRow(label: "Total") {
+                GroupedValue(text: "\(distanceM.formattedMetres) · \(timeMs.formattedDurationMs)", showsChevron: false)
+            }
+            GroupedRow(label: "Split") {
                 GroupedValue(text: "\(split) /500m", showsChevron: false)
             }
         }

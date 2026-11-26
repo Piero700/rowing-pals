@@ -162,6 +162,13 @@ that they match the prototype.
 11. **Design sync** (decision 42, branch `t38-design-sync`, `docs/testing/design-sync.md`): the
     canvas's type scale, spacing, tab bar, centred titles and Settings layout. 90 hard-coded font
     sizes moved onto tokens. The Review screen's leaderboard switch is now blue (decision 44).
+12. **Erg photos and rowing in turns** (decisions 111–112, branch `t49-erg-photos-turns`,
+    `docs/testing/erg-photos-and-turns.md`): BUILT, waiting on the staging migrations
+    (`2026-11-26-erg-photos.sql`, `2026-11-26-rowing-in-turns.sql`), the `delete-account` and
+    `send-push` deploys and the phone test. Several library photos at once, joined screens keep
+    their photos, Same workout as the piece above, a photo strip and zoomable viewer on Review,
+    interval reps as a table on the feed card and post, Rowed in turns (one post per rower), the
+    Rowed in turns alert and Check your splits.
 10. **Performance** (branch `t37-performance`, `docs/testing/performance.md`): one shared
     "viewer context" (profile, club, clubmates, follows) instead of every screen re-fetching it;
     the feed relies on the database's visibility rule (decision 33) instead of repeating it;

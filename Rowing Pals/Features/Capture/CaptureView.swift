@@ -473,7 +473,8 @@ struct CaptureView: View {
                 helpItem("No selfie", "Turn Selfie off under the camera to take just the monitor photo this time. Settings › Logging sets whether it starts on or off. The session still counts on leaderboards.")
                 helpItem("Photograph the right screen", "On a Concept2 PM5, open Menu › Memory › View Detail for the piece. The app reads the table on that screen: time, metres, /500m and rate.")
                 helpItem("Keep it sharp", "Fill the frame with the screen, hold still, and avoid glare from lights above.")
-                helpItem("Several pieces", "On the next screen, Add photo takes or chooses more monitor photos — each becomes a piece and its metres are added to the total.")
+                helpItem("Several pieces", "Choose several photos from your library at once, or use Add photo on the next screen. Each monitor photo becomes a piece, and the next screens of one workout join into it. If two photos belong together, tap Same workout as the piece above. Tap any photo to enlarge it.")
+                helpItem("Rowed in turns", "Sharing an erg? On the next screen switch on Rowed in turns, choose who rowed and in what order, and the pieces go round. Move any piece to someone else, then post once. Everyone gets their own post and can check their splits.")
                 helpItem("No photo?", "Enter session manually, or choose a monitor photo from your library. Without a live photo the session counts for your own totals and streak but not on leaderboards.")
                 helpItem("Move the selfie preview", "Press and hold the small preview to put it in another corner.")
             }
