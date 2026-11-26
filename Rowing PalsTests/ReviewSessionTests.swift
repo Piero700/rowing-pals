@@ -546,4 +546,49 @@ struct ReviewSessionTests {
         #expect(payload.rowers.allSatisfy { $0.segment.monitorPhotoPath == prefix + "0.jpg" })
         #expect(payload.rowers.allSatisfy { $0.segment.screenPhotoPaths == [prefix + "0-1.jpg", prefix + "0-2.jpg"] })
     }
+
+    @MainActor
+    @Test func testTurnsNeedThePosterToOwnAPiece() {
+        let me = UUID(), a = UUID()
+        let vm = Self.turnsModel(pieces: 2, poster: me)
+        vm.rowsInTurns = true
+        #expect(vm.turnsProblem == "Pick at least one person you rowed with.")
+        vm.setTurnRowers([me, a])
+        #expect(vm.turnsProblem == nil)
+        vm.moveTurnPiece(0, to: a)
+        #expect(vm.turnOwners == [a, a])
+        #expect(vm.turnsProblem == "Give yourself at least one piece.")
+        #expect(vm.postBlocker == "Give yourself at least one piece.")
+    }
+
+    @MainActor
+    @Test func testTurnsNeedSomeoneElseToOwnAPiece() {
+        let me = UUID(), a = UUID()
+        let vm = Self.turnsModel(pieces: 2, poster: me)
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, a])
+        vm.moveTurnPiece(1, to: me)
+        #expect(vm.turnOwners == [me, me])
+        #expect(vm.turnsProblem == "Give a piece to someone you rowed with.")
+    }
+
+    @Test func testTurnsMonitorPhotoComesFromTheFirstSegmentWithOne() {
+        let typed = UUID(), photographed = UUID()
+        let pieces = [
+            TurnPiece(id: 0, distanceM: 500, timeMs: 100_000, rate: 24, segmentId: typed, repIndex: nil),
+            TurnPiece(id: 2, distanceM: 500, timeMs: 100_000, rate: 24, segmentId: photographed, repIndex: nil),
+        ]
+        let segment = ReviewSheetViewModel.turnsSegment(
+            for: pieces, photoPaths: [photographed: ["p/g/1.jpg", "p/g/1-1.jpg"]])
+        #expect(segment.monitorPhotoPath == "p/g/1.jpg")
+        #expect(segment.screenPhotoPaths == ["p/g/1-1.jpg"])
+    }
+
+    @Test func testDeletingAPostRemovesOnlyYourOwnPhotos() {
+        let me = UUID(), poster = UUID()
+        let mine = "\(me.uuidString.lowercased())/s/0.jpg"
+        let theirs = "\(poster.uuidString.lowercased())/g/0.jpg"
+        let sneaky = "\(me.uuidString.lowercased())/../\(poster.uuidString.lowercased())/g/0.jpg"
+        #expect(SessionService.ownPhotoPaths([mine, theirs, sneaky], userId: me) == [mine])
+    }
 }

@@ -99,7 +99,9 @@ extension ReviewSheetViewModel {
 
         var sourceSegments: [DraftSegment.ID] = []
         for piece in pieces where !sourceSegments.contains(piece.segmentId) { sourceSegments.append(piece.segmentId) }
-        let monitor = sourceSegments.first.flatMap { photoPaths[$0]?.first }
+        // The first photo found across their segments, so a photo-less first segment doesn't leave
+        // the monitor empty while next screens are set.
+        let monitor = sourceSegments.lazy.compactMap { photoPaths[$0]?.first }.first
         var screens: [String] = []
         for id in sourceSegments {
             for path in photoPaths[id] ?? [] where path != monitor && !screens.contains(path) { screens.append(path) }

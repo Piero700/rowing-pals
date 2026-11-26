@@ -832,9 +832,14 @@ final class ReviewSheetViewModel {
     var showsTurns: Bool { !isManual && turnPieces.count >= 2 }
 
     /// Why the turns can't be posted yet, if they can't.
+    /// Every post needs its rower to have rowed something, and the poster's own post goes up too:
+    /// so the poster and at least one other rower must each own a piece.
     var turnsProblem: String? {
         guard rowsInTurns, showsTurns else { return nil }
-        return turnRowers.count >= 2 ? nil : "Pick at least one person you rowed with."
+        if turnRowers.count < 2 { return "Pick at least one person you rowed with." }
+        if let posterId, !turnOwners.contains(posterId) { return "Give yourself at least one piece." }
+        if !turnOwners.contains(where: { $0 != posterId }) { return "Give a piece to someone you rowed with." }
+        return nil
     }
 
     /// Sets who rowed and in what order. The poster is always kept in.
