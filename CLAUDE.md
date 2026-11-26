@@ -168,6 +168,8 @@ After any change:
 
 ## Current focus
 
+**On branch `t49-erg-photos-turns` (2026-11-26, not yet merged): erg photos and rowing in turns** (decisions 111, 112). Several photos at once from Log, enlarge and sideways scrolling on Review, and one session posted for each rower when an erg is rowed in turns. Plan: `docs/superpowers/plans/2026-11-26-erg-photos-and-rowing-in-turns.md`.
+
 **App Store launch (2026-11-19):** step-by-step in `docs/production/app-store-launch.md`. Done in code: privacy
 manifest (`PrivacyInfo.xcprivacy`), the Sensitive Content Analysis entitlement (photo filtering now really runs), and
 `docs/production/production-setup.sql`, built by `scripts/build-production-sql.sh` from `docs/schema.sql` plus every
