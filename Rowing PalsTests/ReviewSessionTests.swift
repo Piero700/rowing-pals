@@ -213,4 +213,94 @@ struct ReviewSessionTests {
         #expect(model.segments.map(\.distanceM) == [2000, 1000])
         #expect(model.segments.map(\.label) == [.main, .extra])
     }
+
+    // MARK: Joining screens keeps every photo
+
+    private static func screen(total: (Int, Int), interval: Bool, rows: [MonitorRow]) -> ParsedMonitorFields {
+        var fields = ParsedMonitorFields(
+            elapsedTimeMs: MonitorField(value: total.1, confidence: 1),
+            distanceM: MonitorField(value: total.0, confidence: 1),
+            splitMs: MonitorField(value: 100_000, confidence: 1),
+            rate: MonitorField(value: 24, confidence: 1),
+            repDistanceM: interval ? 500 : nil,
+            isIntervalWorkout: interval)
+        if interval { fields.repRows = rows } else { fields.splitRows = rows }
+        return fields
+    }
+
+    private static func row(_ number: Int, rate: Int = 24) -> MonitorRow {
+        MonitorRow(timeMs: 100_000 + number, distanceM: 500, splitMs: 100_000 + number, rate: rate, number: number)
+    }
+
+    @MainActor
+    private static func model(_ stubs: [Data: ParsedMonitorFields]) -> ReviewSheetViewModel {
+        let model = ReviewSheetViewModel(selfieJPEG: nil, isLiveCapture: true, startsBlank: false)
+        model.fieldReader = { stubs[$0]! }
+        return model
+    }
+
+    @MainActor
+    @Test func testNextScreenOfIntervalKeepsItsPhoto() async {
+        let a = Data([1]), b = Data([2])
+        let model = Self.model([
+            a: Self.screen(total: (4000, 800_000), interval: true, rows: (1...4).map { Self.row($0) }),
+            b: Self.screen(total: (4000, 800_000), interval: true, rows: (4...8).map { Self.row($0) }),
+        ])
+        await model.addInitialPhotos([a, b])
+        #expect(model.segments.count == 1)
+        #expect(model.segments[0].postedReps.count == 8)
+        #expect(model.segments[0].photos == [a, b])
+    }
+
+    @MainActor
+    @Test func testNextScreenOfContinuousPieceJoinsSplitRows() async {
+        let a = Data([1]), b = Data([2])
+        let model = Self.model([
+            a: Self.screen(total: (5000, 1_000_000), interval: false, rows: (1...6).map { Self.row($0) }),
+            b: Self.screen(total: (5000, 1_000_000), interval: false, rows: (6...10).map { Self.row($0) }),
+        ])
+        await model.addInitialPhotos([a, b])
+        #expect(model.segments.count == 1)
+        #expect(model.segments[0].splitRowsMs?.count == 10)
+        #expect(model.segments[0].photos.count == 2)
+    }
+
+    @MainActor
+    @Test func testScreensPickedInReverseOrderStillJoinInOrder() async {
+        let a = Data([1]), b = Data([2])
+        let model = Self.model([
+            a: Self.screen(total: (4000, 800_000), interval: true, rows: (5...8).map { Self.row($0) }),
+            b: Self.screen(total: (4000, 800_000), interval: true, rows: (1...4).map { Self.row($0) }),
+        ])
+        await model.addInitialPhotos([a, b])
+        #expect(model.segments.count == 1)
+        #expect(model.segments[0].repRows.compactMap(\.number) == Array(1...8))
+    }
+
+    @MainActor
+    @Test func testSameScreenTwiceAddsNoReps() async {
+        let a = Data([1]), b = Data([2])
+        let fields = Self.screen(total: (2000, 400_000), interval: true, rows: (1...4).map { Self.row($0) })
+        let model = Self.model([a: fields, b: fields])
+        await model.addInitialPhotos([a, b])
+        #expect(model.segments.count == 1)
+        #expect(model.segments[0].postedReps.count == 4)
+        #expect(model.segments[0].photos.count == 2)
+    }
+
+    @MainActor
+    @Test func testJoinWithPreviousMovesPhotosAndRows() async {
+        let a = Data([1]), b = Data([2])
+        let model = Self.model([
+            a: Self.screen(total: (4000, 800_000), interval: true, rows: (1...4).map { Self.row($0, rate: 30) }),
+            b: Self.screen(total: (4000, 900_000), interval: true, rows: (5...8).map { Self.row($0, rate: 0) }),
+        ])
+        await model.addInitialPhotos([a, b])
+        #expect(model.segments.count == 2)
+        model.joinWithPrevious(model.segments[1].id)
+        #expect(model.segments.count == 1)
+        #expect(model.segments[0].photos == [a, b])
+        #expect(model.segments[0].postedReps.count == 8)
+        #expect(model.segments[0].postedRepRates == [30, 30, 30, 30, 0, 0, 0, 0])
+    }
 }

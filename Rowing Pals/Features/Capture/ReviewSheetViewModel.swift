@@ -32,6 +32,8 @@ final class ReviewSheetViewModel {
 
     /// Most environment photos one session can carry — keeps upload size and
     /// storage cost bounded.
+    /// How many photos one pick from the photo library may hold.
+    static let maxLibraryPhotos = 10
     static let maxGalleryPhotos = 6
 
     /// The selfie (front camera). Nil for a manual entry or a library photo, and for a live
@@ -264,7 +266,7 @@ final class ReviewSheetViewModel {
         for jpeg in jpegs.dropFirst() { await addPhoto(jpeg) }
     }
 
-    /// Runs OCR on a freshly captured monitor photo and appends it as a new
+    /// Runs OCR on a monitor photo (just taken, or picked from the library) and appends it as a new
     /// segment. The first segment defaults to Main (the common case — one
     /// photo, one piece); anything added after defaults to Extra rather than
     /// guessing which of warmup/main/cooldown it is.
@@ -274,25 +276,55 @@ final class ReviewSheetViewModel {
         defer { isProcessingPhoto = false }
 
         let fields = await fieldReader(jpeg)
-        if joinNextScreen(fields) { return }
+        if joinNextScreen(fields, photo: jpeg) { return }
         let label: SegmentLabel = segments.isEmpty ? .main : .extra
         segments.append(DraftSegment(label: label, photoJPEG: jpeg, fields: fields))
     }
 
-    /// A photo of the next screen of an interval workout already on Review (the same total at the
-    /// top) adds its reps to that piece instead of becoming a new one, so every rep counts on the
-    /// leaderboards (decision 104). Reps on both screens are kept once (`NotepadRules.join`). The
-    /// extra photo isn't kept: only its reps are.
+    /// A photo of the next screen of a workout already on Review (the same total at the top, for an
+    /// interval workout or a continuous piece) adds its rows to that piece instead of becoming a new
+    /// one, so every rep counts on the leaderboards (decision 104). Rows on both screens are kept
+    /// once (`NotepadRules.join`), whatever order the screens were taken in. The photo is kept on
+    /// the piece too, after the ones already there, so every screen can be looked at.
     @discardableResult
-    func joinNextScreen(_ fields: ParsedMonitorFields) -> Bool {
-        guard fields.isInterval, let time = fields.elapsedTimeMs.value, let distance = fields.distanceM.value,
-              let reps = fields.repRows, !reps.isEmpty,
+    func joinNextScreen(_ fields: ParsedMonitorFields, photo: Data) -> Bool {
+        guard let time = fields.elapsedTimeMs.value, let distance = fields.distanceM.value else { return false }
+        if fields.isInterval {
+            guard let reps = fields.repRows, !reps.isEmpty,
+                  let index = segments.firstIndex(where: {
+                      $0.isInterval && !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
+                  })
+            else { return false }
+            segments[index].repRows = NotepadRules.join(segments[index].repRows, reps).rows
+            segments[index].photos.append(photo)
+            return true
+        }
+        guard let rows = fields.splitRows, !rows.isEmpty,
               let index = segments.firstIndex(where: {
-                  $0.isInterval && !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
+                  !$0.isInterval && !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
               })
         else { return false }
-        segments[index].repRows = NotepadRules.join(segments[index].repRows, reps).rows
+        segments[index].splitRows = NotepadRules.join(segments[index].splitRows, rows).rows
+        segments[index].photos.append(photo)
         return true
+    }
+
+    /// Joins a piece onto the one above it by hand, for screens the reader didn't match: this
+    /// piece's photos go after the earlier piece's and its rows are joined onto the earlier piece's
+    /// (`NotepadRules.join`), then this piece is removed. A no-op for the first piece or a manual one.
+    /// If one is an interval workout and the other a continuous piece their rows can't be joined:
+    /// only the photos move, and the rows of the removed piece are dropped.
+    func joinWithPrevious(_ id: DraftSegment.ID) {
+        guard let index = segments.firstIndex(where: { $0.id == id }), !segments[index].isManual,
+              let previous = segments[..<index].lastIndex(where: { !$0.isManual })
+        else { return }
+        let removed = segments.remove(at: index)
+        segments[previous].photos += removed.photos
+        if segments[previous].isInterval && removed.isInterval {
+            segments[previous].repRows = NotepadRules.join(segments[previous].repRows, removed.repRows).rows
+        } else if !segments[previous].isInterval && !removed.isInterval {
+            segments[previous].splitRows = NotepadRules.join(segments[previous].splitRows, removed.splitRows).rows
+        }
     }
 
     /// Adds a blank piece to a manual entry, e.g. a warm-up before the main
@@ -316,7 +348,7 @@ final class ReviewSheetViewModel {
 
         let fields = await fieldReader(jpeg)
         if fields.looksLikeMonitor {
-            if joinNextScreen(fields) { return }
+            if joinNextScreen(fields, photo: jpeg) { return }
             let label: SegmentLabel = segments.isEmpty ? .main : .extra
             segments.append(DraftSegment(label: label, photoJPEG: jpeg, fields: fields))
         } else if galleryPhotos.count < Self.maxGalleryPhotos {
@@ -376,6 +408,7 @@ final class ReviewSheetViewModel {
             } else {
                 // A continuous piece's 500m rows, for the coach's test notepad (NP3).
                 fields.splitRowsMs = MonitorParser.splitRows(table)
+                if fields.splitRowsMs != nil { fields.splitRows = table.filter { !$0.isSummary } }
             }
             return fields
         } catch {
@@ -462,9 +495,16 @@ final class ReviewSheetViewModel {
         let isInterval: Bool?
         let repTimesMs: [Int]?
         let repDistancesM: [Int]?
+        /// The photos of the next screens joined onto this piece (screen 2 onwards); omitted when
+        /// there are none, so posting works before the erg-photos migration has run.
+        let screenPhotoPaths: [String]?
+        /// Each posted rep's rate, `0` where unread, in the order of `repTimesMs`; omitted like it.
+        let repRates: [Int]?
 
         enum CodingKeys: String, CodingKey {
             case id
+            case screenPhotoPaths = "screen_photo_paths"
+            case repRates = "rep_rates"
             case isLead = "is_lead"
             case repDistanceM = "rep_distance_m"
             case splits500Ms = "splits_500_ms"
@@ -543,7 +583,7 @@ final class ReviewSheetViewModel {
             return false
         }
         let allPhotos = [selfieJPEG].compactMap { $0 }
-            + segments.compactMap(\.photoJPEG)
+            + segments.flatMap(\.photos)
             + galleryPhotos.map(\.jpeg)
         for jpeg in allPhotos {
             guard let image = UIImage(data: jpeg) else { continue }
@@ -562,14 +602,23 @@ final class ReviewSheetViewModel {
             }
 
             var monitorPaths: [String?] = []
+            var screenPaths: [[String]] = []
             for (index, segment) in segments.enumerated() {
-                if let jpeg = segment.photoJPEG {
+                if let jpeg = segment.photos.first {
                     monitorPaths.append(try await StorageService.uploadSegmentPhoto(
                         jpeg, userId: userId, sessionId: sessionId, position: index
                     ))
                 } else {
                     monitorPaths.append(nil)
                 }
+                // The next screens joined onto this piece, kept as screen 1, 2, ….
+                var extraPaths: [String] = []
+                for (offset, jpeg) in segment.photos.dropFirst().enumerated() {
+                    extraPaths.append(try await StorageService.uploadSegmentScreen(
+                        jpeg, userId: userId, sessionId: sessionId, position: index, screen: offset + 1
+                    ))
+                }
+                screenPaths.append(extraPaths)
             }
 
             var galleryPaths: [String] = []
@@ -660,7 +709,9 @@ final class ReviewSheetViewModel {
                     splits500Ms: segment.postedSplitRowsMs,
                     isInterval: segment.isInterval ? true : nil,
                     repTimesMs: segment.isInterval && !segment.postedReps.isEmpty ? segment.postedReps.map(\.timeMs) : nil,
-                    repDistancesM: segment.isInterval && !segment.postedReps.isEmpty ? segment.postedReps.map(\.distanceM) : nil
+                    repDistancesM: segment.isInterval && !segment.postedReps.isEmpty ? segment.postedReps.map(\.distanceM) : nil,
+                    screenPhotoPaths: screenPaths[index].isEmpty ? nil : screenPaths[index],
+                    repRates: segment.isInterval && !segment.postedReps.isEmpty ? segment.postedRepRates : nil
                 )
             }
             try await SupabaseService.shared.from("segments").insert(newSegments).execute()

@@ -42,6 +42,7 @@ MIGRATIONS=(
   2026-11-17-private-posts.sql
   2026-11-17-minimum-age.sql
   2026-11-17-verification-admin.sql
+  2026-11-26-erg-photos.sql
 )
 SKIPPED=(2026-11-05-delete-all-clubs.sql)
 

@@ -34,6 +34,17 @@ enum StorageService {
         return path
     }
 
+    /// Uploads a next screen of a segment's workout (screen 1 onwards; the first photo is
+    /// `uploadSegmentPhoto`'s) as `<position>-<screen>.jpg` beside it. Returns the path to store in
+    /// `segments.screen_photo_paths`.
+    static func uploadSegmentScreen(_ data: Data, userId: UUID, sessionId: UUID, position: Int, screen: Int) async throws -> String {
+        let path = "\(userId.uuidString.lowercased())/\(sessionId.uuidString.lowercased())/\(position)-\(screen).jpg"
+        try await SupabaseService.shared.storage
+            .from("monitors")
+            .upload(path, data: data, options: FileOptions(contentType: "image/jpeg"))
+        return path
+    }
+
     /// Uploads one extra gallery photo (the review screen's photo strip) to
     /// `monitors` under the session, as `gallery-<index>.jpg`, so it can't
     /// collide with a segment's `<position>.jpg`. It sits in the owner's

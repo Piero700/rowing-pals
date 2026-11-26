@@ -160,7 +160,7 @@ struct ReviewSheetView: View {
                 }
             }
         }
-        .photosPicker(isPresented: $isShowingLibrary, selection: $pickedItems, maxSelectionCount: 10, matching: .images)
+        .photosPicker(isPresented: $isShowingLibrary, selection: $pickedItems, maxSelectionCount: ReviewSheetViewModel.maxLibraryPhotos, matching: .images)
         .onChange(of: pickedItems) { _, items in
             guard !items.isEmpty else { return }
             Task { await loadPickedPhotos(items) }

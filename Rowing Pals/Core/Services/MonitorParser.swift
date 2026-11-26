@@ -29,6 +29,9 @@ nonisolated struct ParsedMonitorFields {
     /// nil for an interval workout or when any row's split didn't read. Kept on the posted segment
     /// for the coach's test notepad (NP3).
     var splitRowsMs: [Int]? = nil
+    /// The same rows as read (summary left out), kept so a next screen of the piece can be joined
+    /// onto them. Set only when `splitRowsMs` is; nil for an interval workout.
+    var splitRows: [MonitorRow]? = nil
     /// The title names an interval workout: a rep count ("3x12:00", "8x500m") or a rest
     /// ("/3:00r", as on "v3000m/3:00r"). Its rows are reps, not one piece's splits.
     var isIntervalWorkout = false

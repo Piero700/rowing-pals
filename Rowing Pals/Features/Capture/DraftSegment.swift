@@ -15,8 +15,11 @@ struct DraftSegment: Identifiable {
 
     let id = UUID()
     var label: SegmentLabel
-    /// Nil for a manually entered segment — there is no monitor photo.
-    var photoJPEG: Data?
+    /// Every monitor photo of this piece, in the order taken: its first screen, then any next
+    /// screens joined onto it. Empty for a manually entered segment — there is no monitor photo.
+    var photos: [Data]
+    /// The first photo, for the places that show one.
+    var photoJPEG: Data? { photos.first }
     var distanceM: Int
     var timeMs: Int
     var splitMs: Int
@@ -33,9 +36,14 @@ struct DraftSegment: Identifiable {
     /// An interval session's rep distance, read off the monitor's workout title
     /// ("8x500m/1:00r" → 500). Nil for a continuous piece, a timed-rep workout or a manual entry.
     var repDistanceM: Int?
-    /// The split of each row the monitor showed under a continuous piece (a 2k's four 500m
-    /// splits), read off the photo (NP3). Nil for a manual entry or an interval workout.
-    var splitRowsMs: [Int]?
+    /// The rows the monitor showed under a continuous piece (a 2k's four 500m rows), as read, so a
+    /// next screen can be joined onto them (NP3). Empty for a manual entry or an interval workout.
+    var splitRows: [MonitorRow] = []
+    /// The split of each of those rows (NP3). Nil when there are none.
+    var splitRowsMs: [Int]? {
+        let splits = splitRows.compactMap(\.splitMs)
+        return splits.isEmpty ? nil : splits
+    }
     /// The metres read off the photo, to tell whether the split rows still belong to this piece.
     private(set) var readDistanceM: Int?
     /// The time read off the photo. With `readDistanceM` it tells a photo of the next screen of
@@ -46,13 +54,21 @@ struct DraftSegment: Identifiable {
     /// The reps read so far, from this photo and any next screens joined onto it.
     var repRows: [MonitorRow] = []
 
+    /// The reps that have both their metres and their time, in order.
+    private var postableRepRows: [MonitorRow] {
+        repRows.filter { ($0.distanceM ?? 0) > 0 && ($0.timeMs ?? 0) > 0 }
+    }
+
     /// The reps as posted: each with both its metres and its time, in order.
     var postedReps: [(distanceM: Int, timeMs: Int)] {
-        repRows.compactMap { row in
-            guard let distance = row.distanceM, let time = row.timeMs, distance > 0, time > 0 else { return nil }
+        postableRepRows.compactMap { row in
+            guard let distance = row.distanceM, let time = row.timeMs else { return nil }
             return (distance, time)
         }
     }
+
+    /// Each posted rep's rate, `0` where the monitor's rate didn't read, in the order of `postedReps`.
+    var postedRepRates: [Int] { postableRepRows.map { $0.rate ?? 0 } }
 
     /// How many reps the workout has, when its title gives a rep distance that divides the total:
     /// 10 for 10 × 500m. Nil for timed reps or an unread title.
@@ -61,7 +77,7 @@ struct DraftSegment: Identifiable {
         let count = readDistanceM / repDistanceM
         return count > 1 ? count : nil
     }
-    var isManual: Bool { photoJPEG == nil }
+    var isManual: Bool { photos.isEmpty }
 
     /// The split rows to post: only while the metres are still the ones read off the photo, since
     /// the rows are that distance's splits. Fixing a misread time or changing the label keeps them.
@@ -76,7 +92,7 @@ struct DraftSegment: Identifiable {
     /// about.
     init(label: SegmentLabel, photoJPEG: Data, fields: ParsedMonitorFields) {
         self.label = label
-        self.photoJPEG = photoJPEG
+        photos = [photoJPEG]
 
         var lowConfidence: Set<Field> = []
         var confidences: [Double] = []
@@ -94,7 +110,7 @@ struct DraftSegment: Identifiable {
         splitMs = resolve(fields.splitMs, .split, default: 0)
         rate = resolve(fields.rate, .rate, default: 0)
         repDistanceM = fields.repDistanceM
-        splitRowsMs = fields.splitRowsMs
+        splitRows = fields.splitRows ?? []
         readDistanceM = fields.distanceM.value
         readTimeMs = fields.elapsedTimeMs.value
         isInterval = fields.isInterval
@@ -113,7 +129,7 @@ struct DraftSegment: Identifiable {
     /// A blank segment for "Enter session manually": no photo, nothing read.
     init(manualLabel label: SegmentLabel) {
         self.label = label
-        photoJPEG = nil
+        photos = []
         distanceM = 0
         timeMs = 0
         splitMs = 0

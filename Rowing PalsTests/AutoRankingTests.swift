@@ -124,7 +124,7 @@ struct AutoRankingTests {
         // Reps 5 to 10: rep 5 is on both screens and kept once; rep 9 is the best.
         var second = (5...10).map { Self.rep($0, 95_000) }
         second[4] = Self.rep(9, 92_800)
-        #expect(vm.joinNextScreen(Self.intervalFields(total: (5000, 942_900), reps: second)))
+        #expect(vm.joinNextScreen(Self.intervalFields(total: (5000, 942_900), reps: second), photo: Data([1])))
         #expect(vm.segments.count == 1)
         #expect(vm.segments[0].postedReps.count == 10)
         #expect(vm.autoRankedResults.map(\.key) == ["500m"])
@@ -135,7 +135,7 @@ struct AutoRankingTests {
         let vm = ReviewSheetViewModel(selfieJPEG: nil, isLiveCapture: true, startsBlank: false)
         vm.segments.append(DraftSegment(label: .main, photoJPEG: Data([0]),
                                         fields: Self.intervalFields(total: (5000, 942_900), reps: [Self.rep(1, 95_000)])))
-        #expect(!vm.joinNextScreen(Self.intervalFields(total: (4000, 760_000), reps: [Self.rep(1, 95_000)])))
+        #expect(!vm.joinNextScreen(Self.intervalFields(total: (4000, 760_000), reps: [Self.rep(1, 95_000)]), photo: Data([1])))
         #expect(vm.segments[0].postedReps.count == 1)
     }
 }

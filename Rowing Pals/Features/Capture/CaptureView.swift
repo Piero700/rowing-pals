@@ -392,7 +392,7 @@ struct CaptureView: View {
             shutterSlot
                 .frame(maxWidth: .infinity)
 
-            PhotosPicker(selection: $libraryItems, maxSelectionCount: 10, matching: .images) {
+            PhotosPicker(selection: $libraryItems, maxSelectionCount: ReviewSheetViewModel.maxLibraryPhotos, matching: .images) {
                 RPIconView(icon: .photo)
                     .textStyle(Typography.cardTitle)
                     .foregroundStyle(Tokens.Ink.primary)
