@@ -49,4 +49,19 @@ enum TagService {
             .map { ClubMember(id: $0.id, displayName: $0.displayName) }
             .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
     }
+
+    /// Who can share an erg in turns: clubmates who row plus the people the viewer follows,
+    /// each once, the viewer left out, by name.
+    static func turnPartners() async throws -> [TurnPartner] {
+        let viewer = try await ViewerContext.shared.current()
+        var byId: [UUID: TurnPartner] = [:]
+        for mate in (try? await clubmates()) ?? [] {
+            byId[mate.id] = TurnPartner(id: mate.id, displayName: mate.displayName)
+        }
+        for person in (try? await FollowService.following(of: viewer.userId)) ?? [] {
+            byId[person.id] = byId[person.id] ?? TurnPartner(id: person.id, displayName: person.displayName)
+        }
+        byId[viewer.userId] = nil
+        return byId.values.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+    }
 }

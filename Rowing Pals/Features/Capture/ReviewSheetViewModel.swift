@@ -42,7 +42,7 @@ final class ReviewSheetViewModel {
     /// True when Log's shutter took the first monitor photo live — with or without a selfie. Only
     /// a live photo can be checked, so only it can go on leaderboards or set a test result.
     let isLiveCapture: Bool
-    var segments: [DraftSegment] = []
+    var segments: [DraftSegment] = [] { didSet { refreshTurns() } }
     var galleryPhotos: [GalleryPhoto] = []
     var caption = ""
     /// Erg events a post made now can count for (decision 91), and whether this one does: on unless
@@ -157,6 +157,7 @@ final class ReviewSheetViewModel {
         if segments.contains(where: { $0.rate <= 0 }) {
             return "Enter the stroke rate for every piece."
         }
+        if rowsInTurns, showsTurns, let turnsProblem { return turnsProblem }
         return sessionKindProblem
     }
 
@@ -786,6 +787,91 @@ final class ReviewSheetViewModel {
         } catch {
             postError = error.localizedDescription
             return false
+        }
+    }
+
+    // MARK: - Rowed in turns
+
+    /// The signed-in rower, who is "You" in the turns list. Set from `ViewerContext` by
+    /// `loadPoster()`; tests set it directly.
+    var posterId: UUID? { didSet { if rowsInTurns { seedTurnRowers() } } }
+    /// Several rowers took turns on this one erg.
+    var rowsInTurns = false {
+        didSet { if rowsInTurns { seedTurnRowers(); refreshTurns() } }
+    }
+    /// Who rowed, in turn order. Always holds the poster once switched on.
+    var turnRowers: [UUID] = [] { didSet { refreshTurns() } }
+    /// Pieces moved to someone other than the rotation's pick, by `TurnPiece.id`.
+    private(set) var turnOverrides: [Int: UUID] = [:]
+    /// The owner of every piece, in workout order.
+    private(set) var turnOwners: [UUID] = []
+    /// People who can be added to the turns, loaded when the section appears.
+    var turnPartners: [TurnPartner] = []
+
+    /// The pieces of the workout, as handed out in turns.
+    var turnPieces: [TurnPiece] { TurnRules.pieces(in: segments) }
+
+    /// The section shows for a photographed workout with two or more pieces.
+    var showsTurns: Bool { !isManual && turnPieces.count >= 2 }
+
+    /// Why the turns can't be posted yet, if they can't.
+    var turnsProblem: String? {
+        guard rowsInTurns, showsTurns else { return nil }
+        return turnRowers.count >= 2 ? nil : "Pick at least one person you rowed with."
+    }
+
+    /// Sets who rowed and in what order. The poster is always kept in.
+    func setTurnRowers(_ ids: [UUID]) {
+        var rowers: [UUID] = []
+        for id in ids where !rowers.contains(id) { rowers.append(id) }
+        if let posterId, !rowers.contains(posterId) { rowers.insert(posterId, at: 0) }
+        turnRowers = rowers
+    }
+
+    /// Hands one piece to a rower other than the rotation's pick; handing it back to that pick
+    /// returns it to the rotation.
+    func moveTurnPiece(_ pieceId: Int, to rower: UUID) {
+        let count = turnPieces.count
+        guard turnRowers.contains(rower), (0..<count).contains(pieceId) else { return }
+        let base = TurnRules.rotation(pieceCount: count, rowers: turnRowers)
+        if base[pieceId] == rower {
+            turnOverrides[pieceId] = nil
+        } else {
+            turnOverrides[pieceId] = rower
+        }
+        refreshTurns()
+    }
+
+    /// What to call a rower in the turns list.
+    func turnName(for id: UUID) -> String {
+        if id == posterId { return "You" }
+        return turnPartners.first { $0.id == id }?.displayName ?? "Rower"
+    }
+
+    @MainActor
+    func loadTurnPartners() async {
+        if posterId == nil { posterId = try? await ViewerContext.shared.current().userId }
+        guard turnPartners.isEmpty else { return }
+        turnPartners = (try? await TagService.turnPartners()) ?? []
+    }
+
+    private func seedTurnRowers() {
+        guard turnRowers.isEmpty, let posterId else { return }
+        turnRowers = [posterId]
+    }
+
+    /// Recomputes who owns each piece after the rowers or the pieces change, dropping moves whose
+    /// piece or rower is gone, and keeps the tagged list to the other rowers while turns are on.
+    private func refreshTurns() {
+        let count = turnPieces.count
+        let valid = turnOverrides.filter { $0.key < count && turnRowers.contains($0.value) }
+        if valid != turnOverrides { turnOverrides = valid }
+        var owners = TurnRules.rotation(pieceCount: count, rowers: turnRowers)
+        for (piece, rower) in turnOverrides where piece < owners.count { owners[piece] = rower }
+        if owners != turnOwners { turnOwners = owners }
+        if rowsInTurns {
+            let others = turnRowers.filter { $0 != posterId }
+            if others != taggedIds { taggedIds = others }
         }
     }
 

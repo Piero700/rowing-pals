@@ -460,6 +460,8 @@ enum Tokens {
         static let valueWidth: CGFloat = 88
         /// A short typed value ("28"), as in a rate range.
         static let shortValueWidth: CGFloat = 36
+        /// The piece number at the left of a turns row ("12").
+        static let pieceNumberWidth: CGFloat = 22
     }
 
     enum Notepad {

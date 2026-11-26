@@ -345,4 +345,89 @@ struct ReviewSessionTests {
         #expect(model.segments[0].photos == [a, b])
         #expect(model.galleryPhotos.count == ReviewSheetViewModel.maxGalleryPhotos - 1)
     }
+
+    // MARK: Rowed in turns
+
+    private static func intervalSegment(reps: Int, label: SegmentLabel = .main) -> DraftSegment {
+        var segment = DraftSegment(manualLabel: label)
+        segment.isInterval = true
+        segment.distanceM = 500 * reps
+        segment.timeMs = 100_000 * reps
+        segment.rate = 24
+        segment.repRows = (1...reps).map {
+            MonitorRow(timeMs: 100_000 + $0, distanceM: 500, splitMs: 100_000, rate: 24, number: $0)
+        }
+        return segment
+    }
+
+    @MainActor
+    private static func turnsModel(pieces: Int, poster: UUID) -> ReviewSheetViewModel {
+        let vm = ReviewSheetViewModel(selfieJPEG: Data([0]), isLiveCapture: true)
+        vm.segments = [intervalSegment(reps: pieces)]
+        vm.posterId = poster
+        return vm
+    }
+
+    @MainActor
+    @Test func testTurnsStartWithPosterFirst() {
+        let me = UUID()
+        let vm = Self.turnsModel(pieces: 6, poster: me)
+        vm.rowsInTurns = true
+        #expect(vm.turnRowers == [me])
+        #expect(vm.turnsProblem != nil)
+        #expect(vm.postBlocker == vm.turnsProblem)
+    }
+
+    @MainActor
+    @Test func testMovedPieceSurvivesReorder() {
+        let me = UUID(), a = UUID(), c = UUID()
+        let vm = Self.turnsModel(pieces: 6, poster: me)
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, a, c])
+        #expect(vm.turnsProblem == nil)
+        vm.moveTurnPiece(2, to: a)
+        vm.setTurnRowers([a, me, c])
+        #expect(vm.turnOwners == [a, me, a, a, me, c])
+        #expect(vm.taggedIds == [a, c])
+    }
+
+    @MainActor
+    @Test func testStaleOverridesAreDropped() {
+        let me = UUID(), a = UUID()
+        let vm = Self.turnsModel(pieces: 6, poster: me)
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, a])
+        vm.moveTurnPiece(5, to: a)
+        vm.moveTurnPiece(1, to: me)
+        // Piece 5 disappears; a override for a removed rower returns to rotation.
+        vm.segments = [Self.intervalSegment(reps: 4)]
+        #expect(vm.turnOwners.count == 4)
+        #expect(vm.turnOverrides[5] == nil)
+        vm.setTurnRowers([me])
+        #expect(vm.turnOwners == [me, me, me, me])
+        #expect(vm.turnOverrides.values.allSatisfy { $0 == me })
+    }
+
+    @MainActor
+    @Test func testTurnsHiddenForOnePiece() {
+        let vm = ReviewSheetViewModel(selfieJPEG: Data([0]), isLiveCapture: true)
+        var segment = DraftSegment(manualLabel: .main)
+        segment.distanceM = 2000
+        segment.timeMs = 420_000
+        segment.rate = 24
+        vm.segments = [segment]
+        #expect(vm.showsTurns == false)
+        vm.segments = [Self.intervalSegment(reps: 4)]
+        #expect(vm.showsTurns == true)
+    }
+
+    @MainActor
+    @Test func testTurnsDoNotBlockWhenSectionHidden() {
+        let me = UUID()
+        let vm = Self.turnsModel(pieces: 4, poster: me)
+        vm.rowsInTurns = true
+        vm.segments = [Self.intervalSegment(reps: 1)]
+        #expect(vm.showsTurns == false)
+        #expect(vm.postBlocker == nil)
+    }
 }

@@ -101,6 +101,11 @@ struct ReviewSheetView: View {
                 ReviewSectionTitle(text: "Trained with")
                 ReviewTrainedWithRow(viewModel: viewModel)
 
+                if viewModel.showsTurns {
+                    ReviewTurnsSection(viewModel: viewModel)
+                        .padding(.top, Tokens.Spacing.sectionTop)
+                }
+
                 ReviewSectionTitle(text: "Photos")
                 ReviewPhotoStrip(viewModel: viewModel)
                 // One way to add any photo — camera or library. Each is read: a monitor becomes a
