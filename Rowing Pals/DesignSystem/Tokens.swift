@@ -441,6 +441,10 @@ enum Tokens {
         /// The Following | Club switch: its track and the chosen segment.
         static let segmentTrack: CGFloat = 15
         static let segment: CGFloat = 12
+        /// An interval's rep table on the card: the rows shown before "All n reps" opens the post.
+        static let maxRepRows = 8
+        /// The rep table's "#" column; the other four share the rest.
+        static let repNumberColumn: CGFloat = 28
     }
 
     enum Grouped {

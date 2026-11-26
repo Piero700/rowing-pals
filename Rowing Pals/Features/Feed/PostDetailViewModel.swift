@@ -30,6 +30,8 @@ final class PostDetailViewModel {
         let splitMs: Int?
         let rate: Double?
         let monitorPhotoPath: String?
+        /// An interval piece's reps; empty for a continuous one.
+        var reps: [FeedRep] = []
     }
 
     struct TestBanner {
@@ -152,8 +154,16 @@ final class PostDetailViewModel {
                     let splitMs: Int?
                     let rate: Double?
                     let monitorPhotoPath: String?
+                    let isInterval: Bool?
+                    let repTimesMs: [Int]?
+                    let repDistancesM: [Int]?
+                    let repRates: [Int]?
                     enum CodingKeys: String, CodingKey {
                         case id, label, position
+                        case isInterval = "is_interval"
+                        case repTimesMs = "rep_times_ms"
+                        case repDistancesM = "rep_distances_m"
+                        case repRates = "rep_rates"
                         case distanceM = "distance_m"
                         case timeMs = "time_ms"
                         case splitMs = "split_ms"
@@ -207,7 +217,7 @@ final class PostDetailViewModel {
                 user_id, type, caption, workout_label, total_distance_m, total_time_ms, avg_split_ms, avg_rate, \
                 photo_verified, logged_late, is_private, posted_at, \
                 profiles!sessions_user_id_fkey(id, display_name, category, gender, clubs(*)), \
-                segments(id, label, position, distance_m, time_ms, split_ms, rate, monitor_photo_path), \
+                segments(id, label, position, distance_m, time_ms, split_ms, rate, monitor_photo_path, is_interval, rep_times_ms, rep_distances_m, rep_rates), \
                 session_photos(position, path)
                 """)
                 .eq("id", value: sessionId)
@@ -227,7 +237,7 @@ final class PostDetailViewModel {
             postedAt = row.postedAt
             segments = row.segments
                 .sorted { $0.position < $1.position }
-                .map { DetailSegment(id: $0.id, label: $0.label, position: $0.position, distanceM: $0.distanceM, timeMs: $0.timeMs, splitMs: $0.splitMs, rate: $0.rate, monitorPhotoPath: $0.monitorPhotoPath) }
+                .map { DetailSegment(id: $0.id, label: $0.label, position: $0.position, distanceM: $0.distanceM, timeMs: $0.timeMs, splitMs: $0.splitMs, rate: $0.rate, monitorPhotoPath: $0.monitorPhotoPath, reps: FeedRep.make(isInterval: $0.isInterval, timesMs: $0.repTimesMs, distancesM: $0.repDistancesM, rates: $0.repRates)) }
             isOwnPost = row.userId == userId
             isPrivate = row.isPrivate
             workoutLabel = row.workoutLabel

@@ -18,7 +18,7 @@ final class FeedViewModel {
     id, user_id, type, caption, workout_label, total_distance_m, total_time_ms, avg_split_ms, avg_rate, \
     photo_verified, logged_late, is_new_pb, posted_at, \
     profiles!sessions_user_id_fkey(display_name, category, gender, avatar_path, clubs(*)), \
-    segments(id, label, position, distance_m, time_ms, split_ms, monitor_photo_path, is_lead), \
+    segments(id, label, position, distance_m, time_ms, split_ms, monitor_photo_path, is_lead, is_interval, rep_times_ms, rep_distances_m, rep_rates), \
     session_photos(position, path), \
     reactions(kind, user_id), \
     comments(count)

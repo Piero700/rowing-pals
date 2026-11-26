@@ -36,6 +36,16 @@ struct FeedPost: Decodable, Identifiable {
         let monitorPhotoPath: String?
         /// The piece that leads the post (docs/design/v2-decisions.md #10).
         let isLead: Bool
+        /// Interval pieces carry one time, metres and rate per rep (decision 104). Rates are nil on
+        /// posts made before they were stored.
+        let isInterval: Bool?
+        let repTimesMs: [Int]?
+        let repDistancesM: [Int]?
+        let repRates: [Int]?
+
+        var reps: [FeedRep] {
+            FeedRep.make(isInterval: isInterval, timesMs: repTimesMs, distancesM: repDistancesM, rates: repRates)
+        }
 
         enum CodingKeys: String, CodingKey {
             case id, label, position
@@ -44,6 +54,10 @@ struct FeedPost: Decodable, Identifiable {
             case splitMs = "split_ms"
             case monitorPhotoPath = "monitor_photo_path"
             case isLead = "is_lead"
+            case isInterval = "is_interval"
+            case repTimesMs = "rep_times_ms"
+            case repDistancesM = "rep_distances_m"
+            case repRates = "rep_rates"
         }
     }
 

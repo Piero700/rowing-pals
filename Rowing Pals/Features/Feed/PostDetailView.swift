@@ -467,6 +467,9 @@ struct PostDetailView: View {
                 VStack(spacing: Tokens.Spacing.tight) {
                     ForEach(viewModel.segments) { segment in
                         detailSegmentRow(segment)
+                        if !segment.reps.isEmpty {
+                            RepTableView(reps: segment.reps)
+                        }
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
