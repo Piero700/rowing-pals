@@ -31,17 +31,40 @@ column. Do (a) first, then install the build.
 This file includes the Check your splits function, so run the latest copy.
 
 ### (c) Deploy `delete-account` and `send-push` to staging
+**Never deploy to production for this.** The deploy command doesn't ask which project; it uses whichever project
+the folder is linked to, so check first.
 1. Open **Terminal**.
 2. Type `cd "/Users/piero/Documents/Rowing app/Rowing Pals"` and press Return.
-3. If the folder isn't linked to staging yet: type `supabase link --project-ref <staging ref>` and press Return. The
-   ref is in the staging dashboard's address after `/project/`.
-4. Type `supabase functions deploy delete-account` and press Return.
-   - [ ] It ends with "Deployed Functions … delete-account". If it asks which project, choose staging.
-5. Type `supabase functions deploy send-push` and press Return.
+3. Type `supabase --version` and press Return.
+   - [ ] A version number appears. If "command not found", tell me and stop.
+4. Type `supabase projects list` and press Return. If it says you're not logged in, type `supabase login`, press
+   Return, finish signing in in the browser that opens, then run `supabase projects list` again.
+   - [ ] In the table, the row with the **●** (the linked project) is the **STAGING** project.
+5. If the ● is on the wrong project, or no row has it, link staging:
+   1. In your browser open the staging project in the Supabase dashboard.
+   2. Look at the address bar: it ends `.../project/` followed by 20 letters. Copy those 20 letters.
+   3. In Terminal type `supabase link --project-ref ` and paste the 20 letters after it (no angle brackets), then
+      press Return. It may ask for the database password; it's in the staging project under **Project Settings → Database**
+      (you can reset it there if you don't have it).
+   4. Run `supabase projects list` again and confirm the ● is on staging.
+6. Type `supabase functions deploy delete-account` and press Return.
+   - [ ] It ends with "Deployed Functions … delete-account".
+7. Type `supabase functions deploy send-push` and press Return.
    - [ ] It ends with "Deployed Functions … send-push".
 
-Dashboard route instead: **Edge Functions** (left bar) → click the function → **Code** → paste the file from
-`supabase/functions/<name>/index.ts` → **Deploy**.
+**Secrets:** `delete-account` only reads Supabase's own built-in values (URL, anon key, service role key), which are
+always there. `send-push` also reads `APNS_KEY_ID`, `APNS_TEAM_ID` and `APNS_PRIVATE_KEY`. Deploying doesn't change
+secrets, so if the earlier deploy of `send-push` to staging had them set they're still set. If they aren't, the
+function answers "APNs secrets are not set" and no push is sent (the in-app alert still appears).
+
+**Dashboard route instead of the CLI** (for each of the two functions):
+1. In the staging project, click **Edge Functions** in the left bar.
+2. Click the function's name (`delete-account` or `send-push`).
+3. Click the **Code** tab.
+4. In Finder open `Rowing Pals/supabase/functions/<name>/index.ts` in TextEdit (use `delete-account` or `send-push`
+   for `<name>`), press **⌘A**, **⌘C**.
+5. Click in the dashboard's code editor, press **⌘A**, then **⌘V** to replace everything.
+6. Click **Deploy updates** (bottom right) and wait for the confirmation.
 
 ### (d) Install the build
 From Xcode: plug the iPhone in, choose it at the top of the Xcode window, press **▶ Run**.
@@ -69,7 +92,7 @@ From Xcode: plug the iPhone in, choose it at the top of the Xcode window, press 
 6. Take two photos of **different** workouts.
    - [ ] They stay as separate pieces.
    - [ ] On the second piece, **Same workout as the piece above** joins it into the first. Both photos stay in the strip.
-7. Move a piece's photo to the gallery ("Not a monitor") when the gallery is nearly full (10 photos).
+7. Move a piece's photo to the gallery  when the gallery is nearly full (10 photos).
    - [ ] The action isn't offered when the photos wouldn't fit.
 8. Post it.
    - [ ] Every photo of the piece survives: open the post and the Review again from the feed and check none vanished.
@@ -107,7 +130,7 @@ From Xcode: plug the iPhone in, choose it at the top of the Xcode window, press 
    - [ ] Reorder the rowers again: the piece you moved by hand stays moved.
    - [ ] Remove a rower: their pieces go back round to the others.
 6. With only you in the list, or a rower with no piece:
-   - [ ] Posting is blocked with a plain message ("You and someone else must each row a piece").
+   - [ ] Posting is blocked with a plain message: "Give yourself at least one piece." or "Give a piece to someone you rowed with." (and "Pick at least one person you rowed with." if no one else is picked).
 7. Switch it off.
    - [ ] Posting is the normal single post again.
 
