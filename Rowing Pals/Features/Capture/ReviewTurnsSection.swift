@@ -34,7 +34,7 @@ struct ReviewTurnsSection: View {
                 ReviewTurnPieces(viewModel: viewModel)
             }
         }
-        .task { await viewModel.loadTurnPartners() }
+        .task(id: viewModel.rowsInTurns) { if viewModel.rowsInTurns { await viewModel.loadTurnPartners() } }
         .sheet(isPresented: $isChoosing) { TurnRowersSheet(viewModel: viewModel) }
     }
 }

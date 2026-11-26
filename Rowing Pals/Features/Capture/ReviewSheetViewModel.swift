@@ -807,6 +807,9 @@ final class ReviewSheetViewModel {
     private(set) var turnOwners: [UUID] = []
     /// People who can be added to the turns, loaded when the section appears.
     var turnPartners: [TurnPartner] = []
+    /// Set after the first attempt to load them, whether it found anyone or not.
+    private(set) var hasLoadedTurnPartners = false
+    private var isLoadingTurnPartners = false
 
     /// The pieces of the workout, as handed out in turns.
     var turnPieces: [TurnPiece] { TurnRules.pieces(in: segments) }
@@ -850,9 +853,12 @@ final class ReviewSheetViewModel {
 
     @MainActor
     func loadTurnPartners() async {
+        guard !hasLoadedTurnPartners, !isLoadingTurnPartners else { return }
+        isLoadingTurnPartners = true
+        defer { isLoadingTurnPartners = false }
         if posterId == nil { posterId = try? await ViewerContext.shared.current().userId }
-        guard turnPartners.isEmpty else { return }
         turnPartners = (try? await TagService.turnPartners()) ?? []
+        hasLoadedTurnPartners = true
     }
 
     private func seedTurnRowers() {

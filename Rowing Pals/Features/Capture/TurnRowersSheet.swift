@@ -74,6 +74,8 @@ struct TurnRowersSheet: View {
             }
             .task { await viewModel.loadTurnPartners() }
         }
+        // Swipe from the left edge to close, like going back (decision 61).
+        .edgeSwipeToDismiss()
         .tint(Tokens.Accent.brand)
     }
 }
