@@ -6598,7 +6598,9 @@ end $$;
 -- Only turns posts, and only photos in that upload's own folder (<posted_by>/<turns_group>/):
 -- anyone can write any path on their own segments, so without this a rower could point a post of
 -- theirs at someone else's photo and read it. posted_by and turns_group are only ever set by
--- post_turns_session(), which checks the folder is the caller's.
+-- post_turns_session(), which checks the folder is the caller's. Monitor photos only
+-- (<n>.jpg, <n>-<screen>.jpg): never the poster's gallery photos, even if a rower edits their
+-- own segment to point at one.
 create or replace function can_read_shared_photo(object_name text)
 returns boolean
 language sql stable security definer set search_path = public as $$
@@ -6606,13 +6608,15 @@ language sql stable security definer set search_path = public as $$
       select 1 from segments g join sessions s on s.id = g.session_id
       where g.monitor_photo_path = object_name
         and s.posted_by is not null and s.turns_group is not null
-        and starts_with(object_name, s.posted_by::text || '/' || s.turns_group::text || '/')
+        and object_name ~ ('^' || s.posted_by::text || '/' || s.turns_group::text
+                           || '/[0-9]{1,3}(-[0-9]{1,3})?\.jpg$')
         and can_read_session(s.id))
     or exists (
       select 1 from segments g join sessions s on s.id = g.session_id
       where g.screen_photo_paths @> array[object_name]
         and s.posted_by is not null and s.turns_group is not null
-        and starts_with(object_name, s.posted_by::text || '/' || s.turns_group::text || '/')
+        and object_name ~ ('^' || s.posted_by::text || '/' || s.turns_group::text
+                           || '/[0-9]{1,3}(-[0-9]{1,3})?\.jpg$')
         and can_read_session(s.id));
 $$;
 revoke all on function can_read_shared_photo(text) from public, anon;
