@@ -235,10 +235,6 @@ Please check each is wanted:
 - **Helper-text lines** (hidden after 7 days): on Check your splits, and in the turns sheet.
 - **A club's other rowers in the same upload aren't sent a "club post" alert** for each other's posts.
 
-## 10. Questions for you
-
-- Should corrections be capped (e.g. metres can't rise, time can't drop by more than 5%), or limited to a window such as 7 days? Today any plausible value works.
-
 ## Not included
 
 - A setting to stop other people posting for you.
