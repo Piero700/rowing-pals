@@ -303,4 +303,28 @@ struct ReviewSessionTests {
         #expect(model.segments[0].postedReps.count == 8)
         #expect(model.segments[0].postedRepRates == [30, 30, 30, 30, 0, 0, 0, 0])
     }
+
+    @MainActor
+    @Test func testNotAMonitorMovesEveryPhotoOfThePiece() async {
+        let a = Data([1]), b = Data([2])
+        let fields = Self.screen(total: (2000, 400_000), interval: true, rows: (1...4).map { Self.row($0) })
+        let model = Self.model([a: fields, b: fields])
+        await model.addInitialPhotos([a, b])
+        model.moveSegmentToGallery(model.segments[0].id)
+        #expect(model.segments.isEmpty)
+        #expect(model.galleryPhotos.map(\.jpeg) == [a, b])
+    }
+
+    @MainActor
+    @Test func testNotAMonitorDoesNothingWhenGalleryIsFull() async {
+        let a = Data([1]), b = Data([2])
+        let fields = Self.screen(total: (2000, 400_000), interval: true, rows: (1...4).map { Self.row($0) })
+        let model = Self.model([a: fields, b: fields])
+        await model.addInitialPhotos([a, b])
+        for i in 0..<(ReviewSheetViewModel.maxGalleryPhotos - 1) { model.addGalleryPhoto(Data([UInt8(10 + i)])) }
+        model.moveSegmentToGallery(model.segments[0].id)
+        #expect(model.segments.count == 1)
+        #expect(model.segments[0].photos == [a, b])
+        #expect(model.galleryPhotos.count == ReviewSheetViewModel.maxGalleryPhotos - 1)
+    }
 }

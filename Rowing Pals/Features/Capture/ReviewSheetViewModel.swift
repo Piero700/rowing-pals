@@ -360,18 +360,20 @@ final class ReviewSheetViewModel {
     /// the environment photos and its numbers leave the total.
     func moveSegmentToGallery(_ id: DraftSegment.ID) {
         guard let index = segments.firstIndex(where: { $0.id == id }),
-              let jpeg = segments[index].photoJPEG,
-              galleryPhotos.count < Self.maxGalleryPhotos
+              let first = segments[index].photos.first,
+              galleryPhotos.count + segments[index].photos.count <= Self.maxGalleryPhotos
         else { return }
         let segment = segments.remove(at: index)
-        // Keep the piece's numbers so moving it back is lossless.
+        // Keep the piece's numbers on its first photo so moving it back is lossless; the next
+        // screens' photos go too, so none is dropped.
         let kept = ParsedMonitorFields(
             elapsedTimeMs: MonitorField(value: segment.timeMs > 0 ? segment.timeMs : nil, confidence: 1),
             distanceM: MonitorField(value: segment.distanceM > 0 ? segment.distanceM : nil, confidence: 1),
             splitMs: MonitorField(value: segment.splitMs > 0 ? segment.splitMs : nil, confidence: 1),
             rate: MonitorField(value: segment.rate > 0 ? segment.rate : nil, confidence: 1)
         )
-        galleryPhotos.append(GalleryPhoto(jpeg: jpeg, fields: kept))
+        galleryPhotos.append(GalleryPhoto(jpeg: first, fields: kept))
+        for jpeg in segment.photos.dropFirst() { galleryPhotos.append(GalleryPhoto(jpeg: jpeg, fields: nil)) }
     }
 
     /// Correction the other way: an environment photo that is a monitor
