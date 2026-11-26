@@ -64,7 +64,7 @@ struct ScreenStackDepthTests {
             case .otherProfile: _ = ProfileView(viewing: id).body
             case .postSheet: _ = PostSheetView().body
             case .reviewSheet:
-                _ = ReviewSheetView(selfieJPEG: nil, isLiveCapture: true, initialMonitorPhoto: nil, onPosted: {}).body
+                _ = ReviewSheetView(selfieJPEG: nil, isLiveCapture: true, initialMonitorPhotos: [], onPosted: {}).body
             case .capture: _ = CaptureView(onPosted: {}, onClose: {}).body
             case .coachRowers: _ = CoachRowersView().body
             case .coachWorkouts: _ = CoachWorkoutsView().body

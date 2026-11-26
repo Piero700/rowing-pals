@@ -189,4 +189,28 @@ struct ReviewSessionTests {
         vm.removeGalleryPhoto(vm.galleryPhotos[0].id)
         #expect(vm.galleryPhotos.map(\.jpeg) == [Data([2])])
     }
+
+    // MARK: Several photos at once
+
+    @MainActor
+    @Test func testInitialPhotosBecomePiecesInOrder() async {
+        let first = Data([1]), second = Data([2])
+        let stubs: [Data: ParsedMonitorFields] = [
+            first: ParsedMonitorFields(
+                elapsedTimeMs: MonitorField(value: 420_000, confidence: 1),
+                distanceM: MonitorField(value: 2000, confidence: 1),
+                splitMs: MonitorField(value: 105_000, confidence: 1),
+                rate: MonitorField(value: 24, confidence: 1)),
+            second: ParsedMonitorFields(
+                elapsedTimeMs: MonitorField(value: 210_000, confidence: 1),
+                distanceM: MonitorField(value: 1000, confidence: 1),
+                splitMs: MonitorField(value: 105_000, confidence: 1),
+                rate: MonitorField(value: 24, confidence: 1)),
+        ]
+        let model = ReviewSheetViewModel(selfieJPEG: nil, isLiveCapture: false, startsBlank: false)
+        model.fieldReader = { stubs[$0]! }
+        await model.addInitialPhotos([first, second])
+        #expect(model.segments.map(\.distanceM) == [2000, 1000])
+        #expect(model.segments.map(\.label) == [.main, .extra])
+    }
 }

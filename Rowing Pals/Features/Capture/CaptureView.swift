@@ -44,7 +44,7 @@ struct CaptureView: View {
     @State private var isShowingHelp = false
     /// "Flip camera": which camera fills the frame. The rear photo is always the monitor.
     @State private var isFrontPrimary = false
-    @State private var libraryItem: PhotosPickerItem?
+    @State private var libraryItems: [PhotosPickerItem] = []
     /// The workouts the rower's coaches set for today that they haven't posted for, and which one
     /// this session is for (RowerLogCoaching, decisions 39, 57) — just the one chosen on the Feed,
     /// if Log was opened from its card. Linking is on by default.
@@ -84,7 +84,7 @@ struct CaptureView: View {
 
     private struct LibraryStart: Hashable {
         let id = UUID()
-        let jpeg: Data
+        let jpegs: [Data]
     }
 
     var body: some View {
@@ -131,18 +131,18 @@ struct CaptureView: View {
         }
         .onDisappear { viewModel.stop() }
         .navigationDestination(item: $initialCapture) { capture in
-            ReviewSheetView(selfieJPEG: capture.frontJPEG, isLiveCapture: true, initialMonitorPhoto: capture.rearJPEG,
+            ReviewSheetView(selfieJPEG: capture.frontJPEG, isLiveCapture: true, initialMonitorPhotos: [capture.rearJPEG],
                             linkedWorkout: linkedWorkout, onPosted: onPosted)
         }
         .navigationDestination(item: $secondPhotoStart) { start in
             SecondPhotoCaptureView(monitorJPEG: start.monitorJPEG, linkedWorkout: linkedWorkout, onPosted: onPosted)
         }
         .navigationDestination(item: $libraryStart) { start in
-            ReviewSheetView(selfieJPEG: nil, isLiveCapture: false, initialMonitorPhoto: start.jpeg,
+            ReviewSheetView(selfieJPEG: nil, isLiveCapture: false, initialMonitorPhotos: start.jpegs,
                             linkedWorkout: linkedWorkout, onPosted: onPosted)
         }
         .navigationDestination(isPresented: $isManualEntry) {
-            ReviewSheetView(selfieJPEG: nil, isLiveCapture: false, initialMonitorPhoto: nil,
+            ReviewSheetView(selfieJPEG: nil, isLiveCapture: false, initialMonitorPhotos: [],
                             linkedWorkout: linkedWorkout, onPosted: onPosted)
         }
         .sheet(isPresented: $isShowingCornerPicker) {
@@ -153,9 +153,9 @@ struct CaptureView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .onChange(of: libraryItem) { _, item in
-            guard let item else { return }
-            Task { await startFromLibrary(item) }
+        .onChange(of: libraryItems) { _, items in
+            guard !items.isEmpty else { return }
+            Task { await startFromLibrary(items) }
         }
     }
 
@@ -392,7 +392,7 @@ struct CaptureView: View {
             shutterSlot
                 .frame(maxWidth: .infinity)
 
-            PhotosPicker(selection: $libraryItem, matching: .images) {
+            PhotosPicker(selection: $libraryItems, maxSelectionCount: 10, matching: .images) {
                 RPIconView(icon: .photo)
                     .textStyle(Typography.cardTitle)
                     .foregroundStyle(Tokens.Ink.primary)
@@ -445,14 +445,19 @@ struct CaptureView: View {
     // MARK: - Library
 
     @MainActor
-    private func startFromLibrary(_ item: PhotosPickerItem) async {
-        defer { libraryItem = nil }
-        guard
-            let data = try? await item.loadTransferable(type: Data.self),
-            let jpeg = await PhotoDownscaler.jpeg(from: data, maxPixelSide: 1600, quality: 0.8, screenFormat: true)
-        else { return }
+    private func startFromLibrary(_ items: [PhotosPickerItem]) async {
+        defer { libraryItems = [] }
+        var jpegs: [Data] = []
+        for item in items {
+            guard
+                let data = try? await item.loadTransferable(type: Data.self),
+                let jpeg = await PhotoDownscaler.jpeg(from: data, maxPixelSide: 1600, quality: 0.8, screenFormat: true)
+            else { continue }
+            jpegs.append(jpeg)
+        }
+        guard !jpegs.isEmpty else { return }
         viewModel.stop()
-        libraryStart = LibraryStart(jpeg: jpeg)
+        libraryStart = LibraryStart(jpegs: jpegs)
     }
 
     // MARK: - Help

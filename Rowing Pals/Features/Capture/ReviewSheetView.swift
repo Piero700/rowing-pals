@@ -30,16 +30,16 @@ struct ReviewSheetView: View {
     @State private var pickedItems: [PhotosPickerItem] = []
     @FocusState private var focusedField: ReviewField?
 
-    private let initialMonitorPhoto: Data?
+    private let initialMonitorPhotos: [Data]
 
-    /// A photographed session passes both photos; a manual entry passes nil
+    /// A photographed session passes both photos; a manual entry passes none
     /// for both.
-    init(selfieJPEG: Data?, isLiveCapture: Bool, initialMonitorPhoto: Data?, linkedWorkout: CoachWorkout? = nil,
+    init(selfieJPEG: Data?, isLiveCapture: Bool, initialMonitorPhotos: [Data], linkedWorkout: CoachWorkout? = nil,
          onPosted: @escaping () -> Void) {
-        self.initialMonitorPhoto = initialMonitorPhoto
+        self.initialMonitorPhotos = initialMonitorPhotos
         self.onPosted = onPosted
         _viewModel = State(initialValue: ReviewSheetViewModel(
-            selfieJPEG: selfieJPEG, isLiveCapture: isLiveCapture, startsBlank: initialMonitorPhoto == nil, linkedWorkout: linkedWorkout
+            selfieJPEG: selfieJPEG, isLiveCapture: isLiveCapture, startsBlank: initialMonitorPhotos.isEmpty, linkedWorkout: linkedWorkout
         ))
     }
 
@@ -142,8 +142,8 @@ struct ReviewSheetView: View {
         .task { await viewModel.loadClubTests() }
         .task { await viewModel.loadOpenEvents() }
         .task {
-            guard viewModel.segments.isEmpty, let initialMonitorPhoto else { return }
-            await viewModel.addSegment(from: initialMonitorPhoto)
+            guard viewModel.segments.isEmpty, !initialMonitorPhotos.isEmpty else { return }
+            await viewModel.addInitialPhotos(initialMonitorPhotos)
             focusFirstLowConfidenceField()
         }
         .confirmationDialog("Add photo", isPresented: $isShowingAddPhotoChoice) {
@@ -205,6 +205,6 @@ struct ReviewSheetView: View {
 
 #Preview {
     NavigationStack {
-        ReviewSheetView(selfieJPEG: Data(), isLiveCapture: true, initialMonitorPhoto: Data(), onPosted: {})
+        ReviewSheetView(selfieJPEG: Data(), isLiveCapture: true, initialMonitorPhotos: [Data()], onPosted: {})
     }
 }

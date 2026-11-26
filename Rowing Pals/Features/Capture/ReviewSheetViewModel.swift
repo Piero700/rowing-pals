@@ -251,6 +251,19 @@ final class ReviewSheetViewModel {
         }
     }
 
+    /// Reads the numbers off a photo. Vision OCR by default; tests replace it.
+    @ObservationIgnored
+    var fieldReader: (Data) async -> ParsedMonitorFields = { await ReviewSheetViewModel.extractFields(from: $0) }
+
+    /// The photos a session starts with (Log's library button can pass several). The first becomes
+    /// a piece even if it doesn't look like a monitor; the rest are read like any added photo.
+    @MainActor
+    func addInitialPhotos(_ jpegs: [Data]) async {
+        guard let first = jpegs.first else { return }
+        await addSegment(from: first)
+        for jpeg in jpegs.dropFirst() { await addPhoto(jpeg) }
+    }
+
     /// Runs OCR on a freshly captured monitor photo and appends it as a new
     /// segment. The first segment defaults to Main (the common case — one
     /// photo, one piece); anything added after defaults to Extra rather than
@@ -260,7 +273,7 @@ final class ReviewSheetViewModel {
         isProcessingPhoto = true
         defer { isProcessingPhoto = false }
 
-        let fields = await Self.extractFields(from: jpeg)
+        let fields = await fieldReader(jpeg)
         if joinNextScreen(fields) { return }
         let label: SegmentLabel = segments.isEmpty ? .main : .extra
         segments.append(DraftSegment(label: label, photoJPEG: jpeg, fields: fields))
@@ -301,7 +314,7 @@ final class ReviewSheetViewModel {
         isProcessingPhoto = true
         defer { isProcessingPhoto = false }
 
-        let fields = await Self.extractFields(from: jpeg)
+        let fields = await fieldReader(jpeg)
         if fields.looksLikeMonitor {
             if joinNextScreen(fields) { return }
             let label: SegmentLabel = segments.isEmpty ? .main : .extra
