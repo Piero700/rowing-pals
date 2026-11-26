@@ -114,6 +114,8 @@ From Xcode: plug the iPhone in, choose it at the top of the Xcode window, press 
 
 1. Log a session with **2 or more pieces** (several reps or several photos).
    - [ ] On Review, below "Trained with", a **Rowed in turns** switch appears.
+   - [ ] It also appears for photos picked from your **library** (those posts don't rank).
+   - [ ] An interval photo whose reps weren't read counts as **one piece** of its totals.
 2. Log a session with only one piece.
    - [ ] The switch isn't there.
 3. Switch it on.
@@ -131,7 +133,13 @@ From Xcode: plug the iPhone in, choose it at the top of the Xcode window, press 
    - [ ] Remove a rower: their pieces go back round to the others.
 6. With only you in the list, or a rower with no piece:
    - [ ] Posting is blocked with a plain message: "Give yourself at least one piece." or "Give a piece to someone you rowed with." (and "Pick at least one person you rowed with." if no one else is picked).
-7. Switch it off.
+7. Label one piece **Warm-up** (or **Cool-down**) with the switch on.
+   - [ ] Posting is blocked: "Rowed in turns can't include a warm-up or cool-down. Remove it, or label it Main or Extra."
+8. Tag someone in **Trained with**, switch turns on (the tags become the rowers), then switch it off.
+   - [ ] Your earlier tags are back.
+9. Move a piece by hand, then remove or join a photo before it.
+   - [ ] The moved piece keeps its rower; no other piece changes owner.
+10. Switch it off.
    - [ ] Posting is the normal single post again.
 
 ## 5. Posting in turns (two accounts)
@@ -160,7 +168,7 @@ From Xcode: plug the iPhone in, choose it at the top of the Xcode window, press 
    - [ ] From the banner.
    - [ ] From **⋯** on the post (top right) → **Check your splits**.
    - [ ] From the notification (its tap opens the post; then the banner).
-   - [ ] From the **Feed's post cover** (B's post on the Feed, tap it, then the banner). I haven't seen this on a phone.
+   - [ ] From the **Feed** (B's post on the Feed, tap it, then the banner); it opens inside the post, and swiping back returns to the post.
 4. In Check your splits:
    - [ ] Each rep has a card (**Rep 1**, **Rep 2** …) with Time, Metres, Split (read-only).
    - [ ] A continuous piece shows one card called **Piece**, with no Remove.

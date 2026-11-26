@@ -85,17 +85,28 @@ private struct CheckSplitsForm: View {
 
 /// One rep: Time, Metres, Split, and Remove rep while more than one is left.
 private struct CheckSplitsRepSection: View {
-    @Bindable var viewModel: CheckSplitsViewModel
+    let viewModel: CheckSplitsViewModel
     let repId: UUID
     let number: Int
     let focus: FocusState<CheckSplitsView.Field?>.Binding
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// A field of this rep, looked up by id on every read and write, so a removal animating the
+    /// list can't reach past its end.
+    private func binding(_ field: WritableKeyPath<CheckSplitsViewModel.EditableRep, String>) -> Binding<String> {
+        Binding(
+            get: { viewModel.reps.first { $0.id == repId }?[keyPath: field] ?? "" },
+            set: { value in
+                guard let index = viewModel.reps.firstIndex(where: { $0.id == repId }) else { return }
+                viewModel.reps[index][keyPath: field] = value
+            })
+    }
 
     var body: some View {
-        if let index = viewModel.reps.firstIndex(where: { $0.id == repId }) {
-            let rep = viewModel.reps[index]
+        if let rep = viewModel.reps.first(where: { $0.id == repId }) {
             GroupedSection(header: viewModel.isInterval ? "Rep \(number)" : "Piece") {
                 GroupedRow(label: "Time") {
-                    DurationTextField(placeholder: "1:45.0", text: $viewModel.reps[index].timeText, allowsTenths: true,
+                    DurationTextField(placeholder: "1:45.0", text: binding(\.timeText), allowsTenths: true,
                                       focus: focus, field: .time(rep.id), alignment: .trailing)
                         .textStyle(Typography.detail)
                         .tabularNumerals()
@@ -103,7 +114,7 @@ private struct CheckSplitsRepSection: View {
                 }
                 GroupedDivider()
                 GroupedRow(label: "Metres") {
-                    TextField("500", text: $viewModel.reps[index].metresText)
+                    TextField("500", text: binding(\.metresText))
                         .keyboardType(.numberPad)
                         .focused(focus, equals: .metres(rep.id))
                         .textStyle(Typography.detail)
@@ -121,7 +132,11 @@ private struct CheckSplitsRepSection: View {
                     GroupedDivider()
                     GroupedButtonRow(title: "Remove rep", isDestructive: true) {
                         focus.wrappedValue = nil
-                        withAnimation(.snappy) { viewModel.remove(rep.id) }
+                        if reduceMotion {
+                            viewModel.remove(rep.id)
+                        } else {
+                            withAnimation(Tokens.Motion.removeRep) { viewModel.remove(rep.id) }
+                        }
                     }
                 }
             }

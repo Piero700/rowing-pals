@@ -17,4 +17,10 @@ nonisolated struct TurnPiece: Equatable, Identifiable {
     let segmentId: UUID
     /// The rep's place in its interval segment; nil for a continuous piece.
     let repIndex: Int?
+
+    /// Pace per 500 m, rounded to the millisecond as posts store it; 0 without metres.
+    var splitMs: Int { distanceM > 0 ? Int((Double(timeMs) * 500 / Double(distanceM)).rounded()) : 0 }
+
+    /// Which piece this is, however the pieces around it change.
+    var key: TurnPieceKey { TurnPieceKey(segmentId: segmentId, repIndex: repIndex) }
 }

@@ -11,14 +11,13 @@ import SwiftUI
 /// button, the Following / Club control with a caption naming the scope, and v3 post cards.
 /// Tapping Feed in the tab bar while the feed is showing scrolls to the top and refreshes.
 struct FeedView: View {
-    /// What opens over the feed: a workout, or a post's comments thread.
+    /// What opens over the feed: a post's comments thread. A workout opens through
+    /// `navigate(.post)`, so it sits in a RouteHost and Check your splits can push inside it.
     private enum Cover: Identifiable {
-        case post(UUID)
         case comments(UUID, subtitle: String, canComment: Bool)
 
         var id: String {
             switch self {
-            case .post(let id): "post-\(id)"
             case .comments(let id, _, _): "comments-\(id)"
             }
         }
@@ -186,6 +185,10 @@ struct FeedView: View {
             // New metres move challenge progress (decision 91).
             Task { await challenges.load() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .commentCountChanged)) { note in
+            guard let id = note.object as? UUID, let count = note.userInfo?["count"] as? Int else { return }
+            viewModel.setCommentCount(count, on: id)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .tagsChanged)) { note in
             guard let id = note.object as? UUID else { return }
             Task { await viewModel.refreshTags(for: id) }
@@ -200,10 +203,6 @@ struct FeedView: View {
         }
         .fullScreenCover(item: $cover) { cover in
             switch cover {
-            case .post(let id):
-                PostDetailView(sessionId: id) { count in
-                    viewModel.setCommentCount(count, on: id)
-                }
             case .comments(let id, let subtitle, let canComment):
                 CommentsView(sessionId: id, subtitle: subtitle, canComment: canComment) { count in
                     viewModel.setCommentCount(count, on: id)
@@ -281,7 +280,7 @@ struct FeedView: View {
                     streakDays: viewModel.streakDays(forAuthor: post.userId),
                     reactions: viewModel.reactionSummaries(for: post),
                     tags: viewModel.tags[post.id] ?? [],
-                    onOpen: { cover = .post(post.id) },
+                    onOpen: { navigate(.post(post.id)) },
                     onOpenComments: {
                         cover = .comments(
                             post.id,

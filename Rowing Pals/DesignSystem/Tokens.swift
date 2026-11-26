@@ -176,6 +176,10 @@ enum Tokens {
         static let tabScrollBottom: CGFloat = 98
         /// Between a club's name and its verified tag.
         static let verifiedGap: CGFloat = 4
+        /// Between a turns piece's rower name and its up-down chevron.
+        static let turnOwnerGap: CGFloat = 4
+        /// Between a turns piece's "distance · time" line and its split under it.
+        static let turnLineGap: CGFloat = 1
     }
 
     /// v3 component sizes.
@@ -478,6 +482,8 @@ enum Tokens {
         static let cellWidth: CGFloat = 56
         static let cellHeight: CGFloat = 44
         static let rowHeight: CGFloat = 50
+        /// A row's content under its 1 pt line, so a row with its line is `rowHeight` tall.
+        static let rowContentHeight: CGFloat = rowHeight - 1
         static let cellRadius: CGFloat = 12
         static let selectedBorder: CGFloat = 2
         /// The dot on a score that came from the rower's own post.
@@ -572,6 +578,8 @@ enum Tokens {
         static let photoZoom = Animation.easeOut(duration: 0.2)
         /// Tapping the selected tab: its list glides back to the top.
         static let scrollToTop = Animation.easeOut(duration: 0.3)
+        /// A rep card leaving Check your splits after Remove rep.
+        static let removeRep = Animation.snappy
     }
 }
 

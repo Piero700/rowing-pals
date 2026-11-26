@@ -81,6 +81,20 @@ struct TurnRulesTests {
         #expect(result.allSatisfy { $0.rate == 24 && $0.distanceM == 2000 })
     }
 
+    @Test func testIntervalSegmentWithNoRepsReadIsOnePiece() {
+        var segment = DraftSegment(manualLabel: .main)
+        segment.isInterval = true
+        segment.distanceM = 4000
+        segment.timeMs = 960_000
+        segment.rate = 26.4
+        let result = TurnRules.pieces(in: [segment])
+        #expect(result.count == 1)
+        #expect(result.first?.distanceM == 4000)
+        #expect(result.first?.timeMs == 960_000)
+        #expect(result.first?.rate == 26)
+        #expect(result.first?.repIndex == nil)
+    }
+
     @Test func testTurnPieceRateMatchesItsRepWhenARepIsUnreadable() {
         let segment = Self.segmentWithUnreadableMiddleRep()
         #expect(TurnRules.pieces(in: [segment]).map(\.rate) == [28, 32])

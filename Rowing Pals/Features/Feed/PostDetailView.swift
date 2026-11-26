@@ -68,6 +68,10 @@ struct PostDetailView: View {
         }
         .onChange(of: viewModel.thread.comments.count) { _, count in
             onCommentCountChange(count)
+            // The Feed opens a post through RouteHost (so Check your splits can push inside it)
+            // and hears the new total here.
+            NotificationCenter.default.post(name: .commentCountChanged, object: viewModel.sessionId,
+                                            userInfo: ["count": count])
         }
         .fullScreenCover(isPresented: $isShowingAllComments) {
             CommentsView(thread: viewModel.thread, subtitle: threadSubtitle, canComment: viewModel.canInteract)

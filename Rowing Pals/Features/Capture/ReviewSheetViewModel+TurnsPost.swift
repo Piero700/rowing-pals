@@ -12,10 +12,11 @@ import Supabase
 extension ReviewSheetViewModel {
     /// Where each segment's photos go: the first as `<poster>/<group>/<position>.jpg`, the next
     /// screens as `<poster>/<group>/<position>-<screen>.jpg`, as `post()` names them. Segments
-    /// without photos are left out.
+    /// without photos, or that gave no piece, are left out.
     func plannedTurnsPhotoPaths(posterId: UUID, groupId: UUID) -> [DraftSegment.ID: [String]] {
         var paths: [DraftSegment.ID: [String]] = [:]
-        for (position, segment) in segments.enumerated() where !segment.photos.isEmpty {
+        let withPieces = turnsPhotoSegmentIds
+        for (position, segment) in segments.enumerated() where !segment.photos.isEmpty && withPieces.contains(segment.id) {
             paths[segment.id] = segment.photos.indices.map { screen in
                 screen == 0
                     ? StorageService.segmentPhotoPath(userId: posterId, sessionId: groupId, position: position)
@@ -149,7 +150,9 @@ extension ReviewSheetViewModel {
             if let selfieJPEG {
                 try await StorageService.uploadSessionPhoto(selfieJPEG, bucket: "selfies", userId: userId, sessionId: groupId)
             }
-            for (position, segment) in segments.enumerated() {
+            // Only the photos of segments that gave a piece: nobody's post would show the rest.
+            let withPieces = turnsPhotoSegmentIds
+            for (position, segment) in segments.enumerated() where withPieces.contains(segment.id) {
                 for (screen, jpeg) in segment.photos.enumerated() {
                     if screen == 0 {
                         _ = try await StorageService.uploadSegmentPhoto(jpeg, userId: userId, sessionId: groupId, position: position)

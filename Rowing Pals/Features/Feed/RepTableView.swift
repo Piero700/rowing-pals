@@ -49,6 +49,7 @@ private struct RepRow: View {
             HStack(spacing: 0) {
                 Text("\(rep.number)")
                     .textStyle(Typography.statLabel)
+                    .tabularNumerals()
                     .foregroundStyle(Tokens.Ink.faint)
                     .frame(width: Tokens.Feed.repNumberColumn, alignment: .leading)
                 cell(rep.timeMs.formattedDurationMs, colour: Tokens.Ink.primary)
@@ -57,7 +58,7 @@ private struct RepRow: View {
                      colour: isFastest ? Tokens.Accent.records : Tokens.Ink.primary)
                 cell(rep.rate.map { "\($0)" } ?? "–", colour: rep.rate == nil ? Tokens.Ink.faint : Tokens.Ink.primary)
             }
-            .frame(minHeight: Tokens.Notepad.rowHeight - 1, maxHeight: Tokens.Notepad.rowHeight - 1)
+            .frame(minHeight: Tokens.Notepad.rowContentHeight, maxHeight: Tokens.Notepad.rowContentHeight)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)

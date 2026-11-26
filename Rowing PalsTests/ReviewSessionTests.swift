@@ -348,8 +348,10 @@ struct ReviewSessionTests {
 
     // MARK: Rowed in turns
 
+    /// A photographed interval segment (turns only show for pieces read off a photo).
     private static func intervalSegment(reps: Int, label: SegmentLabel = .main) -> DraftSegment {
         var segment = DraftSegment(manualLabel: label)
+        segment.photos = [Data([0])]
         segment.isInterval = true
         segment.distanceM = 500 * reps
         segment.timeMs = 100_000 * reps
@@ -402,7 +404,7 @@ struct ReviewSessionTests {
         // Piece 5 disappears; a override for a removed rower returns to rotation.
         vm.segments = [Self.intervalSegment(reps: 4)]
         #expect(vm.turnOwners.count == 4)
-        #expect(vm.turnOverrides[5] == nil)
+        #expect(vm.turnOverrides.keys.allSatisfy { ($0.repIndex ?? 0) < 4 })
         vm.setTurnRowers([me])
         #expect(vm.turnOwners == [me, me, me, me])
         #expect(vm.turnOverrides.values.allSatisfy { $0 == me })
@@ -522,6 +524,8 @@ struct ReviewSessionTests {
         vm.posterId = me
         vm.rowsInTurns = true
         vm.setTurnRowers([me, a])
+        // Library photos may post in turns (decision 112), unranked.
+        #expect(vm.showsTurns)
         let payload = vm.turnsPayload(posterId: me, groupId: UUID(), photoPaths: [:])
         #expect(payload.isRanked == false)
         #expect(payload.photoVerified == false)
@@ -582,6 +586,77 @@ struct ReviewSessionTests {
             for: pieces, photoPaths: [photographed: ["p/g/1.jpg", "p/g/1-1.jpg"]])
         #expect(segment.monitorPhotoPath == "p/g/1.jpg")
         #expect(segment.screenPhotoPaths == ["p/g/1-1.jpg"])
+    }
+
+    @MainActor
+    @Test func testTypedPiecesAloneDoNotShowTurns() {
+        let vm = ReviewSheetViewModel(selfieJPEG: Data([0]), isLiveCapture: true)
+        var typed = Self.intervalSegment(reps: 4)
+        typed.photos = []
+        vm.segments = [typed]
+        #expect(vm.showsTurns == false)
+    }
+
+    @MainActor
+    @Test func testWarmupBlocksPostingInTurns() {
+        let me = UUID(), a = UUID()
+        let vm = Self.turnsModel(pieces: 4, poster: me)
+        var warmup = Self.intervalSegment(reps: 1, label: .warmup)
+        warmup.isInterval = false
+        vm.segments.insert(warmup, at: 0)
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, a])
+        let message = "Rowed in turns can't include a warm-up or cool-down. Remove it, or label it Main or Extra."
+        #expect(vm.turnsProblem == message)
+        #expect(vm.postBlocker == message)
+        vm.segments[0].label = .extra
+        #expect(vm.turnsProblem == nil)
+    }
+
+    @MainActor
+    @Test func testTurnsUploadOnlyPhotosOfSegmentsWithPieces() {
+        let me = UUID(), group = UUID()
+        let vm = Self.turnsModel(pieces: 4, poster: me)
+        var cooldown = Self.intervalSegment(reps: 1, label: .cooldown)
+        cooldown.isInterval = false
+        vm.segments.append(cooldown)
+        let paths = vm.plannedTurnsPhotoPaths(posterId: me, groupId: group)
+        #expect(Set(paths.keys) == [vm.segments[0].id])
+        #expect(vm.turnsPhotoSegmentIds == [vm.segments[0].id])
+    }
+
+    @MainActor
+    @Test func testOverrideStaysWithItsPieceWhenPiecesShift() {
+        let me = UUID(), a = UUID()
+        let vm = ReviewSheetViewModel(selfieJPEG: Data([0]), isLiveCapture: true)
+        vm.segments = [Self.intervalSegment(reps: 2), Self.intervalSegment(reps: 2)]
+        vm.posterId = me
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, a])
+        // Piece 0 (the first segment's first rep) goes to Ana.
+        vm.moveTurnPiece(0, to: a)
+        #expect(vm.turnOwners == [a, a, me, a])
+        // The first segment goes; the second segment's first rep is now piece 0 and keeps the rotation.
+        vm.segments.removeFirst()
+        #expect(vm.turnOwners == [me, a])
+        #expect(vm.turnOverrides.isEmpty)
+    }
+
+    @MainActor
+    @Test func testTagsComeBackWhenTurnsGoOff() {
+        let me = UUID(), a = UUID(), friend = UUID()
+        let vm = Self.turnsModel(pieces: 4, poster: me)
+        vm.taggedIds = [friend]
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, a])
+        #expect(vm.taggedIds == [a])
+        vm.rowsInTurns = false
+        #expect(vm.taggedIds == [friend])
+        // The section hiding (one piece left) gives them back too.
+        vm.rowsInTurns = true
+        #expect(vm.taggedIds == [a])
+        vm.segments = [Self.intervalSegment(reps: 1)]
+        #expect(vm.taggedIds == [friend])
     }
 
     @Test func testDeletingAPostRemovesOnlyYourOwnPhotos() {
