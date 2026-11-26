@@ -188,6 +188,8 @@ enum Tokens {
         static let galleryThumb: CGFloat = 84
         /// Thumbnails are decoded at this many pixels per point, so they stay sharp on any screen.
         static let thumbPixelScale: CGFloat = 3
+        /// A full-width thumbnail is up to about twice as wide as it is tall, so it is decoded larger.
+        static let fullWidthThumbFactor: CGFloat = 2
         /// How far the full-screen photo viewer lets a pinch zoom in.
         static let photoMaxZoom: CGFloat = 4
         /// What a double tap zooms the full-screen photo viewer to.
@@ -559,9 +561,9 @@ enum Tokens {
         static let pressScale: CGFloat = 0.96
         /// The segmented thumb's slide — 0.32 s with a slight overshoot, like the design's
         /// cubic-bezier(.3, 1.4, .5, 1).
+        static let thumb = Animation.spring(response: 0.32, dampingFraction: 0.72)
         /// A double tap zooming the photo viewer in or out.
         static let photoZoom = Animation.easeOut(duration: 0.2)
-        static let thumb = Animation.spring(response: 0.32, dampingFraction: 0.72)
         /// Tapping the selected tab: its list glides back to the top.
         static let scrollToTop = Animation.easeOut(duration: 0.3)
     }

@@ -34,7 +34,7 @@ struct SegmentPhotoStrip: View {
         // A photo is never edited in place, so a new count means a different set.
         .task(id: photos.count) {
             let data = photos
-            let maxPixel = Tokens.Size.segmentThumb * Tokens.Size.thumbPixelScale * 2
+            let maxPixel = Tokens.Size.segmentThumb * Tokens.Size.thumbPixelScale * Tokens.Size.fullWidthThumbFactor
             thumbs = await Task.detached {
                 data.compactMap { ThumbnailDecoder.thumbnail(from: $0, maxPixel: maxPixel) }
             }.value
