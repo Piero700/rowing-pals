@@ -74,7 +74,8 @@ struct TurnRowersSheet: View {
             }
             .task { await viewModel.loadTurnPartners() }
         }
-        // Swipe from the left edge to close, like going back (decision 61).
+        // A sheet gets no back-swipe from a navigation stack, so this lets it be swiped away from
+        // the left edge (decision 61).
         .edgeSwipeToDismiss()
         .tint(Tokens.Accent.brand)
     }

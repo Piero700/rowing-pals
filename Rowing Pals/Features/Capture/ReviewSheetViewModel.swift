@@ -807,7 +807,7 @@ final class ReviewSheetViewModel {
     private(set) var turnOwners: [UUID] = []
     /// People who can be added to the turns, loaded when the section appears.
     var turnPartners: [TurnPartner] = []
-    /// Set after the first attempt to load them, whether it found anyone or not.
+    /// Set once a load succeeded, whether it found anyone or not.
     private(set) var hasLoadedTurnPartners = false
     private var isLoadingTurnPartners = false
 
@@ -851,14 +851,24 @@ final class ReviewSheetViewModel {
         return turnPartners.first { $0.id == id }?.displayName ?? "Rower"
     }
 
+    /// Where the turns list gets its people and the poster's id; tests swap them.
+    @ObservationIgnored var partnerLoader: () async throws -> [TurnPartner] = { try await TagService.turnPartners() }
+    @ObservationIgnored var posterLoader: () async throws -> UUID = { try await ViewerContext.shared.current().userId }
+
+    /// Loads who can share the erg, and the poster's id. A failed load is retried on the next
+    /// call; only a successful one (even with nobody in it) is remembered.
     @MainActor
     func loadTurnPartners() async {
+        if posterId == nil, let id = try? await posterLoader() { posterId = id }
         guard !hasLoadedTurnPartners, !isLoadingTurnPartners else { return }
         isLoadingTurnPartners = true
         defer { isLoadingTurnPartners = false }
-        if posterId == nil { posterId = try? await ViewerContext.shared.current().userId }
-        turnPartners = (try? await TagService.turnPartners()) ?? []
-        hasLoadedTurnPartners = true
+        do {
+            turnPartners = try await partnerLoader()
+            hasLoadedTurnPartners = true
+        } catch {
+            // Leave the flag false: the next appearance or sheet open tries again.
+        }
     }
 
     private func seedTurnRowers() {

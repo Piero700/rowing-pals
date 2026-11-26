@@ -430,4 +430,42 @@ struct ReviewSessionTests {
         #expect(vm.showsTurns == false)
         #expect(vm.postBlocker == nil)
     }
+
+    @MainActor
+    @Test func testFailedPartnerLoadIsRetried() async {
+        struct Down: Error {}
+        let me = UUID(), a = UUID()
+        let vm = ReviewSheetViewModel(selfieJPEG: Data([0]), isLiveCapture: true)
+        var calls = 0
+        vm.posterLoader = { me }
+        vm.partnerLoader = {
+            calls += 1
+            if calls == 1 { throw Down() }
+            return [TurnPartner(id: a, displayName: "Ana")]
+        }
+        await vm.loadTurnPartners()
+        #expect(vm.hasLoadedTurnPartners == false)
+        #expect(vm.turnPartners.isEmpty)
+        #expect(vm.posterId == me)
+        await vm.loadTurnPartners()
+        #expect(vm.hasLoadedTurnPartners == true)
+        #expect(vm.turnPartners.map(\.id) == [a])
+        await vm.loadTurnPartners()
+        #expect(calls == 2)
+    }
+
+    @MainActor
+    @Test func testPosterLookupIsRetriedUntilItWorks() async {
+        struct Down: Error {}
+        let me = UUID()
+        let vm = ReviewSheetViewModel(selfieJPEG: Data([0]), isLiveCapture: true)
+        var calls = 0
+        vm.posterLoader = { calls += 1; if calls == 1 { throw Down() }; return me }
+        vm.partnerLoader = { [] }
+        await vm.loadTurnPartners()
+        #expect(vm.posterId == nil)
+        #expect(vm.hasLoadedTurnPartners == true)
+        await vm.loadTurnPartners()
+        #expect(vm.posterId == me)
+    }
 }
