@@ -262,6 +262,7 @@ final class PostDetailViewModel {
             canInteract = await readOnly.isEmpty
             // Best-effort: without the tags table yet, the post simply has no "with …" line.
             tags = ((try? await TagService.tags(of: [sessionId])) ?? [:])[sessionId] ?? []
+            if isOwnPost { await loadPoster(viewerId: userId) }
 
             subscribeRealtime()
             errorMessage = nil
@@ -573,6 +574,43 @@ final class PostDetailViewModel {
         } catch {
             privacyError = error.localizedDescription
         }
+    }
+
+    // MARK: - Rowing in turns (decision 112)
+
+    /// Who posted this for you, when someone else did (rowing in turns): your own post, made from
+    /// their upload. Nil on a post you made yourself.
+    var postedForYouBy: String?
+    var isPostedForYou: Bool { isOwnPost && postedForYouBy != nil }
+
+    /// Best-effort, apart from the post itself: before the rowing-in-turns migration there's no
+    /// `posted_by`, and the post simply shows no banner.
+    @MainActor
+    private func loadPoster(viewerId: UUID) async {
+        struct Row: Decodable {
+            struct Poster: Decodable {
+                let displayName: String
+                enum CodingKeys: String, CodingKey { case displayName = "display_name" }
+            }
+            let postedBy: UUID?
+            let poster: Poster?
+            enum CodingKeys: String, CodingKey {
+                case postedBy = "posted_by"
+                case poster
+            }
+        }
+        let row: Row? = try? await SupabaseService.shared
+            .from("sessions")
+            .select("posted_by, poster:profiles!sessions_posted_by_fkey(display_name)")
+            .eq("id", value: sessionId)
+            .single()
+            .execute()
+            .value
+        guard let row, let postedBy = row.postedBy, postedBy != viewerId else {
+            postedForYouBy = nil
+            return
+        }
+        postedForYouBy = row.poster?.displayName ?? "a rower you rowed with"
     }
 
     // MARK: - Crew tags (decision 90)

@@ -24,6 +24,8 @@ enum AppRoute: Hashable, Identifiable {
     case followRequests
     /// One workout's detail screen.
     case post(UUID)
+    /// Check your splits on a post someone else made for you, rowing in turns (decision 112).
+    case checkSplits(sessionId: UUID)
     /// Opens Log (capture) — handled by `RootView`, which owns that modal.
     case log
     /// Log for one of today's workouts, from its Feed card: Log offers that workout only

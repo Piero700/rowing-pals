@@ -20,6 +20,9 @@
 --   5. post_turns_session(p jsonb): writes every rower's session, segment, daily totals, test
 --      results (PBs worked out per rower), tags and notification in one transaction, after
 --      checking that the caller is the poster and may post for each of the others.
+--   6. correct_turns_session(...) (Check your splits, Task 9): a rower someone else posted for
+--      corrects or removes their reps. Totals, split, daily totals, test results and the PB flag
+--      move with them; it sends no new notifications.
 --
 -- Known and accepted: if the poster deletes their ACCOUNT, delete-account removes their photo
 -- folder, and the other rowers' posts lose their photos (their numbers stay).
@@ -590,6 +593,209 @@ begin
 end $$;
 revoke all on function post_turns_session(jsonb) from public, anon;
 grant execute on function post_turns_session(jsonb) to authenticated;
+
+-- MARK: - 6. Check your splits
+
+-- A rower someone else posted for (posted_by set, and not themselves) replaces their reps with
+-- corrected ones, or removes some. Only their own post, only one made for them: never the
+-- poster's own post, and never a post they made alone. A continuous piece is one rep and stays
+-- continuous. They can correct or remove reps, never add one.
+--
+-- The same limits as post_turns_session(): no split faster than 0:50 per 500m, no more than
+-- 100 km or a day. The segment's and session's totals, split and rate are worked out again here,
+-- the segment is marked edited, and that day's daily_totals move by the change in metres (the
+-- leaderboard columns only when the post is ranked and not private, as set_session_private()
+-- left them). The post's test results are replaced by p_results, each checked as
+-- post_turns_session() checks them (one of these reps, a test of the rower's club, within the
+-- same tolerance), and is_new_pb is worked out again against the rower's other posts. No
+-- notification is added: sessions_notify() only runs when a post's first segment is inserted.
+create or replace function correct_turns_session(
+  p_session uuid, p_rep_times_ms int[], p_rep_distances_m int[], p_rep_rates int[], p_results jsonb
+)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  s sessions%rowtype;
+  g segments%rowtype;
+  v_profile profiles%rowtype;
+  v_results jsonb := coalesce(p_results, '[]'::jsonb);
+  v_count int;
+  v_max_reps int;
+  v_distance int;
+  v_time bigint;
+  v_rate numeric;
+  v_split int;
+  v_change int;
+  v_ranked_change int;
+  v_gender rower_gender;
+  v_category rower_category;
+  res jsonb;
+  v_test record;
+  v_pb boolean := false;
+  v_earlier_count int;
+  v_earlier_max_m int;
+  v_earlier_min_ms bigint;
+begin
+  select * into s from sessions where id = p_session for update;
+  if not found
+     or auth.uid() is null
+     or s.user_id is distinct from auth.uid()
+     or s.posted_by is null
+     or s.posted_by = s.user_id then
+    raise exception 'You can only check splits on a post made for you.';
+  end if;
+
+  -- A turns post has one segment, its Main piece.
+  select count(*) into v_count from segments where session_id = p_session;
+  select * into g from segments where session_id = p_session order by position limit 1 for update;
+  if not found or v_count <> 1 then
+    raise exception 'You can only check splits on a post made for you.';
+  end if;
+
+  -- MARK: The reps
+
+  if p_rep_times_ms is null or p_rep_distances_m is null
+     or coalesce(cardinality(p_rep_times_ms), 0) < 1 or coalesce(cardinality(p_rep_distances_m), 0) < 1 then
+    raise exception 'Keep at least one rep, or delete the post.';
+  end if;
+  v_count := cardinality(p_rep_times_ms);
+  if cardinality(p_rep_distances_m) <> v_count
+     or (p_rep_rates is not null and cardinality(p_rep_rates) <> v_count)
+     or exists (select 1 from unnest(p_rep_times_ms) x where x is null or x <= 0)
+     or exists (select 1 from unnest(p_rep_distances_m) x where x is null or x <= 0) then
+    raise exception 'Every rep needs a time and metres.';
+  end if;
+  -- Correct or remove, never add: no more reps than the post had (a continuous piece is one).
+  v_max_reps := case when g.is_interval then coalesce(cardinality(g.rep_times_ms), 1) else 1 end;
+  if v_count > v_max_reps then
+    raise exception 'You can correct or remove reps, not add them.';
+  end if;
+
+  v_distance := (select sum(x) from unnest(p_rep_distances_m) x);
+  v_time := (select sum(x::bigint) from unnest(p_rep_times_ms) x);
+  -- As post_turns_session(): nothing faster than 0:50 per 500m, over 100 km or over a day.
+  if v_time < v_distance::bigint * 100 or v_distance > 100000 or v_time > 86400000
+     or exists (select 1 from unnest(p_rep_distances_m, p_rep_times_ms) as e (d, t)
+                where e.t::bigint < e.d::bigint * 100) then
+    raise exception 'Those numbers can''t be right. Check the pieces.';
+  end if;
+  if p_rep_rates is not null
+     and exists (select 1 from unnest(p_rep_rates) x where x is null or x < 0 or x > 99) then
+    raise exception 'A rate must be between 0 and 99.';
+  end if;
+
+  -- The rate: an interval's mean read rate, to 0.1 (as the app works it out when posting); a
+  -- continuous piece keeps the monitor's.
+  if g.is_interval then
+    v_rate := coalesce((select round(avg(x), 1) from unnest(p_rep_rates) x where x > 0), 0);
+  else
+    v_rate := g.rate;
+  end if;
+  v_split := round(v_time * 500.0 / v_distance)::int;
+
+  -- MARK: The results, checked before anything is written
+
+  if jsonb_typeof(v_results) <> 'array' then
+    raise exception 'That post''s results are unreadable.';
+  end if;
+  select * into v_profile from profiles where id = s.user_id;
+  if coalesce(s.is_ranked, false) then
+    if (select count(*) from jsonb_array_elements(v_results))
+       <> (select count(distinct x ->> 'distance_key') from jsonb_array_elements(v_results) x) then
+      raise exception 'One result per test.';
+    end if;
+    for res in select x from jsonb_array_elements(v_results) x loop
+      if (res ->> 'segment_id')::uuid is distinct from g.id then
+        raise exception 'A result doesn''t belong to its rower.';
+      end if;
+      select * into v_test from ranking_tests(v_profile.club_id) t where t.key = res ->> 'distance_key';
+      if not found then raise exception 'That result isn''t a test.'; end if;
+      -- One of the corrected reps (a continuous piece's is the whole piece), and it meets the test.
+      if not exists (
+           select 1 from unnest(p_rep_distances_m, p_rep_times_ms) as e (d, t)
+           where e.d = (res ->> 'distance_m')::int and e.t::bigint = (res ->> 'time_ms')::bigint)
+         or not (
+           (v_test.distance_m is not null and (res ->> 'distance_m')::int = v_test.distance_m)
+           or (v_test.duration_ms is not null
+               and abs((res ->> 'time_ms')::bigint - v_test.duration_ms)
+                   <= greatest(least(2000, v_test.duration_ms / 20), v_test.duration_ms / 100))
+         ) then
+        raise exception 'A result doesn''t match its rower''s pieces.';
+      end if;
+    end loop;
+  end if;
+
+  -- MARK: Write
+
+  update segments set
+    distance_m      = v_distance,
+    time_ms         = v_time,
+    split_ms        = v_split,
+    rate            = round(coalesce(v_rate, 0), 1),
+    was_edited      = true,
+    rep_times_ms    = case when g.is_interval then p_rep_times_ms end,
+    rep_distances_m = case when g.is_interval then p_rep_distances_m end,
+    rep_rates       = case when g.is_interval then p_rep_rates end
+  where id = g.id;
+
+  -- The day's totals move by the change; the leaderboard ones only while the post counts there.
+  v_change := v_distance - s.total_distance_m;
+  v_ranked_change := case when coalesce(s.is_ranked, false) and not s.is_private then v_change else 0 end;
+  if v_change <> 0 then
+    update daily_totals set
+      distance_m            = greatest(0, distance_m + v_change),
+      erg_distance_m        = greatest(0, erg_distance_m + v_change),
+      ranked_distance_m     = greatest(0, ranked_distance_m + v_ranked_change),
+      ranked_erg_distance_m = greatest(0, ranked_erg_distance_m + v_ranked_change)
+    where user_id = s.user_id and day = s.session_date;
+  end if;
+
+  -- The results: replaced, with the rower's gender and category as they were when it was posted
+  -- (as they are now if it had none). None without a gender, as when posting.
+  select tr.gender_at_time, tr.category_at_time into v_gender, v_category
+    from test_results tr where tr.session_id = p_session limit 1;
+  v_gender := coalesce(v_gender, v_profile.gender);
+  v_category := coalesce(v_category, v_profile.category);
+  delete from test_results where session_id = p_session;
+
+  if coalesce(s.is_ranked, false) and v_gender is not null then
+    -- A new PB: any result beating every one of the rower's other posts for its test.
+    for res in select x from jsonb_array_elements(v_results) x loop
+      select * into v_test from ranking_tests(v_profile.club_id) t where t.key = res ->> 'distance_key';
+      select count(*), max(tr.distance_m), min(tr.time_ms)
+        into v_earlier_count, v_earlier_max_m, v_earlier_min_ms
+        from test_results tr
+        where tr.user_id = s.user_id and tr.distance_key = res ->> 'distance_key'
+          and tr.session_id <> p_session;
+      if v_earlier_count = 0
+         or (v_test.duration_ms is not null and (res ->> 'distance_m')::int > v_earlier_max_m)
+         or (v_test.duration_ms is null and (res ->> 'time_ms')::bigint < v_earlier_min_ms) then
+        v_pb := true;
+      end if;
+    end loop;
+
+    insert into test_results (
+      user_id, session_id, segment_id, distance_key, distance_m, time_ms, split_ms,
+      gender_at_time, category_at_time
+    )
+    select s.user_id, p_session, g.id, x ->> 'distance_key',
+           (x ->> 'distance_m')::int, (x ->> 'time_ms')::bigint,
+           round((x ->> 'time_ms')::bigint * 500.0 / (x ->> 'distance_m')::int)::int,
+           v_gender, v_category
+    from jsonb_array_elements(v_results) x;
+  end if;
+
+  -- Never posted_by or turns_group: those stay as post_turns_session() set them.
+  update sessions set
+    total_distance_m = v_distance,
+    total_time_ms    = v_time,
+    avg_split_ms     = v_split,
+    avg_rate         = round(coalesce(v_rate, 0), 1),
+    is_new_pb        = v_pb
+  where id = p_session;
+end $$;
+revoke all on function correct_turns_session(uuid, int[], int[], int[], jsonb) from public, anon;
+grant execute on function correct_turns_session(uuid, int[], int[], int[], jsonb) to authenticated;
 
 commit;
 

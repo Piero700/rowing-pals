@@ -3,6 +3,7 @@
 //  Rowing Pals
 //
 
+import Combine
 import SwiftUI
 
 /// Screen 02 — Activity feed, "Your crew" (docs/design/rowing-pals-v3-spec.md; exact values
@@ -178,7 +179,9 @@ struct FeedView: View {
             guard let id = note.object as? UUID else { return }
             withAnimation { viewModel.posts.removeAll { $0.id == id } }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .sessionPosted)) { _ in
+        // A post you corrected (Check your splits) reloads the same way: its metres moved.
+        .onReceive(NotificationCenter.default.publisher(for: .sessionPosted)
+            .merge(with: NotificationCenter.default.publisher(for: .sessionCorrected))) { _ in
             Task { await viewModel.reload() }
             // New metres move challenge progress (decision 91).
             Task { await challenges.load() }

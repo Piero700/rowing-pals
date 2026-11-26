@@ -74,6 +74,11 @@ struct PostDetailView: View {
         }
         .ignoresSafeArea(edges: .top)
         .task { await viewModel.load() }
+        // Saved Check your splits: the post shows the corrected reps.
+        .onReceive(NotificationCenter.default.publisher(for: .sessionCorrected)) { note in
+            guard note.object as? UUID == viewModel.sessionId else { return }
+            Task { await viewModel.load() }
+        }
         .onDisappear { viewModel.stop() }
         .confirmationDialog(
             commentBeingReported == nil ? "Why are you reporting this post?" : "Why are you reporting this comment?",
@@ -255,8 +260,9 @@ struct PostDetailView: View {
         }
     }
 
-    /// Your own post's ⋯: a small bubble with Make private / Make visible (decision 106) and Delete
-    /// post, which asks to confirm (decision 63).
+    /// Your own post's ⋯: a small bubble with Check your splits on a post made for you (decision
+    /// 112), Make private / Make visible (decision 106) and Delete post, which asks to confirm
+    /// (decision 63).
     private var ownPostMenu: some View {
         Button {
             isShowingDeleteBubble = true
@@ -269,6 +275,7 @@ struct PostDetailView: View {
         .postActionsBubble(
             isPresented: $isShowingDeleteBubble,
             isPrivate: viewModel.isPrivate,
+            onCheckSplits: viewModel.isPostedForYou ? { navigate(.checkSplits(sessionId: viewModel.sessionId)) } : nil,
             onTogglePrivate: { Task { await viewModel.setPrivate(!viewModel.isPrivate) } },
             onDelete: { isConfirmingDelete = true }
         )
@@ -325,6 +332,11 @@ struct PostDetailView: View {
     /// that token rather than inventing a new translucent primitive.
     private var sheetLip: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if viewModel.isPostedForYou, let poster = viewModel.postedForYouBy {
+                PostedForYouBanner(posterName: poster) {
+                    navigate(.checkSplits(sessionId: viewModel.sessionId))
+                }
+            }
             if let banner = viewModel.testBanner {
                 pbBanner(banner)
             }

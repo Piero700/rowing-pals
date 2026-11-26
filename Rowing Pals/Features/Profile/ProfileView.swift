@@ -3,6 +3,7 @@
 //  Rowing Pals
 //
 
+import Combine
 import SwiftUI
 
 /// Screen 06 — Profile, to v3 (`docs/design/v3/RP Screen.dc.html` §06): pinned "Profile" title
@@ -120,7 +121,9 @@ struct ProfileView: View {
         .task { await viewModel.load() }
         .refreshable { ViewerContext.shared.invalidate(); await viewModel.load() }
         // A post deleted here or on its own page leaves the grid and the totals (decision 63).
-        .onReceive(NotificationCenter.default.publisher(for: .sessionDeleted)) { _ in
+        // Also after Check your splits: the post's metres and PBs may have moved.
+        .onReceive(NotificationCenter.default.publisher(for: .sessionDeleted)
+            .merge(with: NotificationCenter.default.publisher(for: .sessionCorrected))) { _ in
             Task { await viewModel.load() }
         }
         // A post made private or visible on its own page shows its new state here (decision 106).

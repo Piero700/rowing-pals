@@ -18,4 +18,13 @@ enum TurnsPostService {
             .execute()
             .value
     }
+
+    /// Check your splits: the rower a post was made for replaces its reps with their own corrected
+    /// ones. Only on a post someone else made for you; the database refuses anything else.
+    static func correct(_ correction: TurnsCorrection) async throws {
+        try await SupabaseService.shared
+            .rpc("correct_turns_session", params: correction)
+            .execute()
+        NotificationCenter.default.post(name: .sessionCorrected, object: correction.sessionId)
+    }
 }

@@ -67,7 +67,7 @@ struct RouteHost: View {
     /// The workout, rower profile and people screens draw their own v3 back button and title.
     private static func drawsOwnChrome(_ route: AppRoute) -> Bool {
         switch route {
-        case .post, .profile, .people, .findClub, .clubHub, .createClub, .editClub, .manageClub,
+        case .post, .checkSplits, .profile, .people, .findClub, .clubHub, .createClub, .editClub, .manageClub,
              .coachProfile, .editProfile, .coachRower, .squads, .squadEdit, .pbHistory, .newWorkout, .workoutResults, .editWorkout, .notepad, .scanMonitor, .notebook, .notebookRower,
              .newWorkoutOn, .practice, .newPractice, .editPractice, .register, .attendanceTotals, .availability,
              .event, .newEvent, .editEvent, .waterSession, .newWaterSession, .sessionBoat, .savedBoat, .newAnnouncement, .editAnnouncement,
@@ -178,6 +178,8 @@ struct RouteHost: View {
         case .post(let sessionId):
             PostDetailView(sessionId: sessionId)
                 .toolbar(.hidden, for: .navigationBar)
+        case .checkSplits(let sessionId):
+            CheckSplitsView(sessionId: sessionId)
         }
     }
 }
