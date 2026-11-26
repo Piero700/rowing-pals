@@ -10,6 +10,7 @@ import SwiftUI
 struct ReviewGalleryThumbnail: View {
     let photo: ReviewSheetViewModel.GalleryPhoto
     let viewModel: ReviewSheetViewModel
+    @State private var viewer: PhotoViewerRequest?
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -19,6 +20,8 @@ struct ReviewGalleryThumbnail: View {
                     .scaledToFill()
                     .frame(width: 84, height: 84)
                     .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.input, style: .continuous))
+                    .onTapGesture { openViewer() }
+                    .accessibilityAddTraits(.isButton)
                     .contextMenu {
                         Button {
                             viewModel.readGalleryPhotoAsMonitor(photo.id)
@@ -47,5 +50,16 @@ struct ReviewGalleryThumbnail: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Remove photo")
         }
+        .fullScreenCover(item: $viewer) { request in
+            PhotoViewer(images: request.images, startIndex: request.startIndex)
+        }
+    }
+
+    /// Every environment photo, opened at this one.
+    private func openViewer() {
+        let all = viewModel.galleryPhotos
+        let images = all.compactMap { UIImage(data: $0.jpeg) }
+        guard images.count == all.count, let start = all.firstIndex(where: { $0.id == photo.id }) else { return }
+        viewer = PhotoViewerRequest(images: images, startIndex: start)
     }
 }

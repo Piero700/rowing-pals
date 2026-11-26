@@ -305,6 +305,24 @@ struct ReviewSessionTests {
     }
 
     @MainActor
+    @Test func testJoinAndNotMonitorAreOnlyOfferedWhenTheyCanWork() async {
+        let a = Data([1]), b = Data([2])
+        let model = Self.model([
+            a: Self.screen(total: (4000, 800_000), interval: true, rows: (1...4).map { Self.row($0, rate: 30) }),
+            b: Self.screen(total: (2000, 400_000), interval: false, rows: []),
+        ])
+        await model.addInitialPhotos([a, b])
+        #expect(model.segments.count == 2)
+        #expect(!model.canJoinWithPrevious(model.segments[0]))
+        #expect(model.canJoinWithPrevious(model.segments[1]))
+        #expect(model.canMoveToGallery(model.segments[1]))
+        model.galleryPhotos = (0..<ReviewSheetViewModel.maxGalleryPhotos).map { _ in
+            ReviewSheetViewModel.GalleryPhoto(jpeg: Data([9]), fields: nil)
+        }
+        #expect(!model.canMoveToGallery(model.segments[1]))
+    }
+
+    @MainActor
     @Test func testNotAMonitorMovesEveryPhotoOfThePiece() async {
         let a = Data([1]), b = Data([2])
         let fields = Self.screen(total: (2000, 400_000), interval: true, rows: (1...4).map { Self.row($0) })

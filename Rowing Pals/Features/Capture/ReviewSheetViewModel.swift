@@ -356,6 +356,20 @@ final class ReviewSheetViewModel {
         }
     }
 
+    /// Whether "Not a monitor photo" is offered: more than one piece, and every photo of this one
+    /// fits in the gallery, so the action never silently does nothing.
+    func canMoveToGallery(_ segment: DraftSegment) -> Bool {
+        !segment.isManual && segments.count > 1
+            && galleryPhotos.count + segment.photos.count <= Self.maxGalleryPhotos
+    }
+
+    /// Whether "Same workout as the piece above" is offered: this piece has a photo and an
+    /// earlier photographed piece sits above it.
+    func canJoinWithPrevious(_ segment: DraftSegment) -> Bool {
+        guard !segment.isManual, let index = segments.firstIndex(where: { $0.id == segment.id }) else { return false }
+        return segments[..<index].contains { !$0.isManual }
+    }
+
     /// Correction when a piece's photo isn't really a monitor: it moves to
     /// the environment photos and its numbers leave the total.
     func moveSegmentToGallery(_ id: DraftSegment.ID) {

@@ -59,8 +59,10 @@ struct ReviewSheetView: View {
                             focusedField: $focusedField,
                             isLead: viewModel.segments.count > 1 && segment.id == viewModel.leadSegmentID,
                             onRemove: viewModel.segments.count > 1 ? { viewModel.removeSegment(segment.id) } : nil,
-                            onNotMonitor: segment.photoJPEG != nil && viewModel.segments.count > 1
-                                ? { viewModel.moveSegmentToGallery(segment.id) } : nil
+                            onNotMonitor: viewModel.canMoveToGallery(segment)
+                                ? { viewModel.moveSegmentToGallery(segment.id) } : nil,
+                            onJoinPrevious: viewModel.canJoinWithPrevious(segment)
+                                ? { viewModel.joinWithPrevious(segment.id) } : nil
                         )
                     }
                 }

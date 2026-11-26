@@ -178,6 +178,12 @@ enum Tokens {
 
     /// v3 component sizes.
     enum Size {
+        /// Height of a photo thumbnail on a Review piece; several sit side by side at 3:4 width.
+        static let segmentThumb: CGFloat = 64
+        /// How far the full-screen photo viewer lets a pinch zoom in.
+        static let photoMaxZoom: CGFloat = 4
+        /// What a double tap zooms the full-screen photo viewer to.
+        static let photoDoubleTapZoom: CGFloat = 2
         /// Nothing tappable is smaller than this, in either direction.
         static let minTap: CGFloat = 44
         /// The red Delete revealed by a short swipe on a card (decision 60), as wide as iOS's.
@@ -518,6 +524,13 @@ enum Tokens {
     enum Celebration {
         static let lineWidth: CGFloat = 2.5
         static let blur: CGFloat = 14
+    }
+
+    /// The full-screen photo viewer: photos sit on solid black in both modes.
+    enum PhotoViewer {
+        static let ground = Color(hex: 0x000000)
+        /// Behind the ✕, so it reads on a bright photo.
+        static let closeFill = Color(hex: 0x000000, opacity: 0.6)
     }
 
     /// The first-run tour (decision 109): the dimmed screen around the control a card points at.
