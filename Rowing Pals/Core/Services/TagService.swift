@@ -50,15 +50,17 @@ enum TagService {
             .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
     }
 
-    /// Who can share an erg in turns: clubmates who row plus the people the viewer follows,
-    /// each once, the viewer left out, by name. Throws when either lookup fails.
+    /// Who can share an erg in turns: clubmates who row plus friends — people the viewer follows
+    /// who follow them back (a one-way follow isn't enough; `post_turns_session` checks the same).
+    /// Each once, the viewer left out, by name. Throws when any lookup fails.
     static func turnPartners() async throws -> [TurnPartner] {
         let viewer = try await ViewerContext.shared.current()
         var byId: [UUID: TurnPartner] = [:]
         for mate in try await clubmates() {
             byId[mate.id] = TurnPartner(id: mate.id, displayName: mate.displayName)
         }
-        for person in try await FollowService.following(of: viewer.userId) {
+        let followers = Set(try await FollowService.followers(of: viewer.userId).map(\.id))
+        for person in try await FollowService.following(of: viewer.userId) where followers.contains(person.id) {
             byId[person.id] = byId[person.id] ?? TurnPartner(id: person.id, displayName: person.displayName)
         }
         byId[viewer.userId] = nil

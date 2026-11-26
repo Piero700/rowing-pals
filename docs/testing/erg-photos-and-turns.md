@@ -1,8 +1,8 @@
 # Erg photos and rowing in turns: phone checklist (decisions 111 and 112, 2026-11-26)
 
 Branch `t49-erg-photos-turns`. Use two staging accounts you can sign in to on the phone (call them **A**, the one
-who posts, and **B**, a clubmate of A who rows or someone A follows). You'll use a third account **S** for the
-"stranger" checks (not in A's club, not followed by A). Test sessions can be deleted afterwards.
+who posts, and **B**, a clubmate of A who rows, or a friend of A — they follow each other). You'll use a third account **S** for the
+"stranger" checks (not in A's club, and not a friend of A — a one-way follow from A doesn't count). Test sessions can be deleted afterwards.
 
 ## 1. Before you install (do these in this order)
 
@@ -121,7 +121,7 @@ From Xcode: plug the iPhone in, choose it at the top of the Xcode window, press 
 3. Switch it on.
    - [ ] An **Order** row shows names, you first. Tap it.
 4. In the **sheet**:
-   - [ ] **Add a rower** lists clubmates and people you follow; tap one to add.
+   - [ ] **Add a rower** lists clubmates and friends (people who follow you back); someone you follow who doesn't follow you back is not listed. Tap one to add.
    - [ ] **Drag to reorder** the rowers by the handle; the order changes.
    - [ ] **Swipe left on a rower to remove** them; you (the poster) can't be removed.
    - [ ] A short helper line is at the foot (in your first 7 days of helper text).
@@ -205,7 +205,7 @@ From Xcode: plug the iPhone in, choose it at the top of the Xcode window, press 
 
 Send me a screenshot of the two test accounts' ids first, then I'll give you the SQL with the ids filled in.
 To find them: in the staging dashboard click **Table Editor** → **profiles** and screenshot the `id` and
-`display_name` of A, B, and a stranger S (neither A's clubmate nor followed by A). For the Check your splits
+`display_name` of A, B, and a stranger S (neither A's clubmate nor a friend of A — make A follow S, but not S follow A, to check a one-way follow is refused). For the Check your splits
 checks, also **Table Editor** → **sessions**, filter `turns_group` "is not null", and screenshot `id`, `user_id`,
 `posted_by` and `turns_group` for one group.
 
@@ -237,7 +237,6 @@ Please check each is wanted:
 
 ## 10. Questions for you
 
-- "People you follow" lets nearly anyone post into a public rower's account, because follows of public rowers are accepted automatically. You chose clubmates plus people you follow. Want a mutual-follow or clubmates-only option instead?
 - Should corrections be capped (e.g. metres can't rise, time can't drop by more than 5%), or limited to a window such as 7 days? Today any plausible value works.
 
 ## Not included

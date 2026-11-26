@@ -6485,8 +6485,8 @@ notify pgrst, 'reload schema';
 -- Known and accepted: if the poster deletes their ACCOUNT, delete-account removes their photo
 -- folder, and the other rowers' posts lose their photos (their numbers stay).
 --
--- Who may be posted for: a clubmate who rows (same club, is_rower), or someone the poster follows
--- (accepted follow), with no block either way. At most 8 rowers. Numbers faster than 0:50 per
+-- Who may be posted for: a clubmate who rows (same club, is_rower), or a friend — the poster and
+-- the rower follow each other (both follows accepted) — with no block either way. At most 8 rowers. Numbers faster than 0:50 per
 -- 500m, over 100 km or over a day are refused, and the session must be dated today (±1 day).
 
 begin;
@@ -6805,8 +6805,12 @@ begin
     if not found then raise exception 'You can''t post for this rower.'; end if;
     if not (
          (v_poster_club is not null and v_profile.club_id = v_poster_club and v_profile.is_rower)
-         or exists (select 1 from follows f
-                    where f.follower_id = v_poster and f.followee_id = v_user and f.status = 'accepted')
+         -- A friend: each follows the other (decision 95). A one-way follow is not enough, since
+         -- following a public rower is accepted at once (user, 2026-11-26).
+         or (exists (select 1 from follows f
+                     where f.follower_id = v_poster and f.followee_id = v_user and f.status = 'accepted')
+             and exists (select 1 from follows f
+                         where f.follower_id = v_user and f.followee_id = v_poster and f.status = 'accepted'))
        )
        or exists (select 1 from blocks b
                   where (b.blocker_id = v_poster and b.blocked_id = v_user)
