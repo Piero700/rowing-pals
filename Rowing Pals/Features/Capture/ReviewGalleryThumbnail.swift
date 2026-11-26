@@ -11,14 +11,15 @@ struct ReviewGalleryThumbnail: View {
     let photo: ReviewSheetViewModel.GalleryPhoto
     let viewModel: ReviewSheetViewModel
     @State private var viewer: PhotoViewerRequest?
+    @State private var thumb: UIImage?
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            if let image = UIImage(data: photo.jpeg) {
+            if let image = thumb {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 84, height: 84)
+                    .frame(width: Tokens.Size.galleryThumb, height: Tokens.Size.galleryThumb)
                     .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.input, style: .continuous))
                     .onTapGesture { openViewer() }
                     .accessibilityAddTraits(.isButton)
@@ -49,6 +50,11 @@ struct ReviewGalleryThumbnail: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Remove photo")
+        }
+        .task(id: photo.id) {
+            let data = photo.jpeg
+            let maxPixel = Tokens.Size.galleryThumb * Tokens.Size.thumbPixelScale
+            thumb = await Task.detached { ThumbnailDecoder.thumbnail(from: data, maxPixel: maxPixel) }.value
         }
         .fullScreenCover(item: $viewer) { request in
             PhotoViewer(images: request.images, startIndex: request.startIndex)

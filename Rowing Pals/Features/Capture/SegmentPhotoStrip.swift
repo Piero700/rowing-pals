@@ -6,42 +6,47 @@
 import SwiftUI
 
 /// A piece's monitor photos on Review: one full-width thumbnail, or several side by side that
-/// scroll sideways. Tapping one opens the full-screen viewer at that photo.
+/// scroll sideways. Tapping one opens the full-screen viewer at that photo. Thumbnails are small
+/// decodes made once per set of photos; the full-size photos are decoded only when the viewer opens.
 struct SegmentPhotoStrip: View {
     let photos: [Data]
-    @State private var images: [UIImage]
+    @State private var thumbs: [UIImage] = []
     @State private var viewer: PhotoViewerRequest?
 
-    init(photos: [Data]) {
-        self.photos = photos
-        _images = State(initialValue: photos.compactMap { UIImage(data: $0) })
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if images.count == 1 {
-                SegmentPhotoThumb(image: images[0], width: nil) { open(0) }
-            } else if images.count > 1 {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.caption) {
+            if thumbs.count == 1 {
+                SegmentPhotoThumb(image: thumbs[0], width: nil) { open(0) }
+            } else if thumbs.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Tokens.Spacing.tight) {
-                        ForEach(images.indices, id: \.self) { position in
-                            SegmentPhotoThumb(image: images[position], width: Tokens.Size.segmentThumb * 3 / 4) { open(position) }
+                        ForEach(thumbs.indices, id: \.self) { position in
+                            SegmentPhotoThumb(image: thumbs[position], width: Tokens.Size.segmentThumb * Tokens.Size.segmentThumbRatio) { open(position) }
                         }
                     }
                 }
-                Text("\(images.count) photos")
+                Text("\(thumbs.count) photos")
                     .textStyle(Typography.statLabel)
                     .tabularNumerals()
                     .foregroundStyle(Tokens.Ink.secondary)
             }
         }
-        .onChange(of: photos.count) { images = photos.compactMap { UIImage(data: $0) } }
+        // A photo is never edited in place, so a new count means a different set.
+        .task(id: photos.count) {
+            let data = photos
+            let maxPixel = Tokens.Size.segmentThumb * Tokens.Size.thumbPixelScale * 2
+            thumbs = await Task.detached {
+                data.compactMap { ThumbnailDecoder.thumbnail(from: $0, maxPixel: maxPixel) }
+            }.value
+        }
         .fullScreenCover(item: $viewer) { request in
             PhotoViewer(images: request.images, startIndex: request.startIndex)
         }
     }
 
     private func open(_ position: Int) {
+        let images = photos.compactMap { UIImage(data: $0) }
+        guard position < images.count else { return }
         viewer = PhotoViewerRequest(images: images, startIndex: position)
     }
 }

@@ -161,6 +161,8 @@ enum Tokens {
         static let headerHorizontal: CGFloat = 16
         static let card: CGFloat = 14
         static let tight: CGFloat = 8
+        /// Between a strip of photos and its caption.
+        static let caption: CGFloat = 4
         /// Room either side of a segment's label, so a long one ("Stroke side") shrinks a little
         /// rather than touching the capsule.
         static let segmentInset: CGFloat = 8
@@ -180,6 +182,12 @@ enum Tokens {
     enum Size {
         /// Height of a photo thumbnail on a Review piece; several sit side by side at 3:4 width.
         static let segmentThumb: CGFloat = 64
+        /// Width over height of a thumbnail when a piece has several photos.
+        static let segmentThumbRatio: CGFloat = 0.75
+        /// A thumbnail in the environment photos on Review.
+        static let galleryThumb: CGFloat = 84
+        /// Thumbnails are decoded at this many pixels per point, so they stay sharp on any screen.
+        static let thumbPixelScale: CGFloat = 3
         /// How far the full-screen photo viewer lets a pinch zoom in.
         static let photoMaxZoom: CGFloat = 4
         /// What a double tap zooms the full-screen photo viewer to.
@@ -529,6 +537,8 @@ enum Tokens {
     /// The full-screen photo viewer: photos sit on solid black in both modes.
     enum PhotoViewer {
         static let ground = Color(hex: 0x000000)
+        /// The ✕ and the page count, on the black ground.
+        static let foreground = Color(hex: 0xFFFFFF)
         /// Behind the ✕, so it reads on a bright photo.
         static let closeFill = Color(hex: 0x000000, opacity: 0.6)
     }
@@ -549,6 +559,8 @@ enum Tokens {
         static let pressScale: CGFloat = 0.96
         /// The segmented thumb's slide — 0.32 s with a slight overshoot, like the design's
         /// cubic-bezier(.3, 1.4, .5, 1).
+        /// A double tap zooming the photo viewer in or out.
+        static let photoZoom = Animation.easeOut(duration: 0.2)
         static let thumb = Animation.spring(response: 0.32, dampingFraction: 0.72)
         /// Tapping the selected tab: its list glides back to the top.
         static let scrollToTop = Animation.easeOut(duration: 0.3)
