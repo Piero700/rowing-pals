@@ -14,7 +14,7 @@ extension TurnRules {
             if segment.isInterval {
                 let rates = segment.postedRepRates
                 for (index, rep) in segment.postedReps.enumerated() {
-                    let rate = index < rates.count ? rates[index] : 0
+                    let rate = rates[index]
                     result.append(TurnPiece(
                         id: result.count, distanceM: rep.distanceM, timeMs: rep.timeMs,
                         rate: rate > 0 ? rate : nil, segmentId: segment.id, repIndex: index))

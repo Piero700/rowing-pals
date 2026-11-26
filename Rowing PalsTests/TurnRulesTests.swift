@@ -80,4 +80,26 @@ struct TurnRulesTests {
         #expect(result.map(\.id) == [0, 1, 2])
         #expect(result.allSatisfy { $0.rate == 24 && $0.distanceM == 2000 })
     }
+
+    @Test func testTurnPieceRateMatchesItsRepWhenARepIsUnreadable() {
+        let segment = Self.segmentWithUnreadableMiddleRep()
+        #expect(TurnRules.pieces(in: [segment]).map(\.rate) == [28, 32])
+    }
+
+    static func segmentWithUnreadableMiddleRep() -> DraftSegment {
+        var segment = DraftSegment(manualLabel: .main)
+        segment.isInterval = true
+        segment.repRows = [
+            MonitorRow(timeMs: 100_000, distanceM: 500, splitMs: 100_000, rate: 28, number: 1),
+            MonitorRow(timeMs: nil, distanceM: 500, splitMs: nil, rate: 30, number: 2),
+            MonitorRow(timeMs: 102_000, distanceM: 500, splitMs: 102_000, rate: 32, number: 3),
+        ]
+        return segment
+    }
+
+    @Test func testPostedRepRatesSkipUnreadableRepLikePostedReps() {
+        let segment = Self.segmentWithUnreadableMiddleRep()
+        #expect(segment.postedReps.count == 2)
+        #expect(segment.postedRepRates == [28, 32])
+    }
 }

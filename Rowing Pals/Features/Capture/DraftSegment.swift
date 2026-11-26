@@ -54,21 +54,21 @@ struct DraftSegment: Identifiable {
     /// The reps read so far, from this photo and any next screens joined onto it.
     var repRows: [MonitorRow] = []
 
-    /// The reps that have both their metres and their time, in order.
-    private var postableRepRows: [MonitorRow] {
-        repRows.filter { ($0.distanceM ?? 0) > 0 && ($0.timeMs ?? 0) > 0 }
-    }
-
-    /// The reps as posted: each with both its metres and its time, in order.
-    var postedReps: [(distanceM: Int, timeMs: Int)] {
-        postableRepRows.compactMap { row in
-            guard let distance = row.distanceM, let time = row.timeMs else { return nil }
-            return (distance, time)
+    /// The reps that have both their metres and their time, in order, each with its rate (`0` where
+    /// the monitor's rate didn't read). `postedReps` and `postedRepRates` both come from this one
+    /// list, so they are always the same length and in the same order.
+    private var postedRepRows: [(distanceM: Int, timeMs: Int, rate: Int)] {
+        repRows.compactMap { row in
+            guard let distance = row.distanceM, distance > 0, let time = row.timeMs, time > 0 else { return nil }
+            return (distance, time, row.rate ?? 0)
         }
     }
 
+    /// The reps as posted: each with both its metres and its time, in order.
+    var postedReps: [(distanceM: Int, timeMs: Int)] { postedRepRows.map { ($0.distanceM, $0.timeMs) } }
+
     /// Each posted rep's rate, `0` where the monitor's rate didn't read, in the order of `postedReps`.
-    var postedRepRates: [Int] { postableRepRows.map { $0.rate ?? 0 } }
+    var postedRepRates: [Int] { postedRepRows.map(\.rate) }
 
     /// How many reps the workout has, when its title gives a rep distance that divides the total:
     /// 10 for 10 × 500m. Nil for timed reps or an unread title.
