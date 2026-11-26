@@ -92,7 +92,7 @@ From Xcode: plug the iPhone in, choose it at the top of the Xcode window, press 
 6. Take two photos of **different** workouts.
    - [ ] They stay as separate pieces.
    - [ ] On the second piece, **Same workout as the piece above** joins it into the first. Both photos stay in the strip.
-7. Move a piece's photo to the gallery  when the gallery is nearly full (10 photos).
+7. Move a piece's photo to the gallery (menu: **Not a monitor photo**) when the gallery is nearly full (10 photos).
    - [ ] The action isn't offered when the photos wouldn't fit.
 8. Post it.
    - [ ] Every photo of the piece survives: open the post and the Review again from the feed and check none vanished.
