@@ -70,10 +70,10 @@ Deno.serve(async (req) => {
     const sessions = await readAll<{ id: string }>((from, to) =>
       admin.from("sessions").select("id").eq("user_id", uid).order("id").range(from, to)
     )
-    const segments = await readAll<{ monitor_photo_path: string | null }>((from, to) =>
+    const segments = await readAll<{ monitor_photo_path: string | null; screen_photo_paths: string[] | null }>((from, to) =>
       admin
         .from("segments")
-        .select("id, monitor_photo_path, sessions!inner(user_id)")
+        .select("id, monitor_photo_path, screen_photo_paths, sessions!inner(user_id)")
         .eq("sessions.user_id", uid)
         .order("id")
         .range(from, to)
@@ -93,9 +93,14 @@ Deno.serve(async (req) => {
       .maybeSingle()
     if (profileError) throw profileError
 
+    // Only files in this account's own folder: a post made for them by someone they rowed in
+    // turns with points at the poster's photos (docs/migrations/2026-11-26-rowing-in-turns.sql),
+    // and those stay for the poster's post.
+    const own = (p: string | null | undefined): p is string => !!p && p.startsWith(`${uid}/`)
     await removeAll(admin, "monitors", [
-      ...segments.map((s) => s.monitor_photo_path).filter((p): p is string => !!p),
-      ...galleryPhotos.map((p) => p.path),
+      ...segments.map((s) => s.monitor_photo_path).filter(own),
+      ...segments.flatMap((s) => s.screen_photo_paths ?? []).filter(own),
+      ...galleryPhotos.map((p) => p.path).filter(own),
     ])
     await removeAll(admin, "selfies", sessions.map((s) => `${uid}/${s.id}.jpg`))
     await removeAll(admin, "avatars", profile?.avatar_path ? [profile.avatar_path] : [])

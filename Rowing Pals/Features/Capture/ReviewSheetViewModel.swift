@@ -588,26 +588,15 @@ final class ReviewSheetViewModel {
     @MainActor
     func post() async -> Bool {
         guard canPost else { return false }
+        // Rowed in turns: one upload posts for every rower (decision 112).
+        if rowsInTurns && showsTurns { return await postInTurns() }
         isPosting = true
         postError = nil
         defer { isPosting = false }
 
-        // Filtering, task 17: every caption and photo is checked *before*
-        // anything is uploaded or written — a rejected post never reaches
-        // Storage or the database at all.
-        if TextFilterService.isBlocked(caption) {
-            postError = "That caption isn't allowed. Please rephrase it."
+        if let problem = await moderationProblem() {
+            postError = problem
             return false
-        }
-        let allPhotos = [selfieJPEG].compactMap { $0 }
-            + segments.flatMap(\.photos)
-            + galleryPhotos.map(\.jpeg)
-        for jpeg in allPhotos {
-            guard let image = UIImage(data: jpeg) else { continue }
-            if await ImageModerationService.check(image) == .blocked {
-                postError = "One of your photos couldn't be posted."
-                return false
-            }
         }
 
         do {
@@ -645,11 +634,7 @@ final class ReviewSheetViewModel {
                 ))
             }
 
-            let formatter = DateFormatter()
-            formatter.calendar = Calendar.current
-            formatter.timeZone = .current
-            formatter.dateFormat = "yyyy-MM-dd"
-            let sessionDate = formatter.string(from: Date())
+            let sessionDate = Self.localDay(Date())
 
             // Every photographed Main or Extra piece, and every rep, at a test's distance or time
             // goes on that test's leaderboard, whatever the Session type says (decision 104). A
@@ -788,6 +773,35 @@ final class ReviewSheetViewModel {
             postError = error.localizedDescription
             return false
         }
+    }
+
+    /// Filtering, task 17: every caption and photo is checked *before* anything is uploaded or
+    /// written, so a rejected post never reaches Storage or the database at all. The reason it
+    /// can't be posted, or nil.
+    @MainActor
+    func moderationProblem() async -> String? {
+        if TextFilterService.isBlocked(caption) {
+            return "That caption isn't allowed. Please rephrase it."
+        }
+        let allPhotos = [selfieJPEG].compactMap { $0 }
+            + segments.flatMap(\.photos)
+            + galleryPhotos.map(\.jpeg)
+        for jpeg in allPhotos {
+            guard let image = UIImage(data: jpeg) else { continue }
+            if await ImageModerationService.check(image) == .blocked {
+                return "One of your photos couldn't be posted."
+            }
+        }
+        return nil
+    }
+
+    /// The rower's local calendar day, `yyyy-MM-dd` — what streaks and charts key off.
+    static func localDay(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar.current
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
     }
 
     // MARK: - Rowed in turns

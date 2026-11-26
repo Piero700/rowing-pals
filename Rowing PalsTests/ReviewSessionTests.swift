@@ -468,4 +468,82 @@ struct ReviewSessionTests {
         await vm.loadTurnPartners()
         #expect(vm.posterId == me)
     }
+
+    // MARK: Posting in turns
+
+    @MainActor
+    @Test func testTurnsPayloadSplitsRepsByRower() {
+        let me = UUID(), a = UUID(), c = UUID(), group = UUID()
+        let vm = Self.turnsModel(pieces: 6, poster: me)
+        vm.segments[0].photos = [Data([1])]
+        vm.caption = "Good one"
+        vm.rowsInTurns = true
+        vm.setTurnRowers([a, me, c])
+        let payload = vm.turnsPayload(posterId: me, groupId: group, photoPaths: [:])
+        #expect(payload.group == group)
+        #expect(payload.rowers.map(\.userId) == [a, me, c])
+        #expect(payload.rowers.allSatisfy { $0.segment.repTimesMs?.count == 2 })
+        let rowerA = payload.rowers[0]
+        #expect(rowerA.segment.repTimesMs == [100_001, 100_004])
+        #expect(rowerA.segment.repDistancesM == [500, 500])
+        #expect(rowerA.segment.distanceM == 1000)
+        #expect(rowerA.segment.timeMs == 200_005)
+        #expect(rowerA.segment.splitMs == 100_003)
+        #expect(rowerA.segment.rate == 24)
+        #expect(rowerA.segment.isInterval)
+        #expect(rowerA.segment.label == .main)
+        #expect(payload.rowers.map(\.isPoster) == [false, true, false])
+        #expect(payload.rowers.filter { $0.caption != nil }.map(\.userId) == [me])
+        #expect(payload.rowers.first { $0.isPoster }?.caption == "Good one")
+        #expect(payload.rowers.filter { !$0.isPoster }.allSatisfy { $0.visibility == .everyone })
+        // Live and on the leaderboards: each rower's best 500m rep goes on the 500m board.
+        #expect(payload.isRanked)
+        #expect(rowerA.results.map(\.distanceKey) == ["500m"])
+        #expect(rowerA.results.first?.timeMs == 100_001)
+        #expect(rowerA.results.first?.segmentId == rowerA.segment.id)
+    }
+
+    @MainActor
+    @Test func testTurnsPayloadSkipsRowerWithNoPieces() {
+        let me = UUID(), a = UUID(), c = UUID()
+        let vm = Self.turnsModel(pieces: 2, poster: me)
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, a, c])
+        let payload = vm.turnsPayload(posterId: me, groupId: UUID(), photoPaths: [:])
+        #expect(payload.rowers.count == 2)
+        #expect(payload.rowers.map(\.userId) == [me, a])
+    }
+
+    @MainActor
+    @Test func testTurnsPayloadRanksOnlyWhenLive() {
+        let me = UUID(), a = UUID()
+        let vm = ReviewSheetViewModel(selfieJPEG: nil, isLiveCapture: false)
+        vm.segments = [Self.intervalSegment(reps: 6)]
+        vm.posterId = me
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, a])
+        let payload = vm.turnsPayload(posterId: me, groupId: UUID(), photoPaths: [:])
+        #expect(payload.isRanked == false)
+        #expect(payload.photoVerified == false)
+        #expect(payload.rowers.count == 2)
+        #expect(payload.rowers.allSatisfy { $0.results.isEmpty })
+    }
+
+    @MainActor
+    @Test func testTurnsPhotosSitInThePostersGroupFolder() {
+        let me = UUID(), a = UUID(), group = UUID()
+        let vm = Self.turnsModel(pieces: 4, poster: me)
+        vm.segments[0].photos = [Data([1]), Data([2]), Data([3])]
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, a])
+        let paths = vm.plannedTurnsPhotoPaths(posterId: me, groupId: group)
+        let payload = vm.turnsPayload(posterId: me, groupId: group, photoPaths: paths)
+        let prefix = "\(me.uuidString.lowercased())/\(group.uuidString.lowercased())/"
+        let all = payload.rowers.flatMap { [$0.segment.monitorPhotoPath].compactMap { $0 } + ($0.segment.screenPhotoPaths ?? []) }
+        #expect(all.count == 6)
+        #expect(all.allSatisfy { $0.hasPrefix(prefix) })
+        // Each rower gets the workout's first photo as the monitor and the next screens after it.
+        #expect(payload.rowers.allSatisfy { $0.segment.monitorPhotoPath == prefix + "0.jpg" })
+        #expect(payload.rowers.allSatisfy { $0.segment.screenPhotoPaths == [prefix + "0-1.jpg", prefix + "0-2.jpg"] })
+    }
 }
