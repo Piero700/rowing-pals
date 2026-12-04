@@ -54,6 +54,27 @@ struct CalendarRulesTests {
         #expect(CalendarRules.weekdayInitials(calendar: Self.calendar(.sunday)).first == "S")
     }
 
+    // MARK: - The rower's month (decision 114)
+
+    @Test func theRowersMonthIsWholeWeeksFromTheClubsDay() {
+        let monday = Self.calendar(.monday)
+        let weeks = CalendarRules.monthWeeks(containing: Self.date(2026, 12, 3), calendar: monday)
+        #expect(weeks.count == 5)
+        #expect(weeks.allSatisfy { $0.count == 7 })
+        #expect(weeks.first.flatMap(\.first).map { WorkoutRules.dayText($0, calendar: monday) } == "2026-11-30")
+        #expect(weeks.last.flatMap(\.last).map { WorkoutRules.dayText($0, calendar: monday) } == "2027-01-03")
+
+        let sunday = Self.calendar(.sunday)
+        let sundayWeeks = CalendarRules.monthWeeks(containing: Self.date(2026, 12, 3), calendar: sunday)
+        #expect(sundayWeeks.first.flatMap(\.first).map { WorkoutRules.dayText($0, calendar: sunday) } == "2026-11-29")
+        #expect(sundayWeeks.last.flatMap(\.last).map { WorkoutRules.dayText($0, calendar: sunday) } == "2027-01-02")
+    }
+
+    @Test func februaryStartingOnAMondayIsFourWeeks() {
+        let weeks = CalendarRules.monthWeeks(containing: Self.date(2027, 2, 10), calendar: Self.calendar(.monday))
+        #expect(weeks.count == 4)
+    }
+
     // MARK: - Answers (decision 68)
 
     @Test func answersCloseWhenThePracticeStarts() {

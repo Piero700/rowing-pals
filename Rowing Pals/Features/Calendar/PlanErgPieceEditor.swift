@@ -22,8 +22,8 @@ struct PlanErgPieceEditor: View {
 
     private enum TimeField { case value }
 
-    /// The stroke rates a piece can ask for, as a set workout's targets (user, 2026-10-12).
-    static let rateRange = 10...70
+    /// The stroke rates an erg piece in a circuit can ask for (decision 115).
+    static let rateRange = 14...50
 
     init(piece: PlanErgPiece?, onSave: @escaping (PlanErgPiece) -> Void, onDelete: (() -> Void)?) {
         original = piece
