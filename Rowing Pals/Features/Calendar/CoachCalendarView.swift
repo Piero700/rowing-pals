@@ -183,11 +183,18 @@ struct CoachCalendarView: View {
                 HStack(spacing: Tokens.Spacing.gap) {
                     timeColumn(practice.startsAt, practice.endsAt)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text([practice.displayTitle, practice.place].compactMap { $0 }.joined(separator: " · "))
-                            .textStyle(Typography.rowTitle)
-                            .foregroundStyle(practice.cancelled ? Tokens.Ink.secondary : Tokens.Ink.primary)
-                            .strikethrough(practice.cancelled)
-                        Text([viewModel.squadText(for: practice), CalendarRules.repeatCaption(practice, calendar: calendar)].compactMap { $0 }.joined(separator: " · "))
+                        HStack(spacing: Tokens.Spacing.gap) {
+                            if practice.kind.hasPlan {
+                                RPIconView(icon: .dumbbell, size: Tokens.Icon.small)
+                                    .foregroundStyle(Tokens.Ink.secondary)
+                            }
+                            Text([practice.displayTitle, practice.place].compactMap { $0 }.joined(separator: " · "))
+                                .textStyle(Typography.rowTitle)
+                                .foregroundStyle(practice.cancelled ? Tokens.Ink.secondary : Tokens.Ink.primary)
+                                .strikethrough(practice.cancelled)
+                        }
+                        Text([PlanRules.summary(practice), viewModel.squadText(for: practice), CalendarRules.repeatCaption(practice, calendar: calendar)].compactMap { $0 }.joined(separator: " · "))
+                            .tabularNumerals()
                             .textStyle(Typography.statLabel)
                             .foregroundStyle(Tokens.Ink.secondary)
                     }

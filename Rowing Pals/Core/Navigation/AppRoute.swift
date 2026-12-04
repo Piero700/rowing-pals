@@ -69,6 +69,8 @@ enum AppRoute: Hashable, Identifiable {
     /// (decisions 39, 68).
     case practice(UUID)
     case newPractice(Date)
+    /// A new weights or mixed session on a day (decision 116).
+    case newPlannedPractice(PracticeKind, Date)
     case editPractice(UUID)
     case register(UUID)
     /// Attendance totals, from the coach's Profile; Who's available, from the Calendar.

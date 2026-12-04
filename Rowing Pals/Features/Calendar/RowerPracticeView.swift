@@ -24,6 +24,10 @@ struct RowerPracticeView: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let practice = viewModel.practice {
                     summary(practice)
+                    if !practice.plan.isEmpty {
+                        PracticePlanCard(practice: practice)
+                            .padding(.top, Tokens.Spacing.group)
+                    }
                     if practice.cancelled {
                         Text("Your coach cancelled this practice.")
                             .textStyle(Typography.rowTitle)

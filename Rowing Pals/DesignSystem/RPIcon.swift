@@ -114,6 +114,8 @@ enum RPIcon: String, CaseIterable, Sendable {
     case checkboxOn
     /// A verified club (drawn to match).
     case verified
+    /// A weights or mixed session (drawn to match).
+    case dumbbell
 
     /// The outline in a 24 × 24 box.
     var outline: Path {
@@ -588,6 +590,15 @@ enum RPIcon: String, CaseIterable, Sendable {
             p.move(to: .init(x: 8.5, y: 12))
             p.addLine(to: .init(x: 11, y: 14.5))
             p.addLine(to: .init(x: 15.5, y: 9.5))
+        case .dumbbell:
+            p.move(to: .init(x: 7, y: 12))
+            p.addLine(to: .init(x: 17, y: 12))
+            p.move(to: .init(x: 2, y: 10))
+            p.addLine(to: .init(x: 2, y: 14))
+            p.move(to: .init(x: 22, y: 10))
+            p.addLine(to: .init(x: 22, y: 14))
+            p.addRoundedRect(in: CGRect(x: 4, y: 7, width: 3, height: 10), cornerSize: CGSize(width: 1, height: 1))
+            p.addRoundedRect(in: CGRect(x: 17, y: 7, width: 3, height: 10), cornerSize: CGSize(width: 1, height: 1))
         }
         return p
     }

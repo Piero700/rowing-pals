@@ -48,7 +48,7 @@ struct ScreenStackDepthTests {
         case clubHub, createClub, editClub, manageClub, coachProfile
         case coachRower, squads, squadEdit, newSquad, newWorkout, workoutResults, editWorkout, notepad, scanMonitor
         case notebook, notebookRower, pbHistory, newWorkoutOn
-        case practice, newPractice, editPractice, register, attendanceTotals, availability
+        case practice, newPractice, newWeights, newMixed, editPractice, register, attendanceTotals, availability
         case event, newEvent, editEvent, waterSession, newWaterSession, sessionBoat, savedBoat, rowerWaterSession
         case newAnnouncement, editAnnouncement, challenge, newChallenge, editChallenge
         case ergEvent, newErgEvent, editErgEvent, seasonWrapped
@@ -100,6 +100,8 @@ struct ScreenStackDepthTests {
             case .newWorkoutOn: _ = NewWorkoutView(date: day).body
             case .practice: _ = RowerPracticeView(practiceId: id).body
             case .newPractice: _ = PracticeEditorView(practiceId: nil, day: day).body
+            case .newWeights: _ = PracticeEditorView(practiceId: nil, day: day, kind: .weights).body
+            case .newMixed: _ = PracticeEditorView(practiceId: nil, day: day, kind: .mixed).body
             case .editPractice: _ = PracticeEditorView(practiceId: id, day: nil).body
             case .register: _ = RegisterView(practiceId: id).body
             case .attendanceTotals: _ = AttendanceTotalsView().body

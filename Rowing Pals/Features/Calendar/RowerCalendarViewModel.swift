@@ -5,14 +5,13 @@
 
 import Foundation
 
-/// The rower's Calendar (RowerCalendar; decision 68): this week or next, each day's sessions with
-/// the rower's Available / Can't, the workouts set for them, and the races coming up with
-/// "Can you race?". Answers save at once; a failed save puts the old answer back.
+/// The rower's Calendar (RowerCalendar; decisions 68, 115): a month with one week opened — today's
+/// by default — and the selected day's sessions with the rower's Available / Can't, the workouts
+/// set for them, their water sessions and the club's races and events. Answers save at once; a
+/// failed save puts the old answer back.
 @MainActor
 @Observable
 final class RowerCalendarViewModel {
-    enum Week: Int { case this, next }
-
     /// A water session on a day (decision 79), with the rower's boat and seat in it if they have one.
     struct WaterRow: Identifiable {
         let session: WaterSession
@@ -32,42 +31,71 @@ final class RowerCalendarViewModel {
         }
     }
 
-    var week: Week = .next {
-        didSet { if week != oldValue { Task { await load() } } }
-    }
+    /// The first day of the month on show.
+    private(set) var month: Date
+    private(set) var selectedDay: Date
+    /// The first day of the open week.
+    private(set) var openWeekStart: Date
     private(set) var weekStart: WeekStart = .monday
     private(set) var clubName: String?
     private(set) var practices: [Practice] = []
     private(set) var workouts: [CoachWorkout] = []
     private(set) var answers: [UUID: PracticeAnswer] = [:]
     private(set) var reasons: [UUID: String] = [:]
+    /// The register's marks for the rower's past sessions.
+    private(set) var attendance: [UUID: RegisterMark] = [:]
     private(set) var events: [ClubEvent] = []
     private(set) var eventAnswers: [UUID: Bool] = [:]
-    /// Water sessions this week (decision 79): the rower's own, or the whole club's for those who
-    /// chose it in Settings.
+    /// Water sessions (decision 79): the rower's own, or the whole club's for those who chose it in
+    /// Settings.
     private(set) var water: [WaterRow] = []
     private(set) var hasLoaded = false
     var errorMessage: String?
 
     var calendar: Calendar { weekStart.calendar() }
+    var today: Date { calendar.startOfDay(for: Date()) }
 
-    var firstDay: Date {
-        let thisWeek = CalendarRules.weekStart(of: Date(), calendar: calendar)
-        return week == .this ? thisWeek : calendar.date(byAdding: .day, value: 7, to: thisWeek) ?? thisWeek
+    init() {
+        let calendar = WeekStart.monday.calendar()
+        let today = calendar.startOfDay(for: Date())
+        month = calendar.dateInterval(of: .month, for: today)?.start ?? today
+        selectedDay = today
+        openWeekStart = CalendarRules.weekStart(of: today, calendar: calendar)
     }
 
-    var days: [Date] { CalendarRules.days(ofWeekStarting: firstDay, calendar: calendar) }
+    // MARK: - The month
 
-    /// "Mon 19 – Sun 25 Oct".
-    var rangeText: String {
-        guard let first = days.first, let last = days.last else { return "" }
-        return "\(CalendarRules.dayLabel(first, calendar: calendar)) – \(CalendarRules.dayLabel(last, calendar: calendar))"
+    var weeks: [[Date]] { CalendarRules.monthWeeks(containing: month, calendar: calendar) }
+
+    /// True while the open week isn't this week: the month card offers Today.
+    var isAwayFromToday: Bool {
+        openWeekStart != CalendarRules.weekStart(of: today, calendar: calendar)
     }
 
-    /// The sessions still open to an answer this week, and how many have one.
-    var openPractices: [Practice] { practices.filter { CalendarRules.canAnswer($0, now: Date()) } }
-    var answeredCount: Int { openPractices.filter { answers[$0.id] != nil }.count }
-    var restToAnswer: [Practice] { CalendarRules.unanswered(practices, answers: answers, now: Date()) }
+    func isInMonth(_ day: Date) -> Bool {
+        calendar.isDate(day, equalTo: month, toGranularity: .month)
+    }
+
+    /// Opens the week holding `day` and selects it; a day of the month either side moves the month.
+    func select(_ day: Date) {
+        let day = calendar.startOfDay(for: day)
+        if !isInMonth(day) { month = calendar.dateInterval(of: .month, for: day)?.start ?? day }
+        selectedDay = day
+        openWeekStart = CalendarRules.weekStart(of: day, calendar: calendar)
+    }
+
+    /// The month before or after: today's week opens if it's in that month, else the week of the 1st.
+    func moveMonth(by months: Int) {
+        guard let moved = calendar.date(byAdding: .month, value: months, to: month) else { return }
+        month = calendar.dateInterval(of: .month, for: moved)?.start ?? moved
+        select(isInMonth(today) ? today : month)
+    }
+
+    func goToToday() {
+        select(today)
+    }
+
+    // MARK: - A day
 
     func practices(on day: Date) -> [Practice] {
         practices.filter { calendar.isDate($0.startsAt, inSameDayAs: day) }
@@ -75,6 +103,11 @@ final class RowerCalendarViewModel {
 
     func water(on day: Date) -> [WaterRow] {
         water.filter { calendar.isDate($0.session.startsAt, inSameDayAs: day) }
+    }
+
+    func events(on day: Date) -> [ClubEvent] {
+        let dayText = WorkoutRules.dayText(day, calendar: calendar)
+        return events.filter { CalendarRules.event($0, covers: dayText) }
     }
 
     /// Workouts set for `day` that sit inside `practice`'s time.
@@ -94,32 +127,107 @@ final class RowerCalendarViewModel {
         }
     }
 
+    /// How many things are on `day`: sessions, workouts set on their own, water sessions, events.
+    func count(on day: Date) -> Int {
+        practices(on: day).count + otherWorkouts(on: day).count + water(on: day).count + events(on: day).count
+    }
+
+    /// The day's chips in the open week: races and events first, then everything with a time.
+    func chips(on day: Date) -> [RowerDayChipModel] {
+        let now = Date()
+        let isPastDay = day < today
+        let races = events(on: day).map { event in
+            let mark: RowerDayChipModel.Mark
+            if event.asksAvailability {
+                switch eventAnswers[event.id] {
+                case .some(true): mark = .available
+                case .some(false): mark = .cant
+                case .none: mark = isPastDay ? .none : .open
+                }
+            } else {
+                mark = .none
+            }
+            return RowerDayChipModel(time: nil, kind: event.kind == .race ? .race : .session(.calendar), mark: mark)
+        }
+        var timed: [(Date, RowerDayChipModel)] = practices(on: day).map { practice in
+            let mark = RowerCalendarRules.mark(answer: answers[practice.id], attendance: attendance[practice.id],
+                                               isPast: !CalendarRules.canAnswer(practice, now: now))
+            return (practice.startsAt, RowerDayChipModel(time: CalendarRules.time(practice.startsAt, calendar: calendar),
+                                                         kind: .session(RowerCalendarRules.icon(for: practice)), mark: mark))
+        }
+        timed += otherWorkouts(on: day).map { workout in
+            let start = WorkoutRules.startDate(workout, calendar: calendar)
+            return (start ?? day, RowerDayChipModel(time: start.map { CalendarRules.time($0, calendar: calendar) },
+                                                    kind: .session(.stopwatch), mark: .none))
+        }
+        timed += water(on: day).map { row in
+            (row.session.startsAt, RowerDayChipModel(time: CalendarRules.time(row.session.startsAt, calendar: calendar),
+                                                     kind: .session(.water), mark: .none))
+        }
+        return RowerCalendarRules.orderedChips(races: races, timed: timed)
+    }
+
+    // MARK: - Say which sessions you can make (this week and next)
+
+    private var bannerPractices: [Practice] {
+        let start = CalendarRules.weekStart(of: today, calendar: calendar)
+        let end = calendar.date(byAdding: .day, value: 14, to: start) ?? start
+        return practices.filter { $0.startsAt >= start && $0.startsAt < end }
+    }
+
+    var bannerOpen: [Practice] { bannerPractices.filter { CalendarRules.canAnswer($0, now: Date()) } }
+    var bannerAnswered: Int { bannerOpen.filter { answers[$0.id] != nil }.count }
+    var bannerRest: [Practice] { CalendarRules.unanswered(bannerPractices, answers: answers, now: Date()) }
+
+    // MARK: - Loading
+
     func load() async {
+        let oldStart = weekStart
         weekStart = await CalendarService.weekStart()
+        if weekStart != oldStart {
+            openWeekStart = CalendarRules.weekStart(of: selectedDay, calendar: calendar)
+        }
         clubName = try? await ViewerContext.shared.current().clubName
-        let first = firstDay
-        let end = calendar.date(byAdding: .day, value: 7, to: first) ?? first
+        let requested = month
+        let calendar = calendar
+        let thisWeek = CalendarRules.weekStart(of: today, calendar: calendar)
+        let gridStart = weeks.first?.first ?? month
+        let gridEnd = weeks.last?.last.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) } ?? month
+        // The grid, and always this week and next for the banner.
+        let first = min(gridStart, thisWeek)
+        let end = max(gridEnd, calendar.date(byAdding: .day, value: 14, to: thisWeek) ?? gridEnd)
+        let lastDay = calendar.date(byAdding: .day, value: -1, to: end) ?? end
         do {
             async let practiceRows = CalendarService.myPractices(from: first, to: end)
-            async let workoutRows = WorkoutService.mine(from: first, to: calendar.date(byAdding: .day, value: 6, to: first) ?? first, calendar: calendar)
-            async let eventRows = CalendarService.myEvents(fromDay: WorkoutRules.dayText(Date(), calendar: calendar))
+            async let workoutRows = WorkoutService.mine(from: first, to: lastDay, calendar: calendar)
+            async let eventRows = CalendarService.myEvents(fromDay: WorkoutRules.dayText(first, calendar: calendar))
             // Before the boats migration there are none; the rest of the Calendar carries on.
             async let waterRows = (try? await loadWater(from: first, to: end)) ?? []
             let (loadedPractices, loadedWorkouts, loadedEvents) = try await (practiceRows, workoutRows, eventRows)
-            practices = loadedPractices.filter { !$0.cancelled }
+            let kept = loadedPractices.filter { !$0.cancelled }
+            let started = kept.filter { $0.startsAt < Date() }.map(\.id)
+            async let responseRows = CalendarService.responses(toPractices: kept.map(\.id))
+            async let eventResponseRows = CalendarService.eventResponses(loadedEvents.map(\.id))
+            // Before a register is taken there are no marks; an error leaves the answers showing.
+            async let markRows = (try? await CalendarService.marks(forPractices: started)) ?? []
+            let (responses, eventResponses) = try await (responseRows, eventResponseRows)
+            let marks = await markRows
+            let loadedWater = await waterRows
+            // A newer month was asked for while this one loaded: leave it to that load.
+            guard month == requested else { return }
+            let me = try? await ViewerContext.shared.current().userId
+            practices = kept
             workouts = loadedWorkouts
             events = loadedEvents
-            async let responseRows = CalendarService.responses(toPractices: practices.map(\.id))
-            async let eventResponseRows = CalendarService.eventResponses(events.map(\.id))
-            let (responses, eventResponses) = try await (responseRows, eventResponseRows)
-            let me = try? await ViewerContext.shared.current().userId
             answers = Dictionary(responses.filter { $0.userId == me }.compactMap { r in r.answer.map { (r.practiceId, $0) } },
                                  uniquingKeysWith: { first, _ in first })
             reasons = Dictionary(responses.filter { $0.userId == me }.compactMap { r in r.reason.map { (r.practiceId, $0) } },
                                  uniquingKeysWith: { first, _ in first })
+            attendance = Dictionary(marks.filter { $0.userId == me }.map { ($0.practiceId, $0.mark) },
+                                    uniquingKeysWith: { first, _ in first })
             eventAnswers = Dictionary(eventResponses.filter { $0.userId == me }.map { ($0.eventId, $0.canCome) },
                                       uniquingKeysWith: { first, _ in first })
-            water = await waterRows
+            water = loadedWater
             errorMessage = nil
         } catch {
             errorMessage = "Couldn’t load your calendar. \(error.localizedDescription)"
@@ -127,8 +235,8 @@ final class RowerCalendarViewModel {
         hasLoaded = true
     }
 
-    /// The week's water sessions: the sent boats the rower is in, or — for a coach, owner, co-owner
-    /// or admin who chose Whole club in Settings — every water session in the club (decision 79).
+    /// The water sessions: the sent boats the rower is in, or — for a coach, owner, co-owner or admin
+    /// who chose Whole club in Settings — every water session in the club (decision 79).
     private func loadWater(from first: Date, to end: Date) async throws -> [WaterRow] {
         let viewer = try await ViewerContext.shared.current()
         let preferred = UserDefaults.standard.string(forKey: WaterCalendarScope.storageKey)
@@ -155,14 +263,16 @@ final class RowerCalendarViewModel {
         }
     }
 
+    // MARK: - Answering
+
     /// Answers one session. Can't keeps any reason given on the practice page.
     func answer(_ practice: Practice, _ answer: PracticeAnswer) async {
         await save([practice], answer: answer)
     }
 
-    /// "Available for the other N".
+    /// "Available for the other N" — this week and next.
     func answerRestAvailable() async {
-        await save(restToAnswer, answer: .going)
+        await save(bannerRest, answer: .going)
     }
 
     func answer(_ event: ClubEvent, canCome: Bool) async {

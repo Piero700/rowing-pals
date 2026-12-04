@@ -69,7 +69,7 @@ struct RouteHost: View {
         switch route {
         case .post, .profile, .people, .findClub, .clubHub, .createClub, .editClub, .manageClub,
              .coachProfile, .editProfile, .coachRower, .squads, .squadEdit, .pbHistory, .newWorkout, .workoutResults, .editWorkout, .notepad, .scanMonitor, .notebook, .notebookRower,
-             .newWorkoutOn, .practice, .newPractice, .editPractice, .register, .attendanceTotals, .availability,
+             .newWorkoutOn, .practice, .newPractice, .newPlannedPractice, .editPractice, .register, .attendanceTotals, .availability,
              .event, .newEvent, .editEvent, .waterSession, .newWaterSession, .sessionBoat, .savedBoat, .newAnnouncement, .editAnnouncement,
              .challenge, .newChallenge, .editChallenge, .ergEvent, .newErgEvent, .editErgEvent, .seasonWrapped: true
         default: false
@@ -130,6 +130,8 @@ struct RouteHost: View {
             RowerPracticeView(practiceId: practiceId)
         case .newPractice(let day):
             PracticeEditorView(practiceId: nil, day: day)
+        case .newPlannedPractice(let kind, let day):
+            PracticeEditorView(practiceId: nil, day: day, kind: kind)
         case .editPractice(let practiceId):
             PracticeEditorView(practiceId: practiceId, day: nil)
         case .register(let practiceId):

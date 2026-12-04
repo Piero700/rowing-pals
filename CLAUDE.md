@@ -168,6 +168,13 @@ After any change:
 
 ## Current focus
 
+**On `main` (2026-12-04): the rower's Calendar as a month with your week opened, and weights / mixed sessions**
+(decisions 115, 116). Rowers get a month card with today's week opened into chips (time, kind, your answer), tap a
+day to open its week, and the picked day below with Available · Can't. Coaches make a **Weights session** or a
+**Mixed session** (exercises, erg pieces, rounds) from + New and Calendar → Add; rowers see the plan on the practice.
+Waits on running `docs/migrations/2026-12-04-weights-mixed-sessions.sql` on staging (already in `MIGRATIONS`) and the
+phone checklist `docs/testing/rower-calendar-and-weights.md`. Coach Calendar versions come next. Earlier:
+
 **On `main` (2026-12-04): boats like the World Rowing race graphics, to scale** (decision 113): every boat with
 names (Feed, Boats tab, saved boats, a session's boats) is drawn top down on open water at one scale with the crew
 balanced, athlete tags under it; since decision 114 the crewing screen draws it too, larger, with its seat buttons in two

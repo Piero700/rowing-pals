@@ -286,6 +286,40 @@ enum Tokens {
         static let markRadius: CGFloat = 6
     }
 
+    /// The rower's month with the week opened (decision 115; canvas RowerCalendar, idea 1): a closed
+    /// week's height, the open week's day columns and the chips in them.
+    enum RowerMonth {
+        /// A closed week: the day numbers and their dots.
+        static let weekHeight: CGFloat = 44
+        static let weekRadius: CGFloat = 10
+        static let weekGap: CGFloat = 2
+        static let dayRadius: CGFloat = 8
+        static let dayNumber: CGFloat = 30
+        static let dotRow: CGFloat = 9
+        static let dot: CGFloat = 5
+        static let dotGap: CGFloat = 3
+        /// A chip in the open week: its height, corners and the gap between chips.
+        static let chipHeight: CGFloat = 36
+        static let chipRadius: CGFloat = 6
+        static let chipGap: CGFloat = 4
+        static let chipInset: CGFloat = 2
+        static let chipIcon: CGFloat = 12
+        static let chipMark: CGFloat = 11
+        /// Room under the open week's last chip.
+        static let openWeekFoot: CGFloat = 8
+        /// How faint the days of the months either side and past chips are.
+        static let otherMonthOpacity: Double = 0.4
+        static let pastOpacity: Double = 0.7
+        static let pastDotOpacity: Double = 0.45
+        /// The key under the month: its dots.
+        static let keyDot: CGFloat = 6
+        /// "Not answered": a hollow ring on a chip.
+        static let openRing: CGFloat = 7
+        static let openRingLine: CGFloat = 1.2
+        /// Today's ring around its number.
+        static let todayRing: CGFloat = 1.5
+    }
+
     /// A boat drawn as a racing shell from above (CoachBoats, CoachBoatEdit, RowerBoat; decisions 67,
     /// 74): the small one on cards, the large one to crew it. All values from the canvas design.
     /// Icon sizes and line weight (decision 80), as the canvas draws its icons: 16 in pills and
@@ -656,6 +690,10 @@ enum Typography {
     static let coachStat = Style(size: 21, weight: .bold, trackingEm: 0, uppercase: false)
     static let coachStatSmall = Style(size: 20, weight: .bold, trackingEm: 0, uppercase: false)
     static let chip = Style(size: 12, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// A session's start time (or "Race") on a chip in the rower's open week (decision 115).
+    static let dayChip = Style(size: 11, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// "Rest" or "+1" under a day of the rower's open week.
+    static let dayNote = Style(size: 11, weight: .medium, trackingEm: 0, uppercase: false)
     /// "TODAY'S WORKOUT" over a set workout (RowerFeedCoaching, RowerLogCoaching).
     static let kicker = Style(size: 12, weight: .medium, trackingEm: 0.02, uppercase: true)
     /// The time on a "Best in your group" card.

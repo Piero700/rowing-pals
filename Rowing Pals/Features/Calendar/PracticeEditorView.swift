@@ -18,8 +18,9 @@ struct PracticeEditorView: View {
     private enum CancelScope { case one, series }
     @Environment(\.dismiss) private var dismiss
 
-    init(practiceId: UUID?, day: Date?) {
-        _viewModel = State(initialValue: PracticeEditorViewModel(practiceId: practiceId, day: day))
+    /// `kind` is for a new practice; an existing one brings its own (decision 116).
+    init(practiceId: UUID?, day: Date?, kind: PracticeKind = .practice) {
+        _viewModel = State(initialValue: PracticeEditorViewModel(practiceId: practiceId, day: day, kind: kind))
     }
 
     var body: some View {
@@ -39,7 +40,7 @@ struct PracticeEditorView: View {
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {
-            ScreenHeader(title: viewModel.isNew ? "New practice" : "Edit practice", onBack: { dismiss() }) {
+            ScreenHeader(title: viewModel.isNew ? viewModel.kind.newTitle : viewModel.kind.editTitle, onBack: { dismiss() }) {
                 HeaderSaveButton(title: "Save", isSaving: viewModel.isSaving,
                                  isDisabled: !viewModel.hasLoaded || viewModel.problem != nil) { saveTapped() }
             }
@@ -72,15 +73,21 @@ struct PracticeEditorView: View {
         VStack(alignment: .leading, spacing: Tokens.Grouped.groupGap) {
             GroupedSection {
                 GroupedTextRow(label: "What", placeholder: "Water, Erg, Circuits…", text: $viewModel.title)
-                GroupedDivider()
-                GroupedChipsRow {
-                    ForEach(PracticeEditorViewModel.titles, id: \.self) { title in
-                        Button(title) { viewModel.title = title }
-                            .buttonStyle(.rpPill(isOn: viewModel.title == title, minHeight: Tokens.Size.compactSegment))
+                if !viewModel.kind.hasPlan {
+                    GroupedDivider()
+                    GroupedChipsRow {
+                        ForEach(PracticeEditorViewModel.titles, id: \.self) { title in
+                            Button(title) { viewModel.title = title }
+                                .buttonStyle(.rpPill(isOn: viewModel.title == title, minHeight: Tokens.Size.compactSegment))
+                        }
                     }
                 }
                 GroupedDivider()
                 GroupedTextRow(label: "Place", placeholder: "UEA boathouse", text: $viewModel.place)
+            }
+
+            if viewModel.kind.hasPlan {
+                PracticePlanSection(kind: viewModel.kind, plan: $viewModel.plan, rounds: $viewModel.rounds)
             }
 
             GroupedSection {
