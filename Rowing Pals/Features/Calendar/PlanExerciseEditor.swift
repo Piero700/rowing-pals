@@ -166,7 +166,7 @@ struct PlanExerciseEditor: View {
     }
 
     /// "40", "42.5".
-    private static func shown(_ value: Double) -> String {
+    nonisolated private static func shown(_ value: Double) -> String {
         value.rounded() == value ? "\(Int(value))" : String(format: "%.1f", value)
     }
 }
