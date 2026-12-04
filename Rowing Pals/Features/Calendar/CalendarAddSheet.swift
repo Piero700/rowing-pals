@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// Add on a day of the coach's Calendar (CoachCalendarAdd; decision 68): a practice, a land
-/// session, a water session, a race or regatta, or another event.
+/// Add on a day of the coach's Calendar (CoachCalendarAdd; decisions 68, 115): a practice, a weights
+/// or mixed session, a land session, a water session, a race or regatta, or another event.
 struct CalendarAddSheet: View {
     let day: Date
     let calendar: Calendar
@@ -14,7 +14,7 @@ struct CalendarAddSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     /// The options' own height, so the sheet shows all four without scrolling.
-    @State private var contentHeight: CGFloat = 480
+    @State private var contentHeight: CGFloat = 600
 
 
     var body: some View {
@@ -32,6 +32,10 @@ struct CalendarAddSheet: View {
             GroupedSection {
                 option(.calendar, "Practice", "A time and place for squads. Can repeat every week, and rowers say if they can come.",
                        .newPractice(day))
+                GroupedDivider()
+                option(.dumbbell, "Weights session", "In the gym: a time and place, and the exercises with sets, reps and loads. Rowers say if they can come.", .newPlannedPractice(.weights, day))
+                GroupedDivider()
+                option(.dumbbell, "Mixed session", "Circuits: erg pieces and exercises in order, repeated for a number of rounds. Rowers say if they can come.", .newPlannedPractice(.mixed, day))
                 GroupedDivider()
                 option(.stopwatch, "Land session", "An erg workout with pieces and target splits.", .newWorkoutOn(day))
                 GroupedDivider()

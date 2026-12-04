@@ -5,14 +5,15 @@
 
 import SwiftUI
 
-/// The coach bar's + (CoachNew; decisions 67, 75, 91): a land session — an erg workout — a water
-/// session, crewed seat by seat, an announcement to every rower, a challenge or an erg event.
+/// The coach bar's + (CoachNew; decisions 67, 75, 91, 115): a land session — an erg workout — a water
+/// session, crewed seat by seat, a weights or mixed session, an announcement to every rower, a
+/// challenge or an erg event.
 /// Practices, races and events come from the Calendar.
 struct NewSessionSheet: View {
     let onChoose: (AppRoute) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var contentHeight: CGFloat = 520
+    @State private var contentHeight: CGFloat = 640
 
 
     var body: some View {
@@ -35,6 +36,10 @@ struct NewSessionSheet: View {
                        "On the river: the plan, then crew the boats seat by seat. Each rower is told their boat and seat; it shows in Boats.",
                        .newWaterSession(WaterSessionSeed()))
                 GroupedDivider()
+                option(.dumbbell, "Weights session", "In the gym: a time and place, and the exercises with sets, reps and loads. Rowers say if they can come.", .newPlannedPractice(.weights, Date()))
+                GroupedDivider()
+                option(.dumbbell, "Mixed session", "Circuits: erg pieces and exercises in order, repeated for a number of rounds. Rowers say if they can come.", .newPlannedPractice(.mixed, Date()))
+                GroupedDivider()
                 option(.megaphone, "Announcement",
                        "A notice for every rower. Its heading sits at the top of their Feed; they tap it to read the rest.",
                        .newAnnouncement)
@@ -47,7 +52,7 @@ struct NewSessionSheet: View {
                        "A set piece rowed in a window, like a club 2k day. Everyone’s best goes on one board.",
                        .newErgEvent)
             }
-            Text("Practices, races and other events are added from the Calendar. Announcements, challenges and erg events are kept in the Calendar too.")
+            Text("Practices, races and other events are added from the Calendar. Weights and mixed sessions start today; change the day as you make them. Announcements, challenges and erg events are kept in the Calendar too.")
                 .textStyle(Typography.meta)
                 .foregroundStyle(Tokens.Ink.secondary)
                 .padding(.horizontal, 4)
