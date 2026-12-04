@@ -14,38 +14,398 @@ body{margin:0}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:#91b8ff}a:hover{color:#c6adff}
+input::placeholder{color:var(--faint)}
 </style>
 </helmet>
-<div data-scaled="95" data-screen-label="Rower · Calendar tab" style="--bg:{{ t.bg }};--base:{{ t.base }};--card:{{ t.card }};--raised:{{ t.raised }};--line:{{ t.line }};--cardEdge:{{ t.cardEdge }};--text:{{ t.text }};--muted:{{ t.muted }};--faint:{{ t.faint }};--brand:{{ t.brand }};--brandSoft:{{ t.brandSoft }};--onBrand:{{ t.onBrand }};--good:{{ t.good }};--accent:{{ t.accent }};--accentSoft:{{ t.accentSoft }};--gold:{{ t.gold }};--goldSoft:{{ t.goldSoft }};--bad:{{ t.bad }};--lg-fill:{{ t.lgFill }};--lg-fill-strong:{{ t.lgFillStrong }};--lg-edge:{{ t.lgEdge }};--lg-hi:{{ t.lgHi }};--lg-lo:{{ t.lgLo }};--lg-shadow:{{ t.lgShadow }};--dim:{{ t.dim }};--sep:{{ t.sep }};--switchOn:{{ t.switchOn }};--switchOff:{{ t.switchOff }};--fieldFill:{{ t.fieldFill }};position:relative;width:393px;height:2207px;overflow:hidden;display:flex;flex-direction:column;background:var(--base);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Helvetica Neue',sans-serif;-webkit-font-smoothing:antialiased;font-size:17px">
-<div style="position:absolute;z-index:30;top:10px;left:50%;transform:translateX(-50%);width:106px;height:27px;border-radius:99px;background:#030408"></div><div style="height:51px;flex:none"></div><header style="min-height:61px;flex:none;padding:8px 16px 14px;display:flex;align-items:center;gap:10px"><h1 style="margin:0;flex:1;font-size:32px;font-weight:700;line-height:1.15">Calendar</h1></header><main style="flex:1;padding:4px 16px 98px"><div role="group" aria-label="Week" style="display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="{{ ck.week.this.pressed }}" onClick="{{ ck.week.this.pick }}" style="flex:1;min-width:0;min-height:34px;padding:0 8px;border-radius:8px;font-size:15px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:{{ ck.week.this.color }};background:{{ ck.week.this.bg }};border:1px solid {{ ck.week.this.border }};box-shadow:{{ ck.week.this.shadow }}">This week</button><button type="button" aria-pressed="{{ ck.week.next.pressed }}" onClick="{{ ck.week.next.pick }}" style="flex:1;min-width:0;min-height:34px;padding:0 8px;border-radius:8px;font-size:15px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:{{ ck.week.next.color }};background:{{ ck.week.next.bg }};border:1px solid {{ ck.week.next.border }};box-shadow:{{ ck.week.next.shadow }}">Next week</button></div><p style="margin:8px 0 0;padding:0 4px;font-size:13px;line-height:1.38;color:var(--muted);font-variant-numeric:tabular-nums">Mon 19 Oct – Sun 25 Oct · UEA Boat Club’s weeks start on Monday</p><div style="margin-top:12px;background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;box-shadow:inset 0 0 0 999px var(--brandSoft);padding:14px;display:flex;flex-direction:column;gap:2px"><strong style="font-size:17px;font-weight:600">Say which sessions you can make</strong><span style="font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums">5 of 9 answered. Your coaches plan the week from your answers, so a week’s notice helps.</span><span role="progressbar" aria-valuenow="5" aria-valuemax="9" style="display:block;margin:12px 0;height:4px;border-radius:99px;background:var(--raised);overflow:hidden"><span style="display:block;width:55.6%;height:100%;border-radius:99px;background:var(--brand)"></span></span><button type="button" style="width:100%;min-height:44px;padding:0 14px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600;color:var(--text);background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Available for the other 4</button></div><div style="margin-top:12px;display:flex;flex-direction:column;gap:8px"><div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><span style="width:44px;height:48px;border-radius:10px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--raised);color:var(--text)"><span style="font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;line-height:1.2">Mon</span><span style="font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums">19</span></span><span style="flex:1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">Both sessions</span></div><div style="padding-top:12px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px"><a href="RowerPractice.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none"><span style="width:44px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums"><strong style="font-size:15px;font-weight:600">06:30</strong><span style="font-size:12px;color:var(--muted)">08:00</span></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Water</strong><span style="font-size:12px;color:var(--muted)">Boathouse</span></span></a><div role="group" aria-label="Water 06:30" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="true" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--lg-fill-strong);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),0 2px 4px rgba(0,0,0,.18);color:var(--text)">Available</button><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Can’t</button></div></div></div><div style="padding-top:12px;display:flex;flex-direction:column;gap:6px"><div style="height:.5px;background:var(--line)"></div><div style="display:flex;align-items:center;gap:10px"><a href="RowerPractice.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none"><span style="width:44px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums"><strong style="font-size:15px;font-weight:600">17:30</strong><span style="font-size:12px;color:var(--muted)">19:00</span></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Erg</strong><span style="font-size:12px;color:var(--muted)">Erg room</span><span style="font-size:12px;color:var(--brand)">Workout: 60′ steady</span></span></a><div role="group" aria-label="Erg 17:30" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="true" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--lg-fill-strong);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),0 2px 4px rgba(0,0,0,.18);color:var(--text)">Available</button><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Can’t</button></div></div></div><div style="padding-top:12px;display:flex;flex-direction:column;gap:6px"><div style="height:.5px;background:var(--line)"></div><a href="RowerWaterSession.dc.html" style="display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none"><span style="width:44px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums"><strong style="font-size:15px;font-weight:600">06:30</strong><span style="font-size:12px;color:var(--muted)">08:30</span></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">3 × 2km at rate 28</strong><span style="font-size:12px;color:var(--brand)">You’re at stroke in M1 four</span></span><span style="display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:2px 9px;border-radius:99px;flex:none;background:var(--brandSoft);color:var(--brand);font-size:12px;font-weight:600"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"></path></svg>Water</span></a></div></div><div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><span style="width:44px;height:48px;border-radius:10px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--raised);color:var(--text)"><span style="font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;line-height:1.2">Tue</span><span style="font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums">20</span></span><span style="flex:1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">Evening only</span></div><div style="padding-top:12px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px"><a href="RowerPractice.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none"><span style="width:44px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums"><strong style="font-size:15px;font-weight:600">06:30</strong><span style="font-size:12px;color:var(--muted)">08:00</span></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Water</strong><span style="font-size:12px;color:var(--muted)">Boathouse</span></span></a><div role="group" aria-label="Water 06:30" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Available</button><button type="button" aria-pressed="true" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--lg-fill-strong);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),0 2px 4px rgba(0,0,0,.18);color:var(--text)">Can’t</button></div></div><span style="padding-left:54px;font-size:12px;color:var(--muted)">“Lecture at 9” · only your coaches see this</span></div><div style="padding-top:12px;display:flex;flex-direction:column;gap:6px"><div style="height:.5px;background:var(--line)"></div><div style="display:flex;align-items:center;gap:10px"><a href="RowerPractice.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none"><span style="width:44px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums"><strong style="font-size:15px;font-weight:600">18:00</strong><span style="font-size:12px;color:var(--muted)">19:30</span></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Circuits</strong><span style="font-size:12px;color:var(--muted)">Sports Park</span></span></a><div role="group" aria-label="Circuits 18:00" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="true" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--lg-fill-strong);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),0 2px 4px rgba(0,0,0,.18);color:var(--text)">Available</button><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Can’t</button></div></div></div></div><div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><span style="width:44px;height:48px;border-radius:10px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--raised);color:var(--text)"><span style="font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;line-height:1.2">Wed</span><span style="font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums">21</span></span><span style="flex:1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">Not answered</span></div><div style="padding-top:12px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px"><a href="RowerPractice.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none"><span style="width:44px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums"><strong style="font-size:15px;font-weight:600">14:00</strong><span style="font-size:12px;color:var(--muted)">16:00</span></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Water</strong><span style="font-size:12px;color:var(--muted)">Boathouse</span></span></a><div role="group" aria-label="Water 14:00" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Available</button><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Can’t</button></div></div></div></div><div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><span style="width:44px;height:48px;border-radius:10px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--raised);color:var(--text)"><span style="font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;line-height:1.2">Thu</span><span style="font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums">22</span></span><span style="flex:1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">Not answered</span></div><div style="padding-top:12px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px"><a href="RowerPractice.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none"><span style="width:44px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums"><strong style="font-size:15px;font-weight:600">06:30</strong><span style="font-size:12px;color:var(--muted)">08:00</span></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Water</strong><span style="font-size:12px;color:var(--muted)">Boathouse</span></span></a><div role="group" aria-label="Water 06:30" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Available</button><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Can’t</button></div></div></div><div style="padding-top:12px;display:flex;flex-direction:column;gap:6px"><div style="height:.5px;background:var(--line)"></div><div style="display:flex;align-items:center;gap:10px"><a href="RowerPractice.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none"><span style="width:44px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums"><strong style="font-size:15px;font-weight:600">17:30</strong><span style="font-size:12px;color:var(--muted)">19:00</span></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Erg</strong><span style="font-size:12px;color:var(--muted)">Erg room</span><span style="font-size:12px;color:var(--brand)">Workout: 3 × 2,000m</span></span></a><div role="group" aria-label="Erg 17:30" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Available</button><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Can’t</button></div></div></div></div><div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px"><span style="width:44px;height:48px;border-radius:10px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--raised);color:var(--muted)"><span style="font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;line-height:1.2">Fri</span><span style="font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums">23</span></span><span style="font-size:15px;color:var(--muted)">Nothing on</span></div><div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><span style="width:44px;height:48px;border-radius:10px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--raised);color:var(--text)"><span style="font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;line-height:1.2">Sat</span><span style="font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums">24</span></span><span style="flex:1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">Can’t make it</span></div><div style="padding-top:12px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px"><a href="RowerPractice.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none"><span style="width:44px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums"><strong style="font-size:15px;font-weight:600">07:00</strong><span style="font-size:12px;color:var(--muted)">10:00</span></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Water</strong><span style="font-size:12px;color:var(--muted)">Boathouse</span></span></a><div role="group" aria-label="Water 07:00" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Available</button><button type="button" aria-pressed="true" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--lg-fill-strong);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),0 2px 4px rgba(0,0,0,.18);color:var(--text)">Can’t</button></div></div><span style="padding-left:54px;font-size:12px;color:var(--muted)">“Home for the weekend” · only your coaches see this</span></div></div><div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><span style="width:44px;height:48px;border-radius:10px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--raised);color:var(--text)"><span style="font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;line-height:1.2">Sun</span><span style="font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums">25</span></span><span style="flex:1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">Not answered</span></div><div style="padding-top:12px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px"><a href="RowerPractice.dc.html" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none"><span style="width:44px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums"><strong style="font-size:15px;font-weight:600">08:00</strong><span style="font-size:12px;color:var(--muted)">10:30</span></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Water</strong><span style="font-size:12px;color:var(--muted)">Boathouse</span></span></a><div role="group" aria-label="Water 08:00" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Available</button><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Can’t</button></div></div></div></div></div><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px;margin:44px 0 8px"><h2 style="margin:0;font-size:13px;line-height:18px;font-weight:500;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums">Races and events</h2></div><div style="display:flex;flex-direction:column;gap:8px"><div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px"><a href="CoachRace.dc.html" style="display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none"><span style="width:44px;height:44px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--raised);color:var(--text)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M5 21V4"></path><path d="M5 4h12l-2.5 4.5L17 13H5"></path></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Norwich Autumn Head</strong><span style="font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">Sat 31 Oct · River Wensum</span><span style="font-size:12px;color:var(--muted)">Entries close Mon 26 Oct. Boats leave the boathouse at 07:30.</span></span><span style="color:var(--muted);display:flex;flex:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="m9 18 6-6-6-6"></path></svg></span></a><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:13px;color:var(--muted)">Can you race?</span><div role="group" aria-label="Can you race Norwich Autumn Head" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="true" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--lg-fill-strong);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),0 2px 4px rgba(0,0,0,.18);color:var(--text)">Available</button><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Can’t</button></div></div></div><div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px"><a href="CoachRace.dc.html" style="display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none"><span style="width:44px;height:44px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--raised);color:var(--text)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M5 21V4"></path><path d="M5 4h12l-2.5 4.5L17 13H5"></path></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Head of the River Fours</strong><span style="font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">Sat 14 Nov · Putney, London</span></span><span style="color:var(--muted);display:flex;flex:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="m9 18 6-6-6-6"></path></svg></span></a><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:13px;color:var(--muted)">Can you race?</span><div role="group" aria-label="Can you race Head of the River Fours" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Available</button><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Can’t</button></div></div></div><div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px"><a href="CoachRace.dc.html" style="display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none"><span style="width:44px;height:44px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--raised);color:var(--text)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M5 21V4"></path><path d="M5 4h12l-2.5 4.5L17 13H5"></path></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><strong style="font-size:15px;font-weight:600">Cambridge Winter Head</strong><span style="font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">Sat 5 Dec · River Cam</span></span><span style="color:var(--muted);display:flex;flex:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="m9 18 6-6-6-6"></path></svg></span></a><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:13px;color:var(--muted)">Can you race?</span><div role="group" aria-label="Can you race Cambridge Winter Head" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Available</button><button type="button" aria-pressed="false" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted)">Can’t</button></div></div></div></div><p style="margin:12px 0 0;padding:0 4px;font-size:13px;line-height:1.38;color:var(--muted);font-variant-numeric:tabular-nums">You can change an answer until the session starts. Your coaches see it straight away.</p></main><nav aria-label="Tabs" style="position:absolute;z-index:20;left:28px;right:28px;bottom:22px;height:62px;display:flex;gap:8px"><div style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;border-radius:999px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><a href="Feed.dc.html" style="min-width:0;border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--muted);background:transparent;border:1px solid transparent"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="m3 11 9-7 9 7v9h-6v-6H9v6H3z"></path></svg>Feed</a><a href="Rankings.dc.html" style="min-width:0;border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--muted);background:transparent;border:1px solid transparent"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M5 20v-7h4v7M10 20V7h4v13M15 20v-10h4v10"></path></svg>Rankings</a><a href="RowerCalendar.dc.html" aria-current="page" style="min-width:0;border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--brand);background:var(--lg-fill-strong);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),0 2px 4px rgba(0,0,0,.18)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendar</a><a href="Profile.dc.html" style="min-width:0;border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--muted);background:transparent;border:1px solid transparent"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path><circle cx="12" cy="8" r="4"></circle></svg>Profile</a></div><a href="RowerLogCoaching.dc.html" aria-label="Log workout" style="width:62px;flex:none;border-radius:999px;display:grid;place-items:center;color:var(--onBrand);background:var(--brand);box-shadow:0 6px 18px color-mix(in srgb,var(--brand) 40%,transparent);text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 5v14M5 12h14"></path></svg></a></nav>
+<div data-scaled="95" data-screen-label="Rower · Calendar tab" style="--bg:{{ t.bg }};--base:{{ t.base }};--card:{{ t.card }};--raised:{{ t.raised }};--line:{{ t.line }};--cardEdge:{{ t.cardEdge }};--text:{{ t.text }};--muted:{{ t.muted }};--faint:{{ t.faint }};--brand:{{ t.brand }};--brandSoft:{{ t.brandSoft }};--onBrand:{{ t.onBrand }};--good:{{ t.good }};--accent:{{ t.accent }};--accentSoft:{{ t.accentSoft }};--gold:{{ t.gold }};--goldSoft:{{ t.goldSoft }};--bad:{{ t.bad }};--lg-fill:{{ t.lgFill }};--lg-fill-strong:{{ t.lgFillStrong }};--lg-edge:{{ t.lgEdge }};--lg-hi:{{ t.lgHi }};--lg-lo:{{ t.lgLo }};--lg-shadow:{{ t.lgShadow }};--dim:{{ t.dim }};--sep:{{ t.sep }};--switchOn:{{ t.switchOn }};--switchOff:{{ t.switchOff }};--fieldFill:{{ t.fieldFill }};position:relative;width:393px;height:1640px;overflow:hidden;display:flex;flex-direction:column;background:var(--base);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Helvetica Neue',sans-serif;-webkit-font-smoothing:antialiased;font-size:17px">
+<div style="position:absolute;z-index:30;top:10px;left:50%;transform:translateX(-50%);width:106px;height:27px;border-radius:99px;background:#030408"></div>
+<div style="height:51px;flex:none"></div>
+<header style="min-height:61px;flex:none;padding:8px 16px 14px;display:flex;align-items:center;gap:10px"><h1 style="margin:0;flex:1;font-size:32px;font-weight:700;line-height:1.15">Calendar</h1></header>
+<main style="flex:1;padding:4px 16px 98px">
+
+<!-- Answer banner: only while sessions this week and next are unanswered -->
+<sc-if value="{{ banner.show }}" hint-placeholder-val="{{ true }}">
+<div style="margin-bottom:12px;background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;box-shadow:inset 0 0 0 999px var(--brandSoft);padding:14px;display:flex;flex-direction:column;gap:2px">
+  <strong style="font-size:17px;font-weight:600">Say which sessions you can make</strong>
+  <span style="font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums">{{ banner.text }}</span>
+  <span role="progressbar" aria-label="Sessions answered" aria-valuenow="{{ banner.answered }}" aria-valuemin="0" aria-valuemax="{{ banner.total }}" style="display:block;margin:12px 0;height:4px;border-radius:99px;background:var(--raised);overflow:hidden"><span style="display:block;width:{{ banner.pct }};height:100%;border-radius:99px;background:var(--brand);transition:width .3s ease"></span></span>
+  <button type="button" onClick="{{ banner.fill }}" style="width:100%;min-height:44px;padding:0 14px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600;color:var(--text);background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>{{ banner.button }}</button>
+</div>
+</sc-if>
+
+<!-- Month card -->
+<section aria-label="Month" style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;padding:8px 8px 10px">
+  <div style="display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 8px">
+    <h2 aria-live="polite" style="margin:0;flex:1;font-size:20px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums">{{ monthTitle }}</h2>
+    <sc-if value="{{ showToday }}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{ goToday }}" style="min-height:34px;padding:0 12px;border-radius:99px;font-size:15px;font-weight:600;color:var(--brand);background:transparent;border:none">Today</button>
+    </sc-if>
+    <button type="button" aria-label="Previous month" onClick="{{ prevMonth }}" style="width:34px;height:34px;flex:none;border-radius:99px;display:grid;place-items:center;color:var(--brand);background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="m15 18-6-6 6-6"></path></svg></button>
+    <button type="button" aria-label="Next month" onClick="{{ nextMonth }}" style="width:34px;height:34px;flex:none;border-radius:99px;display:grid;place-items:center;color:var(--brand);background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="m9 18 6-6-6-6"></path></svg></button>
+  </div>
+  <div aria-hidden="true" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:4px 0 4px">
+    <span style="text-align:center;font-size:12px;font-weight:600;color:var(--faint)">M</span>
+    <span style="text-align:center;font-size:12px;font-weight:600;color:var(--faint)">T</span>
+    <span style="text-align:center;font-size:12px;font-weight:600;color:var(--faint)">W</span>
+    <span style="text-align:center;font-size:12px;font-weight:600;color:var(--faint)">T</span>
+    <span style="text-align:center;font-size:12px;font-weight:600;color:var(--faint)">F</span>
+    <span style="text-align:center;font-size:12px;font-weight:600;color:var(--faint)">S</span>
+    <span style="text-align:center;font-size:12px;font-weight:600;color:var(--faint)">S</span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2px">
+    <sc-for list="{{ weeks }}" as="w" hint-placeholder-count="5">
+      <div role="group" aria-label="{{ w.label }}" style="height:{{ w.h }};overflow:hidden;border-radius:10px;background:{{ w.bg }};border:.5px solid {{ w.edge }};transition:height .36s cubic-bezier(.2,.8,.2,1),background-color .25s ease,border-color .25s ease">
+        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:100%">
+          <sc-for list="{{ w.days }}" as="d" hint-placeholder-count="7">
+            <button type="button" onClick="{{ d.pick }}" aria-label="{{ d.aria }}" aria-pressed="{{ d.pressed }}" aria-current="{{ d.current }}" style="min-width:0;height:100%;padding:4px 1px 4px;margin:0;border:none;border-radius:8px;background:{{ d.colBg }};display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;opacity:{{ d.op }};transition:background-color .2s ease">
+              <span style="width:30px;height:30px;flex:none;border-radius:99px;display:grid;place-items:center;font-size:15px;font-weight:{{ d.weight }};font-variant-numeric:tabular-nums;color:{{ d.numColor }};background:{{ d.numBg }};box-shadow:{{ d.ring }};transition:background-color .2s ease,color .2s ease">{{ d.num }}</span>
+              <span aria-hidden="true" style="height:9px;flex:none;display:flex;align-items:center;justify-content:center;gap:3px;opacity:{{ w.dotsOp }};transition:opacity .2s ease">
+                <sc-for list="{{ d.dots }}" as="dot" hint-placeholder-count="1">
+                  <span style="width:5px;height:5px;border-radius:99px;background:{{ dot.c }};opacity:{{ dot.op }}"></span>
+                </sc-for>
+              </span>
+              <span aria-hidden="true" style="width:100%;flex:none;padding:0 2px;display:flex;flex-direction:column;gap:4px;opacity:{{ w.chipsOp }};transform:{{ w.chipsMove }};transition:opacity .28s ease .08s,transform .32s cubic-bezier(.2,.8,.2,1)">
+                <sc-for list="{{ d.chips }}" as="c" hint-placeholder-count="1">
+                  <span style="height:36px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:{{ c.bg }};opacity:{{ c.op }}">
+                    <span style="font-size:11px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;color:{{ c.textColor }}">{{ c.top }}</span>
+                    <span style="display:flex;align-items:center;gap:3px">
+                      <svg viewBox="0 0 24 24" style="width:12px;height:12px;flex:none;fill:none;stroke:{{ c.iconColor }};stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="{{ c.iconD }}"></path></svg>
+                      <svg viewBox="0 0 24 24" style="width:11px;height:11px;flex:none;fill:none;stroke:{{ c.markColor }};stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="{{ c.markD }}"></path></svg>
+                    </span>
+                  </span>
+                </sc-for>
+                <sc-if value="{{ d.note }}" hint-placeholder-val="{{ false }}">
+                  <span style="padding-top:8px;text-align:center;font-size:11px;font-weight:500;color:var(--faint)">{{ d.note }}</span>
+                </sc-if>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  <div aria-hidden="true" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;padding:10px 4px 0;font-size:12px;color:var(--muted)">
+    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:6px;height:6px;border-radius:99px;background:var(--brand)"></span>Session</span>
+    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:6px;height:6px;border-radius:99px;background:var(--gold)"></span>Race</span>
+    <span style="display:inline-flex;align-items:center;gap:3px"><svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:none;stroke:var(--good);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Available</span>
+    <span style="display:inline-flex;align-items:center;gap:3px"><svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:none;stroke:var(--bad);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="M7 7l10 10M17 7 7 17"></path></svg>Can’t</span>
+    <span style="display:inline-flex;align-items:center;gap:3px"><svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:none;stroke:var(--faint);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="M12 5.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13"></path></svg>Not answered</span>
+  </div>
+</section>
+<p style="margin:8px 0 0;padding:0 4px;font-size:13px;line-height:1.38;color:var(--muted)">Riverside Boat Club’s weeks start on Monday. Tap a week to open it.</p>
+
+<!-- Selected day -->
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 4px;margin:24px 0 8px">
+  <h2 style="margin:0;font-size:20px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums">{{ dayTitle }}</h2>
+  <span style="font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums">{{ daySub }}</span>
+</div>
+<sc-if value="{{ dayEmpty }}" hint-placeholder-val="{{ false }}">
+  <div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;min-height:44px;padding:12px 14px;display:flex;align-items:center;gap:10px">
+    <span style="font-size:15px;color:var(--muted)">{{ dayEmptyText }}</span>
+  </div>
+</sc-if>
+<sc-if value="{{ dayHas }}" hint-placeholder-val="{{ true }}">
+<div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;overflow:hidden">
+  <sc-for list="{{ dayItems }}" as="s" hint-placeholder-count="2">
+    <div>
+      <sc-if value="{{ s.divider }}" hint-placeholder-val="{{ false }}"><div style="height:.5px;margin-left:14px;background:var(--line)"></div></sc-if>
+      <a href="{{ s.href }}" style="min-height:44px;padding:12px 14px;display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none">
+        <span style="width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;background:{{ s.tileBg }};color:{{ s.tileColor }}"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="{{ s.iconD }}"></path></svg></span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+          <strong style="font-size:15px;font-weight:600">{{ s.title }}</strong>
+          <span style="font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">{{ s.sub }}</span>
+          <sc-if value="{{ s.workout }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:var(--brand)">{{ s.workout }}</span></sc-if>
+        </span>
+        <sc-if value="{{ s.status }}" hint-placeholder-val="{{ false }}">
+          <span style="display:inline-flex;align-items:center;gap:4px;flex:none;font-size:13px;font-weight:600;color:{{ s.statusColor }}"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="{{ s.statusD }}"></path></svg>{{ s.status }}</span>
+        </sc-if>
+        <span style="color:var(--faint);display:flex;flex:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="m9 18 6-6-6-6"></path></svg></span>
+      </a>
+      <sc-if value="{{ s.canAnswer }}" hint-placeholder-val="{{ true }}">
+        <div style="height:.5px;margin-left:62px;background:var(--sep)"></div>
+        <div style="min-height:44px;padding:4px 14px 4px 62px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="font-size:15px;color:var(--muted)">{{ s.question }}</span>
+          <div role="group" aria-label="{{ s.groupLabel }}" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)">
+            <button type="button" aria-pressed="{{ s.yes.pressed }}" onClick="{{ s.yes.pick }}" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:{{ s.yes.bg }};border:1px solid {{ s.yes.border }};box-shadow:{{ s.yes.shadow }};color:{{ s.yes.color }}">{{ s.yesLabel }}</button>
+            <button type="button" aria-pressed="{{ s.no.pressed }}" onClick="{{ s.no.pick }}" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:{{ s.no.bg }};border:1px solid {{ s.no.border }};box-shadow:{{ s.no.shadow }};color:{{ s.no.color }}">{{ s.noLabel }}</button>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ s.showReason }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:0 14px 12px 62px;display:flex;flex-direction:column;gap:4px">
+          <input type="text" value="{{ s.reason }}" onChange="{{ s.setReason }}" placeholder="Add a reason (optional)" aria-label="{{ s.reasonLabel }}" style="width:100%;height:36px;padding:0 10px;border-radius:8px;border:none;background:var(--fieldFill);font-size:15px;outline-color:var(--brand)">
+          <span style="font-size:12px;color:var(--muted)">Only your coaches see this</span>
+        </div>
+      </sc-if>
+    </div>
+  </sc-for>
+</div>
+</sc-if>
+
+<!-- Races and events -->
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 4px;margin:32px 0 8px">
+  <h2 style="margin:0;font-size:13px;line-height:18px;font-weight:500;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)">Races and events</h2>
+</div>
+<div style="background:var(--card);border:.5px solid var(--cardEdge);border-radius:12px;overflow:hidden">
+  <sc-for list="{{ races }}" as="s" hint-placeholder-count="2">
+    <div>
+      <sc-if value="{{ s.divider }}" hint-placeholder-val="{{ false }}"><div style="height:.5px;margin-left:14px;background:var(--line)"></div></sc-if>
+      <a href="CoachRace.dc.html" style="min-height:44px;padding:12px 14px;display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none">
+        <span style="width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--goldSoft);color:var(--gold)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"></path></svg></span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+          <strong style="font-size:15px;font-weight:600">{{ s.title }}</strong>
+          <span style="font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">{{ s.sub }}</span>
+        </span>
+        <span style="color:var(--faint);display:flex;flex:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="m9 18 6-6-6-6"></path></svg></span>
+      </a>
+      <div style="height:.5px;margin-left:62px;background:var(--sep)"></div>
+      <div style="min-height:44px;padding:4px 14px 4px 62px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span style="font-size:15px;color:var(--muted)">Can you race?</span>
+        <div role="group" aria-label="{{ s.groupLabel }}" style="width:150px;flex:none;display:flex;padding:2px;border-radius:10px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)">
+          <button type="button" aria-pressed="{{ s.yes.pressed }}" onClick="{{ s.yes.pick }}" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:{{ s.yes.bg }};border:1px solid {{ s.yes.border }};box-shadow:{{ s.yes.shadow }};color:{{ s.yes.color }}">Yes</button>
+          <button type="button" aria-pressed="{{ s.no.pressed }}" onClick="{{ s.no.pick }}" style="flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;background:{{ s.no.bg }};border:1px solid {{ s.no.border }};box-shadow:{{ s.no.shadow }};color:{{ s.no.color }}">No</button>
+        </div>
+      </div>
+    </div>
+  </sc-for>
+  <div style="height:.5px;margin-left:14px;background:var(--line)"></div>
+  <div style="min-height:44px;padding:12px 14px;display:flex;align-items:center;gap:12px">
+    <span style="width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--raised);color:var(--muted)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4"></path></svg></span>
+    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+      <strong style="font-size:15px;font-weight:600">Club closed for Christmas</strong>
+      <span style="font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">Mon 21 Dec – Sun 3 Jan · no sessions</span>
+    </span>
+  </div>
+</div>
+<p style="margin:12px 0 0;padding:0 4px;font-size:13px;line-height:1.38;color:var(--muted)">You can change an answer until the session starts. Your coaches see it straight away.</p>
+</main>
+
+<nav aria-label="Tabs" style="position:absolute;z-index:20;left:28px;right:28px;bottom:22px;height:62px;display:flex;gap:8px"><div style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;border-radius:999px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><a href="Feed.dc.html" style="min-width:0;border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--muted);background:transparent;border:1px solid transparent"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="m3 11 9-7 9 7v9h-6v-6H9v6H3z"></path></svg>Feed</a><a href="Rankings.dc.html" style="min-width:0;border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--muted);background:transparent;border:1px solid transparent"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M5 20v-7h4v7M10 20V7h4v13M15 20v-10h4v10"></path></svg>Rankings</a><a href="RowerCalendarIdea1.dc.html" aria-current="page" style="min-width:0;border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--brand);background:var(--lg-fill-strong);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),0 2px 4px rgba(0,0,0,.18)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendar</a><a href="Profile.dc.html" style="min-width:0;border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--muted);background:transparent;border:1px solid transparent"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path><circle cx="12" cy="8" r="4"></circle></svg>Profile</a></div><a href="RowerLogCoaching.dc.html" aria-label="Log workout" style="width:62px;flex:none;border-radius:999px;display:grid;place-items:center;color:var(--onBrand);background:var(--brand);box-shadow:0 6px 18px color-mix(in srgb,var(--brand) 40%,transparent);text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 5v14M5 12h14"></path></svg></a></nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["dark", "light"], "default": "dark", "tsType": "string"}, "$preview": {"width": 393, "height": 2207}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["dark", "light"], "default": "dark", "tsType": "string"}, "$preview": {"width": 393, "height": 1640}}'>
 class Component extends DCLogic {
+  // Sample data shared by the five Calendar ideas, on the real 2026 calendar:
+  // today is Thu 3 Dec, the December grid starts on Mon 30 Nov.
+  data() {
+    if (this._data) return this._data;
+    const S = [];
+    const add = (o) => S.push(o);
+    // December, as the brief gives it
+    add({ id: 'd1', date: '2026-11-30', time: '06:30', end: '07:45', kind: 'erg', title: 'Erg', place: 'Erg room', workout: 'Workout: 5 × 1 km at rate 26', past: 'attended' });
+    add({ id: 'd2', date: '2026-12-01', time: '07:00', end: '08:30', kind: 'water', title: 'Coxless four “Kestrel”', place: 'Seat 3 · Boathouse', past: 'attended' });
+    add({ id: 'd3', date: '2026-12-02', time: '18:00', end: '19:00', kind: 'land', title: 'Circuits', place: 'Sports hall', past: 'missed' });
+    add({ id: 'd4', date: '2026-12-03', time: '18:00', end: '19:30', kind: 'erg', title: 'Erg', place: 'Erg room', workout: 'Workout: 3 × 2 km at rate 24 · From your coach', ans: 'yes' });
+    add({ id: 'd5', date: '2026-12-04', time: '06:30', end: '07:30', kind: 'erg', title: 'Erg', place: 'Erg room', workout: 'Workout: Steady state 60′ · From your coach' });
+    add({ id: 'd6a', date: '2026-12-05', time: '08:00', end: '10:00', kind: 'water', title: 'Eight “Heron”', place: 'Seat 5 (bow side) · Boathouse', ans: 'yes' });
+    add({ id: 'd6b', date: '2026-12-05', time: '14:00', end: '15:00', kind: 'land', title: 'Weights', place: 'Gym' });
+    add({ id: 'd8', date: '2026-12-07', time: '06:30', end: '07:45', kind: 'erg', title: 'Erg', place: 'Erg room', workout: 'Workout: 2 km test · From your coach' });
+    add({ id: 'd9', date: '2026-12-08', time: '07:00', end: '08:30', kind: 'water', title: 'Coxless four “Kestrel”', place: 'Seat 3 · Boathouse' });
+    add({ id: 'd10', date: '2026-12-09', time: '18:00', end: '19:00', kind: 'land', title: 'Circuits', place: 'Sports hall', ans: 'no', reason: 'Lab until 7' });
+    add({ id: 'd11', date: '2026-12-10', time: '18:00', end: '19:30', kind: 'erg', title: 'Erg', place: 'Erg room', workout: 'Workout: 4 × 10′ at rate 20 · From your coach' });
+    add({ id: 'r13', date: '2026-12-12', time: '07:30', kind: 'race', title: 'Winter Head', place: 'River Wensum · boats leave 07:30' });
+    add({ id: 'd15', date: '2026-12-14', time: '06:30', end: '07:45', kind: 'erg', title: 'Erg', place: 'Erg room', workout: 'Workout: 8 × 500 m at rate 30 · From your coach' });
+    add({ id: 'd16', date: '2026-12-15', time: '07:00', end: '08:30', kind: 'water', title: 'Coxless four “Kestrel”', place: 'Seat 3 · Boathouse' });
+    add({ id: 'd18', date: '2026-12-17', time: '18:00', end: '19:00', kind: 'erg', title: 'Erg', place: 'Erg room', workout: 'Workout: 45′ at rate 20 · From your coach' });
+    add({ id: 'r20', date: '2026-12-19', time: '09:00', kind: 'race', title: 'Christmas Sprints', place: 'Boathouse · first race 09:00', ans: 'yes' });
+    // November (past): the usual week
+    const pat = { 0: ['06:30', '07:45', 'erg', 'Erg', 'Erg room', 'Workout: 6 × 1 km at rate 24'], 1: ['07:00', '08:30', 'water', 'Coxless four “Kestrel”', 'Seat 3 · Boathouse'], 2: ['18:00', '19:00', 'land', 'Circuits', 'Sports hall'], 3: ['18:00', '19:30', 'erg', 'Erg', 'Erg room', 'Workout: 3 × 20′ at rate 20'], 5: ['08:00', '10:00', 'water', 'Eight “Heron”', 'Seat 5 (bow side) · Boathouse'] };
+    const missed = { '2026-11-12': 1, '2026-11-22': 1 };
+    for (let day = 1; day <= 29; day++) {
+      const dt = this.mk(2026, 10, day); const wd = (dt.getDay() + 6) % 7; const p = pat[wd]; if (!p) continue;
+      const iso = this.iso(dt);
+      add({ id: 'n' + day, date: iso, time: p[0], end: p[1], kind: p[2], title: p[3], place: p[4], workout: p[5] ? 'Workout: ' + p[5].replace('Workout: ', '') : '', past: missed[iso] ? 'missed' : 'attended' });
+    }
+    // January: back after the break
+    for (let day = 4; day <= 31; day++) {
+      const dt = this.mk(2027, 0, day); const wd = (dt.getDay() + 6) % 7; const p = pat[wd]; if (!p || wd === 2) continue;
+      add({ id: 'j' + day, date: this.iso(dt), time: p[0], end: p[1], kind: p[2], title: p[3], place: p[4], workout: p[5] || '' });
+    }
+    this._data = S;
+    return S;
+  }
+  mk(y, m, d) { return new Date(y, m, d); }
+  iso(d) { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  parse(s) { const [y, m, d] = s.split('-').map(Number); return this.mk(y, m - 1, d); }
+  add(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  monday(d) { return this.add(d, -((d.getDay() + 6) % 7)); }
+  closed(iso) { return iso >= '2026-12-21' && iso <= '2027-01-03'; }
+
+  ansOf(s) { const a = (this.state.ans || {})[s.id]; return a === undefined ? (s.ans || null) : a; }
+  setAns(id, v) { const ans = { ...(this.state.ans || {}) }; ans[id] = ans[id] === v && v !== null ? null : v; this.setState({ ans }); }
+
+  gridFor(y, m) {
+    const first = this.mk(y, m, 1);
+    const start = this.monday(first);
+    const last = this.mk(y, m + 1, 0);
+    const weeks = [];
+    for (let w = start; w <= last; w = this.add(w, 7)) weeks.push(w);
+    return weeks;
+  }
+  pickWeek(y, m) {
+    const TODAY = '2026-12-03';
+    const S = this.data();
+    const weeks = this.gridFor(y, m);
+    const todayMon = this.iso(this.monday(this.parse(TODAY)));
+    const keys = weeks.map((w) => this.iso(w));
+    let wk = keys.indexOf(todayMon) >= 0 ? todayMon : null;
+    const monthIso = (d) => d.getMonth() === m;
+    const daysOf = (k) => [0, 1, 2, 3, 4, 5, 6].map((i) => this.add(this.parse(k), i));
+    if (!wk) {
+      if (keys[keys.length - 1] < TODAY) wk = keys[keys.length - 1];
+      else wk = keys.find((k) => daysOf(k).some((d) => S.some((s) => s.date === this.iso(d)))) || keys[0];
+    }
+    let sel = null;
+    if (wk === todayMon) sel = TODAY;
+    else {
+      const ds = daysOf(wk).filter(monthIso);
+      const withS = ds.find((d) => S.some((s) => s.date === this.iso(d)));
+      sel = this.iso(withS || ds[0]);
+    }
+    return { weekKey: wk, sel };
+  }
+
   renderVals() {
     const DARK = {"bg": "#09090b", "base": "#101114", "card": "#1b1c21", "raised": "#292c34", "line": "#464a56", "cardEdge": "rgba(70,74,86,.7)", "text": "#f7f8fc", "muted": "#bbc0ce", "faint": "#a3abba", "brand": "#91b8ff", "brandSoft": "rgba(145,184,255,.14)", "onBrand": "#09090b", "good": "#78d7ac", "accent": "#c6adff", "accentSoft": "rgba(198,173,255,.12)", "gold": "#efc37c", "goldSoft": "rgba(239,195,124,.12)", "bad": "#ff766f", "lgFill": "rgba(58,62,74,.42)", "lgFillStrong": "rgba(92,98,114,.55)", "lgEdge": "rgba(255,255,255,.16)", "lgHi": "rgba(255,255,255,.28)", "lgLo": "rgba(0,0,0,.22)", "lgShadow": "0 7px 22px rgba(0,0,0,.22)", "dim": "rgba(0,0,0,.5)", "sep": "rgba(255,255,255,.12)", "switchOn": "#91b8ff", "switchOff": "rgba(120,120,128,.36)", "fieldFill": "rgba(118,118,128,.24)"};
     const LIGHT = {"bg": "#dfe3eb", "base": "#edf0f5", "card": "#ffffff", "raised": "#dce2ec", "line": "#949eae", "cardEdge": "#a8b1bf", "text": "#111723", "muted": "#3e4c61", "faint": "#4e5c70", "brand": "#214fa3", "brandSoft": "rgba(33,79,163,.12)", "onBrand": "#ffffff", "good": "#176a4a", "accent": "#67409b", "accentSoft": "rgba(103,64,155,.10)", "gold": "#84500b", "goldSoft": "rgba(132,80,11,.10)", "bad": "#c93c36", "lgFill": "rgba(255,255,255,.52)", "lgFillStrong": "rgba(255,255,255,.92)", "lgEdge": "rgba(40,55,85,.16)", "lgHi": "rgba(255,255,255,.95)", "lgLo": "rgba(30,45,75,.08)", "lgShadow": "0 7px 22px rgba(25,40,70,.12)", "dim": "rgba(17,23,35,.35)", "sep": "rgba(60,60,67,.18)", "switchOn": "#214fa3", "switchOff": "rgba(120,120,128,.20)", "fieldFill": "rgba(118,118,128,.12)"};
     const t = (this.props.theme ?? 'dark') === 'light' ? LIGHT : DARK;
-    const TG = {};
-    const tg = {};
-    for (const k of Object.keys(TG)) {
-      const on = (this.state['tg_' + k] ?? TG[k]);
-      tg[k] = { on: on ? 'true' : 'false', onb: on, bg: on ? t.switchOn : t.switchOff, x: on ? 'translateX(20px)' : 'translateX(0)',
-        flip: () => this.setState({ ['tg_' + k]: !on }) };
-    }
-    const CK = {"week": {"value": "next", "options": ["this", "next"]}};
-    const ck = {};
-    for (const g of Object.keys(CK)) {
-      const cur = this.state[g] ?? CK[g].value;
-      ck[g] = {};
-      for (const o of CK[g].options) {
-        const on = cur === o;
-        ck[g][o] = { on, pressed: on ? 'true' : 'false', pick: () => this.setState({ [g]: o }),
-          color: on ? 'var(--text)' : 'var(--muted)', bg: on ? 'var(--lg-fill-strong)' : 'transparent',
-          border: on ? 'var(--lg-edge)' : 'transparent', shadow: on ? 'inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),0 2px 4px rgba(0,0,0,.18)' : 'none' };
-      }
-    }
-    return { t, tg, ck };
+
+    const TODAY = '2026-12-03';
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const MSH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const DSH = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const ICON = {
+      erg: 'M4 5h16v10H4zM8 19h8M12 15v4M8 10h3',
+      land: 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12',
+      water: 'M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0',
+      race: 'M5 21V4M5 4h12l-2.5 4.5L17 13H5',
+    };
+    const TICK = 'm5 12.5 4.5 4.5L19 7', CROSS = 'M7 7l10 10M17 7 7 17', RING = 'M12 5.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13';
+
+    const S = this.data();
+    const y = this.state.y ?? 2026, m = this.state.m ?? 11;
+    const def = (this.state.weekKey ? null : this.pickWeek(y, m));
+    const weekKey = this.state.weekKey ?? def.weekKey;
+    const sel = this.state.sel ?? def.sel;
+    const todayMon = this.iso(this.monday(this.parse(TODAY)));
+
+    const byDate = {};
+    for (const s of S) (byDate[s.date] = byDate[s.date] || []).push(s);
+    for (const k in byDate) byDate[k].sort((a, b) => a.time.localeCompare(b.time));
+
+    const seg = (on) => ({ pressed: on ? 'true' : 'false', bg: on ? 'var(--lg-fill-strong)' : 'transparent', border: on ? 'var(--lg-edge)' : 'transparent', shadow: on ? 'inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),0 2px 4px rgba(0,0,0,.18)' : 'none', color: on ? 'var(--text)' : 'var(--muted)' });
+
+    // Month grid
+    const weeks = this.gridFor(y, m).map((w) => {
+      const key = this.iso(w);
+      const open = key === weekKey;
+      const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+        const dt = this.add(w, i); const iso = this.iso(dt);
+        const inMonth = dt.getMonth() === m;
+        const past = iso < TODAY, isToday = iso === TODAY, isSel = open && iso === sel;
+        const ss = byDate[iso] || [];
+        const closed = this.closed(iso);
+        const chips = ss.map((s) => {
+          const a = this.ansOf(s);
+          let markD = RING, markColor = 'var(--faint)';
+          if (s.past === 'attended' || a === 'yes') { markD = TICK; markColor = 'var(--good)'; }
+          if (s.past === 'missed' || a === 'no') { markD = CROSS; markColor = 'var(--bad)'; }
+          const race = s.kind === 'race';
+          return { top: race ? 'Race' : s.time, iconD: ICON[s.kind], markD, markColor,
+            bg: past ? 'var(--raised)' : (race ? 'var(--goldSoft)' : 'var(--brandSoft)'),
+            iconColor: past ? 'var(--faint)' : (race ? 'var(--gold)' : 'var(--brand)'),
+            textColor: past ? 'var(--faint)' : 'var(--text)', op: past ? '.7' : '1' };
+        });
+        const dots = ss.slice(0, 3).map((s) => ({ c: s.kind === 'race' ? 'var(--gold)' : 'var(--brand)', op: past ? '.45' : '1' }));
+        let numColor = past ? 'var(--faint)' : 'var(--text)', numBg = 'transparent', ring = 'none';
+        if (closed) numColor = 'var(--faint)';
+        if (isToday) { numColor = 'var(--brand)'; ring = 'inset 0 0 0 1.5px var(--brand)'; }
+        if (isSel) { numColor = 'var(--onBrand)'; numBg = 'var(--brand)'; ring = 'none'; }
+        const n = ss.length;
+        const aria = DAYS[dt.getDay()] + ' ' + dt.getDate() + ' ' + MONTHS[dt.getMonth()] + (isToday ? ', today' : '') + ', ' + (closed ? 'club closed' : n === 0 ? 'nothing on' : n === 1 ? '1 session' : n + ' sessions') + (open ? '' : ', opens this week');
+        return { num: String(dt.getDate()), iso, chips, dots, aria,
+          pressed: isSel ? 'true' : 'false', current: isToday ? 'date' : 'false',
+          op: inMonth ? '1' : '.4', weight: isToday || isSel ? '700' : '500',
+          numColor, numBg, ring, colBg: isSel ? 'var(--raised)' : 'transparent',
+          note: n ? '' : (closed ? 'Closed' : inMonth ? 'Rest' : ''),
+          pick: () => this.setState({ weekKey: key, sel: iso }) };
+      });
+      const maxChips = Math.max(1, ...days.map((d) => d.chips.length));
+      const end = this.add(w, 6);
+      return { days, h: open ? (44 + maxChips * 40 + 8) + 'px' : '44px',
+        bg: open ? 'var(--base)' : 'transparent', edge: open ? 'var(--cardEdge)' : 'transparent',
+        dotsOp: open ? '0' : '1', chipsOp: open ? '1' : '0', chipsMove: open ? 'translateY(0)' : 'translateY(-6px)',
+        label: 'Week of ' + w.getDate() + ' ' + MSH[w.getMonth()] + ' to ' + end.getDate() + ' ' + MSH[end.getMonth()] + (open ? ', open' : '') };
+    });
+
+    const goMonth = (dy) => {
+      let nm = m + dy, ny = y;
+      if (nm < 0) { nm = 11; ny--; } if (nm > 11) { nm = 0; ny++; }
+      this.setState({ y: ny, m: nm, ...this.pickWeek(ny, nm) });
+    };
+
+    // Banner: this week and next
+    const rangeEnd = this.iso(this.add(this.monday(this.parse(TODAY)), 13));
+    const due = S.filter((s) => s.kind !== 'race' && s.date >= TODAY && s.date <= rangeEnd);
+    const answered = due.filter((s) => this.ansOf(s)).length;
+    const left = due.length - answered;
+    const banner = { show: left > 0, answered, total: due.length,
+      pct: (due.length ? (answered / due.length * 100).toFixed(1) : 100) + '%',
+      text: answered + ' of ' + due.length + ' answered for this week and next. Your coaches plan the week from your answers, so a week’s notice helps.',
+      button: 'Available for the other ' + left,
+      fill: () => { const ans = { ...(this.state.ans || {}) }; for (const s of due) if (!this.ansOf(s)) ans[s.id] = 'yes'; this.setState({ ans }); } };
+
+    // Selected day
+    const sd = this.parse(sel);
+    const items = (byDate[sel] || []).map((s, i) => {
+      const a = this.ansOf(s);
+      const race = s.kind === 'race';
+      const past = !!s.past;
+      const water = s.kind === 'water';
+      const label = race ? s.title : s.title + ' ' + s.time;
+      return { divider: i > 0, title: s.title,
+        sub: race ? DSH[sd.getDay()] + ' ' + sd.getDate() + ' ' + MSH[sd.getMonth()] + ' · ' + s.place : s.time + '–' + s.end + ' · ' + s.place,
+        workout: s.workout || '',
+        href: race ? 'CoachRace.dc.html' : (water ? 'RowerWaterSession.dc.html' : 'RowerPractice.dc.html'),
+        iconD: ICON[s.kind],
+        tileBg: past ? 'var(--raised)' : (race ? 'var(--goldSoft)' : 'var(--brandSoft)'),
+        tileColor: past ? 'var(--faint)' : (race ? 'var(--gold)' : 'var(--brand)'),
+        status: s.past === 'attended' ? 'Attended' : s.past === 'missed' ? 'Missed' : '',
+        statusColor: s.past === 'attended' ? 'var(--good)' : 'var(--bad)',
+        statusD: s.past === 'attended' ? TICK : CROSS,
+        canAnswer: !past,
+        question: race ? 'Can you race?' : 'Can you make it?',
+        groupLabel: (race ? 'Can you race ' : 'Can you make ') + label,
+        yesLabel: race ? 'Yes' : 'Available', noLabel: race ? 'No' : 'Can’t',
+        yes: { ...seg(a === 'yes'), pick: () => this.setAns(s.id, 'yes') },
+        no: { ...seg(a === 'no'), pick: () => this.setAns(s.id, 'no') },
+        showReason: !past && !race && a === 'no',
+        reason: (this.state.reasons || {})[s.id] ?? (s.reason || ''),
+        reasonLabel: 'Reason you can’t make ' + label,
+        setReason: (e) => this.setState({ reasons: { ...(this.state.reasons || {}), [s.id]: e.target.value } }) };
+    });
+    const isToday = sel === TODAY;
+    const n = items.length;
+    const dayTitle = DAYS[sd.getDay()] + ' ' + sd.getDate() + ' ' + MONTHS[sd.getMonth()];
+    const daySub = (isToday ? 'Today · ' : '') + (n === 0 ? 'Nothing on' : n === 1 ? '1 session' : n + ' sessions');
+    const dayEmptyText = this.closed(sel) ? 'Club closed for Christmas · back on Mon 4 Jan' : (sel < TODAY ? 'No session on this day' : 'Rest day · nothing on');
+
+    // Races and events (from today on)
+    const races = S.filter((s) => s.kind === 'race' && s.date >= TODAY).map((s, i) => {
+      const a = this.ansOf(s); const d = this.parse(s.date);
+      return { divider: i > 0, title: s.title, sub: DSH[d.getDay()] + ' ' + d.getDate() + ' ' + MSH[d.getMonth()] + ' · ' + s.place,
+        groupLabel: 'Can you race ' + s.title,
+        yes: { ...seg(a === 'yes'), pick: () => this.setAns(s.id, 'yes') },
+        no: { ...seg(a === 'no'), pick: () => this.setAns(s.id, 'no') } };
+    });
+
+    return { t, weeks, banner,
+      monthTitle: MONTHS[m] + ' ' + y,
+      showToday: !(y === 2026 && m === 11 && weekKey === todayMon && sel === TODAY),
+      goToday: () => this.setState({ y: 2026, m: 11, weekKey: todayMon, sel: TODAY }),
+      prevMonth: () => goMonth(-1), nextMonth: () => goMonth(1),
+      dayTitle, daySub, dayItems: items, dayHas: n > 0, dayEmpty: n === 0, dayEmptyText, races };
   }
 }
 </script>

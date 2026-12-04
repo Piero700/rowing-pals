@@ -45,11 +45,11 @@ From Xcode: plug the iPhone in, choose it at the top of the Xcode window, and pr
 1. **Calendar** tab → tap a day → **Add** → **Mixed session**.
    - [ ] *What* says **Circuits**; the Plan has **Add exercise** and **Add erg piece**, and a **Rounds** row.
 2. **Add erg piece** → **Time** → type **2000** (it shows **20:00**) → **Rate** 20 → **Done**.
-   - [ ] **Erg · 20:00 · rate 20**.
+   - [ ] **Erg** on the left, **20:00 · rate 20** on the right.
 3. Add an exercise (any), set **Rounds** to 3, **Save**.
    - [ ] The Calendar row says **"3 rounds"**.
 4. Try a rate of **60** on an erg piece.
-   - [ ] It turns red with "Invalid rate: enter a rate between 14 and 50." and **Done** is greyed.
+   - [ ] "Invalid rate: enter a rate between 14 and 50." shows in red under the note and **Done** is greyed.
 
 ## 5. The rower's Calendar
 
