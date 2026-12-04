@@ -94,6 +94,12 @@ final class CrewBoatViewModel {
     }
     var isSessionBoat: Bool { if case .session = mode { true } else { false } }
 
+    /// A crew to draw without loading the club, for the snapshot tests.
+    func useSample(members: [ClubMember], seats: [Int: UUID]) {
+        self.members = members
+        self.seats = seats
+    }
+
     func member(_ id: UUID?) -> ClubMember? { members.first { $0.id == id } }
 
     func side(of seat: Int) -> RowingSide? { BoatRules.side(ofSeat: seat, setup: setup) }

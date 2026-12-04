@@ -91,7 +91,7 @@ enum RaceBoatParts {
         context.stroke(shaft, with: .color(R.oar), style: StrokeStyle(lineWidth: R.oarLine * k, lineCap: .round))
         drawBlade(in: &context, neck: neck, direction: d, length: g.bladeLength, colour: bladeColour)
 
-        let ppm = R.pointsPerMetre
+        let ppm = g.ppm
         let gunwale = y + side * g.halfBeam * 0.8
         var rigger = Path()
         rigger.move(to: CGPoint(x: x - 0.55 * ppm, y: gunwale))
@@ -126,7 +126,7 @@ enum RaceBoatParts {
     @discardableResult
     static func drawRower(in context: inout GraphicsContext, handles: [CGPoint], y: CGFloat, sculls: Bool,
                           kit: Color, isMine: Bool, scale k: CGFloat) -> CGFloat {
-        let ppm = R.pointsPerMetre
+        let ppm = k * R.figureScaleBase
         let shoulders = (handles.map(\.x).min() ?? 0) + 0.42 * ppm
         let hips = shoulders + 0.45 * ppm
         for dy in [-R.legSpread * k, R.legSpread * k] {
@@ -168,10 +168,13 @@ enum RaceBoatParts {
         }
     }
 
-    private static func drawRing(in context: inout GraphicsContext, centre: CGPoint, scale k: CGFloat) {
+    /// A ring round a person in the boat: yours in brand blue; when crewing, the seat being chosen
+    /// for (solid) or an empty seat (dashed) in white.
+    static func drawRing(in context: inout GraphicsContext, centre: CGPoint, scale k: CGFloat,
+                         colour: Color = Tokens.Accent.brand, lineWidth: CGFloat = R.ringLine, dash: [CGFloat] = []) {
         let r = R.ringRadius * k
         context.stroke(Path(ellipseIn: CGRect(x: centre.x - r, y: centre.y - r, width: r * 2, height: r * 2)),
-                       with: .color(Tokens.Accent.brand), lineWidth: R.ringLine)
+                       with: .color(colour), style: StrokeStyle(lineWidth: lineWidth, dash: dash))
     }
 
     private static func drawCap(in context: inout GraphicsContext, centre: CGPoint, radius: CGFloat) {

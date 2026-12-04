@@ -316,79 +316,34 @@ enum Tokens {
         /// A name button under a seat when crewing, and its corners.
         static let seatButtonHeight: CGFloat = 48
         static let seatButtonRadius: CGFloat = 10
-        static let lineWidth: CGFloat = 1.3
         static let selectedLineWidth: CGFloat = 2.2
-        static let riggerLineWidth: CGFloat = 1.8
         static let dash: [CGFloat] = [4, 3]
-        /// "Stern" / "Bow" above and below a drawn boat.
-        static let endLabelHeight: CGFloat = 13
-        /// Where along the hull the sculler sits, from the stern.
-        static let singleSeatAt: CGFloat = 0.46
-        /// A single on its side on the coach's screens, where it sits with names in a strip.
-        static let sidewaysSingleLength: CGFloat = 260
-        /// Bigger boats on the rower's Feed, on their side like the single and scrolling sideways
-        /// (decision 82), drawn like a real boat with the oars at the catch (decision 86, draft A):
-        /// a seat every 64 pt, the cox a shorter step, the stern and bow ends, the hull's centre line.
-        static let sidewaysSeatSpacing: CGFloat = 64
-        static let sidewaysCoxStep: CGFloat = 46
-        static let sidewaysEnd: CGFloat = 38
-        static let sidewaysBowEnd: CGFloat = 50
-        static let sidewaysHullCentre: CGFloat = 74
-        static let sidewaysHullHalfWidth: CGFloat = 9
-        /// The hull's colour: the raised card with this much of the secondary ink in it.
-        static let sidewaysHullTint: Double = 0.3
-        static let sidewaysHullLine: CGFloat = 1.2
-        /// A coloured boat's deck: the raised card with this much of the boat's colour (decision 87).
-        static let colouredDeckTint: Double = 0.45
         /// The colour swatches when crewing, and the ring round the chosen one.
         static let swatch: CGFloat = 30
         static let swatchRing: CGFloat = 2.5
-        /// The crewing screen's boat on its side: wider seats so each has its name button under it,
-        /// and the drawing's height with the buttons.
+        /// A seat button's width when no two seats share a row (a single).
         static let crewSeatSpacing: CGFloat = 84
-        static let crewHeight: CGFloat = 214
-        /// Where the seat buttons start, under the blades; the tap target on each seat; how far
-        /// towards the stern the ⇄ sits from its seat.
-        static let crewButtonTop: CGFloat = 148
-        static let seatTapTarget: CGFloat = 34
-        static let flipButtonOffset: CGFloat = 24
-        static let sidewaysCentreLine: CGFloat = 0.6
-        static let sidewaysBowBall: CGFloat = 2.8
-        /// The wing rigger: the pin out from the hull's side, how far along the hull its arms
-        /// reach, and its line.
-        static let sidewaysRiggerReach: CGFloat = 13
-        static let sidewaysRiggerSpread: CGFloat = 11
-        static let sidewaysRiggerLine: CGFloat = 1.3
-        static let sidewaysPinRadius: CGFloat = 1.8
-        /// The pin sits a little bow-side of the seat.
-        static let sidewaysPinLead: CGFloat = 4
-        /// The oar at the catch: swept towards the bow by this angle (degrees), the shaft out from the
-        /// pin and in to the handle, and its line.
-        static let sidewaysOarAngle: Double = 38
-        static let sidewaysOarOutboard: CGFloat = 40
-        static let sidewaysOarInboard: CGFloat = 13
-        static let sidewaysOarLine: CGFloat = 1.9
-        /// The spoon blade, squared at the catch, its face to the stern side of the shaft.
-        static let sidewaysBladeLength: CGFloat = 17
-        static let sidewaysBladeWidth: CGFloat = 6.5
-        static let sidewaysBladeLine: CGFloat = 0.6
-        static let sidewaysSeatRadius: CGFloat = 10.5
-        static let sidewaysCoxSeat: CGFloat = 16
-        static let sidewaysCoxSeatCorner: CGFloat = 5
-        static let sidewaysSeatLine: CGFloat = 1.3
-        static let sidewaysMarkFont: CGFloat = 9.5
-        static let sidewaysNameTop: CGFloat = 140
-        static let sidewaysHeight: CGFloat = 174
+        /// The bar under a boat that scrolls, showing where you are along it.
         static let sidewaysBarHeight: CGFloat = 3
 
         /// Boats drawn top down like the World Rowing race graphics (decision 113, canvas board
         /// "Boats like the World Rowing race graphics · option A to scale"): every boat to scale on
         /// open water between buoy lines, the crew at the catch, athlete tags under the boat. Used on
-        /// the Feed, the Boats tab, saved boats and a session's boats; the crewing screen keeps the
-        /// drawing above, wide enough for its seat buttons.
+        /// the Feed, the Boats tab, saved boats, a session's boats and, drawn larger, the crewing screen.
         enum Race {
             /// One scale for every boat, so an eight is longer than a four and a four than a double.
             static let pointsPerMetre: CGFloat = 22
+            /// The crewing screen draws every boat larger, so an eight's seats are a finger apart
+            /// and the seat buttons under them fit in two staggered rows.
+            static let crewPointsPerMetre: CGFloat = 34
+            /// The scale the crew figures and line widths are drawn at, in points per metre.
+            static let figureScaleBase: CGFloat = 24
+            /// Crewing: the seat buttons' two rows under the water, each tall enough for a name and a
+            /// two-line note, and the gap above them and between buttons.
+            static let crewButtonRow: CGFloat = 66
+            static let crewButtonGap: CGFloat = 8
+            /// Crewing: the ⇄ this far sternwards of its seat's rigger pin.
+            static let flipButtonBack: CGFloat = 0.55
             /// Hulls are drawn this much wider than true so a crew fits inside them.
             static let beamExaggeration: CGFloat = 1.7
             /// Water left of the stern and right of the bow.
