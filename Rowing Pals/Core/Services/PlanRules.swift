@@ -33,6 +33,14 @@ nonisolated enum PlanRules {
         }
     }
 
+    /// The coach's note on an item, if any.
+    static func note(_ item: PlanItem) -> String? {
+        switch item {
+        case .exercise(let exercise): exercise.note
+        case .erg(let piece): piece.note
+        }
+    }
+
     /// "70%", "40 kg", "42.5 kg", "Bodyweight"; nil for a load with no number where one is needed.
     static func loadText(_ load: ExerciseLoad) -> String? {
         switch load.kind {
