@@ -8,7 +8,8 @@ import Foundation
 /// New or Edit practice (CoachPracticeNew; decisions 39, 68): what, when, where, the squads it's
 /// for (none means the whole club), every week until a day, and the two-hour reminder. An existing
 /// practice in a series saves for itself or for it and the rest of the series; it can be cancelled
-/// the same two ways.
+/// the same two ways. A weights or mixed session (decision 115) is a practice with a plan: its
+/// exercises (and, mixed, erg pieces) in order, and how many rounds.
 @MainActor
 @Observable
 final class PracticeEditorViewModel {
@@ -29,6 +30,10 @@ final class PracticeEditorViewModel {
     var repeats = false
     var repeatUntil: Date
     var remind = true
+    /// Ordinary, weights or mixed; an existing practice's own kind once loaded.
+    private(set) var kind: PracticeKind
+    var plan: [PlanEntry] = []
+    var rounds = 1
 
     private(set) var existing: Practice?
     private(set) var squads: [Squad] = []
@@ -37,11 +42,24 @@ final class PracticeEditorViewModel {
     private(set) var hasLoaded = false
     var errorMessage: String?
 
-    /// Quick picks for what the session is.
-    static let titles = ["Water", "Erg", "Circuits", "Weights", "Land training"]
+    /// Quick picks for what an ordinary practice is. Weights and Circuits have their own options
+    /// (decision 115).
+    nonisolated static let titles = ["Water", "Erg", "Land training"]
 
-    init(practiceId: UUID?, day: Date?, calendar: Calendar = .current) {
+    /// Why a weights or mixed session can't be saved yet; nil when it can.
+    nonisolated static func planProblem(kind: PracticeKind, plan: [PlanItem]) -> String? {
+        guard plan.isEmpty else { return nil }
+        switch kind {
+        case .practice: return nil
+        case .weights: return "Add at least one exercise."
+        case .mixed: return "Add at least one exercise or erg piece."
+        }
+    }
+
+    init(practiceId: UUID?, day: Date?, kind: PracticeKind = .practice, calendar: Calendar = .current) {
         self.practiceId = practiceId
+        self.kind = kind
+        if practiceId == nil && kind.hasPlan { title = kind.defaultTitle }
         let start = calendar.startOfDay(for: day ?? Date())
         self.day = start
         let startTime = calendar.date(bySettingHour: 6, minute: 30, second: 0, of: start) ?? start
@@ -82,7 +100,7 @@ final class PracticeEditorViewModel {
     var problem: String? {
         if endsAt <= startsAt { return "It has to end after it starts." }
         if isNew && repeats && calendar.startOfDay(for: repeatUntil) < day { return "Repeat until a day on or after the first practice." }
-        return nil
+        return Self.planProblem(kind: kind, plan: plan.map(\.item))
     }
 
     func load() async {
@@ -100,6 +118,9 @@ final class PracticeEditorViewModel {
                 endTime = practice.endsAt
                 squadIds = Set(practice.squadIds)
                 remind = practice.remind
+                kind = practice.kind
+                plan = practice.plan.map { PlanEntry(item: $0) }
+                rounds = practice.rounds
                 if let series = practice.seriesId, let last = try? await CalendarService.lastInSeries(series) {
                     repeats = true
                     repeatUntil = calendar.startOfDay(for: last.startsAt)
@@ -123,7 +144,8 @@ final class PracticeEditorViewModel {
         defer { isSaving = false }
         let draft = CalendarService.PracticeDraft(
             title: title, place: place, startsAt: startsAt, endsAt: endsAt, squadIds: squadIds,
-            repeatUntil: isNew && repeats ? repeatUntil : nil, remind: remind
+            repeatUntil: isNew && repeats ? repeatUntil : nil, remind: remind,
+            kind: kind, plan: plan.map(\.item), rounds: kind == .mixed ? rounds : 1
         )
         do {
             if let practiceId {
