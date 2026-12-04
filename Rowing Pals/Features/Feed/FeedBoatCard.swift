@@ -8,8 +8,9 @@ import SwiftUI
 /// The rower's boat for their next water session, at the top of the Feed (RowerBoat; decision 67):
 /// "Your boat · Sat 07:00" and the boat type, "You’re at stroke in M1 four", who set it, the
 /// rigging and where to meet, the boat on its side with their seat filled in and the crew's names
-/// under their seats — scrolling sideways, opened on their seat (decision 82) — and the plan. A
-/// single is just the boat on its side (user, 2026-10-17). Shown on the day until the session ends.
+/// on tags under the boat, drawn like the race graphics (decision 113) — scrolling sideways, opened on
+/// their seat (decision 82) — and the plan. A single has no tag (user, 2026-10-17). Shown on the day until
+/// the session ends.
 struct FeedBoatCard: View {
     let boat: SessionBoat
     let session: WaterSession
@@ -38,15 +39,11 @@ struct FeedBoatCard: View {
                 .foregroundStyle(Tokens.Ink.secondary)
                 .padding(.top, 2)
                 .padding(.bottom, Tokens.Spacing.tight)
-            if boat.boatType == .single {
-                // A single is just you: the boat on its side, no names, ends or seat list.
-                SingleScullDrawing(colour: boat.colour)
-                    .padding(.vertical, Tokens.Spacing.tight)
-            } else {
-                // Bigger boats on their side too, scrolling, opened on your seat (decision 82).
-                SidewaysBoatStrip(setup: boat.setup, names: firstNames, mySeat: mySeat, colour: boat.colour)
-                    .padding(.top, Tokens.Spacing.tight)
-            }
+            // Every boat to scale on the water, like the race graphics (decision 113), scrolling when
+            // it's longer than the card and opened on your seat (decision 82). A single has no tag:
+            // it's just you.
+            SidewaysBoatStrip(setup: boat.setup, names: firstNames, mySeat: mySeat, colour: boat.colour)
+                .padding(.top, Tokens.Spacing.tight)
             if let plan = session.plan {
                 Text(plan)
                     .textStyle(Typography.meta)

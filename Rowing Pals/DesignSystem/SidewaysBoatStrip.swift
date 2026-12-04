@@ -5,11 +5,12 @@
 
 import SwiftUI
 
-/// A boat on its side and scrolling sideways (decision 82): "‹ Stern" and "Bow ›" above it; a boat
-/// longer than the card opens centred on the viewer's seat (or at the stern), and shows a thin bar for
-/// where you are along it. A boat that fits (a pair, a
-/// double, a four) sits in the middle with nothing to scroll. The rower's Feed, the Boats tab and a
-/// session's boats show it with names; the crewing screen lays its seat buttons over it (decision 88).
+/// A boat on its side and scrolling sideways (decision 82). With names (the rower's Feed, the Boats
+/// tab, saved boats, a session's boats) it's the race-graphic boat to scale on open water
+/// (`RaceBoatDrawing`, decision 113) in a panel with rounded corners; a boat longer than the card
+/// (an eight) opens centred on the viewer's seat and shows a thin bar for where you are along it,
+/// and a boat that fits sits in the middle of the water. The crewing screen keeps the wider drawing
+/// with "‹ Stern" and "Bow ›" above it and lays its seat buttons over it (decision 88).
 struct SidewaysBoatStrip<Overlay: View>: View {
     let setup: BoatSetup
     /// First names by seat (0 is the cox).
@@ -37,10 +38,45 @@ struct SidewaysBoatStrip<Overlay: View>: View {
     @State private var hasCentred = false
 
     var body: some View {
+        if style == .names {
+            raceBody
+        } else {
+            crewingBody
+        }
+    }
+
+    /// The race-graphic boat with its crew's tags, in a rounded panel of water.
+    private var raceBody: some View {
+        let drawing = RaceBoatDrawing(setup: setup, names: names, highlightedSeat: mySeat, colour: colour,
+                                      minWidth: geometry.container)
+        return VStack(spacing: Tokens.Spacing.tight / 2) {
+            ScrollView(.horizontal) {
+                drawing
+            }
+            .frame(height: drawing.height)
+            .background(Tokens.Boat.Race.water)
+            .clipShape(RoundedRectangle(cornerRadius: Tokens.Boat.Race.corner, style: .continuous))
+            .scrollIndicators(.hidden)
+            .scrollPosition($position)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .onScrollGeometryChange(for: Geometry.self) { scroll in
+                Geometry(offset: scroll.contentOffset.x, content: scroll.contentSize.width, container: scroll.containerSize.width)
+            } action: { _, new in
+                geometry = new
+                centre(on: mySeat.flatMap { drawing.centre(ofSeat: $0) })
+            }
+            if geometry.overflows {
+                bar
+            }
+        }
+    }
+
+    /// The crewing screen's wider boat with its seat buttons over it.
+    private var crewingBody: some View {
         let drawing = SidewaysBoatDrawing(setup: setup, names: names, highlightedSeat: mySeat, colour: colour,
                                           selectedSeat: selectedSeat, emptySeats: emptySeats, style: style)
         let layout = drawing.layout
-        VStack(spacing: Tokens.Spacing.tight / 2) {
+        return VStack(spacing: Tokens.Spacing.tight / 2) {
             HStack {
                 BoatEndLabel(text: "‹ Stern")
                 Spacer(minLength: 0)
@@ -62,7 +98,7 @@ struct SidewaysBoatStrip<Overlay: View>: View {
                 Geometry(offset: scroll.contentOffset.x, content: scroll.contentSize.width, container: scroll.containerSize.width)
             } action: { _, new in
                 geometry = new
-                centreOnMySeat(layout: layout)
+                centre(on: (mySeat ?? selectedSeat).flatMap { layout.xs[$0] })
             }
             // Crewing doesn't scroll the boat when the next seat is chosen: it stays where the coach
             // left it (user, 2026-11-03).
@@ -72,17 +108,12 @@ struct SidewaysBoatStrip<Overlay: View>: View {
         }
     }
 
-    /// Opens with the viewer's seat in the middle (as near as the ends allow); when crewing, the seat
-    /// being chosen for.
-    private func centreOnMySeat(layout: SidewaysBoatDrawing.Layout) {
-        guard !hasCentred, geometry.container > 0 else { return }
+    /// Opens once with the viewer's seat (when crewing, the seat being chosen for) in the middle, as
+    /// near as the ends allow.
+    private func centre(on x: CGFloat?) {
+        guard !hasCentred, geometry.container > 0, geometry.content > geometry.container / 2 else { return }
         hasCentred = true
-        guard let seat = mySeat ?? selectedSeat else { return }
-        scroll(to: seat, layout: layout)
-    }
-
-    private func scroll(to seat: Int, layout: SidewaysBoatDrawing.Layout) {
-        guard geometry.overflows, let x = layout.xs[seat] else { return }
+        guard geometry.overflows, let x else { return }
         position.scrollTo(x: min(max(x - geometry.container / 2, 0), geometry.scrollable))
     }
 
