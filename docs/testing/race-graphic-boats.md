@@ -23,7 +23,7 @@ has boats in it — as a coach you can make one in a minute (step 1).
 - [ ] A seat you left empty has **no rower** and its tag reads **—**.
 - [ ] The **single** shows its sculler's tag.
 - [ ] **Boats** tab → **Saved boats**: the same drawing.
-- [ ] The **crewing screen** (tap a boat) still shows the **old wider drawing** with seat buttons, and choosing people still works.
+- [ ] The **crewing screen** (tap a boat) shows the race-graphic boat too — see section 5.
 
 ## 3. The rower's Feed
 
@@ -42,3 +42,22 @@ has boats in it — as a coach you can make one in a minute (step 1).
 - [ ] The water is a brighter course blue, tags still readable, your tag blue with white text.
 
 Anything that looks wrong: screenshot it and send it to me.
+
+
+## 5. The crewing screen (decision 114)
+
+1. As the coach, open today's water session and tap the **8+** you made (or **Boats** tab → **Saved boats** → any eight).
+2. Scroll down to **Crew**.
+
+- [ ] The boat is the **race-graphic boat on blue water**, bigger than on the Feed, with no name tags on the water.
+- [ ] Under the water, one **button per seat** in **two staggered rows** (cox, 7, 5, 3, 1 in one row; stroke, 6, 4, 2 in the other); no two buttons overlap.
+- [ ] Swipe the boat sideways: the buttons move with it and stay under their rowers; the thin bar shows where you are.
+- [ ] Tap a **rower in the boat**: a **white ring** goes round them and their button gets the **blue outline**; the picker below asks for that seat.
+- [ ] Tap a **button** instead: same result.
+- [ ] With a filled seat chosen, tap **Empty this seat** in the list below: the rower disappears from the boat, a **dashed white ring** marks the empty seat, and its button turns **dashed blue** ("Seat 3" and its side).
+- [ ] Pick a rower for the empty seat: they appear in the boat at once.
+- [ ] **Hold and drag** one button onto another: the two rowers swap seats in the drawing too.
+- [ ] Change **Boat type** to **4−**, then **Rigging → Custom**: a **⇄** appears by each oar. Tap one: that oar moves to the other side of the boat.
+- [ ] Change **Colour** to **Red**: the hull, blades and kit turn red at once.
+- [ ] Change **Boat type** to **1x**: the single fits without scrolling and has **one button** under it.
+- [ ] Repeat in **light mode**: water is brighter blue, buttons readable.

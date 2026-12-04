@@ -25,6 +25,11 @@ struct CrewBoatView: View {
         _viewModel = State(initialValue: CrewBoatViewModel(mode: mode))
     }
 
+    /// A screen on a crew already set up, for the snapshot tests.
+    init(viewModel: CrewBoatViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -212,39 +217,47 @@ struct CrewBoatView: View {
 
     // MARK: - The crew drawing
 
-    /// The boat on its side (decision 88): a tap target on every seat, a name button under it, and ⇄
-    /// beside each oar for custom rigging. Longer boats scroll, as on the rower's Feed.
-    private var crewCard: some View {
-        let empty = Set(BoatRules.seats(viewModel.type).filter { viewModel.seats[$0] == nil })
+    /// The boat on its side (decision 88), drawn like the race graphics (decision 113): a tap target
+    /// on every seat, a name button under the water for each, in two staggered rows, and ⇄ by each
+    /// oar for custom rigging. Longer boats scroll, as on the rower's Feed.
+    var crewCard: some View {
         let isSweep = !viewModel.type.isSculling
+        let names = viewModel.seats.reduce(into: [Int: String]()) { result, entry in
+            if let person = viewModel.member(entry.value) {
+                result[entry.key] = BoatRules.firstName(person.displayName)
+            }
+        }
         return VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
-            SidewaysBoatStrip(setup: viewModel.setup, names: [:], colour: viewModel.colour, style: .crewing,
-                              selectedSeat: viewModel.selectedSeat, emptySeats: empty) { layout in
+            SidewaysBoatStrip(setup: viewModel.setup, names: names, colour: viewModel.colour, crewing: true,
+                              selectedSeat: viewModel.selectedSeat) { drawing in
+                let hullY = drawing.geometry.centreY
+                let width = drawing.crewButtonWidth
                 ForEach(BoatRules.seatsSternToBow(viewModel.type), id: \.self) { seat in
-                    let x = layout.xs[seat] ?? 0
+                    let x = drawing.centre(ofSeat: seat) ?? 0
                     Button {
                         viewModel.selectedSeat = seat
                     } label: {
                         Color.clear
-                            .frame(width: Tokens.Boat.seatTapTarget, height: Tokens.Boat.seatTapTarget)
+                            .frame(width: Tokens.Size.minTap, height: Tokens.Size.minTap)
                             .contentShape(Circle())
                     }
                     .buttonStyle(IconPressStyle())
                     .accessibilityHidden(true)
-                    .position(x: x, y: Tokens.Boat.sidewaysHullCentre)
-                    // Hung from the top, so a two-line note grows down, away from the blades.
-                    let room = Tokens.Boat.crewHeight - Tokens.Boat.crewButtonTop
+                    .position(x: x, y: hullY)
+                    // Hung from the top of its row, so a two-line note grows down.
                     seatButton(seat)
-                        .frame(width: Tokens.Boat.crewSeatSpacing - 6, height: room, alignment: .top)
-                        .position(x: x, y: Tokens.Boat.crewButtonTop + room / 2)
+                        .frame(width: width, height: Tokens.Boat.Race.crewButtonRow - Tokens.Boat.Race.crewButtonGap,
+                               alignment: .top)
+                        .position(x: x, y: drawing.crewButtonTop(ofSeat: seat)
+                                  + (Tokens.Boat.Race.crewButtonRow - Tokens.Boat.Race.crewButtonGap) / 2)
                 }
                 if viewModel.rigging == .custom && isSweep {
                     ForEach(1...viewModel.type.rowers, id: \.self) { seat in
                         let up = viewModel.side(of: seat) == .stroke
-                        let pin = Tokens.Boat.sidewaysHullCentre
-                            + (up ? -1 : 1) * (Tokens.Boat.sidewaysHullHalfWidth + Tokens.Boat.sidewaysRiggerReach)
-                        flipButton(seat)
-                            .position(x: (layout.xs[seat] ?? 0) - Tokens.Boat.flipButtonOffset, y: pin)
+                        if let pin = drawing.pin(ofSeat: seat, up: up) {
+                            flipButton(seat)
+                                .position(x: pin.x - Tokens.Boat.Race.flipButtonBack * drawing.geometry.ppm, y: pin.y)
+                        }
                     }
                 }
             }

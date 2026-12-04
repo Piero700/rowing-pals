@@ -7,7 +7,8 @@ import SwiftUI
 
 /// Where everything in a race-graphic boat goes (decision 113), worked out from the real shell:
 /// its length and beam, how far apart the seats are, and whether it carries a cox. Every boat is
-/// drawn at one scale (`Tokens.Boat.Race.pointsPerMetre`), so an eight is longer than a four. The
+/// drawn at one scale (`Tokens.Boat.Race.pointsPerMetre`; the crewing screen's larger
+/// `crewPointsPerMetre`, so each seat has room for a finger), so an eight is longer than a four. The
 /// crew sits in the middle: the bow deck is a little longer (15%) than the stern part behind the
 /// cockpit, and in a coxed boat the stern part holds the cox, so both ends are the same length.
 struct RaceBoatGeometry {
@@ -26,6 +27,8 @@ struct RaceBoatGeometry {
     let scale: CGFloat
     /// The hull's centre line from the top of the panel.
     let centreY: CGFloat
+    /// Points per metre of real boat.
+    let ppm: CGFloat
 
     /// The cockpit runs from this far sternwards of stroke's pin to this far bowwards of bow's pin.
     private static let cockpitSternward = 1.05
@@ -36,9 +39,9 @@ struct RaceBoatGeometry {
     /// The bow deck over the stern part, in a boat without a cox.
     private static let bowDeckShare = 1.15
 
-    init(type: BoatType) {
+    init(type: BoatType, pointsPerMetre ppm: CGFloat = Tokens.Boat.Race.pointsPerMetre) {
         self.type = type
-        let ppm = Tokens.Boat.Race.pointsPerMetre
+        self.ppm = ppm
         let shell = Self.shell(type)
         let rowers = type.rowers
         let span = Double(rowers - 1) * shell.gap + Self.cockpitSternward + Self.cockpitBowward + Self.breakwater
@@ -60,7 +63,7 @@ struct RaceBoatGeometry {
         outboard = CGFloat(sculls ? 2.0 : 2.6) * ppm
         inboard = CGFloat(sculls ? 0.88 : 1.15) * ppm
         bladeLength = CGFloat(sculls ? 0.45 : 0.55) * ppm
-        scale = ppm / 24
+        scale = ppm / Tokens.Boat.Race.figureScaleBase
         let reach = (outboard + bladeLength) * CGFloat(cos(Tokens.Boat.Race.catchAngle * .pi / 180))
         centreY = Tokens.Boat.Race.topWater + pinOffset + reach
     }
@@ -85,7 +88,6 @@ struct RaceBoatGeometry {
 
     /// The cockpit's ends along the hull, from the stern, in points.
     var cockpit: ClosedRange<CGFloat> {
-        let ppm = Tokens.Boat.Race.pointsPerMetre
         let pins = (1...type.rowers).compactMap { seats[$0] }
         let low = (pins.min() ?? 0) - CGFloat(Self.cockpitSternward) * ppm
         let high = (pins.max() ?? 0) + CGFloat(Self.cockpitBowward) * ppm
@@ -93,7 +95,7 @@ struct RaceBoatGeometry {
     }
 
     /// The breakwater's point, bowwards of the cockpit.
-    var breakwaterTip: CGFloat { cockpit.upperBound + CGFloat(Self.breakwater) * Tokens.Boat.Race.pointsPerMetre }
+    var breakwaterTip: CGFloat { cockpit.upperBound + CGFloat(Self.breakwater) * ppm }
 
     /// The real shell in metres: overall length, beam, and seat spacing.
     private static func shell(_ type: BoatType) -> (length: Double, beam: Double, gap: Double) {
