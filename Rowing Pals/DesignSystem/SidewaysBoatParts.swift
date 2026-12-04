@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// The pieces of a boat drawn on its side on the rower's Feed (decision 86, the canvas's draft A),
-/// shared by `SidewaysBoatDrawing` and `SingleScullDrawing` so a single and an eight look like the
+/// used by `SidewaysBoatDrawing` on the crewing screen (decision 88) so a single and an eight look like the
 /// same kind of boat: the hull pointed at both ends with the bow ball on the right, the open deck,
 /// and for each oar a wing rigger, the shaft at the catch (swept towards the bow, the handle in
 /// across the gunwale) and a squared spoon blade with its face to the stern side.

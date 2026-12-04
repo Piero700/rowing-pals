@@ -322,11 +322,6 @@ enum Tokens {
         static let dash: [CGFloat] = [4, 3]
         /// "Stern" / "Bow" above and below a drawn boat.
         static let endLabelHeight: CGFloat = 13
-        /// A single on the rower's Feed, drawn on its side across the card (user, 2026-10-17), with the
-        /// same hull, riggers, oars and blades as the bigger boats (decision 86): its height, and how
-        /// much of the hull its cockpit takes.
-        static let singleHeight: CGFloat = 144
-        static let singleCockpitShare: CGFloat = 0.24
         /// Where along the hull the sculler sits, from the stern.
         static let singleSeatAt: CGFloat = 0.46
         /// A single on its side on the coach's screens, where it sits with names in a strip.
@@ -385,6 +380,102 @@ enum Tokens {
         static let sidewaysNameTop: CGFloat = 140
         static let sidewaysHeight: CGFloat = 174
         static let sidewaysBarHeight: CGFloat = 3
+
+        /// Boats drawn top down like the World Rowing race graphics (decision 113, canvas board
+        /// "Boats like the World Rowing race graphics · option A to scale"): every boat to scale on
+        /// open water between buoy lines, the crew at the catch, athlete tags under the boat. Used on
+        /// the Feed, the Boats tab, saved boats and a session's boats; the crewing screen keeps the
+        /// drawing above, wide enough for its seat buttons.
+        enum Race {
+            /// One scale for every boat, so an eight is longer than a four and a four than a double.
+            static let pointsPerMetre: CGFloat = 22
+            /// Hulls are drawn this much wider than true so a crew fits inside them.
+            static let beamExaggeration: CGFloat = 1.7
+            /// Water left of the stern and right of the bow.
+            static let margin: CGFloat = 14
+            /// The panel's corners.
+            static let corner: CGFloat = 14
+            /// Water above the highest blade.
+            static let topWater: CGFloat = 12
+            /// The oar's angle from straight out at the catch, swept towards the bow (degrees).
+            static let catchAngle: Double = 55
+            /// The rigger pin's least distance out from the centre line, in metres.
+            static let pinOut: CGFloat = 0.8
+            /// The pin beyond the hull's side, in points.
+            static let pinPastHull: CGFloat = 7
+            /// Grid lines across the water, and the buoy lines along the top and bottom.
+            static let gridEvery: CGFloat = 80
+            static let gridStart: CGFloat = 40
+            static let buoyEvery: CGFloat = 9
+            static let buoyRadius: CGFloat = 1.6
+            static let buoyInset: CGFloat = 4
+            /// Every this many buoys, one is yellow.
+            static let buoyMarker = 5
+            /// The wake trailing the stern.
+            static let wakeLength: CGFloat = 22
+            static let wakeSpread: CGFloat = 5
+            static let wakeLine: CGFloat = 1.2
+            /// Line widths at the app's scale (they grow and shrink with the boat).
+            static let hullLine: CGFloat = 1
+            static let seamLine: CGFloat = 0.7
+            static let breakwaterLine: CGFloat = 1.1
+            static let oarLine: CGFloat = 1.8
+            static let riggerLine: CGFloat = 1.4
+            static let pinRadius: CGFloat = 1.8
+            static let bowBall: CGFloat = 2
+            static let bladeEdgeLine: CGFloat = 0.6
+            static let puddleWidth: CGFloat = 9
+            static let puddleHeight: CGFloat = 4
+            /// A rower from above: shoulders over the knees, arms out to the handles, a cap on.
+            static let bodyWidth: CGFloat = 5
+            static let bodyLength: CGFloat = 6.6
+            static let headRadius: CGFloat = 3.7
+            static let shoulderSpread: CGFloat = 5.2
+            static let legSpread: CGFloat = 2.6
+            static let legLine: CGFloat = 2.3
+            static let armLine: CGFloat = 2.2
+            static let figureEdge: CGFloat = 0.6
+            /// The ring round your own rower.
+            static let ringRadius: CGFloat = 12
+            static let ringLine: CGFloat = 2
+            /// Athlete tags: up to three rows under the boat so they never touch, with a leader line
+            /// up to the rower.
+            static let tagHeight: CGFloat = 16
+            static let tagRowStep: CGFloat = 24
+            static let tagBlock: CGFloat = 15
+            static let tagPadding: CGFloat = 4.5
+            static let tagCorner: CGFloat = 3
+            static let tagMarkFont: CGFloat = 10
+            static let tagNameFont: CGFloat = 9.5
+            static let tagTracking: CGFloat = 0.6
+            static let tagGap: CGFloat = 6
+            static let tagBottomWater: CGFloat = 12
+            static let leaderLine: CGFloat = 1
+
+            /// The race-graphic colours: deep water in dark, bright course water in light.
+            static let water = Color(light: Color(hex: 0x174A78), dark: Color(hex: 0x0D2A45))
+            static let grid = Color(light: Color(hex: 0xFFFFFF, opacity: 0.07), dark: Color(hex: 0xFFFFFF, opacity: 0.05))
+            static let buoy = Color(light: Color(hex: 0xFFFFFF, opacity: 0.55), dark: Color(hex: 0xFFFFFF, opacity: 0.45))
+            static let buoyMarkerColour = Color(hex: 0xF0B429)
+            static let wake = Color(light: Color(hex: 0xFFFFFF, opacity: 0.28), dark: Color(hex: 0xFFFFFF, opacity: 0.22))
+            static let puddle = Color(light: Color(hex: 0xFFFFFF, opacity: 0.16), dark: Color(hex: 0xFFFFFF, opacity: 0.12))
+            static let shell = Color(light: Color(hex: 0xF4F6F9), dark: Color(hex: 0xE3E7EE))
+            static let sheen = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0xF7F9FC))
+            static let hullEdge = Color(light: Color(hex: 0x091828, opacity: 0.55), dark: Color(hex: 0x000000, opacity: 0.55))
+            static let cockpit = Color(light: Color(hex: 0x091828, opacity: 0.30), dark: Color(hex: 0x040E1A, opacity: 0.42))
+            static let rigger = Color(light: Color(hex: 0xC9D0DA), dark: Color(hex: 0xAEB6C3))
+            static let oar = Color(light: Color(hex: 0xE8ECF1), dark: Color(hex: 0xD7DCE4))
+            static let blade = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0xF7F8FC))
+            static let bladeEdge = Color(light: Color(hex: 0x091828, opacity: 0.6), dark: Color(hex: 0x000000, opacity: 0.6))
+            static let kit = Color(light: Color(hex: 0x6F7F96), dark: Color(hex: 0x7F8EA5))
+            static let cap = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0xF3F5F8))
+            static let legs = Color(light: Color(hex: 0x2D3748), dark: Color(hex: 0x262D3A))
+            static let tag = Color(light: Color(hex: 0x091828, opacity: 0.78), dark: Color(hex: 0x030A14, opacity: 0.82))
+            static let tagBlockColour = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0xF7F8FC))
+            static let tagBlockInk = Color(light: Color(hex: 0x111723), dark: Color(hex: 0x09090B))
+            static let tagInk = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0xF7F8FC))
+            static let leader = Color(light: Color(hex: 0xFFFFFF, opacity: 0.28), dark: Color(hex: 0xFFFFFF, opacity: 0.24))
+        }
     }
 
     /// Coaching's own radii and the zone-mix shades (docs/design/v4/CoachRower.dc.html).

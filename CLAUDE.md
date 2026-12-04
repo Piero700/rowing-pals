@@ -168,6 +168,11 @@ After any change:
 
 ## Current focus
 
+**On `main` (2026-12-04): boats like the World Rowing race graphics, to scale** (decision 113): every boat with
+names (Feed, Boats tab, saved boats, a session's boats) is drawn top down on open water at one scale with the crew
+balanced, athlete tags under it; the crewing screen keeps its wider drawing. Canvas board *Boats like the World Rowing
+race graphics · option A to scale*; phone checklist `docs/testing/race-graphic-boats.md`.
+
 **App Store launch (2026-11-19):** step-by-step in `docs/production/app-store-launch.md`. Done in code: privacy
 manifest (`PrivacyInfo.xcprivacy`), the Sensitive Content Analysis entitlement (photo filtering now really runs), and
 `docs/production/production-setup.sql`, built by `scripts/build-production-sql.sh` from `docs/schema.sql` plus every
