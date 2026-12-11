@@ -104,6 +104,20 @@ pick `t49-erg-photos-turns`, then pick the iPhone and press **Run** (▶).
 9. **Edit** a post with photo C and change nothing but the zone, then save.
    - [ ] No **EDITED** tag (only numbers different from the photo make it EDITED).
 
+## 7. Who rowed, and who's tagged (fixes, 2026-12-11)
+
+Needs a workout of at least 2 pieces from photos, and two people you can row with (clubmates, or friends who follow
+you back).
+1. On Review switch on **Rowed in turns**, tap **Choose who rowed**, add one person.
+   - [ ] Straight away, without closing the sheet, they have the red delete button and a drag handle.
+   - [ ] Delete them: they go back under **Add a rower**.
+2. Add two people. Drag the second one you added to the top.
+   - [ ] The order stays as you dropped it (rows 1, 2, 3 renumber), and stays after tapping **Done**.
+3. Back on Review, look at **Trained with**.
+   - [ ] It names the people who rowed (not "Tag the people you trained with"), friends outside your club too.
+4. Post it, open your post.
+   - [ ] Under the caption: "with" and their names.
+
 ## Built beyond the brief (check you're happy with these)
 
 - The grey **EDITED** tag style is shared with ENTERED (`GreyTag`); new tokens `Tokens.Tag`, `Tokens.Review`,
@@ -117,4 +131,6 @@ pick `t49-erg-photos-turns`, then pick the iPhone and press **Run** (▶).
 - The old "8 of 10 reps were on the photo" note on the post is removed (decision 117 amended).
 - Editing keeps an erg event the post counted for even after the event closes, as long as the main piece's numbers
   are unchanged.
+- Review's Trained with empty text now reads "Tag the people you trained with" (was "clubmates"), since rowing in
+  turns can tag friends outside the club; turn rowers can't be unticked there while turns are on.
 - Edit is only in the post's ⋯ menu, not in the press-and-hold bubble on your profile's photo grid.

@@ -959,9 +959,14 @@ final class ReviewSheetViewModel {
         }
     }
 
-    /// The tagged clubmates, as the post page will name them.
-    var taggedPeople: [ClubMember] {
-        taggedIds.compactMap { id in clubmates.first { $0.id == id } }
+    /// Everyone tagged, by name, as the post page will name them: clubmates, and the friends who
+    /// rowed in turns (they're tagged automatically). Names come from whichever list has them, so
+    /// someone tagged shows before the tag picker has ever been opened (user, 2026-12-11: "I can't
+    /// see who I tagged").
+    var taggedNames: [String] {
+        taggedIds.compactMap { id in
+            clubmates.first { $0.id == id }?.displayName ?? turnPartners.first { $0.id == id }?.displayName
+        }
     }
 
     /// Loads who can be tagged, once.
@@ -975,6 +980,8 @@ final class ReviewSheetViewModel {
 
     /// The picker's choice, keeping the order people were first ticked in.
     func setTagged(_ ids: Set<UUID>) {
+        // Rowing in turns, everyone who rowed stays tagged: they each get the post.
+        let ids = rowsInTurns && showsTurns ? ids.union(turnRowers.filter { $0 != posterId }) : ids
         taggedIds = taggedIds.filter { ids.contains($0) } + clubmates.map(\.id).filter { ids.contains($0) && !taggedIds.contains($0) }
     }
 

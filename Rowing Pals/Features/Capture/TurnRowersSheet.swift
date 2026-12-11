@@ -10,6 +10,15 @@ import SwiftUI
 struct TurnRowersSheet: View {
     let viewModel: ReviewSheetViewModel
     @Environment(\.dismiss) private var dismiss
+    /// Always editing, so the order can be dragged and anyone but you taken out.
+    @State private var editMode: EditMode = .active
+
+    /// Who's in the list, whatever the order. The list is rebuilt when it changes: rows added to a
+    /// list already in edit mode got no delete button and their drags were undone (user,
+    /// 2026-12-11: a rower just added couldn't be removed or moved until the sheet was reopened).
+    private var rowersKey: String {
+        viewModel.turnRowers.map(\.uuidString).sorted().joined(separator: ",")
+    }
 
     private var others: [TurnPartner] {
         viewModel.turnPartners.filter { !viewModel.turnRowers.contains($0.id) }
@@ -62,7 +71,8 @@ struct TurnRowersSheet: View {
                     }
                 }
             }
-            .environment(\.editMode, .constant(.active))
+            .id(rowersKey)
+            .environment(\.editMode, $editMode)
             .scrollContentBackground(.hidden)
             .background(Tokens.Base.ground)
             .navigationTitle("Who rowed")

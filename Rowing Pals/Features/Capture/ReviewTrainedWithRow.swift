@@ -14,7 +14,7 @@ struct ReviewTrainedWithRow: View {
     private static let shape = RoundedRectangle(cornerRadius: Tokens.Radius.input, style: .continuous)
 
     var body: some View {
-        let people = viewModel.taggedPeople
+        let people = viewModel.taggedNames
         Button {
             isTagging = true
             Task { await viewModel.loadClubmates() }
@@ -22,8 +22,8 @@ struct ReviewTrainedWithRow: View {
             HStack(spacing: Tokens.Spacing.loose) {
                 RPIconView(icon: .people, size: Tokens.Icon.detail)
                     .foregroundStyle(people.isEmpty ? Tokens.Ink.secondary : Tokens.Accent.brand)
-                Text(people.isEmpty ? "Tag the clubmates you trained with"
-                     : people.map(\.displayName).joined(separator: ", "))
+                Text(people.isEmpty ? "Tag the people you trained with"
+                     : people.joined(separator: ", "))
                     .textStyle(Typography.bodyV3)
                     .foregroundStyle(people.isEmpty ? Tokens.Ink.secondary : Tokens.Ink.primary)
                     .multilineTextAlignment(.leading)
@@ -41,7 +41,9 @@ struct ReviewTrainedWithRow: View {
             .contentShape(Self.shape)
         }
         .buttonStyle(IconPressStyle())
-        .accessibilityLabel(people.isEmpty ? "Trained with: nobody tagged. Add" : "Trained with \(people.map(\.displayName).joined(separator: ", ")). Edit")
+        // Names for anyone already tagged, without waiting for the picker to open.
+        .task(id: viewModel.taggedIds) { if !viewModel.taggedIds.isEmpty { await viewModel.loadClubmates() } }
+        .accessibilityLabel(people.isEmpty ? "Trained with: nobody tagged. Add" : "Trained with \(people.joined(separator: ", ")). Edit")
         .sheet(isPresented: $isTagging) {
             CrewTagPicker(people: viewModel.clubmates, selected: Set(viewModel.taggedIds),
                           isLoading: viewModel.isLoadingClubmates) { chosen in

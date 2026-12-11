@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import SwiftUI
 import Testing
 @testable import Rowing_Pals
 
@@ -431,6 +432,47 @@ struct ReviewSessionTests {
         vm.segments = [Self.intervalSegment(reps: 1)]
         #expect(vm.showsTurns == false)
         #expect(vm.postBlocker == nil)
+    }
+
+    /// Rowing in turns tags everyone else who rowed, and Review names them straight away, friends
+    /// outside the club too (user, 2026-12-11: "I can't see who I tagged").
+    @MainActor
+    @Test func turnRowersAreTaggedAndNamedOnReview() {
+        let me = UUID(), friend = UUID()
+        let vm = Self.turnsModel(pieces: 4, poster: me)
+        vm.turnPartners = [TurnPartner(id: friend, displayName: "Ana")]
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, friend])
+        #expect(vm.taggedIds == [friend])
+        #expect(vm.taggedNames == ["Ana"])
+    }
+
+    /// Unticking a turn rower in the tag picker doesn't untag them: they're getting the post.
+    @MainActor
+    @Test func turnRowersStayTaggedWhenThePickerUnticksThem() {
+        let me = UUID(), friend = UUID()
+        let vm = Self.turnsModel(pieces: 4, poster: me)
+        vm.turnPartners = [TurnPartner(id: friend, displayName: "Ana")]
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, friend])
+        vm.setTagged([])
+        #expect(vm.taggedIds == [friend])
+    }
+
+    /// Moving a rower who was added second changes the order (it used to revert on the phone).
+    @MainActor
+    @Test func reorderingAnAddedRowerKeepsTheNewOrder() {
+        let me = UUID(), a = UUID(), b = UUID()
+        let vm = Self.turnsModel(pieces: 4, poster: me)
+        vm.rowsInTurns = true
+        vm.setTurnRowers([me, a])
+        vm.setTurnRowers(vm.turnRowers + [b])
+        var order = vm.turnRowers
+        order.move(fromOffsets: IndexSet(integer: 2), toOffset: 0)
+        vm.setTurnRowers(order)
+        #expect(vm.turnRowers == [b, me, a])
+        vm.setTurnRowers(vm.turnRowers.filter { $0 != a })
+        #expect(vm.turnRowers == [b, me])
     }
 
     @MainActor
