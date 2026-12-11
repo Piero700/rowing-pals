@@ -676,6 +676,11 @@ enum Typography {
 
         var font: Font { .system(size: size, weight: weight, design: .default) }
         var tracking: CGFloat { size * trackingEm }
+
+        /// The same style grown or shrunk by `factor`: the wide crew band's seats grow with their spacing.
+        func scaled(_ factor: CGFloat) -> Style {
+            Style(size: size * factor, weight: weight, trackingEm: trackingEm, uppercase: uppercase)
+        }
     }
 
     // v4 type scale (docs/design/v4, 2026-10-05): Apple's iOS sizes (11, 12, 13, 15, 17, 20, 22,

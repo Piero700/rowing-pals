@@ -32,6 +32,9 @@ struct CoachRootView: View {
     /// The Boats tab's drafts and selected boat (decision 118), kept here so they outlive a fold or
     /// unfold and a switch between tabs.
     @State private var boatsWorkspace = BoatsWorkspace()
+    /// The tab the coach chose while boats had unsaved changes, waiting on "Save changes?".
+    @State private var pendingTab: CoachTab?
+    @State private var isAskingToLeaveBoats = false
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .dark
 
@@ -50,7 +53,7 @@ struct CoachRootView: View {
                         .allowsHitTesting(false)
                     FloatingTabBar(
                         items: Self.items,
-                        selection: $selection,
+                        selection: tabSelection,
                         onReselect: { tab in reselects[tab, default: 0] += 1 },
                         logLabel: "New: session or announcement",
                         onTapLog: { isChoosingNew = true }
@@ -58,6 +61,10 @@ struct CoachRootView: View {
                 }
                 .ignoresSafeArea(.container, edges: .bottom)
             }
+            .saveChangesAlert(isPresented: $isAskingToLeaveBoats, changedBoats: boatsWorkspace.dirtyKeys.count,
+                              onSave: { leaveBoats { await boatsWorkspace.saveAll() } },
+                              onDiscard: { leaveBoats { await boatsWorkspace.discardAll() } },
+                              onCancel: { pendingTab = nil })
             // After the overlay, so the tab bar in it sees the width too.
             .measuresLayoutWidth()
             .environment(barVisibility)
@@ -101,6 +108,28 @@ struct CoachRootView: View {
                 // Next run loop: on a launch from an alert, the window is still being set up.
                 Task { openPendingRoute() }
             }
+    }
+
+    /// The tab bar's choice: leaving Boats with unsaved boats asks "Save changes?" first (decision 118).
+    private var tabSelection: Binding<CoachTab> {
+        Binding(get: { selection }, set: { tab in
+            if selection == .boats && tab != .boats && boatsWorkspace.hasUnsavedChanges {
+                pendingTab = tab
+                isAskingToLeaveBoats = true
+            } else {
+                selection = tab
+            }
+        })
+    }
+
+    /// Saves or discards, then goes to the waiting tab; on a failure it stays on Boats, which shows why.
+    private func leaveBoats(_ action: @escaping () async -> BoatsWorkspace.SaveReport) {
+        let tab = pendingTab
+        pendingTab = nil
+        Task {
+            let report = await action()
+            if report.succeeded, let tab { selection = tab }
+        }
     }
 
     /// Opens a tapped alert's post over whatever is showing (see `AlertRoutePresenter`).

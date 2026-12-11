@@ -145,8 +145,9 @@ final class CrewBoatViewModel {
     /// Fills the roster (and, optionally, the seats) without the network, for tests and previews; the
     /// boat counts as loaded and unchanged.
     func seed(members: [ClubMember], predictions: [UUID: Double], cant: [UUID: String?], otherBoats: [UUID: String],
-              seats: [Int: UUID]? = nil) {
+              seats: [Int: UUID]? = nil, available: Set<UUID>? = nil) {
         self.members = members
+        self.available = available
         for (id, seconds) in predictions {
             rosterInfo[id] = (.novice, Self.predictedTime(seconds), seconds)
         }
@@ -248,6 +249,52 @@ final class CrewBoatViewModel {
             if a.fits != b.fits { return a.fits }
             return a.member.displayName.localizedCaseInsensitiveCompare(b.member.displayName) == .orderedAscending
         }
+    }
+
+    /// One rower in the wide screen's Not seated column (decision 118).
+    struct NotSeatedRow: Identifiable, Equatable {
+        let member: ClubMember
+        /// "Novice · Stroke side".
+        let detail: String
+        /// "Going", or why they can't make it; nil without answers to show (a saved boat).
+        let answer: String?
+        /// Their predicted 2k ("6:40"), if any.
+        let time: String?
+        var id: UUID { member.id }
+    }
+
+    /// Who could still go in this boat: not seated in it nor in another boat of the session, and, when
+    /// the session has answers, said they can make it. Fastest predicted 2k first.
+    var notSeated: [NotSeatedRow] {
+        let seated = Set(seats.values)
+        let open = members.filter { member in
+            !seated.contains(member.id) && otherBoats[member.id] == nil && cant[member.id] == nil
+                && (available.map { $0.contains(member.id) } ?? true)
+        }
+        return CrewRules.unseatedOrder(open, predictions: predictions).map { member in
+            NotSeatedRow(member: member, detail: shortDetail(member), answer: available == nil ? nil : "Going",
+                         time: rosterInfo[member.id]?.prediction)
+        }
+    }
+
+    /// Those who said they can't make it and aren't seated here, with their reason: shown faded, never seated.
+    var cantMakeIt: [NotSeatedRow] {
+        let seated = Set(seats.values)
+        let people = members.filter { cant.keys.contains($0.id) && !seated.contains($0.id) }
+        return CrewRules.unseatedOrder(people, predictions: predictions).map { member in
+            let reason = cant[member.id].flatMap { $0 }
+            return NotSeatedRow(member: member, detail: shortDetail(member),
+                                answer: "Can’t make it" + (reason.map { " · “\($0)”" } ?? ""),
+                                time: rosterInfo[member.id]?.prediction)
+        }
+    }
+
+    /// "Novice · Stroke side".
+    private func shortDetail(_ member: ClubMember) -> String {
+        var parts: [String] = []
+        if let info = rosterInfo[member.id] { parts.append(info.category.rawValue.capitalized) }
+        if let side = member.side { parts.append(side == .both ? "Both sides" : side.label) }
+        return parts.joined(separator: " · ")
     }
 
     /// "Novice · Stroke side · 2k pred. 7:01".

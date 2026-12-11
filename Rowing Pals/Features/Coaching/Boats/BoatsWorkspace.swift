@@ -66,6 +66,9 @@ final class BoatsWorkspace {
     private(set) var partialSave: PartialSave?
     /// Saved boats a save unlinked whose old crew couldn't be written back yet; Save again retries.
     private(set) var savedBoatsToPutBack: [BoatKey: LinkedSavedBoat] = [:]
+    /// The errors of the last Save or Discard that ran, by boat, for the screen to show; empty once
+    /// one succeeds.
+    private(set) var lastErrors: [BoatKey: String] = [:]
     /// Each session's boats, from the last `reconcile`, so choosing a boat prepares its neighbours.
     @ObservationIgnored private var sessionBoats: [UUID: [BoatKey]] = [:]
 
@@ -270,6 +273,12 @@ final class BoatsWorkspace {
     /// server, `partialSave` holds what it had before. Save again ("Try again") also retries saved
     /// boats still to put back. Refused (`busy`) while another Save or Discard runs.
     func saveAll() async -> SaveReport {
+        let report = await saveEveryBoat()
+        if !report.busy { lastErrors = report.errors }
+        return report
+    }
+
+    private func saveEveryBoat() async -> SaveReport {
         guard !isSaving else { return SaveReport(busy: true) }
         let changed = dirtyKeys.sorted { $0.dragID < $1.dragID }.compactMap { key in
             editors[key].map { Target(key: key, editor: $0, goal: $0.current) }
@@ -378,6 +387,12 @@ final class BoatsWorkspace {
     /// changed boats and the other open boats of their sessions; a boat that fails to reload keeps its
     /// draft and reports an error.
     func discardAll() async -> SaveReport {
+        let report = await discardEveryBoat()
+        if !report.busy { lastErrors = report.errors }
+        return report
+    }
+
+    private func discardEveryBoat() async -> SaveReport {
         guard !isSaving else { return SaveReport(busy: true) }
         isSaving = true
         defer { isSaving = false }

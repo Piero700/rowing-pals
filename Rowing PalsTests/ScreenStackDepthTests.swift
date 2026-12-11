@@ -42,7 +42,7 @@ struct ScreenStackDepthTests {
 
     enum Screen: String, CaseIterable, Sendable {
         case feed, rankings, rowerCalendar, profile, otherProfile, postSheet, reviewSheet, capture
-        case coachRowers, coachWorkouts, coachBoats, coachCalendar
+        case coachRowers, coachWorkouts, coachBoats, coachBoatsWide, coachCalendar
         case signIn, chooseUsername, clubSearch, clubSearchLater
         case peopleFollowers, peopleFind, followRequests, post, postWide, checkSplits, editProfile
         case clubHub, createClub, editClub, manageClub, coachProfile
@@ -69,6 +69,7 @@ struct ScreenStackDepthTests {
             case .coachRowers: _ = CoachRowersView().body
             case .coachWorkouts: _ = CoachWorkoutsView().body
             case .coachBoats: _ = CoachBoatsView().body
+            case .coachBoatsWide: Self.buildCoachBoatsWide()
             case .coachCalendar: _ = CoachCalendarView().body
             case .signIn: _ = SignInView().body
             case .chooseUsername: _ = ChooseUsernameView(name: "Test", onDone: {}).body
@@ -127,6 +128,22 @@ struct ScreenStackDepthTests {
             case .editErgEvent: _ = ErgEventEditorView(eventId: id).body
             case .seasonWrapped: _ = WrappedView(termId: nil).body
             }
+        }
+
+        /// The wide Boats screen with a boat chosen and loaded, so the band, the boat's page and Not
+        /// seated are all built, not just their empty states.
+        @MainActor private static func buildCoachBoatsWide() {
+            let workspace = BoatsWorkspace()
+            workspace.loader = { _ in true }
+            let key = BoatKey.session(session: UUID(), boat: UUID())
+            let rower = ClubMember(id: UUID(), displayName: "Test Rower", side: .stroke)
+            workspace.prepare(key).seed(members: [rower], predictions: [rower.id: 420], cant: [:], otherBoats: [:])
+            workspace.selected = key
+            let view = CoachBoatsWideView(viewModel: CoachBoatsViewModel(), workspace: workspace)
+            _ = view.body
+            _ = BoatBand(viewModel: CoachBoatsViewModel(), workspace: workspace).body
+            _ = BoatDetailColumn(viewModel: CoachBoatsViewModel(), workspace: workspace, onChoose: { _ in }).body
+            _ = UnseatedColumn(workspace: workspace).body
         }
 
         /// The wide page with a full rower behind it, so every card is built, not an empty page.

@@ -19,7 +19,6 @@ struct CrewBoatView: View {
     @Environment(\.dismiss) private var dismiss
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
-    private static let buttonShape = RoundedRectangle(cornerRadius: Tokens.Boat.seatButtonRadius, style: .continuous)
 
     init(mode: CrewBoatViewModel.Mode) {
         _viewModel = State(initialValue: CrewBoatViewModel(mode: mode))
@@ -147,67 +146,11 @@ struct CrewBoatView: View {
     private var colourRow: some View {
         ScrollView(.horizontal) {
             HStack(spacing: Tokens.Spacing.tight) {
-                Button {
-                    viewModel.colour = nil
-                } label: {
-                    // A slashed circle: no colour.
-                    Circle()
-                        .strokeBorder(Tokens.Ink.secondary, lineWidth: 1.5)
-                        .overlay {
-                            Rectangle()
-                                .fill(Tokens.Ink.secondary)
-                                .frame(width: 1.5, height: Tokens.Boat.swatch)
-                                .rotationEffect(.degrees(45))
-                        }
-                        .clipShape(Circle())
-                        .frame(width: Tokens.Boat.swatch, height: Tokens.Boat.swatch)
-                        .padding(Tokens.Boat.swatchRing * 1.6)
-                        .overlay { if viewModel.colour == nil { ring } }
-                        .frame(minWidth: Tokens.Size.minTap, minHeight: Tokens.Size.minTap)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(IconPressStyle())
-                .accessibilityLabel("No colour")
-                .accessibilityAddTraits(viewModel.colour == nil ? .isSelected : [])
-                ForEach(BoatPalette.swatches) { swatch in
-                    let isOn = viewModel.colour == swatch.hex
-                    Button {
-                        viewModel.colour = swatch.hex
-                    } label: {
-                        Circle()
-                            .fill(BoatPalette.color(swatch.hex) ?? Tokens.Surface.raised)
-                            .overlay { Circle().strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
-                            .frame(width: Tokens.Boat.swatch, height: Tokens.Boat.swatch)
-                            .padding(Tokens.Boat.swatchRing * 1.6)
-                            .overlay { if isOn { ring } }
-                            .frame(minWidth: Tokens.Size.minTap, minHeight: Tokens.Size.minTap)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(IconPressStyle())
-                    .accessibilityLabel(swatch.name)
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-                // Any other colour: Apple's picker, showing the boat's colour when it isn't a swatch.
-                let isCustom = viewModel.colour != nil && !BoatPalette.swatches.contains { $0.hex == viewModel.colour }
-                ColorPicker("Any colour", selection: Binding(
-                    get: { BoatPalette.color(viewModel.colour) ?? Tokens.Ink.primary },
-                    set: { viewModel.colour = BoatPalette.hex($0) }
-                ), supportsOpacity: false)
-                .labelsHidden()
-                .frame(width: Tokens.Boat.swatch, height: Tokens.Boat.swatch)
-                .padding(Tokens.Boat.swatchRing * 1.6)
-                .overlay { if isCustom { ring } }
-                .frame(minWidth: Tokens.Size.minTap, minHeight: Tokens.Size.minTap)
-                .accessibilityLabel(isCustom ? "Custom colour, chosen" : "Any colour")
+                BoatColourChoices(viewModel: viewModel)
             }
         }
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
-    }
-
-    /// The ring round the chosen colour.
-    private var ring: some View {
-        Circle().strokeBorder(Tokens.Accent.brand, lineWidth: Tokens.Boat.swatchRing)
     }
 
     // MARK: - The crew drawing
@@ -236,7 +179,9 @@ struct CrewBoatView: View {
                     .position(x: x, y: Tokens.Boat.sidewaysHullCentre)
                     // Hung from the top, so a two-line note grows down, away from the blades.
                     let room = layout.height - Tokens.Boat.crewButtonTop
-                    seatButton(seat, time: times[seat])
+                    CrewSeatButton(viewModel: viewModel, seat: seat, time: times[seat]) { item in
+                        viewModel.drop(item, onSeat: seat)
+                    }
                         .frame(width: Tokens.Boat.crewSeatSpacing - Tokens.Boat.crewButtonInset, height: room, alignment: .top)
                         .position(x: x, y: Tokens.Boat.crewButtonTop + room / 2)
                 }
@@ -245,7 +190,7 @@ struct CrewBoatView: View {
                         let up = viewModel.side(of: seat) == .stroke
                         let pin = Tokens.Boat.sidewaysHullCentre
                             + (up ? -1 : 1) * (Tokens.Boat.sidewaysHullHalfWidth + Tokens.Boat.sidewaysRiggerReach)
-                        flipButton(seat)
+                        CrewFlipButton(viewModel: viewModel, seat: seat)
                             .position(x: (layout.xs[seat] ?? 0) - Tokens.Boat.flipButtonOffset, y: pin)
                     }
                 }
@@ -262,118 +207,6 @@ struct CrewBoatView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Self.cardShape.fill(Tokens.Surface.card))
         .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
-    }
-
-    /// ⇄: moves this seat's oar to the other side (custom rigging, decision 74).
-    private func flipButton(_ seat: Int) -> some View {
-        Button {
-            viewModel.flip(seat)
-        } label: {
-            Text("⇄")
-                .textStyle(Typography.chip)
-                .foregroundStyle(Tokens.Accent.brand)
-                .frame(width: Tokens.Boat.flipButton, height: Tokens.Boat.flipButton)
-                .background(Circle().fill(Tokens.Surface.card))
-                .background(Circle().fill(Tokens.Accent.brandSoft))
-                .overlay { Circle().strokeBorder(Tokens.Accent.brand, lineWidth: 1) }
-                .frame(width: Tokens.Size.minTap, height: Tokens.Size.minTap)
-                .contentShape(Circle())
-        }
-        .buttonStyle(IconPressStyle())
-        .accessibilityLabel("Move \(BoatRules.seatName(seat, type: viewModel.type).lowercased())'s oar to \(viewModel.side(of: seat) == .stroke ? "bow" : "stroke") side")
-    }
-
-    /// The button under a seat: the rower's first name and a note, or the empty seat, dashed.
-    @ViewBuilder
-    private func seatButton(_ seat: Int, time: String?) -> some View {
-        let person = viewModel.member(viewModel.seats[seat])
-        let isSelected = viewModel.selectedSeat == seat
-        let seatSide = viewModel.side(of: seat)
-        let button = Button {
-            viewModel.selectedSeat = seat
-        } label: {
-            Group {
-                if let person {
-                    VStack(spacing: 2) {
-                        Text(BoatRules.firstName(person.displayName))
-                            .textStyle(Typography.rowTitle)
-                            .foregroundStyle(Tokens.Ink.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                        if let note = BoatRules.seatNote(person.side, seat: seat, seatSide: seatSide) {
-                            Text(note)
-                                .textStyle(Typography.statLabel)
-                                .fontWeight(.semibold)
-                                .foregroundStyle(Tokens.Ink.primary)
-                                .multilineTextAlignment(.center)
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.8)
-                                .padding(.horizontal, 6)
-                                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Tokens.Surface.raised))
-                        } else if let caption = BoatRules.role(seat, type: viewModel.type)
-                                    ?? person.side.map({ $0 == .both ? "Both sides" : $0.label }) {
-                            Text(caption)
-                                .textStyle(Typography.statLabel)
-                                .foregroundStyle(Tokens.Ink.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                        // The predicted 2k under the name and side.
-                        if let time {
-                            Text(time)
-                                .textStyle(Typography.statLabel)
-                                .monospacedDigit()
-                                .foregroundStyle(Tokens.Accent.records)
-                                .lineLimit(1)
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 6)
-                } else {
-                    VStack(spacing: 0) {
-                        Text(BoatRules.seatTitle(seat, type: viewModel.type))
-                            .textStyle(Typography.meta)
-                            .fontWeight(.semibold)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        if let seatSide {
-                            Text(seatSide.label)
-                                .textStyle(Typography.statLabel)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                    }
-                    .foregroundStyle(Tokens.Accent.brand)
-                    .padding(.horizontal, 4)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: Tokens.Boat.seatButtonHeight)
-            .background(Self.buttonShape.fill(person == nil ? Color.clear : Tokens.Base.ground))
-            .overlay {
-                if person == nil || isSelected {
-                    Self.buttonShape.strokeBorder(Tokens.Accent.brand,
-                                                  style: StrokeStyle(lineWidth: isSelected ? Tokens.Boat.selectedLineWidth : 1.5,
-                                                                     dash: person == nil ? Tokens.Boat.dash : []))
-                } else {
-                    Self.buttonShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline)
-                }
-            }
-            .contentShape(Self.buttonShape)
-        }
-        .buttonStyle(IconPressStyle())
-        .accessibilityLabel(person.map { "\(BoatRules.seatName(seat, type: viewModel.type)): \($0.displayName)"
-                                + (time.map { ", 2k \($0)" } ?? "") }
-                            ?? "\(BoatRules.seatTitle(seat, type: viewModel.type)), empty")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .dropDestination(for: CrewDragItem.self) { items, _ in
-            guard let item = items.first else { return false }
-            return viewModel.drop(item, onSeat: seat)
-        }
-        if person != nil {
-            button.draggable(CrewDragItem(source: .seat(boat: viewModel.boatKey, seat: seat)))
-        } else {
-            button
-        }
     }
 
     // MARK: - Choosing a rower

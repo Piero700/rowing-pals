@@ -16,10 +16,43 @@ struct CoachBoatsView: View {
 
     @State private var viewModel = CoachBoatsViewModel()
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    /// The tab's drafts and selected boat (decision 118), owned by the coach shell.
+    @Environment(BoatsWorkspace.self) private var workspace: BoatsWorkspace?
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
+    private var isWide: Bool { layoutWidth == .wide && workspace != nil }
+
     var body: some View {
+        Group {
+            if isWide, let workspace {
+                CoachBoatsWideView(viewModel: viewModel, workspace: workspace)
+            } else {
+                compactBody
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { CoachTabHeader(title: "Boats") }
+        .background(Tokens.Base.ground)
+        .ignoresSafeArea(edges: .bottom)
+        .task { await reload() }
+        .onChange(of: refreshes) { Task { await reload() } }
+        // A tap on the tab refreshes the wide page too; the compact scroll view does it itself.
+        .onChange(of: reselects) { if isWide { Task { await reload() } } }
+        .onChange(of: isWide) { syncWorkspace() }
+        .onReceive(NotificationCenter.default.publisher(for: .calendarChanged)) { _ in
+            Task { await reload() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .boatsChanged)) { _ in
+            Task {
+                await reload()
+                if isWide { await workspace?.reloadClean() }
+            }
+        }
+    }
+
+    /// The phone's page, as it always was.
+    private var compactBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 PillSegmentedControl(options: ["Sessions", "Saved boats"], selection: Binding(
@@ -51,20 +84,21 @@ struct CoachBoatsView: View {
             .padding(.top, 4)
         }
         .scrollIndicators(.hidden)
-        .scrollsToTopOnReselect(reselects) { await viewModel.load() }
-        .safeAreaInset(edge: .top, spacing: 0) { CoachTabHeader(title: "Boats") }
-        .background(Tokens.Base.ground)
+        .scrollsToTopOnReselect(reselects) { await reload() }
         .tracksFloatingBar()
-        .ignoresSafeArea(edges: .bottom)
-        .task { await viewModel.load() }
-        .onChange(of: refreshes) { Task { await viewModel.load() } }
-        .refreshable { await viewModel.load() }
-        .onReceive(NotificationCenter.default.publisher(for: .calendarChanged)) { _ in
-            Task { await viewModel.load() }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .boatsChanged)) { _ in
-            Task { await viewModel.load() }
-        }
+        .refreshable { await reload() }
+    }
+
+    /// Loads the boats, then, wide, lets the workspace drop deleted boats and choose one to show.
+    private func reload() async {
+        await viewModel.load()
+        syncWorkspace()
+    }
+
+    /// Only with a list that loaded: `reconcile` drops the drafts of boats it doesn't list.
+    private func syncWorkspace() {
+        guard isWide, viewModel.hasLoaded, viewModel.errorMessage == nil else { return }
+        workspace?.reconcile(today: viewModel.today, boats: viewModel.boats, saved: viewModel.savedBoats)
     }
 
     // MARK: - Sessions
