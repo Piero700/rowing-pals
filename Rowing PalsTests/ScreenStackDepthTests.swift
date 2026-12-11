@@ -44,7 +44,7 @@ struct ScreenStackDepthTests {
         case feed, rankings, rowerCalendar, profile, otherProfile, postSheet, reviewSheet, capture
         case coachRowers, coachWorkouts, coachBoats, coachCalendar
         case signIn, chooseUsername, clubSearch, clubSearchLater
-        case peopleFollowers, peopleFind, followRequests, post, checkSplits, editProfile
+        case peopleFollowers, peopleFind, followRequests, post, postWide, checkSplits, editProfile
         case clubHub, createClub, editClub, manageClub, coachProfile
         case coachRower, squads, squadEdit, newSquad, newWorkout, workoutResults, editWorkout, notepad, scanMonitor
         case notebook, notebookRower, pbHistory, newWorkoutOn
@@ -78,6 +78,7 @@ struct ScreenStackDepthTests {
             case .peopleFind: _ = PeopleListView(kind: .find).body
             case .followRequests: _ = FollowRequestsView().body
             case .post: _ = PostDetailView(sessionId: id).body
+            case .postWide: _ = PostDetailView(sessionId: id).wideLayout.body
             case .checkSplits: _ = CheckSplitsView(sessionId: id).body
             case .editProfile: _ = EditProfileView(viewModel: SettingsViewModel()).body
             case .clubHub: _ = ClubHubView().body

@@ -587,6 +587,13 @@ enum Tokens {
         static let boatsListWidth: CGFloat = 190
         static let unseatedWidth: CGFloat = 170
 
+        /// The open post: the selfie inset on the photo, and the sideways strip's thumbnails.
+        static let postSelfieWidth: CGFloat = 86
+        static let postSelfieHeight: CGFloat = 116
+        static let postStripThumb: CGFloat = 64
+        /// Kept clear under the open post's composer, where the floating tab bar sits.
+        static let postComposerClearance: CGFloat = 56
+
         /// The widest a seat's slot grows in a crew boat.
         static let crewSeatSpacingMax: CGFloat = 112
         /// The notepad sits beside the results from this width (pt) up.

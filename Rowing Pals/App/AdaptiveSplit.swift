@@ -94,6 +94,7 @@ private struct SplitDetailPane: View {
         .id(route)
         .tint(Tokens.Accent.brand)
         .environment(barVisibility)
+        .environment(\.isDetailPane, true)
         .environment(\.closeRoute, CloseRouteAction(onClose))
     }
 }

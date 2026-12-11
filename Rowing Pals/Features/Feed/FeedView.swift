@@ -148,6 +148,9 @@ struct FeedView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
+        // Wide: the post beside the list is the newest until one is tapped, and goes when deleted.
+        .defaultDetail(viewModel.posts.first.map { .post($0.id) })
+        .liveDetailRoutes(Set(viewModel.posts.map { AppRoute.post($0.id) }))
         .task { await viewModel.loadInitial() }
         .task { await feedBoats.load() }
         .task { await announcements.load() }

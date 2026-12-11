@@ -165,7 +165,11 @@ struct RootView: View {
     /// All four live simultaneously — see the doc comment above for why.
     private var content: some View {
         ZStack {
-            tab(.feed) { FeedView(reselects: reselects[.feed, default: 0]) }
+            tab(.feed) {
+                AdaptiveSplit(kind: .feed, listWidth: Tokens.Wide.feedListWidth) {
+                    FeedView(reselects: reselects[.feed, default: 0])
+                }
+            }
             tab(.rankings) { RankingsView(reselects: reselects[.rankings, default: 0]) }
             tab(.calendar) { RowerCalendarView(reselects: reselects[.calendar, default: 0]) }
             tab(.profile) { ProfileView(reselects: reselects[.profile, default: 0]) }
