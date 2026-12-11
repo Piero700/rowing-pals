@@ -150,6 +150,19 @@ struct TestLeaderboardView: View {
                                     .fill(Tokens.Ink.primary.opacity(0.1))
                             }
                     }
+                    if row.isEntered {
+                        // Typed in on "Your bests", not photographed (user, 2026-12-11).
+                        Text("ENTERED")
+                            .textStyle(Typography.tag)
+                            .foregroundStyle(Tokens.Ink.secondary)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 2)
+                            .background {
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(Tokens.Ink.primary.opacity(0.1))
+                            }
+                            .accessibilityLabel("Entered, not photographed")
+                    }
                     if row.isRecentPB {
                         Text("PB")
                             .textStyle(Typography.tag)
