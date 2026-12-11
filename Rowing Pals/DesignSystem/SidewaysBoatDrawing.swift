@@ -24,6 +24,10 @@ struct SidewaysBoatDrawing: View {
     /// Crewing (decision 88): the seat being chosen for, and seats with nobody in them yet.
     var selectedSeat: Int?
     var emptySeats: Set<Int> = []
+    /// Each seat's predicted 2k ("7:01"), under its name in the records colour (decision 118).
+    var times: [Int: String] = [:]
+    /// Overrides the style's seat spacing: the unfolded screen spreads the crew to fill its width.
+    var seatSpacing: CGFloat?
     /// The seat spacing and height: the Feed's, or the crewing screen's.
     var style: Style = .names
 
@@ -45,14 +49,16 @@ struct SidewaysBoatDrawing: View {
         let width: CGFloat
         let height: CGFloat
 
-        init(type: BoatType, style: Style = .names) {
+        init(type: BoatType, style: Style = .names, spacing: CGFloat? = nil, showsTimes: Bool = false) {
+            let seatStep = spacing ?? style.seatSpacing
+            let coxStep = spacing ?? style.coxStep
             let order = BoatRules.seatsSternToBow(type)
             var xs: [Int: CGFloat] = [:]
             var x = Tokens.Boat.sidewaysEnd
             for (index, seat) in order.enumerated() {
                 xs[seat] = x
                 if index + 1 < order.count {
-                    x += (seat == 0 || order[index + 1] == 0) ? style.coxStep : style.seatSpacing
+                    x += (seat == 0 || order[index + 1] == 0) ? coxStep : seatStep
                 }
             }
             if type.rowers == 1 {
@@ -63,11 +69,11 @@ struct SidewaysBoatDrawing: View {
                 width = x + Tokens.Boat.sidewaysBowEnd
             }
             self.xs = xs
-            height = style.height
+            height = style.height + (showsTimes ? Tokens.Boat.sidewaysTimeRow : 0)
         }
     }
 
-    var layout: Layout { Layout(type: setup.type, style: style) }
+    var layout: Layout { Layout(type: setup.type, style: style, spacing: seatSpacing, showsTimes: !times.isEmpty) }
 
     var body: some View {
         let layout = layout
@@ -78,6 +84,9 @@ struct SidewaysBoatDrawing: View {
                 ForEach(layout.xs.keys.sorted(), id: \.self) { seat in
                     nameLabel(seat, x: layout.xs[seat] ?? 0)
                 }
+            }
+            ForEach(times.keys.sorted(), id: \.self) { seat in
+                if let x = layout.xs[seat] { timeLabel(times[seat] ?? "", x: x) }
             }
         }
         .frame(width: layout.width, height: layout.height, alignment: .topLeading)
@@ -165,6 +174,18 @@ struct SidewaysBoatDrawing: View {
         }
         .frame(width: width)
         .offset(x: x - width / 2, y: Tokens.Boat.sidewaysNameTop)
+    }
+
+    /// The predicted 2k in its own row under the names (or under the crewing screen's seat buttons).
+    private func timeLabel(_ text: String, x: CGFloat) -> some View {
+        let width = (seatSpacing ?? style.seatSpacing) - 4
+        return Text(text)
+            .textStyle(Typography.chip)
+            .monospacedDigit()
+            .foregroundStyle(Tokens.Accent.records)
+            .lineLimit(1)
+            .frame(width: width, height: Tokens.Boat.sidewaysTimeRow)
+            .offset(x: x - width / 2, y: style.height)
     }
 
     /// "Stern to bow: cox Kate, stroke Piero, seat 7 Tom, … bow Ben. You’re at 3 in this boat."

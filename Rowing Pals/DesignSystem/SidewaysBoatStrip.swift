@@ -20,6 +20,9 @@ struct SidewaysBoatStrip<Overlay: View>: View {
     var style: SidewaysBoatDrawing.Style = .names
     var selectedSeat: Int?
     var emptySeats: Set<Int> = []
+    /// Each seat's predicted 2k under its name, and a seat spacing that overrides the style's (decision 118).
+    var times: [Int: String] = [:]
+    var seatSpacing: CGFloat?
     /// Drawn over the boat, in the drawing's own coordinates (the crewing screen's buttons).
     @ViewBuilder var overlay: (SidewaysBoatDrawing.Layout) -> Overlay
 
@@ -38,7 +41,8 @@ struct SidewaysBoatStrip<Overlay: View>: View {
 
     var body: some View {
         let drawing = SidewaysBoatDrawing(setup: setup, names: names, highlightedSeat: mySeat, colour: colour,
-                                          selectedSeat: selectedSeat, emptySeats: emptySeats, style: style)
+                                          selectedSeat: selectedSeat, emptySeats: emptySeats, times: times,
+                                          seatSpacing: seatSpacing, style: style)
         let layout = drawing.layout
         VStack(spacing: Tokens.Spacing.tight / 2) {
             HStack {

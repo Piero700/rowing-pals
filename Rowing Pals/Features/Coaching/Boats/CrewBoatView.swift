@@ -100,7 +100,7 @@ struct CrewBoatView: View {
 
         FormSectionTitle("Crew")
         crewCard
-        FormFootnote("Tap a seat, then a rower. Hold and drag a rower to swap seats. Rowers set their side in their profile.")
+        FormFootnote("Tap a seat, then a rower, or drag a rower onto a seat. Hold and drag a seat to swap. Rowers set their side in their profile.")
             .guidance()
 
         picker
@@ -219,7 +219,8 @@ struct CrewBoatView: View {
         let isSweep = !viewModel.type.isSculling
         return VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
             SidewaysBoatStrip(setup: viewModel.setup, names: [:], colour: viewModel.colour, style: .crewing,
-                              selectedSeat: viewModel.selectedSeat, emptySeats: empty) { layout in
+                              selectedSeat: viewModel.selectedSeat, emptySeats: empty,
+                              times: viewModel.seatTimes) { layout in
                 ForEach(BoatRules.seatsSternToBow(viewModel.type), id: \.self) { seat in
                     let x = layout.xs[seat] ?? 0
                     Button {
@@ -355,8 +356,14 @@ struct CrewBoatView: View {
                             ?? "\(BoatRules.seatTitle(seat, type: viewModel.type)), empty")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .dropDestination(for: String.self) { items, _ in
-            guard let from = items.first.flatMap(Int.init) else { return false }
-            viewModel.swap(from, seat)
+            guard let item = items.first else { return false }
+            if let from = Int(item) {
+                viewModel.swap(from, seat)
+                return true
+            }
+            // A rower dragged from the list below (decision 118).
+            guard let person = UUID(uuidString: item), viewModel.canDrop(person) else { return false }
+            viewModel.place(person, at: seat)
             return true
         }
         if person != nil {
@@ -420,7 +427,16 @@ struct CrewBoatView: View {
         }
     }
 
+    @ViewBuilder
     private func candidateRow(_ candidate: CrewBoatViewModel.Candidate) -> some View {
+        if candidate.blockedReason == nil && viewModel.canDrop(candidate.member.id) {
+            candidateButton(candidate).draggable(candidate.member.id.uuidString)
+        } else {
+            candidateButton(candidate)
+        }
+    }
+
+    private func candidateButton(_ candidate: CrewBoatViewModel.Candidate) -> some View {
         Button {
             viewModel.choose(candidate.member.id)
         } label: {

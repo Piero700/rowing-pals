@@ -408,6 +408,8 @@ enum Tokens {
         static let sidewaysMarkFont: CGFloat = 9.5
         static let sidewaysNameTop: CGFloat = 140
         static let sidewaysHeight: CGFloat = 174
+        /// The row for each seat's predicted 2k, added under the drawing when times are shown (decision 118).
+        static let sidewaysTimeRow: CGFloat = 14
         static let sidewaysBarHeight: CGFloat = 3
     }
 
