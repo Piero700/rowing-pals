@@ -14,14 +14,18 @@ struct CoachTabHeader<Trailing: View>: View {
 
     @State private var me: ViewerContext.Snapshot?
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
 
-    var body: some View {
+    private var titleText: some View {
+        Text(title)
+            .textStyle(Typography.largeTitle)
+            .foregroundStyle(Tokens.Ink.primary)
+            .lineLimit(1)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var buttons: some View {
         HStack(spacing: Tokens.Spacing.gap) {
-            Text(title)
-                .textStyle(Typography.largeTitle)
-                .foregroundStyle(Tokens.Ink.primary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
             trailing()
             Button {
                 navigate(.coachProfile)
@@ -32,6 +36,25 @@ struct CoachTabHeader<Trailing: View>: View {
             }
             .buttonStyle(IconPressStyle())
             .accessibilityLabel("Your profile and settings")
+        }
+    }
+
+    var body: some View {
+        // Wide, the list is a narrow pane: the title takes a line to itself, the buttons the next.
+        Group {
+            if layoutWidth == .wide {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
+                    titleText
+                    buttons
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: Tokens.Spacing.gap) {
+                    titleText
+                    Spacer(minLength: 0)
+                    buttons
+                }
+            }
         }
         .padding(.top, Tokens.Spacing.tight)
         .padding(.horizontal, Tokens.Spacing.headerHorizontal)

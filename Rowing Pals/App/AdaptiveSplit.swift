@@ -45,6 +45,7 @@ struct AdaptiveSplit<List: View>: View {
             list
                 .frame(width: isWide ? listWidth : nil)
                 .environment(\.navigate, isWide ? selectingNavigate : parentNavigate)
+                .environment(\.selectedDetailRoute, isWide ? shown : nil)
                 .onPreferenceChange(DefaultDetailKey.self) { defaultRoute = $0 }
                 .onPreferenceChange(LiveDetailRoutesKey.self) { liveRoutes = $0 }
             if isWide {

@@ -180,6 +180,10 @@ enum Tokens {
         static let turnOwnerGap: CGFloat = 4
         /// Between a turns piece's "distance · time" line and its split under it.
         static let turnLineGap: CGFloat = 1
+        /// Between two lines of one label (a name and the line under it).
+        static let line: CGFloat = 2
+        /// Between chips in a row.
+        static let chip: CGFloat = 6
     }
 
     /// v3 component sizes.
@@ -607,6 +611,8 @@ enum Tokens {
         /// A rower's page on a wide window: the effort chart is this many times as wide as the
         /// This week card beside it.
         static let coachChartWeight: Double = 1.4
+        /// The edge of the selected card in a list beside its detail pane.
+        static let selectedEdge: CGFloat = 2
 
         /// A chip on a calendar day: an 11 pt caption.
         static let calendarChipFont = Typography.Style(size: 11, weight: .medium, trackingEm: 0, uppercase: false)

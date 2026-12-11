@@ -17,6 +17,8 @@ struct CoachRowersView: View {
     @State private var viewModel = CoachingViewModel()
     @State private var isShowingFilters = false
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.selectedDetailRoute) private var selectedDetail
 
     private static let statShape = RoundedRectangle(cornerRadius: Tokens.Coaching.statRadius, style: .continuous)
 
@@ -84,22 +86,15 @@ struct CoachRowersView: View {
         // One button for squad and order: both open the same sheet (decision 62).
         HStack(spacing: Tokens.Spacing.tight) {
             Button { isShowingFilters = true } label: {
-                Label("\(viewModel.squadName) · \(viewModel.sort.label)", icon: .filter, size: Tokens.Icon.small)
-                    .lineLimit(1)
+                filterLabel
             }
             .buttonStyle(.rpPill(isOn: false))
             .accessibilityHint("Choose a squad and how the rowers are ordered")
             Spacer(minLength: 0)
         }
 
-        HStack(spacing: Tokens.Spacing.tight) {
-            stat("\(viewModel.behindCount)", "behind target")
-            stat("\(viewModel.flaggedCount)", "flagged")
-            if let attendance = viewModel.attendanceText {
-                stat(attendance, "attendance")
-            }
-        }
-        .padding(.top, Tokens.Spacing.loose)
+        statTiles
+            .padding(.top, Tokens.Spacing.loose)
 
         let rowers = viewModel.rowers
         Text("This week · \(rowers.count) rower\(rowers.count == 1 ? "" : "s")")
@@ -119,7 +114,8 @@ struct CoachRowersView: View {
         } else {
             LazyVStack(spacing: Tokens.Spacing.tight) {
                 ForEach(rowers) { rower in
-                    RowerCard(rower: rower, attendance: viewModel.attendance[rower.id])
+                    RowerCard(rower: rower, attendance: viewModel.attendance[rower.id],
+                              isSelected: layoutWidth == .wide && selectedDetail == .coachRower(rower.id))
                         .asButton { navigate(.coachRower(rower.id)) }
                 }
             }
@@ -132,6 +128,64 @@ struct CoachRowersView: View {
             .multilineTextAlignment(.center)
             .padding(.top, Tokens.Spacing.loose)
             .guidance()
+    }
+
+    /// The squad and order on the filter button. In the narrow pane they take a line each, in full.
+    @ViewBuilder
+    private var filterLabel: some View {
+        if layoutWidth == .wide {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
+                Label(viewModel.squadName, icon: .filter, size: Tokens.Icon.small)
+                Text(viewModel.sort.label)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.vertical, Tokens.Spacing.tight)
+        } else {
+            Label("\(viewModel.squadName) · \(viewModel.sort.label)", icon: .filter, size: Tokens.Icon.small)
+                .lineLimit(1)
+        }
+    }
+
+    /// Behind target, flagged and attendance: three tiles across, or in the narrow pane three
+    /// one-line rows with the number left and its label right.
+    @ViewBuilder
+    private var statTiles: some View {
+        if layoutWidth == .wide {
+            VStack(spacing: Tokens.Spacing.tight) {
+                statRow("\(viewModel.behindCount)", "behind target")
+                statRow("\(viewModel.flaggedCount)", "flagged")
+                if let attendance = viewModel.attendanceText {
+                    statRow(attendance, "attendance")
+                }
+            }
+        } else {
+            HStack(spacing: Tokens.Spacing.tight) {
+                stat("\(viewModel.behindCount)", "behind target")
+                stat("\(viewModel.flaggedCount)", "flagged")
+                if let attendance = viewModel.attendanceText {
+                    stat(attendance, "attendance")
+                }
+            }
+        }
+    }
+
+    private func statRow(_ value: String, _ label: String) -> some View {
+        HStack(spacing: Tokens.Spacing.tight) {
+            Text(value)
+                .textStyle(Typography.rowTitle)
+                .tabularNumerals()
+                .foregroundStyle(Tokens.Ink.primary)
+            Text(label)
+                .textStyle(Typography.statLabel)
+                .foregroundStyle(Tokens.Ink.secondary)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Tokens.Spacing.loose)
+        .padding(.vertical, Tokens.Spacing.tight)
+        .background(Self.statShape.fill(Tokens.Surface.card))
+        .overlay { Self.statShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
+        .accessibilityElement(children: .combine)
     }
 
     private func stat(_ value: String, _ label: String) -> some View {

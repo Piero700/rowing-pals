@@ -19,6 +19,8 @@ struct EffortTrendChart: View {
     let weekStarts: [Date]
     let average: Double?
     let isElevated: Bool
+    /// Wide: the chart grows to fill the card it is in, rather than keeping its fixed height.
+    var fillsHeight = false
 
     @State private var selectedIndex: Int?
 
@@ -58,7 +60,8 @@ struct EffortTrendChart: View {
                 .textStyle(Typography.meta)
                 .foregroundStyle(Tokens.Ink.secondary)
             chart
-                .frame(height: Tokens.Size.effortChart)
+                .frame(minHeight: Tokens.Size.effortChart, idealHeight: Tokens.Size.effortChart,
+                       maxHeight: fillsHeight ? .infinity : Tokens.Size.effortChart)
             if let chosen {
                 chosenPanel(chosen)
             }
@@ -68,6 +71,7 @@ struct EffortTrendChart: View {
                 .frame(maxWidth: .infinity)
                 .guidance()
         }
+        .frame(maxHeight: fillsHeight ? .infinity : nil)
     }
 
     private var chart: some View {

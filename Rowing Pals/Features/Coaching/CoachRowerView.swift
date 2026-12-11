@@ -141,7 +141,7 @@ struct CoachRowerView: View {
                 GlassIconButton(icon: .chevronLeft, accessibilityLabel: "Back") { dismiss() }
             }
             AvatarPlaceholder(diameter: Tokens.Size.rowerPageAvatar, name: rower.displayName, userId: rower.id)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.caption) {
                 Text(rower.displayName)
                     .textStyle(Typography.profileName)
                     .foregroundStyle(Tokens.Ink.primary)
@@ -149,14 +149,14 @@ struct CoachRowerView: View {
                 Text(CoachRowerText.subtitle(rower))
                     .textStyle(Typography.meta)
                     .foregroundStyle(Tokens.Ink.secondary)
-                HStack(spacing: 6) {
+                HStack(spacing: Tokens.Spacing.chip) {
                     if let age = detail.age { FlagChip(text: "Age \(age)") }
                     if let weight = detail.weightKg { FlagChip(text: String(format: "%.1f kg", weight)) }
                     if rower.isPrivate { FlagChip(text: "Private account") }
                 }
             }
             Spacer(minLength: Tokens.Spacing.tight)
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: Tokens.Spacing.line) {
                 Text(CoachRowerText.predictedTime(rower.prediction) ?? "—")
                     .textStyle(Typography.coachStat)
                     .tabularNumerals()
@@ -182,7 +182,7 @@ struct CoachRowerView: View {
                 .textStyle(Typography.sectionTitle)
                 .foregroundStyle(Tokens.Ink.secondary)
                 .accessibilityAddTraits(.isHeader)
-            HStack(alignment: .top, spacing: 4) {
+            HStack(alignment: .top, spacing: Tokens.Spacing.caption) {
                 stat(CoachRowerText.km(rower.weekMetres), "of \(CoachRowerText.km(rower.weeklyTargetM, decimals: false)) km", isAlert: rower.isBehindTarget)
                 stat("\(rower.weekSessions)", rower.weekSessions == 1 ? "session" : "sessions")
                 if !viewModel.marks.isEmpty {
@@ -324,7 +324,7 @@ struct CoachRowerView: View {
             }
             if detail.weeklyEffort.contains(where: { $0 != nil }) {
                 EffortTrendChart(weeks: detail.weeklyEffort, weekStarts: detail.weekStarts,
-                                 average: detail.monthEffort, isElevated: isElevated)
+                                 average: detail.monthEffort, isElevated: isElevated, fillsHeight: heading != nil)
             } else {
                 Text("No effort ratings in the last 8 weeks.")
                     .textStyle(Typography.meta)

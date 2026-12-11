@@ -15,69 +15,66 @@ import SwiftUI
 struct RowerCard: View {
     let rower: CoachRower
     var attendance: WorkoutAttendance?
+    /// Wide: the rower whose page is open beside the list.
+    var isSelected = false
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: Tokens.Spacing.loose) {
-                AvatarPlaceholder(diameter: Tokens.Size.rowerCardAvatar, name: rower.displayName, userId: rower.id)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(rower.displayName)
-                        .textStyle(Typography.rowTitle)
-                        .foregroundStyle(Tokens.Ink.primary)
-                        .lineLimit(1)
-                    Text(CoachRowerText.subtitle(rower))
-                        .textStyle(Typography.meta)
-                        .foregroundStyle(Tokens.Ink.secondary)
-                        .lineLimit(1)
+            // In a narrow pane the attendance drops under the squad and nothing is cut short.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Tokens.Spacing.loose) {
+                    avatar
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
+                        nameText.lineLimit(1)
+                        subtitleText.lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    attendanceText.lineLimit(1)
                 }
-                Spacer(minLength: 0)
-                if let text = attendance?.text {
-                    Text(text)
-                        .textStyle(Typography.meta)
-                        .tabularNumerals()
-                        .foregroundStyle(Tokens.Ink.secondary)
-                        .lineLimit(1)
+                HStack(alignment: .top, spacing: Tokens.Spacing.loose) {
+                    avatar
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
+                        nameText
+                        subtitleText
+                        attendanceText
+                    }
+                    Spacer(minLength: 0)
                 }
             }
 
-            HStack(alignment: .firstTextBaseline) {
-                (Text(CoachRowerText.km(rower.weekMetres))
-                    .font(Typography.meta.font.weight(.semibold))
-                    .foregroundStyle(Tokens.Ink.primary)
-                 + Text(" / \(CoachRowerText.km(rower.weeklyTargetM, decimals: false)) km this week")
-                    .font(Typography.meta.font)
-                    .foregroundStyle(Tokens.Ink.secondary))
-                    .tabularNumerals()
-                Spacer(minLength: Tokens.Spacing.tight)
-                Text("\(rower.weekSessions) session\(rower.weekSessions == 1 ? "" : "s")")
-                    .textStyle(Typography.meta)
-                    .tabularNumerals()
-                    .foregroundStyle(Tokens.Ink.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    kmText
+                    Spacer(minLength: Tokens.Spacing.tight)
+                    sessionsText
+                }
+                VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
+                    kmText
+                    sessionsText
+                }
             }
             .padding(.top, Tokens.Spacing.loose)
-            .padding(.bottom, 4)
+            .padding(.bottom, Tokens.Spacing.caption)
 
             TargetBar(metres: rower.weekMetres, target: rower.weeklyTargetM, isBehind: rower.isBehindTarget)
 
-            HStack(alignment: .firstTextBaseline) {
-                (Text("2k PB ").font(Typography.meta.font).foregroundStyle(Tokens.Ink.secondary)
-                 + Text(rower.twoKBestMs.map(\.formattedDurationMs) ?? "—")
-                    .font(Typography.meta.font.weight(.semibold))
-                    .foregroundStyle(Tokens.Ink.primary))
-                    .tabularNumerals()
-                Spacer(minLength: Tokens.Spacing.tight)
-                (Text("Predicted ").font(Typography.meta.font).foregroundStyle(Tokens.Ink.secondary)
-                 + Text(CoachRowerText.prediction(rower.prediction))
-                    .font(Typography.meta.font.weight(.semibold))
-                    .foregroundStyle(Tokens.Accent.records))
-                    .tabularNumerals()
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    pbText
+                    Spacer(minLength: Tokens.Spacing.tight)
+                    predictedText
+                }
+                VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
+                    pbText
+                    predictedText
+                }
             }
             .padding(.top, Tokens.Spacing.loose)
 
             if !rower.flags.isEmpty {
-                WrapLayout(spacing: 6) {
+                WrapLayout(spacing: Tokens.Spacing.chip) {
                     ForEach(rower.flags, id: \.self) { flag in
                         FlagChip(text: flag.chipText, isWarning: flag.isWarning)
                     }
@@ -87,7 +84,72 @@ struct RowerCard: View {
         }
         .padding(Tokens.Spacing.card)
         .background(Self.cardShape.fill(Tokens.Surface.card))
-        .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
+        .overlay {
+            if isSelected {
+                Self.cardShape.strokeBorder(Tokens.Accent.brand, lineWidth: Tokens.Wide.selectedEdge)
+            } else {
+                Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline)
+            }
+        }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var avatar: some View {
+        AvatarPlaceholder(diameter: Tokens.Size.rowerCardAvatar, name: rower.displayName, userId: rower.id)
+    }
+
+    private var nameText: some View {
+        Text(rower.displayName)
+            .textStyle(Typography.rowTitle)
+            .foregroundStyle(Tokens.Ink.primary)
+    }
+
+    private var subtitleText: some View {
+        Text(CoachRowerText.subtitle(rower))
+            .textStyle(Typography.meta)
+            .foregroundStyle(Tokens.Ink.secondary)
+    }
+
+    @ViewBuilder private var attendanceText: some View {
+        if let text = attendance?.text {
+            Text(text)
+                .textStyle(Typography.meta)
+                .tabularNumerals()
+                .foregroundStyle(Tokens.Ink.secondary)
+        }
+    }
+
+    private var kmText: some View {
+        (Text(CoachRowerText.km(rower.weekMetres))
+            .font(Typography.meta.font.weight(.semibold))
+            .foregroundStyle(Tokens.Ink.primary)
+         + Text(" / \(CoachRowerText.km(rower.weeklyTargetM, decimals: false)) km this week")
+            .font(Typography.meta.font)
+            .foregroundStyle(Tokens.Ink.secondary))
+            .tabularNumerals()
+    }
+
+    private var sessionsText: some View {
+        Text("\(rower.weekSessions) session\(rower.weekSessions == 1 ? "" : "s")")
+            .textStyle(Typography.meta)
+            .tabularNumerals()
+            .foregroundStyle(Tokens.Ink.secondary)
+    }
+
+    private var pbText: some View {
+        (Text("2k PB ").font(Typography.meta.font).foregroundStyle(Tokens.Ink.secondary)
+         + Text(rower.twoKBestMs.map(\.formattedDurationMs) ?? "—")
+            .font(Typography.meta.font.weight(.semibold))
+            .foregroundStyle(Tokens.Ink.primary))
+            .tabularNumerals()
+    }
+
+    private var predictedText: some View {
+        (Text("Predicted ").font(Typography.meta.font).foregroundStyle(Tokens.Ink.secondary)
+         + Text(CoachRowerText.prediction(rower.prediction))
+            .font(Typography.meta.font.weight(.semibold))
+            .foregroundStyle(Tokens.Accent.records))
+            .tabularNumerals()
     }
 }
