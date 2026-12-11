@@ -106,6 +106,74 @@ struct MonitorParserTests {
         ]
     }
 
+    // MARK: - Heart-rate column (user's photos, 2026-12-11: HR-0001, HR-0002)
+
+    /// HR-0001's View Detail as Vision reads it: a fifth column, heart rate, right of s/m on every
+    /// row, often glued to the rate in one observation ("17 137").
+    private static func heartRateTable(lastRow: [RecognizedTextObservation]) -> [RecognizedTextObservation] {
+        [
+            observation("30:06", x: 0.228, y: 0.705),
+            observation("tirne meter", x: 0.357, y: 0.648, width: 0.188),
+            observation("1500m", x: 0.491, y: 0.648, width: 0.091),
+            observation("30:06.6", x: 0.273, y: 0.617, width: 0.099),
+            observation("6526", x: 0.402, y: 0.617, width: 0.081),
+            observation("2:18.4", x: 0.491, y: 0.616, width: 0.091),
+            observation("17 137", x: 0.599, y: 0.618, width: 0.099),
+            observation("5:00.0", x: 0.283, y: 0.586, width: 0.086),
+            observation("1076", x: 0.400, y: 0.586, width: 0.066),
+            observation("2:19.4", x: 0.492, y: 0.586, width: 0.089),
+            observation("17 135", x: 0.603, y: 0.587, width: 0.092),
+            observation("10:00.0", x: 0.277, y: 0.560, width: 0.097),
+            observation("1065", x: 0.400, y: 0.561, width: 0.065),
+            observation("2:20.8", x: 0.492, y: 0.561, width: 0.086),
+            observation("16 129", x: 0.602, y: 0.561, width: 0.089),
+        ] + lastRow
+    }
+
+    @Test func readsEveryFieldWhenTheMonitorShowsAHeartRate() {
+        // Every row has a heart rate, so no row is "clean" in the old four-column sense: this read
+        // as nothing at all, which is why the photo showed no metres on Review.
+        let fields = MonitorParser.parse(Self.heartRateTable(lastRow: []))
+
+        #expect(fields.elapsedTimeMs.value == 1_806_600)
+        #expect(fields.distanceM.value == 6526)
+        #expect(fields.splitMs.value == 138_400)
+        #expect(fields.rate.value == 17)
+        #expect(fields.looksLikeMonitor)
+    }
+
+    @Test func neverTakesTheHeartRateForTheRate() {
+        // The last row has no rate, only a heart rate (142). It used to set the columns, and the
+        // summary's heart rate (137) was then read as its rate.
+        let lastRow = [
+            Self.observation("30:06.6", x: 0.284, y: 0.436, width: 0.099),
+            Self.observation("15 3:40,0", x: 0.469, y: 0.436, width: 0.136),
+            Self.observation("142", x: 0.621, y: 0.437, width: 0.049),
+        ]
+        let observations = Self.heartRateTable(lastRow: lastRow)
+        #expect(MonitorParser.parse(observations).rate.value == 17)
+
+        let rows = MonitorParser.intervalRows(observations).filter { !$0.isSummary }
+        #expect(rows.map(\.rate) == [17, 16, nil])
+        #expect(rows.map(\.distanceM) == [1076, 1065, 15])
+        #expect(rows.last?.splitMs == 220_000)
+    }
+
+    @Test func separatesARateAndHeartRateReadAsOneNumber() {
+        // HR-0002's last row: "21138" is 21 s/m and 138 bpm.
+        #expect(MonitorParser.rateBeforeHeartRate("21138") == "21")
+        #expect(MonitorParser.rateBeforeHeartRate("1899") == "18")
+        #expect(MonitorParser.rateBeforeHeartRate("21") == nil, "A plain rate is left alone.")
+        #expect(MonitorParser.rateBeforeHeartRate("6526") == nil, "Metres never pass as a rate and heart rate.")
+
+        let rows = MonitorParser.intervalRows(Self.heartRateTable(lastRow: [
+            Self.observation("25:34.1", x: 0.284, y: 0.436, width: 0.099),
+            Self.observation("102 2:47.1", x: 0.469, y: 0.436, width: 0.136),
+            Self.observation("21138", x: 0.610, y: 0.437, width: 0.080),
+        ]))
+        #expect(rows.last?.rate == 21)
+    }
+
     @Test func keepsTheOtherFieldsAndRecoversTheTimeWhenTheColonIsLost() {
         let fields = MonitorParser.parse(Self.table(summary: [
             Self.observation("5217", x: 0.317, y: 0.593),
