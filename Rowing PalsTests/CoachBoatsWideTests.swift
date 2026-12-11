@@ -74,4 +74,53 @@ struct CoachBoatsWideTests {
         _ = await workspace.saveAll()
         #expect(workspace.lastErrors.isEmpty)
     }
+
+    // MARK: Fix round 1
+
+    @Test func thePhonePageEditsTheWorkspaceDraftWhenThereIsOne() {
+        let workspace = BoatsWorkspace()
+        workspace.loader = { _ in true }
+        let ann = person("Ann")
+        let id = UUID()
+        let draft = workspace.prepare(.saved(id))
+        draft.seed(members: [ann], predictions: [:], cant: [:], otherBoats: [:])
+        draft.name = "Changed on the wide screen"
+        #expect(workspace.existingEditor(for: .saved(id)) === draft)
+        let session = UUID(), boat = UUID()
+        let sessionDraft = workspace.prepare(.session(session: session, boat: boat))
+        #expect(workspace.existingEditor(for: .session(session, boat: boat)) === sessionDraft)
+        // No draft open for it, or a new boat: the phone page keeps its own editor, as before.
+        #expect(workspace.existingEditor(for: .saved(UUID())) == nil)
+        #expect(workspace.existingEditor(for: .saved(nil)) == nil)
+        #expect(workspace.existingEditor(for: .session(session, boat: nil)) == nil)
+    }
+
+    @Test func deletingTheChosenBoatDropsItsDraftAndChoosesAnother() async {
+        let workspace = BoatsWorkspace()
+        workspace.loader = { _ in true }
+        var deleted: [String] = []
+        workspace.deleter = { editor in deleted.append(editor.boatKey); return true }
+        let a = SavedBoat(id: UUID(), name: "A", boatType: .four, rigging: .stroke, seats: [])
+        let b = SavedBoat(id: UUID(), name: "B", boatType: .four, rigging: .stroke, seats: [])
+        workspace.selected = .saved(a.id)
+        workspace.reconcile(today: [], boats: [:], saved: [a, b])
+        workspace.editor(for: .saved(a.id))?.name = "A changed"
+        #expect(await workspace.delete(.saved(a.id)))
+        #expect(deleted == [a.id.uuidString])
+        #expect(workspace.editor(for: .saved(a.id)) == nil)
+        #expect(workspace.selected == .saved(b.id))
+        #expect(!workspace.hasUnsavedChanges)
+    }
+
+    @Test func aFailedDeleteKeepsTheBoat() async {
+        let workspace = BoatsWorkspace()
+        workspace.loader = { _ in true }
+        workspace.deleter = { _ in false }
+        let a = SavedBoat(id: UUID(), name: "A", boatType: .four, rigging: .stroke, seats: [])
+        workspace.selected = .saved(a.id)
+        workspace.reconcile(today: [], boats: [:], saved: [a])
+        #expect(await workspace.delete(.saved(a.id)) == false)
+        #expect(workspace.editor(for: .saved(a.id)) != nil)
+        #expect(workspace.selected == .saved(a.id))
+    }
 }

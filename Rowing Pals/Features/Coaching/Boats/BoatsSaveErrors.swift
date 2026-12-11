@@ -16,8 +16,13 @@ struct BoatsSaveErrors: View {
     private var isPartial: Bool { workspace.partialSave != nil }
     private var owesSavedBoats: Bool { !workspace.savedBoatsToPutBack.isEmpty }
 
+    /// Whether there is anything to show, so a page can leave out the space around it.
+    static func isShown(for workspace: BoatsWorkspace) -> Bool {
+        !workspace.lastErrors.isEmpty || workspace.partialSave != nil || !workspace.savedBoatsToPutBack.isEmpty
+    }
+
     var body: some View {
-        if !workspace.lastErrors.isEmpty || isPartial || owesSavedBoats {
+        if Self.isShown(for: workspace) {
             VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
                 if isPartial {
                     Text("Some boats saved and some didn’t. Try again to finish, or undo to put every boat back as it was.")

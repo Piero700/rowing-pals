@@ -10,14 +10,15 @@ import SwiftUI
 struct BoatSetupCard: View {
     let editor: CrewBoatViewModel
 
-    private static let shape = RoundedRectangle(cornerRadius: Tokens.Grouped.radius, style: .continuous)
-
     var body: some View {
+        // Headed like the Crew card beside it, so the two cards' tops line up.
+        GroupedSection(header: "Boat") {
+            choices
+        }
+    }
+
+    private var choices: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
-            Text("Boat")
-                .textStyle(Typography.sectionTitle)
-                .foregroundStyle(Tokens.Ink.secondary)
-                .accessibilityAddTraits(.isHeader)
             WrapLayout(spacing: Tokens.Spacing.chip) {
                 ForEach(BoatType.allCases, id: \.self) { type in
                     Button(type.label) { editor.type = type }
@@ -27,12 +28,10 @@ struct BoatSetupCard: View {
             }
             if !editor.type.isSculling {
                 FormLabel("Rigging")
-                WrapLayout(spacing: Tokens.Spacing.chip) {
-                    ForEach(Rigging.allCases, id: \.self) { rigging in
-                        Button(rigging.label) { editor.rigging = rigging }
-                            .buttonStyle(.rpPill(isOn: editor.rigging == rigging))
-                    }
-                }
+                PillSegmentedControl(options: Rigging.allCases.map(\.label), selection: Binding(
+                    get: { Rigging.allCases.firstIndex(of: editor.rigging) ?? 0 },
+                    set: { editor.rigging = Rigging.allCases[$0] }
+                ))
                 Text(editor.rigging == .custom
                      ? "Custom: tap ⇄ beside an oar to put it on the other side — for a bucket rig or any staggered setup."
                      : "Stroke-rigged: the stroke’s oar is on stroke side, then the seats alternate. Bow-rigged is the other way round.")
@@ -48,7 +47,5 @@ struct BoatSetupCard: View {
         }
         .padding(Tokens.Spacing.loose)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Self.shape.fill(Tokens.Surface.card))
-        .overlay { Self.shape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
     }
 }

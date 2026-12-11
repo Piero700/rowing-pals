@@ -61,6 +61,12 @@ struct CoachBoatsView: View {
                 ))
                 .padding(.bottom, Tokens.Spacing.loose)
 
+                // A Save or Discard made from the Boats tab (or while unfolded) that went wrong.
+                if let workspace, BoatsSaveErrors.isShown(for: workspace) {
+                    BoatsSaveErrors(workspace: workspace)
+                        .padding(.bottom, Tokens.Spacing.loose)
+                }
+
                 if let error = viewModel.errorMessage {
                     Text(error)
                         .textStyle(Typography.meta)

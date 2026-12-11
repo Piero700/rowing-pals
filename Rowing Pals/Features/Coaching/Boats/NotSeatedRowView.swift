@@ -48,7 +48,7 @@ struct NotSeatedRowView: View {
         }
         .buttonStyle(IconPressStyle())
         .disabled(onTap == nil)
-        .opacity(isFaded ? 0.55 : 1)
+        .opacity(isFaded ? Tokens.Wide.unavailableOpacity : 1)
         .accessibilityHint(onTap == nil ? "" : "Puts them in the chosen seat")
     }
 }

@@ -14,6 +14,8 @@ struct BoatBandDrawing: View {
     let key: BoatKey
     let workspace: BoatsWorkspace
     let width: CGFloat
+    /// The how-to line under the boat; off when the band shows it beside the boat instead.
+    var showsHint = true
 
     var body: some View {
         let spacing = CrewRules.fittedSpacing(width: width, type: editor.type)
@@ -55,12 +57,19 @@ struct BoatBandDrawing: View {
                 }
             }
             .disabled(workspace.isSaving)
-            if !editor.type.isSculling {
-                Text("Stroke side’s oars are above the boat, bow side’s below. Tap a seat, then a rower, or drag a rower onto a seat.")
+            if showsHint {
+                Text(Self.hint(isSculling: editor.type.isSculling))
                     .textStyle(Typography.statLabel)
                     .foregroundStyle(Tokens.Ink.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .guidance()
             }
         }
+    }
+
+    /// How to crew the boat, and for sweep boats which oars are which.
+    static func hint(isSculling: Bool) -> String {
+        (isSculling ? "" : "Stroke side’s oars are above the boat, bow side’s below. ")
+            + "Tap a seat, then a rower, or drag a rower onto a seat."
     }
 }

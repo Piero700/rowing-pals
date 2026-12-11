@@ -20,8 +20,19 @@ struct CrewBoatView: View {
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
+    /// Set when the page edits the Boats workspace's draft of this boat (decision 118): Save then
+    /// stores every changed boat, Delete goes through the workspace, and its save errors show here.
+    private let workspace: BoatsWorkspace?
+
     init(mode: CrewBoatViewModel.Mode) {
         _viewModel = State(initialValue: CrewBoatViewModel(mode: mode))
+        workspace = nil
+    }
+
+    /// Edits the workspace's draft, the same one the unfolded screen shows.
+    init(editor: CrewBoatViewModel, workspace: BoatsWorkspace) {
+        _viewModel = State(initialValue: editor)
+        self.workspace = workspace
     }
 
     var body: some View {
@@ -46,10 +57,11 @@ struct CrewBoatView: View {
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .dismissesKeyboardOnTap()
-        .task { await viewModel.load() }
+        // A workspace draft is loaded already (or loading): loading again would drop its changes.
+        .task { if !viewModel.isReady && !viewModel.isLoading { await viewModel.load() } }
         .alert("Delete \(viewModel.name.isEmpty ? "this boat" : viewModel.name)?", isPresented: $isConfirmingDelete) {
             Button("Delete", role: .destructive) {
-                Task { if await viewModel.delete() { dismiss() } }
+                Task { if await deleteBoat() { dismiss() } }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -61,6 +73,10 @@ struct CrewBoatView: View {
 
     @ViewBuilder
     private var form: some View {
+        if let workspace, BoatsSaveErrors.isShown(for: workspace) {
+            BoatsSaveErrors(workspace: workspace)
+                .padding(.top, Tokens.Spacing.tight)
+        }
         GroupedSection {
             GroupedTextRow(label: "Boat name", placeholder: "M1 four", text: $viewModel.name)
         }
@@ -111,7 +127,8 @@ struct CrewBoatView: View {
             .padding(.top, Tokens.Spacing.group)
         }
 
-        if let error = viewModel.errorMessage {
+        // A workspace save's errors show at the top already.
+        if let error = viewModel.errorMessage, workspace?.lastErrors.values.contains(error) != true {
             Text(error)
                 .textStyle(Typography.meta)
                 .foregroundStyle(Tokens.System.error)
@@ -120,24 +137,37 @@ struct CrewBoatView: View {
         }
 
         Button {
-            Task { if await viewModel.save() { dismiss() } }
+            Task { if await saveBoat() { dismiss() } }
         } label: {
-            if viewModel.isSaving {
+            if viewModel.isSaving || workspace?.isSaving == true {
                 ProgressView().tint(Tokens.Ink.onBrand)
             } else {
                 Text("Save boat")
             }
         }
         .buttonStyle(.rpPrimary)
-        .disabled(viewModel.isSaving || viewModel.problem != nil)
+        .disabled(viewModel.isSaving || workspace?.isSaving == true || viewModel.problem != nil)
         .padding(.top, Tokens.Spacing.card)
 
         if !viewModel.isNew {
             Button("Delete boat") { isConfirmingDelete = true }
                 .buttonStyle(.rpDestructive)
-                .disabled(viewModel.isSaving)
+                .disabled(viewModel.isSaving || workspace?.isSaving == true)
                 .padding(.top, Tokens.Spacing.tight)
         }
+    }
+
+    /// Saves this boat, or with a workspace draft every changed boat together (one Save, decision 118).
+    private func saveBoat() async -> Bool {
+        guard let workspace else { return await viewModel.save() }
+        return await workspace.saveAll().succeeded
+    }
+
+    private func deleteBoat() async -> Bool {
+        guard let workspace, let key = workspace.editors.first(where: { $0.value === viewModel })?.key else {
+            return await viewModel.delete()
+        }
+        return await workspace.delete(key)
     }
 
     // MARK: - Colour

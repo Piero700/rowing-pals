@@ -71,9 +71,13 @@ final class BoatsWorkspace {
     private(set) var lastErrors: [BoatKey: String] = [:]
     /// Each session's boats, from the last `reconcile`, so choosing a boat prepares its neighbours.
     @ObservationIgnored private var sessionBoats: [UUID: [BoatKey]] = [:]
+    /// The lists from the last `reconcile`, so a delete can choose another boat without waiting for a reload.
+    @ObservationIgnored private var lists: (today: [WaterSession], boats: [UUID: [SessionBoat]], saved: [SavedBoat])?
 
     /// How an editor is loaded; true when it loaded. A seam so tests stay off the network.
     @ObservationIgnored var loader: (CrewBoatViewModel) async -> Bool = { await $0.load() }
+    /// Deletes a boat on the server; true when it went. A seam so tests stay off the network.
+    @ObservationIgnored var deleter: (CrewBoatViewModel) async -> Bool = { await $0.delete() }
     /// The saved boat linked to a session boat, fetched before a save's first step can trim it.
     @ObservationIgnored var linkedSavedBoat: (BoatKey) async throws -> LinkedSavedBoat? = { try await BoatsWorkspace.fetchLinkedSavedBoat($0) }
     /// Writes a saved boat back as it was.
@@ -103,6 +107,46 @@ final class BoatsWorkspace {
         let loader = loader
         Task { _ = await loader(editor) }
         return editor
+    }
+
+    /// The draft the workspace already holds for the boat a phone page opens (`mode`), so folded and
+    /// unfolded edit the same boat; nil for a new boat or one with no draft open (the phone page then
+    /// keeps its own editor, as before).
+    func existingEditor(for mode: CrewBoatViewModel.Mode) -> CrewBoatViewModel? {
+        switch mode {
+        case .session(let session, let boat?): editors[.session(session: session, boat: boat)]
+        case .saved(let id?): editors[.saved(id)]
+        default: nil
+        }
+    }
+
+    /// Deletes the boat; on success its draft goes and, if it was shown, another boat is chosen from
+    /// the last lists, so the screen moves on even if the reload that follows fails. Refused while saving.
+    func delete(_ key: BoatKey) async -> Bool {
+        guard !isSaving, let editor = editors[key] else { return false }
+        isSaving = true
+        let deleted = await deleter(editor)
+        isSaving = false
+        guard deleted else { return false }
+        editors[key] = nil
+        lastErrors[key] = nil
+        if pendingSelection == key { pendingSelection = nil }
+        if let lists {
+            var boats = lists.boats
+            if let session = key.sessionId { boats[session]?.removeAll { $0.id == key.boatId } }
+            let saved = lists.saved.filter { BoatKey.saved($0.id) != key }
+            reconcile(today: lists.today, boats: boats, saved: saved)
+        } else if selected == key {
+            selected = nil
+        }
+        return true
+    }
+
+    /// Loads one boat again, after its load failed ("Try again"). Does nothing while saving.
+    @discardableResult
+    func reload(_ key: BoatKey) async -> Bool {
+        guard !isSaving, let editor = editors[key] else { return false }
+        return await loader(editor)
     }
 
     /// The boat a seat drag came from (`CrewDragItem.Source.seat(boat:)`), among the prepared boats.
@@ -175,6 +219,7 @@ final class BoatsWorkspace {
     /// every draft goes. Does nothing while saving.
     func reconcile(today: [WaterSession], boats: [UUID: [SessionBoat]], saved: [SavedBoat]) {
         guard !isSaving else { return }
+        lists = (today, boats, saved)
         var existing = Set(saved.map { BoatKey.saved($0.id) })
         var bySession: [UUID: [BoatKey]] = [:]
         for (session, list) in boats {

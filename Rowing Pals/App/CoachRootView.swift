@@ -98,6 +98,8 @@ struct CoachRootView: View {
             }
             .fullScreenCover(item: $presentedRoute, onDismiss: { refreshes += 1 }) { route in
                 RouteHost(root: route)
+                    // A boat opened folded edits the Boats tab's draft of it (decision 118).
+                    .environment(boatsWorkspace)
             }
             .task { await push.start() }
             .task { await membershipMonitor.run() }

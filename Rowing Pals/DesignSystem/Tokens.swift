@@ -625,6 +625,8 @@ enum Tokens {
         static let coachChartWeight: Double = 1.4
         /// A workout's results with room to spare show up to this many reps across a row.
         static let resultsRepColumns = 6
+        /// A rower who can't make it, listed but never seated (the wide Boats screen's Not seated).
+        static let unavailableOpacity: Double = 0.55
         /// The edge of the selected card in a list beside its detail pane.
         static let selectedEdge: CGFloat = 2
 

@@ -17,7 +17,7 @@ struct BoatDetailColumn: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
                 BoatsSaveErrors(workspace: workspace)
-                if let key = workspace.selected, let editor = workspace.editor(for: key), editor.hasLoaded {
+                if let key = workspace.selected, let editor = workspace.editor(for: key), editor.isReady {
                     BoatDetailForm(editor: editor, key: key, viewModel: viewModel, workspace: workspace, onChoose: onChoose)
                 }
                 Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)

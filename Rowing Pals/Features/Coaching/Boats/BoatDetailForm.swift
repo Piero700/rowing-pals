@@ -43,7 +43,7 @@ struct BoatDetailForm: View {
         }
         .alert("Delete \(editor.name.isEmpty ? "this boat" : editor.name)?", isPresented: $isConfirmingDelete) {
             Button("Delete", role: .destructive) {
-                Task { _ = await editor.delete() }
+                Task { _ = await workspace.delete(key) }
             }
             Button("Cancel", role: .cancel) {}
         } message: {

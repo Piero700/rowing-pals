@@ -17,7 +17,7 @@ struct UnseatedColumn: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
-                if let key = workspace.selected, let editor = workspace.editor(for: key), editor.hasLoaded {
+                if let key = workspace.selected, let editor = workspace.editor(for: key), editor.isReady {
                     content(editor)
                 }
                 Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
