@@ -16,24 +16,45 @@ struct BoatsWorkspaceTests {
     private let sessionTwo = UUID()
 
     /// A fake server: who sits in which boat, refusing a rower still in another boat of the session
-    /// as `save_session_boat` does, with failures to order.
+    /// as `save_session_boat` does, and its saved boats: keep-saved on writes the crew into the linked
+    /// saved boat (creating one when there's no link), off unlinks. Failures to order.
     @MainActor
     final class Server {
         var crews: [BoatKey: [Int: UUID]] = [:]
+        var links: [BoatKey: UUID] = [:]
+        var savedCrews: [UUID: Set<UUID>] = [:]
         var writes = 0
         var failAll = false
-        var fails: (BoatKey, BoatService.BoatDraft) -> Bool = { _, _ in false }
-        var restoredSavedBoats: [UUID] = []
+        var failSavedBoatWrites = false
+        var fails: (BoatKey, BoatService.BoatDraft, Bool) -> Bool = { _, _, _ in false }
         struct Refused: Error {}
 
-        func write(_ key: BoatKey, _ draft: BoatService.BoatDraft) throws {
-            if failAll || fails(key, draft) { throw Refused() }
+        func write(_ key: BoatKey, _ draft: BoatService.BoatDraft, keepSaved: Bool) throws {
+            if failAll || fails(key, draft, keepSaved) { throw Refused() }
             let people = Set(draft.seats.map(\.userId))
             for (other, crew) in crews where other != key && other.sessionId == key.sessionId && other.sessionId != nil {
                 if !people.isDisjoint(with: crew.values) { throw Refused() }
             }
             crews[key] = Dictionary(draft.seats.map { ($0.seat, $0.userId) }, uniquingKeysWith: { first, _ in first })
+            if keepSaved {
+                let id = links[key] ?? UUID()
+                links[key] = id
+                savedCrews[id] = people
+            } else {
+                links[key] = nil
+            }
             writes += 1
+        }
+
+        func linked(_ key: BoatKey) -> BoatsWorkspace.LinkedSavedBoat? {
+            guard let id = links[key] else { return nil }
+            let seats = (savedCrews[id] ?? []).enumerated().map { BoatSeat(seat: $0.offset + 1, userId: $0.element) }
+            return .init(id: id, draft: .init(name: "Saved", setup: BoatSetup(type: .four, rigging: .stroke, sides: nil), seats: seats))
+        }
+
+        func putBack(_ saved: BoatsWorkspace.LinkedSavedBoat) throws {
+            if failAll || failSavedBoatWrites { throw Refused() }
+            savedCrews[saved.id] = Set(saved.draft.seats.map(\.userId))
         }
 
         func people(_ key: BoatKey) -> Set<UUID> { Set((crews[key] ?? [:]).values) }
@@ -45,8 +66,8 @@ struct BoatsWorkspaceTests {
     private func workspace(_ server: Server? = nil) -> BoatsWorkspace {
         let workspace = BoatsWorkspace()
         workspace.loader = { _ in true }
-        workspace.linkedSavedBoat = { _ in nil }
-        workspace.restoreSavedBoat = { server?.restoredSavedBoats.append($0.id) }
+        workspace.linkedSavedBoat = { server?.linked($0) }
+        workspace.restoreSavedBoat = { try server?.putBack($0) }
         return workspace
     }
 
@@ -58,6 +79,7 @@ struct BoatsWorkspaceTests {
             for (other, crew) in server.crews where other != key && other.sessionId == key.sessionId && other.sessionId != nil {
                 for person in crew.values { others[person] = workspace.editors[other]?.name ?? "" }
             }
+            editor.keepSaved = server.links[key] != nil
             editor.seed(members: members, predictions: [:], cant: [:], otherBoats: others, seats: server.crews[key] ?? [:])
             return true
         }
@@ -67,25 +89,32 @@ struct BoatsWorkspaceTests {
     @discardableResult
     private func editor(_ workspace: BoatsWorkspace, _ key: BoatKey, name: String, members: [ClubMember],
                         seats: [Int: UUID] = [:], cant: [UUID: String?] = [:],
-                        otherBoats: [UUID: String] = [:], server: Server? = nil) -> CrewBoatViewModel {
+                        otherBoats: [UUID: String] = [:], server: Server? = nil, keepSaved: Bool = false) -> CrewBoatViewModel {
         let editor = workspace.prepare(key)
         editor.name = name
+        editor.keepSaved = keepSaved
         editor.seed(members: members, predictions: [:], cant: cant, otherBoats: otherBoats, seats: seats)
         if let server {
             server.crews[key] = seats
-            editor.saver = { draft, _ in try server.write(key, draft) }
+            if keepSaved {
+                let id = UUID()
+                server.links[key] = id
+                server.savedCrews[id] = Set(seats.values)
+            }
+            editor.saver = { draft, keep in try server.write(key, draft, keepSaved: keep) }
         }
         return editor
     }
 
     /// Two boats of one session, Ann in M1 and Ben in M2, on `server`.
-    private func twoBoats(_ server: Server) -> (w: BoatsWorkspace, a: BoatKey, b: BoatKey, p: ClubMember, q: ClubMember,
+    private func twoBoats(_ server: Server, linkFirst: Bool = false) -> (w: BoatsWorkspace, a: BoatKey, b: BoatKey, p: ClubMember, q: ClubMember,
                                                 first: CrewBoatViewModel, second: CrewBoatViewModel) {
         let (p, q) = (person("Ann Able"), person("Ben Best"))
         let w = workspace(server)
         let a = BoatKey.session(session: sessionOne, boat: UUID())
         let b = BoatKey.session(session: sessionOne, boat: UUID())
-        let first = editor(w, a, name: "M1 four", members: [p, q], seats: [1: p.id], otherBoats: [q.id: "M2 four"], server: server)
+        let first = editor(w, a, name: "M1 four", members: [p, q], seats: [1: p.id], otherBoats: [q.id: "M2 four"],
+                           server: server, keepSaved: linkFirst)
         let second = editor(w, b, name: "M2 four", members: [p, q], seats: [1: q.id], otherBoats: [p.id: "M1 four"], server: server)
         reloadFromServer(w, server, members: [p, q])
         return (w, a, b, p, q, first, second)
@@ -320,7 +349,7 @@ struct BoatsWorkspaceTests {
         let server = Server()
         let t = twoBoats(server)
         // M1's first step (its crew without Ann) fails.
-        server.fails = { key, draft in key == t.a && draft.seats.isEmpty }
+        server.fails = { key, draft, _ in key == t.a && draft.seats.isEmpty }
         #expect(t.w.move(t.p.id, from: t.a, to: t.b, seat: 1))
         let report = await t.w.saveAll()
         #expect(report.errors.keys.contains(t.a))
@@ -337,36 +366,118 @@ struct BoatsWorkspaceTests {
 
     @Test func secondStepFailureLeavesARowerOutUntilUndone() async {
         let server = Server()
-        let t = twoBoats(server)
-        let linked = UUID()
         // M1 is linked to a saved boat, which the first step trims.
-        t.w.linkedSavedBoat = { key in
-            key == t.a ? .init(id: linked, draft: .init(name: "M1 four", setup: t.first.setup,
-                                                         seats: [BoatSeat(seat: 1, userId: t.p.id)])) : nil
-        }
+        let t = twoBoats(server, linkFirst: true)
+        let linked = server.links[t.a]
         // M1's full save (with Ben) fails.
-        server.fails = { key, draft in key == t.a && draft.seats.contains { $0.userId == t.q.id } }
+        server.fails = { key, draft, _ in key == t.a && draft.seats.contains { $0.userId == t.q.id } }
         #expect(t.w.move(t.p.id, from: t.a, to: t.b, seat: 1))
         let report = await t.w.saveAll()
         #expect(Set(report.errors.keys) == [t.a])
         #expect(server.people(t.a).isEmpty && server.people(t.b) == [t.p.id])
+        #expect(server.savedCrews[linked ?? UUID()] == [])
         #expect(t.w.dirtyKeys == [t.a])
         #expect(t.w.partialSave?.savedBoats[t.a]?.id == linked)
         #expect(t.w.hasUnsavedChanges)
         // Undo changes: Ann back in M1, Ben back in M2, and the saved boat put back.
         #expect(await t.w.discardAll().succeeded)
         #expect(server.people(t.a) == [t.p.id] && server.people(t.b) == [t.q.id])
-        #expect(server.restoredSavedBoats == [linked])
+        #expect(server.links[t.a] == linked && server.savedCrews == [linked ?? UUID(): [t.p.id]])
         #expect(t.w.partialSave == nil && t.w.dirtyKeys.isEmpty)
+    }
+
+    @Test func unlinkingWhileAnotherBoatFailsIsUndoneWithoutADuplicate() async {
+        let server = Server()
+        let t = twoBoats(server, linkFirst: true)
+        let linked = server.links[t.a]
+        #expect(t.w.move(t.p.id, from: t.a, to: t.b, seat: 1))
+        t.first.keepSaved = false
+        // M2's full save (with Ann) fails.
+        server.fails = { key, draft, _ in key == t.b && draft.seats.contains { $0.userId == t.p.id } }
+        #expect(await !t.w.saveAll().succeeded)
+        // The link didn't change while the crews moved.
+        #expect(server.links[t.a] == linked)
+        #expect(t.w.partialSave != nil)
+        #expect(await t.w.discardAll().succeeded)
+        #expect(server.people(t.a) == [t.p.id] && server.people(t.b) == [t.q.id])
+        // Exactly the original saved boat, still linked, with its old crew.
+        #expect(server.links[t.a] == linked && server.savedCrews == [linked ?? UUID(): [t.p.id]])
+        #expect(t.first.keepSaved && t.w.dirtyKeys.isEmpty)
+    }
+
+    @Test func linkingWhileAnotherBoatFailsLeavesNoNewSavedBoat() async {
+        let server = Server()
+        let t = twoBoats(server)
+        #expect(t.w.move(t.p.id, from: t.a, to: t.b, seat: 1))
+        t.first.keepSaved = true
+        server.fails = { key, draft, _ in key == t.b && draft.seats.contains { $0.userId == t.p.id } }
+        #expect(await !t.w.saveAll().succeeded)
+        #expect(server.savedCrews.isEmpty && server.links.isEmpty)
+        #expect(await t.w.discardAll().succeeded)
+        #expect(server.people(t.a) == [t.p.id] && server.people(t.b) == [t.q.id])
+        #expect(server.savedCrews.isEmpty && server.links.isEmpty)
+    }
+
+    @Test func aKeepSavedFailureIsNotPartialAndTryAgainFinishes() async {
+        let server = Server()
+        let t = twoBoats(server)
+        #expect(t.w.move(t.p.id, from: t.a, to: t.b, seat: 1))
+        t.first.keepSaved = true
+        // Only the keep-saved write of M1 fails.
+        server.fails = { key, _, keep in key == t.a && keep }
+        let report = await t.w.saveAll()
+        #expect(Set(report.errors.keys) == [t.a])
+        // The crews are complete; only the keep-saved change is outstanding.
+        #expect(server.people(t.a) == [t.q.id] && server.people(t.b) == [t.p.id])
+        #expect(t.w.partialSave == nil)
+        #expect(t.w.dirtyKeys == [t.a])
+        server.fails = { _, _, _ in false }
+        #expect(await t.w.saveAll().succeeded)
+        #expect(server.links[t.a] != nil && t.w.dirtyKeys.isEmpty)
+    }
+
+    @Test func unlinkingPutsTheSavedBoatBackAndTryAgainRetriesIt() async {
+        let server = Server()
+        let t = twoBoats(server, linkFirst: true)
+        let linked = server.links[t.a] ?? UUID()
+        let r = person("Cat Cole")
+        #expect(t.w.move(r.id, from: nil, to: t.a, seat: 2))
+        t.first.keepSaved = false
+        server.failSavedBoatWrites = true
+        let report = await t.w.saveAll()
+        #expect(Set(report.errors.keys) == [t.a])
+        // M1 saved and unlinked; its old saved boat still holds the new crew, owed a put-back.
+        #expect(server.links[t.a] == nil && server.savedCrews[linked] == [t.p.id, r.id])
+        #expect(t.w.partialSave == nil && t.w.dirtyKeys.isEmpty)
+        #expect(t.w.savedBoatsToPutBack[t.a]?.id == linked && t.w.hasUnsavedChanges)
+        // Try again with nothing dirty still retries the put-back.
+        server.failSavedBoatWrites = false
+        #expect(await t.w.saveAll().succeeded)
+        #expect(server.savedCrews[linked] == [t.p.id])
+        #expect(t.w.savedBoatsToPutBack.isEmpty && !t.w.hasUnsavedChanges)
+    }
+
+    @Test func undoReportsABoatDeletedSince() async {
+        let server = Server()
+        let t = twoBoats(server)
+        server.fails = { key, draft, _ in key == t.a && draft.seats.contains { $0.userId == t.q.id } }
+        #expect(t.w.move(t.p.id, from: t.a, to: t.b, seat: 1))
+        #expect(await !t.w.saveAll().succeeded)
+        // M2 was deleted elsewhere; the list reloads without it.
+        let kept = SessionBoat(id: t.a.boatId, sessionId: sessionOne, name: "M1 four", boatType: .four, rigging: .stroke, seats: [])
+        t.w.reconcile(today: [], boats: [sessionOne: [kept]], saved: [])
+        #expect(t.w.editor(for: t.b) == nil)
+        let undo = await t.w.discardAll()
+        #expect(undo.errors[t.b] == "That boat was deleted, so it couldn’t be put back.")
     }
 
     @Test func tryAgainAfterAPartWayFailureFinishes() async {
         let server = Server()
         let t = twoBoats(server)
-        server.fails = { key, draft in key == t.a && draft.seats.contains { $0.userId == t.q.id } }
+        server.fails = { key, draft, _ in key == t.a && draft.seats.contains { $0.userId == t.q.id } }
         #expect(t.w.move(t.p.id, from: t.a, to: t.b, seat: 1))
         #expect(await !t.w.saveAll().succeeded)
-        server.fails = { _, _ in false }
+        server.fails = { _, _, _ in false }
         #expect(await t.w.saveAll().succeeded)
         #expect(server.people(t.a) == [t.q.id] && server.people(t.b) == [t.p.id])
         #expect(t.w.partialSave == nil && t.w.dirtyKeys.isEmpty)
@@ -375,7 +486,7 @@ struct BoatsWorkspaceTests {
     @Test func aFailedRestoreStaysPartial() async {
         let server = Server()
         let t = twoBoats(server)
-        server.fails = { key, draft in key == t.a && draft.seats.contains { $0.userId == t.q.id } }
+        server.fails = { key, draft, _ in key == t.a && draft.seats.contains { $0.userId == t.q.id } }
         #expect(t.w.move(t.p.id, from: t.a, to: t.b, seat: 1))
         #expect(await !t.w.saveAll().succeeded)
         server.failAll = true

@@ -425,6 +425,12 @@ final class CrewBoatViewModel {
         stored = target
     }
 
+    /// After the workspace's writes: clean when the server now has exactly the draft (an edit made
+    /// while saving, or a step that failed, keeps it dirty).
+    func markCleanIfStored() {
+        if current == stored { isDirty = false }
+    }
+
     func emptySelectedSeat() {
         guard let seat = selectedSeat else { return }
         seats[seat] = nil
