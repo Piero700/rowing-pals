@@ -17,6 +17,7 @@ struct NotepadView: View {
     @State private var piecesView = 0
     @FocusState private var focus: NotepadField?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isDetailPane) private var isDetailPane
 
     init(workoutId: UUID) {
         _viewModel = State(initialValue: NotepadViewModel(workoutId: workoutId))
@@ -77,7 +78,7 @@ struct NotepadView: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            ScreenHeader(title: "Notepad", onBack: leave) {
+            ScreenHeader(title: "Notepad", onBack: leave, showsBack: !isDetailPane) {
                 if !viewModel.rowers.isEmpty {
                     GlassIconButton(icon: .sort, accessibilityLabel: "Erg order") { isOrdering = true }
                 }

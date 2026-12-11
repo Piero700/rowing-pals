@@ -69,4 +69,12 @@ struct WorkoutCard: View {
         cardShape.fill(Tokens.Surface.card)
             .overlay { cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
     }
+
+    /// Wide: the brand-coloured edge round the workout open beside the list.
+    @ViewBuilder static func selectionEdge(_ isSelected: Bool) -> some View {
+        if isSelected {
+            cardShape.strokeBorder(Tokens.Accent.brand, lineWidth: Tokens.Wide.selectedEdge)
+                .allowsHitTesting(false)
+        }
+    }
 }

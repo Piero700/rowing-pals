@@ -584,6 +584,8 @@ enum Tokens {
         // Pane widths.
         static let listPaneWidth: CGFloat = 300
         static let narrowPaneWidth: CGFloat = 220
+        /// The Workouts list: narrow enough that the results and notepad fit beside it on the unfolded Duo.
+        static let workoutsListWidth: CGFloat = 200
         static let feedListWidth: CGFloat = 235
         static let sidePaneWidth: CGFloat = 255
         static let rankingsListWidth: CGFloat = 200
@@ -602,6 +604,8 @@ enum Tokens {
         static let crewSeatSpacingMax: CGFloat = 112
         /// The notepad sits beside the results from this width (pt) up.
         static let notepadBesideResultsMin: CGFloat = 640
+        /// How much of that pane the notepad takes; the results have the rest.
+        static let notepadShare: CGFloat = 0.57
 
         // Column counts.
         static let profileBestsColumns = 4
@@ -611,6 +615,8 @@ enum Tokens {
         /// A rower's page on a wide window: the effort chart is this many times as wide as the
         /// This week card beside it.
         static let coachChartWeight: Double = 1.4
+        /// A workout's results with room to spare show up to this many reps across a row.
+        static let resultsRepColumns = 6
         /// The edge of the selected card in a list beside its detail pane.
         static let selectedEdge: CGFloat = 2
 

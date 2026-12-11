@@ -39,21 +39,29 @@ struct CoachTabHeader<Trailing: View>: View {
         }
     }
 
+    private var singleLine: some View {
+        HStack(spacing: Tokens.Spacing.gap) {
+            titleText
+            Spacer(minLength: 0)
+            buttons
+        }
+    }
+
     var body: some View {
-        // Wide, the list is a narrow pane: the title takes a line to itself, the buttons the next.
+        // Wide, the list is a narrow pane: when the title and buttons don't fit on one line, the
+        // title takes a line to itself and the buttons the next.
         Group {
             if layoutWidth == .wide {
-                VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
-                    titleText
-                    buttons
+                ViewThatFits(in: .horizontal) {
+                    singleLine
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
+                        titleText
+                        buttons
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                HStack(spacing: Tokens.Spacing.gap) {
-                    titleText
-                    Spacer(minLength: 0)
-                    buttons
-                }
+                singleLine
             }
         }
         .padding(.top, Tokens.Spacing.tight)

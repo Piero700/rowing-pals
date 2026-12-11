@@ -16,6 +16,10 @@ struct WorkoutResultsView: View {
     @State private var hasAppeared = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.isDetailPane) private var isDetailPane
+    /// Wide: the width of the pane this screen has, which decides whether the notepad sits beside.
+    @State private var paneWidth: CGFloat = 0
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
@@ -23,7 +27,42 @@ struct WorkoutResultsView: View {
         _viewModel = State(initialValue: WorkoutResultsViewModel(workoutId: workoutId))
     }
 
+    private var isWide: Bool { layoutWidth == .wide }
+
+    /// Wide and the pane has room: the notepad beside the results.
+    private var showsNotepadBeside: Bool {
+        isWide && paneWidth >= Tokens.Wide.notepadBesideResultsMin
+    }
+
+    /// Reps across a row: three, or on a wide pane with the room to itself, up to six.
+    private var repColumns: Int {
+        isWide && !showsNotepadBeside ? Tokens.Wide.resultsRepColumns : 3
+    }
+
     var body: some View {
+        Group {
+            if showsNotepadBeside {
+                resultsWithNotepad
+            } else {
+                resultsPane
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { paneWidth = $0 }
+    }
+
+    /// The results and the workout's notepad side by side, each with its own header (Task 6).
+    var resultsWithNotepad: some View {
+        // The notepad is the wider half: its Scores table needs the room.
+        let notepadWidth = ((paneWidth - Tokens.Wide.paneGap) * Tokens.Wide.notepadShare).rounded()
+        return HStack(spacing: Tokens.Wide.paneGap) {
+            resultsPane
+                .frame(maxWidth: .infinity)
+            NotepadView(workoutId: viewModel.workoutId)
+                .frame(width: notepadWidth)
+        }
+    }
+
+    var resultsPane: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let workout = viewModel.workout {
@@ -85,13 +124,15 @@ struct WorkoutResultsView: View {
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {
-            ScreenHeader(title: "Workout", onBack: { dismiss() }) {
+            ScreenHeader(title: "Workout", onBack: { dismiss() }, showsBack: !isDetailPane) {
                 HStack(spacing: Tokens.Spacing.tight) {
                     Button("Edit") { navigate(.editWorkout(viewModel.workoutId)) }
                         .buttonStyle(.rpText)
                         .disabled(viewModel.workout == nil)
                         .accessibilityLabel("Edit workout")
-                    GlassIconButton(icon: .pencil, accessibilityLabel: "Notepad") { navigate(.notepad(viewModel.workoutId)) }
+                    if !showsNotepadBeside {
+                        GlassIconButton(icon: .pencil, accessibilityLabel: "Notepad") { navigate(.notepad(viewModel.workoutId)) }
+                    }
                 }
             }
         }
@@ -198,13 +239,13 @@ struct WorkoutResultsView: View {
                         .textStyle(Typography.meta)
                         .tabularNumerals()
                         .foregroundStyle(Tokens.Ink.secondary)
-                        .lineLimit(2)
+                        .lineLimit(showsNotepadBeside ? nil : 2)
                 }
                 Spacer(minLength: 0)
                 statusChip(row.status)
             }
             if hasPieces && row.status != .notYet && row.status != .absent {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight, alignment: .leading), count: 3),
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight, alignment: .leading), count: repColumns),
                           alignment: .leading, spacing: Tokens.Spacing.tight) {
                     ForEach(row.reps) { rep in
                         repCell(rep)

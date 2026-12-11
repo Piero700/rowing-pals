@@ -113,7 +113,11 @@ struct CoachRootView: View {
                     CoachRowersView(reselects: reselects[.rowers, default: 0], refreshes: refreshes)
                 }
             }
-            tab(.workouts) { CoachWorkoutsView(reselects: reselects[.workouts, default: 0], refreshes: refreshes) }
+            tab(.workouts) {
+                AdaptiveSplit(kind: .coachWorkouts, listWidth: Tokens.Wide.workoutsListWidth) {
+                    CoachWorkoutsView(reselects: reselects[.workouts, default: 0], refreshes: refreshes)
+                }
+            }
             tab(.boats) { CoachBoatsView(reselects: reselects[.boats, default: 0], refreshes: refreshes) }
             tab(.calendar) { CoachCalendarView(reselects: reselects[.calendar, default: 0], refreshes: refreshes) }
         }

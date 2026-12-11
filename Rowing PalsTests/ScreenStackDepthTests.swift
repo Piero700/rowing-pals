@@ -47,7 +47,7 @@ struct ScreenStackDepthTests {
         case peopleFollowers, peopleFind, followRequests, post, postWide, checkSplits, editProfile
         case clubHub, createClub, editClub, manageClub, coachProfile
         case coachRower, coachRowerWide, squads, squadEdit, newSquad, newWorkout, workoutResults, editWorkout, notepad, scanMonitor
-        case notebook, notebookRower, pbHistory, newWorkoutOn
+        case notebook, notebookWide, workoutResultsWide, notebookRower, pbHistory, newWorkoutOn
         case practice, newPractice, editPractice, register, attendanceTotals, availability
         case event, newEvent, editEvent, waterSession, newWaterSession, sessionBoat, savedBoat, rowerWaterSession
         case newAnnouncement, editAnnouncement, challenge, newChallenge, editChallenge
@@ -97,6 +97,8 @@ struct ScreenStackDepthTests {
             case .notepad: _ = NotepadView(workoutId: id).body
             case .scanMonitor: _ = ScanMonitorView(workoutId: id, rowerId: id).body
             case .notebook: _ = NotebookView().body
+            case .notebookWide: _ = NotebookView().wideBody
+            case .workoutResultsWide: _ = WorkoutResultsView(workoutId: id).resultsWithNotepad
             case .notebookRower: _ = NotebookRowerView(rowerId: id).body
             case .pbHistory:
                 if let test = StandardTest.all.first { _ = PBHistoryView(test: test, userId: id).body }

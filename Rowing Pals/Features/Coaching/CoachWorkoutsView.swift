@@ -17,6 +17,14 @@ struct CoachWorkoutsView: View {
 
     @State private var workouts = WorkoutsViewModel()
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.selectedDetailRoute) private var selectedDetail
+
+    /// Wide: the workout whose results (or notepad) are open beside the list.
+    private func isSelected(_ item: WorkoutsViewModel.Item) -> Bool {
+        guard layoutWidth == .wide else { return false }
+        return selectedDetail == .workoutResults(item.workout.id) || selectedDetail == .notepad(item.workout.id)
+    }
 
     var body: some View {
         ScrollView {
@@ -52,6 +60,12 @@ struct CoachWorkoutsView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
+        // Wide: today's first workout (or the first there is) shows beside the list, and a chosen
+        // workout that has been deleted gives way to it.
+        .defaultDetail((workouts.today + workouts.upcoming + workouts.past).first.map { .workoutResults($0.workout.id) })
+        .liveDetailRoutes(Set((workouts.today + workouts.upcoming + workouts.past).flatMap {
+            [AppRoute.workoutResults($0.workout.id), AppRoute.notepad($0.workout.id)]
+        } + [AppRoute.notebook]))
         .task { await workouts.load() }
         .onChange(of: refreshes) { Task { await workouts.load() } }
         .refreshable { await workouts.load() }
@@ -115,10 +129,12 @@ struct CoachWorkoutsView: View {
                             .buttonStyle(IconPressStyle())
                         }
                         .background { WorkoutCard.card }
+                        .overlay { WorkoutCard.selectionEdge(isSelected(item)) }
                         // As well as Delete workout on its page (decision 60).
                         .swipeToDelete { await workouts.delete(item.workout.id) }
                     } else {
                         WorkoutCard(item: item, isToday: false)
+                            .overlay { WorkoutCard.selectionEdge(isSelected(item)) }
                             .asButton { navigate(.workoutResults(item.workout.id)) }
                             .swipeToDelete { await workouts.delete(item.workout.id) }
                     }
