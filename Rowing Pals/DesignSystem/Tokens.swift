@@ -410,6 +410,9 @@ enum Tokens {
         static let sidewaysHeight: CGFloat = 174
         /// The row for each seat's predicted 2k, added under the drawing when times are shown (decision 118).
         static let sidewaysTimeRow: CGFloat = 14
+        /// A name label is this much narrower than the seat step, and a crewing seat card this much narrower than its step.
+        static let sidewaysLabelInset: CGFloat = 4
+        static let crewButtonInset: CGFloat = 6
         static let sidewaysBarHeight: CGFloat = 3
     }
 

@@ -35,10 +35,11 @@ final class CrewBoatViewModel {
 
     let mode: Mode
 
-    var name = "" { didSet { isDirty = true } }
+    var name = "" { didSet { if name != oldValue { touch() } } }
     var type: BoatType = .four {
         didSet {
-            isDirty = true
+            guard type != oldValue else { return }
+            touch()
             let kept = BoatRules.seats(seats.map { BoatSeat(seat: $0.key, userId: $0.value) }, fittingInto: type)
             seats = Dictionary(kept.map { ($0.seat, $0.userId) }, uniquingKeysWith: { first, _ in first })
             if let selectedSeat, !BoatRules.seats(type).contains(selectedSeat) { self.selectedSeat = nil }
@@ -50,8 +51,8 @@ final class CrewBoatViewModel {
     /// boat had, ready to move single oars across with ⇄.
     var rigging: Rigging = .stroke {
         didSet {
-            isDirty = true
             guard rigging != oldValue else { return }
+            touch()
             if rigging == .custom {
                 if sides?.count != type.rowers {
                     sides = BoatRules.standardSides(type, rigging: oldValue == .bow ? .bow : .stroke)
@@ -62,18 +63,28 @@ final class CrewBoatViewModel {
         }
     }
     /// Custom rigging's sides, bow first ("SBBS").
-    private(set) var sides: String? { didSet { isDirty = true } }
+    private(set) var sides: String? { didSet { if sides != oldValue { touch() } } }
 
     var setup: BoatSetup { BoatSetup(type: type, rigging: rigging, sides: sides) }
     /// The boat's colour, "#RRGGBB", or nil for none (decision 87): a swatch or any colour.
-    var colour: String? { didSet { isDirty = true } }
+    var colour: String? { didSet { if colour != oldValue { touch() } } }
     /// Seat → rower.
-    private(set) var seats: [Int: UUID] = [:] { didSet { isDirty = true } }
+    private(set) var seats: [Int: UUID] = [:] { didSet { if seats != oldValue { touch() } } }
     var selectedSeat: Int?
-    var keepSaved = true { didSet { isDirty = true } }
+    var keepSaved = true { didSet { if keepSaved != oldValue { touch() } } }
     /// Any seat, name, type, rigging, colour or keep-saved change since the boat was loaded or last
     /// saved (decision 118): the workspace asks "Save changes?" before leaving it.
     private(set) var isDirty = false
+    /// Counts real changes, so a save can tell whether anything changed while it was in flight.
+    @ObservationIgnored private var revision = 0
+
+    private func touch() {
+        revision += 1
+        isDirty = true
+    }
+
+    /// Names this boat in a drag: a seat drag is only accepted by the boat it came from (for now).
+    @ObservationIgnored let boatKey: String
 
     private(set) var members: [ClubMember] = []
     private var rosterInfo: [UUID: (category: RowerCategory, prediction: String?, predictionSeconds: Double?)] = [:]
@@ -92,6 +103,10 @@ final class CrewBoatViewModel {
 
     init(mode: Mode) {
         self.mode = mode
+        switch mode {
+        case .session(_, let boat): boatKey = (boat ?? UUID()).uuidString
+        case .saved(let id): boatKey = (id ?? UUID()).uuidString
+        }
         saver = { [weak self] draft in try await self?.defaultSave(draft) }
     }
 
@@ -277,12 +292,27 @@ final class CrewBoatViewModel {
     /// Drag: `person` goes into `seat`, swapping with whoever was there like `choose`, without
     /// needing a selected seat. Refused for someone who can't be dropped.
     func place(_ person: UUID, at seat: Int) {
-        guard canDrop(person), BoatRules.seats(type).contains(seat) else { return }
+        guard canDrop(person), BoatRules.seats(type).contains(seat), seats[seat] != person else { return }
         let previousSeat = seats.first { $0.value == person }?.key
         let displaced = seats[seat]
         seats[seat] = person
         if let previousSeat, previousSeat != seat {
             seats[previousSeat] = displaced
+        }
+    }
+
+    /// A drop on `seat`: a rower from the list is placed; a seat swaps only when it came from this boat.
+    @discardableResult
+    func drop(_ item: CrewDragItem, onSeat seat: Int) -> Bool {
+        switch item.source {
+        case .seat(let boat, let from):
+            guard boat == boatKey, BoatRules.seats(type).contains(from), BoatRules.seats(type).contains(seat) else { return false }
+            swap(from, seat)
+            return true
+        case .person(let person):
+            guard canDrop(person) else { return false }
+            place(person, at: seat)
+            return true
         }
     }
 
@@ -309,13 +339,15 @@ final class CrewBoatViewModel {
         guard problem == nil else { return false }
         isSaving = true
         defer { isSaving = false }
+        let savedRevision = revision
         let draft = BoatService.BoatDraft(name: name, setup: setup,
                                           seats: seats.map { BoatSeat(seat: $0.key, userId: $0.value) }.sorted { $0.seat < $1.seat },
                                           colour: BoatPalette.normalised(colour))
         do {
             try await saver(draft)
             NotificationCenter.default.post(name: .boatsChanged, object: nil)
-            isDirty = false
+            // Edits made while the save was in flight stay unsaved.
+            if revision == savedRevision { isDirty = false }
             return true
         } catch {
             errorMessage = "Couldn’t save the boat. \(error.localizedDescription)"

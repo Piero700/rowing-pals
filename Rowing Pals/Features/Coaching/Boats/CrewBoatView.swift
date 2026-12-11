@@ -221,6 +221,7 @@ struct CrewBoatView: View {
             SidewaysBoatStrip(setup: viewModel.setup, names: [:], colour: viewModel.colour, style: .crewing,
                               selectedSeat: viewModel.selectedSeat, emptySeats: empty,
                               times: viewModel.seatTimes) { layout in
+                    let times = viewModel.seatTimes
                 ForEach(BoatRules.seatsSternToBow(viewModel.type), id: \.self) { seat in
                     let x = layout.xs[seat] ?? 0
                     Button {
@@ -234,9 +235,9 @@ struct CrewBoatView: View {
                     .accessibilityHidden(true)
                     .position(x: x, y: Tokens.Boat.sidewaysHullCentre)
                     // Hung from the top, so a two-line note grows down, away from the blades.
-                    let room = Tokens.Boat.crewHeight - Tokens.Boat.crewButtonTop
-                    seatButton(seat)
-                        .frame(width: Tokens.Boat.crewSeatSpacing - 6, height: room, alignment: .top)
+                    let room = layout.height - Tokens.Boat.crewButtonTop
+                    seatButton(seat, time: times[seat])
+                        .frame(width: Tokens.Boat.crewSeatSpacing - Tokens.Boat.crewButtonInset, height: room, alignment: .top)
                         .position(x: x, y: Tokens.Boat.crewButtonTop + room / 2)
                 }
                 if viewModel.rigging == .custom && isSweep {
@@ -284,7 +285,7 @@ struct CrewBoatView: View {
 
     /// The button under a seat: the rower's first name and a note, or the empty seat, dashed.
     @ViewBuilder
-    private func seatButton(_ seat: Int) -> some View {
+    private func seatButton(_ seat: Int, time: String?) -> some View {
         let person = viewModel.member(viewModel.seats[seat])
         let isSelected = viewModel.selectedSeat == seat
         let seatSide = viewModel.side(of: seat)
@@ -316,6 +317,14 @@ struct CrewBoatView: View {
                                 .foregroundStyle(Tokens.Ink.secondary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
+                        }
+                        // The predicted 2k under the name and side.
+                        if let time {
+                            Text(time)
+                                .textStyle(Typography.statLabel)
+                                .monospacedDigit()
+                                .foregroundStyle(Tokens.Accent.records)
+                                .lineLimit(1)
                         }
                     }
                     .padding(.horizontal, 4)
@@ -352,22 +361,16 @@ struct CrewBoatView: View {
             .contentShape(Self.buttonShape)
         }
         .buttonStyle(IconPressStyle())
-        .accessibilityLabel(person.map { "\(BoatRules.seatName(seat, type: viewModel.type)): \($0.displayName)" }
+        .accessibilityLabel(person.map { "\(BoatRules.seatName(seat, type: viewModel.type)): \($0.displayName)"
+                                + (time.map { ", 2k \($0)" } ?? "") }
                             ?? "\(BoatRules.seatTitle(seat, type: viewModel.type)), empty")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .dropDestination(for: String.self) { items, _ in
+        .dropDestination(for: CrewDragItem.self) { items, _ in
             guard let item = items.first else { return false }
-            if let from = Int(item) {
-                viewModel.swap(from, seat)
-                return true
-            }
-            // A rower dragged from the list below (decision 118).
-            guard let person = UUID(uuidString: item), viewModel.canDrop(person) else { return false }
-            viewModel.place(person, at: seat)
-            return true
+            return viewModel.drop(item, onSeat: seat)
         }
         if person != nil {
-            button.draggable(String(seat))
+            button.draggable(CrewDragItem(source: .seat(boat: viewModel.boatKey, seat: seat)))
         } else {
             button
         }
@@ -430,7 +433,7 @@ struct CrewBoatView: View {
     @ViewBuilder
     private func candidateRow(_ candidate: CrewBoatViewModel.Candidate) -> some View {
         if candidate.blockedReason == nil && viewModel.canDrop(candidate.member.id) {
-            candidateButton(candidate).draggable(candidate.member.id.uuidString)
+            candidateButton(candidate).draggable(CrewDragItem(source: .person(candidate.member.id)))
         } else {
             candidateButton(candidate)
         }

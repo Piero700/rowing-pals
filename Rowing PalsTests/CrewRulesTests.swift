@@ -160,4 +160,86 @@ struct CrewRulesTests {
         #expect(model.seatTimes == [1: "7:01"])
         #expect(model.crewAverages.crew == "7:01")
     }
+
+    // MARK: Fix round 1
+
+    @Test func aSeatDragFromAnotherBoatIsRefused() {
+        let a = ClubMember(id: UUID(), displayName: "Ann Able")
+        let b = ClubMember(id: UUID(), displayName: "Ben Best")
+        let model = model([a, b])
+        model.place(a.id, at: 1)
+        model.place(b.id, at: 2)
+        let before = model.seats
+        #expect(!model.drop(CrewDragItem(source: .seat(boat: UUID().uuidString, seat: 1)), onSeat: 2))
+        #expect(model.seats == before)
+        #expect(model.drop(CrewDragItem(source: .seat(boat: model.boatKey, seat: 1)), onSeat: 2))
+        #expect(model.seats[2] == a.id && model.seats[1] == b.id)
+    }
+
+    @Test func aPersonDragIsPlacedUnlessBlocked() {
+        let a = ClubMember(id: UUID(), displayName: "Ann Able")
+        let away = ClubMember(id: UUID(), displayName: "Ben Away")
+        let model = model([a, away], cant: [away.id: nil])
+        #expect(model.drop(CrewDragItem(source: .person(a.id)), onSeat: 3))
+        #expect(!model.drop(CrewDragItem(source: .person(away.id)), onSeat: 4))
+        #expect(model.seats == [3: a.id])
+    }
+
+    @Test func dragItemSurvivesCoding() throws {
+        let item = CrewDragItem(source: .seat(boat: "x", seat: 2))
+        let decoded = try JSONDecoder().decode(CrewDragItem.self, from: JSONEncoder().encode(item))
+        #expect(decoded == item)
+    }
+
+    @Test func unchangedValuesDoNotDirty() {
+        let a = ClubMember(id: UUID(), displayName: "Ann Able")
+        let model = model([a])
+        model.place(a.id, at: 1)
+        model.seed(members: [a], predictions: [:], cant: [:], otherBoats: [:])
+        model.place(a.id, at: 1)
+        model.name = ""
+        model.type = model.type
+        model.rigging = model.rigging
+        model.colour = nil
+        model.keepSaved = true
+        model.swap(2, 3)
+        #expect(!model.isDirty)
+    }
+
+    @Test func eachRealChangeDirties() {
+        let a = ClubMember(id: UUID(), displayName: "Ann Able")
+        let changes: [(CrewBoatViewModel) -> Void] = [
+            { $0.name = "X" }, { $0.type = .eight }, { $0.rigging = .bow }, { $0.colour = "#E5484D" },
+            { $0.keepSaved = false }, { $0.place(a.id, at: 1) }
+        ]
+        for change in changes {
+            let model = model([a])
+            change(model)
+            #expect(model.isDirty)
+        }
+    }
+
+    @Test func aTypeChangeThatKeepsEverySeatOnlyDirtiesForTheType() {
+        let model = model([])
+        model.type = .coxedFour   // the type itself changed
+        #expect(model.isDirty)
+    }
+
+    @Test func editsDuringASaveStayDirty() async {
+        let a = ClubMember(id: UUID(), displayName: "Ann Able")
+        let model = model([a])
+        model.name = "M1 four"
+        model.saver = { _ in model.place(a.id, at: 1) }
+        #expect(await model.save())
+        #expect(model.isDirty)
+        model.saver = { _ in }
+        #expect(await model.save())
+        #expect(!model.isDirty)
+    }
+
+    @Test func timesGrowTheDrawingByOneRow() {
+        let plain = SidewaysBoatDrawing.Layout(type: .four, style: .crewing)
+        let timed = SidewaysBoatDrawing.Layout(type: .four, style: .crewing, showsTimes: true)
+        #expect(timed.height == plain.height + Tokens.Boat.sidewaysTimeRow)
+    }
 }
