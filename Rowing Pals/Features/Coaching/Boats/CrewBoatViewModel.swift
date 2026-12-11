@@ -77,10 +77,34 @@ final class CrewBoatViewModel {
     private(set) var isDirty = false
     /// Counts real changes, so a save can tell whether anything changed while it was in flight.
     @ObservationIgnored private var revision = 0
-    /// The seats as last loaded or saved: who the server has in this boat.
-    @ObservationIgnored private var storedSeats: [Int: UUID] = [:]
+    /// The boat as the server last had it (as loaded or last written). The workspace saves moves
+    /// between boats from it, and restores it after a save that failed part-way.
+    struct Stored: Equatable {
+        var name: String
+        var setup: BoatSetup
+        var seats: [Int: UUID]
+        var colour: String?
+        var keepSaved: Bool
+
+        var draft: BoatService.BoatDraft {
+            BoatService.BoatDraft(name: name, setup: setup,
+                                  seats: seats.map { BoatSeat(seat: $0.key, userId: $0.value) }.sorted { $0.seat < $1.seat },
+                                  colour: BoatPalette.normalised(colour))
+        }
+    }
+
+    @ObservationIgnored private(set) var stored = Stored(name: "", setup: BoatSetup(type: .four, rigging: .stroke, sides: nil),
+                                                         seats: [:], colour: nil, keepSaved: true)
+    /// While a load applies what it fetched: those changes are not edits.
+    @ObservationIgnored private var isApplying = false
+
+    /// The draft as it stands, in the shape `stored` has.
+    var current: Stored {
+        Stored(name: name, setup: setup, seats: seats, colour: colour, keepSaved: keepSaved)
+    }
 
     private func touch() {
+        guard !isApplying else { return }
         revision += 1
         isDirty = true
     }
@@ -94,14 +118,20 @@ final class CrewBoatViewModel {
     private var available: Set<UUID>?
     private var cant: [UUID: String?] = [:]
     private var otherBoats: [UUID: String] = [:]
+    /// A load has finished, whether or not it worked (the view stops showing progress).
     private(set) var hasLoaded = false
+    /// The boat loaded (or was seeded) at least once, so its seats and lists can be trusted.
+    private(set) var isReady = false
+    /// A load is fetching; moves between boats wait for it.
+    private(set) var isLoading = false
     private(set) var isSaving = false
     var errorMessage: String?
 
     private var calendar: Calendar { .current }
 
-    /// What a save does; the default stores the boat for this mode. A seam so tests can inject failures.
-    @ObservationIgnored var saver: (BoatService.BoatDraft) async throws -> Void = { _ in }
+    /// What a save does with a draft and its keep-saved choice; the default stores the boat for this
+    /// mode. A seam so tests can inject failures.
+    @ObservationIgnored var saver: (BoatService.BoatDraft, Bool) async throws -> Void = { _, _ in }
 
     init(mode: Mode) {
         self.mode = mode
@@ -109,7 +139,7 @@ final class CrewBoatViewModel {
         case .session(_, let boat): boatKey = (boat ?? UUID()).uuidString
         case .saved(let id): boatKey = (id ?? UUID()).uuidString
         }
-        saver = { [weak self] draft in try await self?.defaultSave(draft) }
+        saver = { [weak self] draft, keepSaved in try await self?.defaultSave(draft, keepSaved: keepSaved) }
     }
 
     /// Fills the roster (and, optionally, the seats) without the network, for tests and previews; the
@@ -123,9 +153,10 @@ final class CrewBoatViewModel {
         self.cant = cant
         self.otherBoats = otherBoats
         if let seats { self.seats = seats }
-        storedSeats = self.seats
+        stored = current
         isDirty = false
         hasLoaded = true
+        isReady = true
     }
 
     /// Predicted 2k seconds by rower.
@@ -233,50 +264,81 @@ final class CrewBoatViewModel {
         return nil
     }
 
-    func load() async {
+    /// What a load fetched, applied in one go by `apply`.
+    struct Fetched {
+        var members: [ClubMember]
+        var roster: [UUID: (category: RowerCategory, prediction: String?, predictionSeconds: Double?)] = [:]
+        var session: WaterSession?
+        var otherBoats: [UUID: String] = [:]
+        var availability: (available: Set<UUID>, cant: [UUID: String?])?
+        var boat: (name: String, setup: BoatSetup, seats: [BoatSeat], colour: String?, keepSaved: Bool?)?
+    }
+
+    /// Fetches the boat and its roster, then applies everything at once, so a failed load changes
+    /// nothing (the draft, its unsaved state and who can be dropped stay as they were). True when it
+    /// loaded.
+    @discardableResult
+    func load() async -> Bool {
+        isLoading = true
+        defer { isLoading = false }
         do {
             async let membersTask = CalendarService.members()
             async let rosterTask = try? CoachingService.roster()
             let (members, roster) = try await (membersTask, rosterTask)
-            self.members = members
+            var fetched = Fetched(members: members, roster: rosterInfo)
             for rower in roster?.rowers ?? [] {
                 let seconds = rower.prediction?.predictedTotalTimeSeconds
-                rosterInfo[rower.id] = (rower.category, Self.predictedTime(seconds), seconds)
+                fetched.roster[rower.id] = (rower.category, Self.predictedTime(seconds), seconds)
             }
             switch mode {
             case .session(let sessionId, let boatId):
                 let session = try await BoatService.session(sessionId)
-                self.session = session
+                fetched.session = session
                 let boats = try await BoatService.boats(ofSessions: [sessionId])
-                // Rebuilt, not added to, so a reload after a discarded move drops stale entries.
-                var others: [UUID: String] = [:]
                 for boat in boats where boat.id != boatId {
-                    for seat in boat.seats { others[seat.userId] = boat.name }
+                    for seat in boat.seats { fetched.otherBoats[seat.userId] = boat.name }
                 }
-                otherBoats = others
-                available = nil
-                cant = [:]
                 if let boat = boats.first(where: { $0.id == boatId }) {
-                    fill(name: boat.name, setup: boat.setup, seats: boat.seats, colour: boat.colour)
-                    keepSaved = boat.savedBoatId != nil
+                    fetched.boat = (boat.name, boat.setup, boat.seats, boat.colour, boat.savedBoatId != nil)
                 }
-                if let availability = try await BoatService.availability(of: session) {
-                    available = availability.available
-                    cant = availability.cant
-                }
+                fetched.availability = try await BoatService.availability(of: session)
             case .saved(let id):
                 if let id {
                     let boat = try await BoatService.savedBoat(id)
-                    fill(name: boat.name, setup: boat.setup, seats: boat.seats, colour: boat.colour)
+                    fetched.boat = (boat.name, boat.setup, boat.seats, boat.colour, nil)
                 }
             }
-            if selectedSeat == nil { selectedSeat = BoatRules.seats(type).first { seats[$0] == nil } }
-            errorMessage = nil
+            apply(fetched)
+            return true
         } catch {
             errorMessage = "Couldn’t load the boat. \(error.localizedDescription)"
+            hasLoaded = true
+            return false
         }
-        storedSeats = seats
+    }
+
+    /// Takes what a load fetched, as the server has it: none of it counts as an edit, and the boat is
+    /// clean afterwards.
+    func apply(_ fetched: Fetched) {
+        isApplying = true
+        members = fetched.members
+        rosterInfo = fetched.roster
+        if isSessionBoat {
+            session = fetched.session
+            otherBoats = fetched.otherBoats
+            available = fetched.availability?.available
+            cant = fetched.availability?.cant ?? [:]
+        }
+        if let boat = fetched.boat {
+            fill(name: boat.name, setup: boat.setup, seats: boat.seats, colour: boat.colour)
+            if let keep = boat.keepSaved { keepSaved = keep }
+        }
+        isApplying = false
+        if selectedSeat == nil { selectedSeat = BoatRules.seats(type).first { seats[$0] == nil } }
+        stored = current
         isDirty = false
+        isReady = true
+        errorMessage = nil
         hasLoaded = true
     }
 
@@ -356,27 +418,11 @@ final class CrewBoatViewModel {
         otherBoats[person] = boatName
     }
 
-    /// Rowers the server has in this boat whom the draft no longer seats.
-    var leavers: Set<UUID> { Set(storedSeats.values).subtracting(seats.values) }
-
-    /// The first half of saving a move between boats: stores the boat with only the rowers the server
-    /// already has in it, so the boat they moved to can be saved without the server's "already in"
-    /// clash. The draft stays unsaved (dirty) until `save()`.
-    func saveWithoutNewcomers() async -> Bool {
-        guard problem == nil else { return false }
-        let stored = Set(storedSeats.values)
-        let kept = seats.filter { stored.contains($0.value) }
-        let draft = BoatService.BoatDraft(name: name, setup: setup,
-                                          seats: kept.map { BoatSeat(seat: $0.key, userId: $0.value) }.sorted { $0.seat < $1.seat },
-                                          colour: BoatPalette.normalised(colour))
-        do {
-            try await saver(draft)
-            storedSeats = kept
-            return true
-        } catch {
-            errorMessage = "Couldn’t save the boat. \(error.localizedDescription)"
-            return false
-        }
+    /// Writes `target` (seats, details and keep-saved choice) without touching the draft; on success
+    /// it is what the server has. The workspace's two-step saves and restores go through here.
+    func store(_ target: Stored) async throws {
+        try await saver(target.draft, target.keepSaved)
+        stored = target
     }
 
     func emptySelectedSeat() {
@@ -397,12 +443,8 @@ final class CrewBoatViewModel {
         isSaving = true
         defer { isSaving = false }
         let savedRevision = revision
-        let draft = BoatService.BoatDraft(name: name, setup: setup,
-                                          seats: seats.map { BoatSeat(seat: $0.key, userId: $0.value) }.sorted { $0.seat < $1.seat },
-                                          colour: BoatPalette.normalised(colour))
         do {
-            try await saver(draft)
-            storedSeats = Dictionary(draft.seats.map { ($0.seat, $0.userId) }, uniquingKeysWith: { first, _ in first })
+            try await store(current)
             NotificationCenter.default.post(name: .boatsChanged, object: nil)
             // Edits made while the save was in flight stay unsaved.
             if revision == savedRevision { isDirty = false }
@@ -413,7 +455,7 @@ final class CrewBoatViewModel {
         }
     }
 
-    private func defaultSave(_ draft: BoatService.BoatDraft) async throws {
+    private func defaultSave(_ draft: BoatService.BoatDraft, keepSaved: Bool) async throws {
         switch mode {
         case .session(let sessionId, let boatId):
             try await BoatService.saveBoat(id: boatId, session: sessionId, draft, keepSaved: keepSaved)

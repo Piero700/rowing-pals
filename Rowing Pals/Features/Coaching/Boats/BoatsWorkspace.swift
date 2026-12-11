@@ -13,40 +13,91 @@ import Foundation
 /// Choosing another boat while anything is unsaved asks "Save changes?" (`select` returns
 /// `.needsConfirm`). Rowers move between boats of one water session; saved boats and session boats
 /// never exchange rowers, and "Can't make it" rowers never go onto a seat.
+///
+/// The server refuses a rower who is still in another boat of the session, so a move between boats
+/// is saved in two steps: first the boats that lost a rower are stored without the rowers they
+/// gained, then every draft is stored in full. If a write fails after the server has changed, the
+/// workspace keeps what the server had before (`partialSave`): Save again ("Try again") finishes the
+/// job, and Discard ("Undo changes") puts every boat back as it was.
 @MainActor
 @Observable
 final class BoatsWorkspace {
-    enum SelectOutcome: Equatable { case switched, needsConfirm }
+    enum SelectOutcome: Equatable { case switched, needsConfirm, busy }
+
+    /// What a Save or Discard did: the errors by boat, or `busy` when another was still running.
+    struct SaveReport: Equatable {
+        var errors: [BoatKey: String] = [:]
+        var busy = false
+        var succeeded: Bool { !busy && errors.isEmpty }
+    }
+
+    /// A saved boat linked to a session boat, as it was before a save trimmed it.
+    struct LinkedSavedBoat {
+        let id: UUID
+        let draft: BoatService.BoatDraft
+    }
+
+    /// A save that failed after the server had changed.
+    struct PartialSave {
+        /// Each boat the save touched, as the server had it before the first try.
+        let before: [BoatKey: CrewBoatViewModel.Stored]
+        /// The saved boats linked to those boats, as they were before the first try.
+        let savedBoats: [BoatKey: LinkedSavedBoat]
+        var errors: [BoatKey: String]
+    }
+
+    /// One boat to write: where the server has it now (`editor.stored`) and where it should end up.
+    private struct Target {
+        let key: BoatKey
+        let editor: CrewBoatViewModel
+        let goal: CrewBoatViewModel.Stored
+    }
 
     /// The boat shown in the middle (wide) or opened (phone).
     var selected: BoatKey?
     /// The boat the coach chose while there were unsaved changes, waiting on Save / Discard / Cancel.
     private(set) var pendingSelection: BoatKey?
-    /// One editor per boat opened, created and loaded on first use, then kept.
+    /// One editor per boat prepared, loaded on creation, then kept.
     private(set) var editors: [BoatKey: CrewBoatViewModel] = [:]
+    /// A Save, Discard or restore is running: moves, choosing a boat and reloads wait.
     private(set) var isSaving = false
+    /// Set while the server holds a save that failed part-way.
+    private(set) var partialSave: PartialSave?
+    /// Each session's boats, from the last `reconcile`, so choosing a boat prepares its neighbours.
+    @ObservationIgnored private var sessionBoats: [UUID: [BoatKey]] = [:]
 
-    /// How an editor is loaded; the default fetches the boat. A seam so tests stay off the network.
-    @ObservationIgnored var loader: (CrewBoatViewModel) async -> Void = { await $0.load() }
+    /// How an editor is loaded; true when it loaded. A seam so tests stay off the network.
+    @ObservationIgnored var loader: (CrewBoatViewModel) async -> Bool = { await $0.load() }
+    /// The saved boat linked to a session boat, fetched before a save's first step can trim it.
+    @ObservationIgnored var linkedSavedBoat: (BoatKey) async throws -> LinkedSavedBoat? = { try await BoatsWorkspace.fetchLinkedSavedBoat($0) }
+    /// Writes a saved boat back as it was.
+    @ObservationIgnored var restoreSavedBoat: (LinkedSavedBoat) async throws -> Void = { linked in
+        _ = try await BoatService.saveSavedBoat(id: linked.id, linked.draft)
+    }
 
     /// The boats with unsaved changes.
     var dirtyKeys: Set<BoatKey> {
         Set(editors.compactMap { $0.value.isDirty ? $0.key : nil })
     }
 
-    var hasUnsavedChanges: Bool { editors.values.contains { $0.isDirty } }
+    var hasUnsavedChanges: Bool { partialSave != nil || editors.values.contains { $0.isDirty } }
 
-    /// The boat's editor, created and loading on first use.
-    func editor(for key: BoatKey) -> CrewBoatViewModel {
+    /// The boat's editor, if prepared. A plain lookup, safe to call from a view's body.
+    func editor(for key: BoatKey) -> CrewBoatViewModel? { editors[key] }
+
+    /// Creates the boat's editor and starts loading it, unless it exists. Call from `.task` or an
+    /// action, not from a body; `reconcile` and `select` prepare the selected boat and its session.
+    @discardableResult
+    func prepare(_ key: BoatKey) -> CrewBoatViewModel {
         if let editor = editors[key] { return editor }
         let editor = CrewBoatViewModel(mode: key.mode)
         editors[key] = editor
         let loader = loader
-        Task { await loader(editor) }
+        Task { _ = await loader(editor) }
         return editor
     }
 
-    /// The boat a seat drag came from (`CrewDragItem.Source.seat(boat:)`), among the opened boats.
+    /// The boat a seat drag came from (`CrewDragItem.Source.seat(boat:)`), among the prepared boats.
     func key(forDragID id: String) -> BoatKey? {
         editors.keys.first { $0.dragID == id }
     }
@@ -56,34 +107,47 @@ final class BoatsWorkspace {
     /// Shows `key`, unless there are unsaved changes and it is another boat: then it waits in
     /// `pendingSelection` for `saveAndContinue`, `discardAndContinue` or `cancelPending`.
     func select(_ key: BoatKey) -> SelectOutcome {
+        guard !isSaving else { return .busy }
         if key == selected { return .switched }
-        guard dirtyKeys.isEmpty else {
+        guard !hasUnsavedChanges else {
             pendingSelection = key
             return .needsConfirm
         }
-        selected = key
+        show(key)
         return .switched
     }
 
     /// "Save changes?" → Save: saves every changed boat, then shows the boat waiting, if all saved.
     /// On a failure it stays on the current boat and returns the errors.
-    func saveAndContinue() async -> [BoatKey: String] {
-        let errors = await saveAll()
-        if errors.isEmpty, let pendingSelection { selected = pendingSelection }
+    func saveAndContinue() async -> SaveReport {
+        let report = await saveAll()
+        guard !report.busy else { return report }
+        if report.succeeded, let pendingSelection { show(pendingSelection) }
         pendingSelection = nil
-        return errors
+        return report
     }
 
-    /// "Save changes?" → Discard: drops every draft, then shows the boat waiting.
-    func discardAndContinue() async {
-        await discardAll()
-        if let pendingSelection { selected = pendingSelection }
+    /// "Save changes?" → Discard: drops every draft (undoing a part-way save), then shows the boat
+    /// waiting. On a failure it stays on the current boat and returns the errors.
+    func discardAndContinue() async -> SaveReport {
+        let report = await discardAll()
+        guard !report.busy else { return report }
+        if report.succeeded, let pendingSelection { show(pendingSelection) }
         pendingSelection = nil
+        return report
     }
 
     /// "Save changes?" → Cancel: stays on the current boat with its drafts.
     func cancelPending() {
         pendingSelection = nil
+    }
+
+    private func show(_ key: BoatKey) {
+        selected = key
+        prepare(key)
+        if let session = key.sessionId {
+            for neighbour in sessionBoats[session] ?? [] { prepare(neighbour) }
+        }
     }
 
     /// The boat to show with none chosen: the first boat of today's first session that has one, then
@@ -97,16 +161,28 @@ final class BoatsWorkspace {
         return saved.first.map { .saved($0.id) }
     }
 
-    /// After the boat list has loaded: drops the editors of boats that no longer exist, and moves the
-    /// selection to `fallbackSelection` when there is none or its boat was deleted. Call it only with
-    /// a list that loaded, or every draft goes.
+    /// After the boat list has loaded: drops the editors of boats that no longer exist, moves the
+    /// selection to `fallbackSelection` when there is none or its boat was deleted, and prepares the
+    /// selected boat and the other boats of its session. Call it only with a list that loaded, or
+    /// every draft goes. Does nothing while saving.
     func reconcile(today: [WaterSession], boats: [UUID: [SessionBoat]], saved: [SavedBoat]) {
+        guard !isSaving else { return }
         var existing = Set(saved.map { BoatKey.saved($0.id) })
-        for boat in boats.values.joined() { existing.insert(.session(session: boat.sessionId, boat: boat.id)) }
+        var bySession: [UUID: [BoatKey]] = [:]
+        for (session, list) in boats {
+            let keys = list.sorted { $0.position < $1.position }.map { BoatKey.session(session: session, boat: $0.id) }
+            bySession[session] = keys
+            existing.formUnion(keys)
+        }
+        sessionBoats = bySession
         for key in editors.keys where !existing.contains(key) { editors[key] = nil }
         if let pendingSelection, !existing.contains(pendingSelection) { self.pendingSelection = nil }
-        if selected.map({ !existing.contains($0) }) ?? true {
-            selected = fallbackSelection(today: today, boats: boats, saved: saved)
+        if let selected, existing.contains(selected) {
+            show(selected)
+        } else if let fallback = fallbackSelection(today: today, boats: boats, saved: saved) {
+            show(fallback)
+        } else {
+            selected = nil
         }
     }
 
@@ -118,10 +194,11 @@ final class BoatsWorkspace {
     /// - `from == to`: a move inside the boat.
     /// - Otherwise both must be boats of the same water session: the rower and the seat's occupant
     ///   change boats together. Saved boats and session boats never exchange rowers.
-    /// "Can't make it" rowers are refused everywhere, as the occupant too. A refusal changes nothing.
+    /// "Can't make it" rowers are refused everywhere, as the occupant too. Refused while saving, or
+    /// while either boat is loading or hasn't loaded. A refusal changes nothing.
     @discardableResult
     func move(_ person: UUID, from: BoatKey?, to: BoatKey, seat: Int) -> Bool {
-        guard let target = editors[to], target.hasLoaded, BoatRules.seats(target.type).contains(seat),
+        guard !isSaving, let target = editors[to], isSettled(target), BoatRules.seats(target.type).contains(seat),
               !target.isCantMakeIt(person) else { return false }
         guard let from else {
             guard target.canDrop(person) else { return false }
@@ -134,7 +211,7 @@ final class BoatsWorkspace {
             return true
         }
         guard let session = to.sessionId, from.sessionId == session,
-              let source = editors[from], source.hasLoaded,
+              let source = editors[from], isSettled(source),
               let fromSeat = source.seat(of: person), target.seat(of: person) == nil else { return false }
         let occupant = target.seats[seat]
         if let occupant, target.isCantMakeIt(occupant) || source.isCantMakeIt(occupant) { return false }
@@ -169,57 +246,177 @@ final class BoatsWorkspace {
         }
     }
 
+    private func isSettled(_ editor: CrewBoatViewModel) -> Bool { editor.isReady && !editor.isLoading }
+
     // MARK: Saving
 
-    /// Saves every changed boat and returns the errors by boat. Saved boats become clean; a boat that
-    /// failed keeps its draft and stays dirty.
-    ///
-    /// The server refuses a rower who is still in another boat of the session, so boats that lost a
-    /// rower to another changed boat are first stored without the rowers they gained; then every
-    /// draft is stored in full. That way a swap between two boats saves too.
-    func saveAll() async -> [BoatKey: String] {
+    /// Saves every changed boat. Every boat's name is checked first: with any problem nothing is
+    /// written. Boats that saved become clean; a boat that failed keeps its draft and stays dirty.
+    /// After a failure that changed the server, `partialSave` holds what it had before.
+    /// Refused (`busy`) while another Save or Discard runs.
+    func saveAll() async -> SaveReport {
+        guard !isSaving else { return SaveReport(busy: true) }
+        let changed = dirtyKeys.sorted { $0.dragID < $1.dragID }.compactMap { key in
+            editors[key].map { Target(key: key, editor: $0, goal: $0.current) }
+        }
+        var errors: [BoatKey: String] = [:]
+        for target in changed {
+            if let problem = target.editor.problem { errors[target.key] = problem }
+        }
+        guard errors.isEmpty else { return SaveReport(errors: errors) }
+        guard !changed.isEmpty else { return SaveReport() }
+
         isSaving = true
         defer { isSaving = false }
-        let changed = dirtyKeys.sorted { $0.dragID < $1.dragID }.compactMap { key in editors[key].map { (key, $0) } }
-        var errors: [BoatKey: String] = [:]
-        for (_, editor) in changed { editor.errorMessage = nil }
+        for target in changed { target.editor.errorMessage = nil }
 
-        for (key, editor) in changed where key.sessionId != nil {
-            let movedOn = editor.leavers.contains { person in
-                changed.contains { $0.0 != key && $0.0.sessionId == key.sessionId && $0.1.seat(of: person) != nil }
+        // What the server has before this save, kept from the first try after a part-way failure.
+        var before = partialSave?.before ?? [:]
+        var savedBoats = partialSave?.savedBoats ?? [:]
+        for target in changed where before[target.key] == nil { before[target.key] = target.editor.stored }
+
+        let trimmed = needsFirstStep(changed)
+        // The first step trims a linked saved boat too: keep it as it was, to put back if needed.
+        for target in changed where trimmed.contains(target.key) && target.editor.stored.keepSaved && savedBoats[target.key] == nil {
+            do {
+                if let linked = try await linkedSavedBoat(target.key) { savedBoats[target.key] = linked }
+            } catch {
+                errors[target.key] = fail(target.editor, error)
             }
-            guard movedOn else { continue }
-            if await !editor.saveWithoutNewcomers() { errors[key] = message(editor) }
         }
-        for (key, editor) in changed where errors[key] == nil {
-            if await !editor.save() { errors[key] = message(editor) }
+        guard errors.isEmpty else {
+            partialSave?.errors = errors
+            return SaveReport(errors: errors)
         }
+
+        var wrote = false
+        for target in changed where trimmed.contains(target.key) {
+            do {
+                try await target.editor.store(firstStep(target))
+                wrote = true
+            } catch {
+                errors[target.key] = fail(target.editor, error)
+            }
+        }
+        for target in changed where errors[target.key] == nil {
+            guard await target.editor.save() else {
+                errors[target.key] = message(target.editor)
+                continue
+            }
+            wrote = true
+            // Unlinked from its saved boat: the saved boat goes back to how it was before the trim.
+            if let linked = savedBoats[target.key], !target.goal.keepSaved {
+                do { try await restoreSavedBoat(linked) } catch { errors[target.key] = fail(target.editor, error) }
+            }
+        }
+
+        if wrote { NotificationCenter.default.post(name: .boatsChanged, object: nil) }
+        if errors.isEmpty {
+            partialSave = nil
+        } else if wrote || partialSave != nil {
+            partialSave = PartialSave(before: before, savedBoats: savedBoats, errors: errors)
+        }
+        return SaveReport(errors: errors)
+    }
+
+    /// Drops every draft. After a part-way save it first puts every boat it touched back as the server
+    /// had it (the same two steps toward the old crews, then the saved boats); if that fails it stays
+    /// in `partialSave` with the drafts kept. Then it reloads the changed boats and the other open
+    /// boats of their sessions; a boat that fails to reload keeps its draft and reports an error.
+    func discardAll() async -> SaveReport {
+        guard !isSaving else { return SaveReport(busy: true) }
+        isSaving = true
+        defer { isSaving = false }
+        var reload = dirtyKeys
+        if let partial = partialSave {
+            let errors = await restore(partial)
+            guard errors.isEmpty else {
+                partialSave?.errors = errors
+                return SaveReport(errors: errors)
+            }
+            partialSave = nil
+            reload.formUnion(partial.before.keys)
+        }
+        let sessions = Set(reload.compactMap(\.sessionId))
+        var errors: [BoatKey: String] = [:]
+        for (key, editor) in editors where reload.contains(key) || key.sessionId.map(sessions.contains) == true {
+            if await !loader(editor) { errors[key] = editor.errorMessage ?? "Couldn’t load the boat." }
+        }
+        return SaveReport(errors: errors)
+    }
+
+    /// Writes every boat in `partial` back as it was, then its saved boats.
+    private func restore(_ partial: PartialSave) async -> [BoatKey: String] {
+        let targets = partial.before.sorted { $0.key.dragID < $1.key.dragID }.compactMap { key, goal in
+            editors[key].map { Target(key: key, editor: $0, goal: goal) }
+        }.filter { $0.editor.stored != $0.goal }
+        let trimmed = needsFirstStep(targets)
+        var errors: [BoatKey: String] = [:]
+        for target in targets where trimmed.contains(target.key) {
+            do { try await target.editor.store(firstStep(target)) } catch { errors[target.key] = fail(target.editor, error) }
+        }
+        for target in targets where errors[target.key] == nil {
+            do { try await target.editor.store(target.goal) } catch { errors[target.key] = fail(target.editor, error) }
+        }
+        if errors.isEmpty {
+            for (key, linked) in partial.savedBoats {
+                do { try await restoreSavedBoat(linked) } catch { errors[key] = "Couldn’t put the saved boat back. \(error.localizedDescription)" }
+            }
+        }
+        NotificationCenter.default.post(name: .boatsChanged, object: nil)
         return errors
     }
 
-    /// Drops every draft: reloads the changed boats, and the other open boats of their sessions so
-    /// who-is-in-which-boat is right again.
-    func discardAll() async {
-        let dirty = dirtyKeys
-        let sessions = Set(dirty.compactMap(\.sessionId))
-        let keys = editors.keys.filter { key in dirty.contains(key) || key.sessionId.map(sessions.contains) == true }
-        for key in keys {
-            guard let editor = editors[key] else { continue }
-            editor.errorMessage = nil
-            await loader(editor)
+    /// The session boats that lose a rower to another boat being written: they need the first step.
+    private func needsFirstStep(_ targets: [Target]) -> Set<BoatKey> {
+        var result = Set<BoatKey>()
+        for target in targets where target.key.sessionId != nil {
+            let leavers = Set(target.editor.stored.seats.values).subtracting(target.goal.seats.values)
+            let goesElsewhere = targets.contains { other in
+                other.key != target.key && other.key.sessionId == target.key.sessionId
+                    && !leavers.isDisjoint(with: other.goal.seats.values)
+            }
+            if goesElsewhere { result.insert(target.key) }
         }
+        return result
+    }
+
+    /// The goal with only the rowers the server already has in the boat, keeping the server's
+    /// keep-saved choice, so it frees the leavers without taking anyone still in another boat.
+    private func firstStep(_ target: Target) -> CrewBoatViewModel.Stored {
+        let onBoard = Set(target.editor.stored.seats.values)
+        var step = target.goal
+        step.seats = target.goal.seats.filter { onBoard.contains($0.value) }
+        step.keepSaved = target.editor.stored.keepSaved
+        return step
     }
 
     /// Reloads the open boats with nothing unsaved in their session, after the boats changed
-    /// elsewhere (`.boatsChanged`).
+    /// elsewhere (`.boatsChanged`). Does nothing while saving or after a part-way save.
     func reloadClean() async {
+        guard !isSaving, partialSave == nil else { return }
         let busy = Set(dirtyKeys.compactMap(\.sessionId))
         for (key, editor) in editors where !editor.isDirty && !(key.sessionId.map(busy.contains) ?? false) {
-            await loader(editor)
+            _ = await loader(editor)
         }
+    }
+
+    private func fail(_ editor: CrewBoatViewModel, _ error: Error) -> String {
+        let text = "Couldn’t save the boat. \(error.localizedDescription)"
+        editor.errorMessage = text
+        return text
     }
 
     private func message(_ editor: CrewBoatViewModel) -> String {
         editor.errorMessage ?? editor.problem ?? "Couldn’t save the boat."
+    }
+
+    private static func fetchLinkedSavedBoat(_ key: BoatKey) async throws -> LinkedSavedBoat? {
+        guard case .session(let session, let boat) = key,
+              let id = try await BoatService.boats(ofSessions: [session]).first(where: { $0.id == boat })?.savedBoatId
+        else { return nil }
+        let saved = try await BoatService.savedBoat(id)
+        return LinkedSavedBoat(id: id, draft: BoatService.BoatDraft(name: saved.name, setup: saved.setup,
+                                                                    seats: saved.seats, colour: saved.colour))
     }
 }

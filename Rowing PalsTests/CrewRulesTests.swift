@@ -121,7 +121,7 @@ struct CrewRulesTests {
         model.place(a.id, at: 1)
         #expect(model.isDirty)
         var saved: BoatService.BoatDraft?
-        model.saver = { saved = $0 }
+        model.saver = { draft, _ in saved = draft }
         #expect(await model.save())
         #expect(!model.isDirty)
         #expect(saved?.seats.map(\.seat) == [1])
@@ -133,7 +133,7 @@ struct CrewRulesTests {
         let model = model([a])
         model.name = "M1 four"
         model.place(a.id, at: 1)
-        model.saver = { _ in throw Boom() }
+        model.saver = { _, _ in throw Boom() }
         #expect(await model.save() == false)
         #expect(model.isDirty)
         #expect(model.errorMessage != nil)
@@ -229,10 +229,10 @@ struct CrewRulesTests {
         let a = ClubMember(id: UUID(), displayName: "Ann Able")
         let model = model([a])
         model.name = "M1 four"
-        model.saver = { _ in model.place(a.id, at: 1) }
+        model.saver = { _, _ in model.place(a.id, at: 1) }
         #expect(await model.save())
         #expect(model.isDirty)
-        model.saver = { _ in }
+        model.saver = { _, _ in }
         #expect(await model.save())
         #expect(!model.isDirty)
     }
