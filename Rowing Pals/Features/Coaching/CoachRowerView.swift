@@ -16,6 +16,8 @@ struct CoachRowerView: View {
     @State private var viewModel: CoachRowerViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.isDetailPane) private var isDetailPane
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
@@ -23,11 +25,18 @@ struct CoachRowerView: View {
         _viewModel = State(initialValue: CoachRowerViewModel(userId: userId))
     }
 
+    /// For tests, which hand in a view model that already holds a rower.
+    init(viewModel: CoachRowerViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+
+    private var isWide: Bool { layoutWidth == .wide }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let detail = viewModel.detail {
-                    content(detail)
+                    if isWide { wideLayout(detail) } else { content(detail) }
                 } else if viewModel.isLoading {
                     ProgressView()
                         .frame(maxWidth: .infinity)
@@ -42,10 +51,15 @@ struct CoachRowerView: View {
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
-            .padding(.bottom, 40)
+            // Wide, the floating tab bar sits over the pane's foot.
+            .padding(.bottom, isWide ? Tokens.Spacing.tabScrollBottom : 40)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Rower") { dismiss() } }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // Wide, the page's own header carries the name (and a back button, unless this is the
+            // detail pane, which has nothing to go back to).
+            if !isWide { ScreenHeader(title: "Rower") { dismiss() } }
+        }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
@@ -91,6 +105,109 @@ struct CoachRowerView: View {
         postsGrid(detail.posts)
     }
 
+    // MARK: - Wide
+
+    /// The page as a grid of cards (decision 118). Not private so the stack-depth test can build it.
+    func wideLayout(_ detail: CoachingService.RowerDetail) -> some View {
+        CoachRowerWideLayout {
+            wideHeader(detail)
+        } effort: {
+            effortCard(detail, heading: "Effort trend")
+        } week: {
+            weekCard(detail)
+        } bests: {
+            VStack(alignment: .leading, spacing: 0) {
+                if !viewModel.marks.isEmpty {
+                    let totals = CalendarRules.totals(viewModel.marks)
+                    section("Attendance · \(viewModel.marksSpan)", trailing: "\(totals.attended) of \(totals.counted)", top: 0)
+                    attendanceStrip(viewModel.marks)
+                }
+                section("Personal bests", top: viewModel.marks.isEmpty ? 0 : Tokens.Spacing.group)
+                testsCard(detail)
+            }
+        } posts: {
+            VStack(alignment: .leading, spacing: 0) {
+                section("Recent posts", top: 0)
+                postsGrid(detail.posts, columns: Tokens.Wide.coachPostsColumns)
+            }
+        }
+    }
+
+    /// Who they are on the left, the Pace Engine's prediction on the right, across the full width.
+    private func wideHeader(_ detail: CoachingService.RowerDetail) -> some View {
+        let rower = detail.rower
+        return HStack(alignment: .center, spacing: Tokens.Spacing.card) {
+            if !isDetailPane {
+                GlassIconButton(icon: .chevronLeft, accessibilityLabel: "Back") { dismiss() }
+            }
+            AvatarPlaceholder(diameter: Tokens.Size.rowerPageAvatar, name: rower.displayName, userId: rower.id)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(rower.displayName)
+                    .textStyle(Typography.profileName)
+                    .foregroundStyle(Tokens.Ink.primary)
+                    .lineLimit(1)
+                Text(CoachRowerText.subtitle(rower))
+                    .textStyle(Typography.meta)
+                    .foregroundStyle(Tokens.Ink.secondary)
+                HStack(spacing: 6) {
+                    if let age = detail.age { FlagChip(text: "Age \(age)") }
+                    if let weight = detail.weightKg { FlagChip(text: String(format: "%.1f kg", weight)) }
+                    if rower.isPrivate { FlagChip(text: "Private account") }
+                }
+            }
+            Spacer(minLength: Tokens.Spacing.tight)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(CoachRowerText.predictedTime(rower.prediction) ?? "—")
+                    .textStyle(Typography.coachStat)
+                    .tabularNumerals()
+                    .foregroundStyle(Tokens.Ink.primary)
+                Text(CoachRowerText.range(rower.prediction).map { "predicted 2k \($0)" } ?? "predicted 2k")
+                    .textStyle(Typography.statLabel)
+                    .tabularNumerals()
+                    .foregroundStyle(Tokens.Ink.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+        .padding(Tokens.Spacing.card)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(card)
+    }
+
+    /// This week's volume, sessions and attendance against the target, the flags, then the eight
+    /// weeks of volume and the zone mix, in one card.
+    private func weekCard(_ detail: CoachingService.RowerDetail) -> some View {
+        let rower = detail.rower
+        return VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
+            Text("This week")
+                .textStyle(Typography.sectionTitle)
+                .foregroundStyle(Tokens.Ink.secondary)
+                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .top, spacing: 4) {
+                stat(CoachRowerText.km(rower.weekMetres), "of \(CoachRowerText.km(rower.weeklyTargetM, decimals: false)) km", isAlert: rower.isBehindTarget)
+                stat("\(rower.weekSessions)", rower.weekSessions == 1 ? "session" : "sessions")
+                if !viewModel.marks.isEmpty {
+                    let totals = CalendarRules.totals(viewModel.marks)
+                    stat("\(totals.attended)/\(totals.counted)", "attended")
+                }
+            }
+            TargetBar(metres: rower.weekMetres, target: rower.weeklyTargetM, isBehind: rower.isBehindTarget)
+            ForEach(rower.flags, id: \.self) { flag in
+                flagRow(flag)
+            }
+            Text("Weekly volume · 8 weeks")
+                .textStyle(Typography.statLabel)
+                .foregroundStyle(Tokens.Ink.secondary)
+            VolumeBars(weeks: detail.weeklyMetres, weekStarts: detail.weekStarts)
+            Text("Zone mix · last 4 weeks")
+                .textStyle(Typography.statLabel)
+                .foregroundStyle(Tokens.Ink.secondary)
+            ZoneMixBar(shares: detail.zoneMix)
+        }
+        .padding(Tokens.Spacing.card)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(card)
+    }
+
     // MARK: - Identity
 
     private func identity(_ detail: CoachingService.RowerDetail) -> some View {
@@ -118,6 +235,19 @@ struct CoachRowerView: View {
     }
 
     private func flagCard(_ flag: CoachFlag) -> some View {
+        flagRow(flag)
+            .padding(Tokens.Spacing.card)
+            .background {
+                Self.cardShape.fill(Tokens.Surface.card)
+                if flag.isWarning {
+                    Self.cardShape.fill(Tokens.System.error.opacity(Tokens.Coaching.flagCardTint))
+                }
+            }
+            .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
+    }
+
+    /// The flag's icon, title and detail.
+    private func flagRow(_ flag: CoachFlag) -> some View {
         HStack(alignment: .top, spacing: Tokens.Spacing.loose) {
             RPIconView(icon: flag.isWarning ? .warning : .tag)
                 .foregroundStyle(flag.isWarning ? Tokens.System.error : Tokens.Ink.secondary)
@@ -134,14 +264,6 @@ struct CoachRowerView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(Tokens.Spacing.card)
-        .background {
-            Self.cardShape.fill(Tokens.Surface.card)
-            if flag.isWarning {
-                Self.cardShape.fill(Tokens.System.error.opacity(Tokens.Coaching.flagCardTint))
-            }
-        }
-        .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
         .accessibilityElement(children: .combine)
     }
 
@@ -181,9 +303,15 @@ struct CoachRowerView: View {
 
     // MARK: - Effort
 
-    private func effortCard(_ detail: CoachingService.RowerDetail) -> some View {
+    private func effortCard(_ detail: CoachingService.RowerDetail, heading: String? = nil) -> some View {
         let isElevated = detail.rower.flags.contains { if case .elevatedEffort = $0 { true } else { false } }
         return VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
+            if let heading {
+                Text(heading)
+                    .textStyle(Typography.sectionTitle)
+                    .foregroundStyle(Tokens.Ink.secondary)
+                    .accessibilityAddTraits(.isHeader)
+            }
             HStack {
                 Text("Average effort per session")
                     .textStyle(Typography.meta)
@@ -204,6 +332,9 @@ struct CoachRowerView: View {
             }
         }
         .padding(Tokens.Spacing.card)
+        // Wide, it fills the row beside This week, so the two cards are as tall as each other.
+        .frame(maxWidth: heading == nil ? nil : .infinity, maxHeight: heading == nil ? nil : .infinity,
+               alignment: .topLeading)
         .background(card)
     }
 
@@ -320,11 +451,11 @@ struct CoachRowerView: View {
     // MARK: - Posts
 
     @ViewBuilder
-    private func postsGrid(_ posts: [CoachingService.PostTile]) -> some View {
+    private func postsGrid(_ posts: [CoachingService.PostTile], columns: Int = 3) -> some View {
         if posts.isEmpty {
             emptyCard("No posts yet.")
         } else {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: columns), spacing: 4) {
                 ForEach(posts) { post in
                     let shape = RoundedRectangle(cornerRadius: Tokens.Coaching.postRadius, style: .continuous)
                     Color.clear
@@ -360,7 +491,7 @@ struct CoachRowerView: View {
             .background(card)
     }
 
-    private func section(_ title: String, trailing: String? = nil) -> some View {
+    private func section(_ title: String, trailing: String? = nil, top: CGFloat = Tokens.Spacing.group) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
                 .textStyle(Typography.sectionTitle)
@@ -374,7 +505,7 @@ struct CoachRowerView: View {
             }
         }
         .padding(.horizontal, 4)
-        .padding(.top, Tokens.Spacing.group)
+        .padding(.top, top)
         .padding(.bottom, Tokens.Spacing.tight)
     }
 }

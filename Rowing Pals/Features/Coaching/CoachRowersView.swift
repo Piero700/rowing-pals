@@ -53,6 +53,10 @@ struct CoachRowersView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
+        // Wide: the rower beside the list is the first in the current filter, and a chosen rower
+        // the filter hides gives way to it.
+        .defaultDetail(viewModel.rowers.first.map { .coachRower($0.id) })
+        .liveDetailRoutes(Set(viewModel.rowers.map { AppRoute.coachRower($0.id) }))
         .task { await viewModel.load() }
         .onChange(of: refreshes) { Task { await viewModel.load() } }
         .refreshable {

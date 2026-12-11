@@ -46,7 +46,7 @@ struct ScreenStackDepthTests {
         case signIn, chooseUsername, clubSearch, clubSearchLater
         case peopleFollowers, peopleFind, followRequests, post, postWide, checkSplits, editProfile
         case clubHub, createClub, editClub, manageClub, coachProfile
-        case coachRower, squads, squadEdit, newSquad, newWorkout, workoutResults, editWorkout, notepad, scanMonitor
+        case coachRower, coachRowerWide, squads, squadEdit, newSquad, newWorkout, workoutResults, editWorkout, notepad, scanMonitor
         case notebook, notebookRower, pbHistory, newWorkoutOn
         case practice, newPractice, editPractice, register, attendanceTotals, availability
         case event, newEvent, editEvent, waterSession, newWaterSession, sessionBoat, savedBoat, rowerWaterSession
@@ -87,6 +87,7 @@ struct ScreenStackDepthTests {
             case .manageClub: _ = ManageClubView().body
             case .coachProfile: _ = CoachProfileView().body
             case .coachRower: _ = CoachRowerView(userId: id).body
+            case .coachRowerWide: Self.buildCoachRowerWide(id)
             case .squads: _ = SquadsView().body
             case .squadEdit: _ = SquadEditView(squadId: id).body
             case .newSquad: _ = SquadEditView(squadId: nil).body
@@ -124,6 +125,30 @@ struct ScreenStackDepthTests {
             case .editErgEvent: _ = ErgEventEditorView(eventId: id).body
             case .seasonWrapped: _ = WrappedView(termId: nil).body
             }
+        }
+
+        /// The wide page with a full rower behind it, so every card is built, not an empty page.
+        @MainActor private static func buildCoachRowerWide(_ id: UUID) {
+            let rower = CoachRower(
+                id: id, displayName: "Test Rower", avatarPath: nil, category: .novice, gender: nil,
+                isPrivate: false, isCoach: false, squadNames: ["Novices"], squadIds: [],
+                weekMetres: 22_000, weekSessions: 3, weeklyTargetM: 45_000, daysSinceSession: 1,
+                twoKBestMs: 440_000, prediction: nil,
+                flags: [.noRecentSession(days: 11), .elevatedEffort(percentAbove: 20)], shortfallM: 5_000)
+            let tests = (0..<5).map { index in
+                CoachingService.TestLine(key: "t\(index)", label: "Test \(index)", setAt: Date(), distanceM: 2000,
+                                         timeMs: 440_000, splitMs: 110_000, isDurationBased: false, isBest: index == 0)
+            }
+            let posts = (0..<6).map { _ in CoachingService.PostTile(sessionId: UUID(), photoURL: nil) }
+            let detail = CoachingService.RowerDetail(
+                rower: rower, age: 19, weightKg: 75, weeklyMetres: Array(repeating: 20_000, count: 8),
+                weekStarts: Array(repeating: Date(), count: 8), zoneMix: [],
+                weeklyEffort: Array(repeating: 6.5, count: 8), monthEffort: 6.5, recentEffort: 7,
+                tests: tests, posts: posts)
+            let viewModel = CoachRowerViewModel(userId: id)
+            viewModel.detail = detail
+            viewModel.marks = [.present, .late, .absent, .excused]
+            _ = CoachRowerView(viewModel: viewModel).wideLayout(detail).body
         }
     }
 }

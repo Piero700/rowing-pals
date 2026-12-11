@@ -604,6 +604,9 @@ enum Tokens {
         static let profilePostsColumns = 5
         static let testTileColumns = 2
         static let coachPostsColumns = 3
+        /// A rower's page on a wide window: the effort chart is this many times as wide as the
+        /// This week card beside it.
+        static let coachChartWeight: Double = 1.4
 
         /// A chip on a calendar day: an 11 pt caption.
         static let calendarChipFont = Typography.Style(size: 11, weight: .medium, trackingEm: 0, uppercase: false)
