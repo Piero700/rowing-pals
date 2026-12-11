@@ -29,6 +29,9 @@ struct CoachRootView: View {
     @State private var refreshes = 0
     @State private var push = PushNotificationService.shared
     @State private var membershipMonitor = MembershipMonitor()
+    /// The Boats tab's drafts and selected boat (decision 118), kept here so they outlive a fold or
+    /// unfold and a switch between tabs.
+    @State private var boatsWorkspace = BoatsWorkspace()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .dark
 
@@ -58,6 +61,7 @@ struct CoachRootView: View {
             // After the overlay, so the tab bar in it sees the width too.
             .measuresLayoutWidth()
             .environment(barVisibility)
+            .environment(boatsWorkspace)
             // The first-run tour (decision 109), over the tabs and the bar.
             .modifier(FirstRunTour(mode: .coaching, steps: TourRules.coachSteps,
                                    barVisibility: barVisibility,
