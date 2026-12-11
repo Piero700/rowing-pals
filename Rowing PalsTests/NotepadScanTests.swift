@@ -128,7 +128,9 @@ struct NotepadScanTests {
                     let timeMs: Int
                     let distanceM: Int
                     let splitMs: Int
-                    let rate: Int
+                    /// Nil where the screen shows no rate on the row (a last few seconds with only
+                    /// a heart rate, HR-0001): reading one there is a wrong reading.
+                    let rate: Int?
                 }
                 let rows: [Row]
             }
@@ -172,7 +174,11 @@ struct NotepadScanTests {
                 Self.check(row.timeMs, expected.timeMs, "\(label) time")
                 Self.check(row.distanceM, expected.distanceM, "\(label) metres")
                 Self.check(row.splitMs, expected.splitMs, "\(label) split")
-                Self.check(row.rate, expected.rate, "\(label) rate")
+                if let rate = expected.rate {
+                    Self.check(row.rate, rate, "\(label) rate")
+                } else {
+                    #expect(row.rate == nil, "\(label) rate: read \(row.rate ?? 0), but the screen shows none")
+                }
             }
         }
     }
@@ -200,7 +206,7 @@ struct NotepadScanTests {
         let joined = NotepadRules.stitch(screens)
         #expect(joined.count == 20)
         #expect(joined.map(\.splitMs) == expected.map { Optional($0.splitMs) })
-        #expect(joined.map(\.rate) == expected.map { Optional($0.rate) })
+        #expect(joined.map(\.rate) == expected.map(\.rate))
     }
 }
 

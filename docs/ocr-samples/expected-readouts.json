@@ -1081,6 +1081,177 @@
         ]
       },
       "notes": "Over an hour (H:MM:SS.d). Time-based 5:00 splits; 8 of 13 visible (top of list). 3688.9 s / 28.034 = 2:11.5."
+    },
+    {
+      "file": "HR-0001.jpeg",
+      "monitor": "PM5",
+      "title": "30:06",
+      "expected": {
+        "elapsedTimeMs": 1806600,
+        "distanceM": 6526,
+        "splitMs": 138400,
+        "rate": 17.0,
+        "repDistanceM": null
+      },
+      "shownAs": {
+        "time": "30:06.6",
+        "distance": "6526",
+        "split": "2:18.4",
+        "rate": "17"
+      },
+      "uncertain": [],
+      "baselineFailures": [],
+      "intervals": {
+        "firstRowNumber": 1,
+        "meterColumn": "per-split",
+        "rows": [
+          {
+            "time": "5:00.0",
+            "timeMs": 300000,
+            "distanceM": 1076,
+            "split": "2:19.4",
+            "splitMs": 139400,
+            "rate": 17,
+            "heartRate": 135
+          },
+          {
+            "time": "10:00.0",
+            "timeMs": 600000,
+            "distanceM": 1065,
+            "split": "2:20.8",
+            "splitMs": 140800,
+            "rate": 16,
+            "heartRate": 129
+          },
+          {
+            "time": "15:00.0",
+            "timeMs": 900000,
+            "distanceM": 1066,
+            "split": "2:20.7",
+            "splitMs": 140700,
+            "rate": 17,
+            "heartRate": 130
+          },
+          {
+            "time": "20:00.0",
+            "timeMs": 1200000,
+            "distanceM": 1092,
+            "split": "2:17.3",
+            "splitMs": 137300,
+            "rate": 18,
+            "heartRate": 138
+          },
+          {
+            "time": "25:00.0",
+            "timeMs": 1500000,
+            "distanceM": 1139,
+            "split": "2:11.6",
+            "splitMs": 131600,
+            "rate": 19,
+            "heartRate": 146
+          },
+          {
+            "time": "30:00.0",
+            "timeMs": 1800000,
+            "distanceM": 1073,
+            "split": "2:19.7",
+            "splitMs": 139700,
+            "rate": 18,
+            "heartRate": 141
+          },
+          {
+            "time": "30:06.6",
+            "timeMs": 1806600,
+            "distanceM": 15,
+            "split": "3:40.0",
+            "splitMs": 220000,
+            "rate": null,
+            "heartRate": 142
+          }
+        ]
+      },
+      "notes": "Just Row, 30:06, with a heart-rate strap: a fifth column (heart rate) right of s/m on every row. Last split row (6.6 s, 15 m) has no rate, only heart rate. Sent by the user 2026-12-11: read no metres."
+    },
+    {
+      "file": "HR-0002.jpeg",
+      "monitor": "PM5",
+      "title": "25:34",
+      "expected": {
+        "elapsedTimeMs": 1534100,
+        "distanceM": 5679,
+        "splitMs": 135000,
+        "rate": 18.0,
+        "repDistanceM": null
+      },
+      "shownAs": {
+        "time": "25:34.1",
+        "distance": "5679",
+        "split": "2:15.0",
+        "rate": "18"
+      },
+      "uncertain": [],
+      "baselineFailures": [],
+      "intervals": {
+        "firstRowNumber": 1,
+        "meterColumn": "per-split",
+        "rows": [
+          {
+            "time": "5:00.0",
+            "timeMs": 300000,
+            "distanceM": 1140,
+            "split": "2:11.5",
+            "splitMs": 131500,
+            "rate": 18,
+            "heartRate": 143
+          },
+          {
+            "time": "10:00.0",
+            "timeMs": 600000,
+            "distanceM": 1092,
+            "split": "2:17.3",
+            "splitMs": 137300,
+            "rate": 17,
+            "heartRate": 136
+          },
+          {
+            "time": "15:00.0",
+            "timeMs": 900000,
+            "distanceM": 1104,
+            "split": "2:15.8",
+            "splitMs": 135800,
+            "rate": 18,
+            "heartRate": 147
+          },
+          {
+            "time": "20:00.0",
+            "timeMs": 1200000,
+            "distanceM": 1136,
+            "split": "2:12.0",
+            "splitMs": 132000,
+            "rate": 20,
+            "heartRate": 147
+          },
+          {
+            "time": "25:00.0",
+            "timeMs": 1500000,
+            "distanceM": 1107,
+            "split": "2:15.5",
+            "splitMs": 135500,
+            "rate": 19,
+            "heartRate": 140
+          },
+          {
+            "time": "25:34.1",
+            "timeMs": 1534100,
+            "distanceM": 102,
+            "split": "2:47.1",
+            "splitMs": 167100,
+            "rate": 21,
+            "heartRate": 138
+          }
+        ]
+      },
+      "notes": "Just Row, 25:34, with a heart-rate strap (fifth column). Sent by the user 2026-12-11: read no metres."
     }
   ]
 }
