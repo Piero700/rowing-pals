@@ -21,6 +21,12 @@ struct RouteHost: View {
     @State private var barVisibility = FloatingBarVisibility()
     /// Settings opens as a sheet, as from the rower's Profile (it has its own navigation stack).
     @State private var isShowingSettings = false
+    /// The post being edited (decision 119), shown over this area.
+    @State private var editingPost: EditingPost?
+
+    private struct EditingPost: Identifiable {
+        let id: UUID
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -55,6 +61,8 @@ struct RouteHost: View {
             if case .logWorkout = route { return }
             if route == .settings {
                 isShowingSettings = true
+            } else if case .editPost(let sessionId) = route {
+                editingPost = EditingPost(id: sessionId)
             } else {
                 path.append(route)
             }
@@ -62,12 +70,15 @@ struct RouteHost: View {
         .sheet(isPresented: $isShowingSettings) {
             SettingsView()
         }
+        .fullScreenCover(item: $editingPost) { post in
+            ReviewSheetView(editingSessionId: post.id) { editingPost = nil }
+        }
     }
 
     /// The workout, rower profile and people screens draw their own v3 back button and title.
     private static func drawsOwnChrome(_ route: AppRoute) -> Bool {
         switch route {
-        case .post, .checkSplits, .profile, .people, .findClub, .clubHub, .createClub, .editClub, .manageClub,
+        case .post, .checkSplits, .editPost, .profile, .people, .findClub, .clubHub, .createClub, .editClub, .manageClub,
              .coachProfile, .editProfile, .coachRower, .squads, .squadEdit, .pbHistory, .newWorkout, .workoutResults, .editWorkout, .notepad, .scanMonitor, .notebook, .notebookRower,
              .newWorkoutOn, .practice, .newPractice, .editPractice, .register, .attendanceTotals, .availability,
              .event, .newEvent, .editEvent, .waterSession, .newWaterSession, .sessionBoat, .savedBoat, .newAnnouncement, .editAnnouncement,
@@ -180,6 +191,9 @@ struct RouteHost: View {
                 .toolbar(.hidden, for: .navigationBar)
         case .checkSplits(let sessionId):
             CheckSplitsView(sessionId: sessionId)
+        case .editPost(let sessionId):
+            // Normally shown over the area (above); as an area of its own it closes the area.
+            ReviewSheetView(editingSessionId: sessionId) { dismiss() }
         }
     }
 }

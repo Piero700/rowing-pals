@@ -29,6 +29,8 @@ struct ReviewSheetView: View {
     @State private var isShowingLibrary = false
     @State private var pickedItems: [PhotosPickerItem] = []
     @FocusState private var focusedField: ReviewField?
+    /// Edit post: "Save post / Discard changes / Keep editing" on leaving with unsaved changes.
+    @State private var isShowingLeavePrompt = false
 
     private let initialMonitorPhotos: [Data]
     private let initialTakenAt: [Date?]
@@ -45,7 +47,27 @@ struct ReviewSheetView: View {
         ))
     }
 
+    /// Edit post (decision 119): the same screen over a posted session, saved with "Save post".
+    /// `onSaved` closes it once the post is saved.
+    init(editingSessionId: UUID, onSaved: @escaping () -> Void) {
+        self.initialMonitorPhotos = []
+        self.initialTakenAt = []
+        self.onPosted = onSaved
+        _viewModel = State(initialValue: ReviewSheetViewModel(editingSessionId: editingSessionId))
+    }
+
     @Environment(\.dismiss) private var dismissScreen
+
+    private var isEditing: Bool { viewModel.editingSessionId != nil }
+
+    /// Back, or a swipe from the edge: asks first when an edited post has unsaved changes.
+    private func leave() {
+        if isEditing && viewModel.hasUnsavedChanges {
+            isShowingLeavePrompt = true
+        } else {
+            dismissScreen()
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -145,11 +167,23 @@ struct ReviewSheetView: View {
             .padding(.top, Tokens.Spacing.loose)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Review session") { dismissScreen() } }
+        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: isEditing ? "Edit post" : "Review session") { leave() } }
         .safeAreaInset(edge: .bottom, spacing: 0) { ReviewPostBar(viewModel: viewModel, onPosted: onPosted) }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .dismissesKeyboardOnTap()
+        .overlay { if isEditing { ReviewEditLoadState(viewModel: viewModel, onClose: { dismissScreen() }) } }
+        .edgeSwipeToDismiss(isBlocked: isEditing && viewModel.hasUnsavedChanges) { isShowingLeavePrompt = true }
+        .confirmationDialog("Save your changes?", isPresented: $isShowingLeavePrompt, titleVisibility: .visible) {
+            Button("Save post") {
+                Task { if await viewModel.saveEditedPost() { onPosted() } }
+            }
+            Button("Discard changes", role: .destructive) { dismissScreen() }
+            Button("Keep editing", role: .cancel) {}
+        } message: {
+            Text("You've changed this post since it was posted.")
+        }
+        .task { if isEditing { await viewModel.loadPostToEdit() } }
         .task { await viewModel.loadClubTests() }
         .task { await viewModel.loadOpenEvents() }
         .task {

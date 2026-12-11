@@ -67,4 +67,14 @@ enum StorageService {
             .upload(path, data: data, options: FileOptions(contentType: "image/jpeg"))
         return path
     }
+
+    /// A photo added while editing a post (decision 119): a new name in the post's own folder, so
+    /// it never overwrites a photo the post (or another) still uses. Returns its path.
+    static func uploadEditedPhoto(_ data: Data, userId: UUID, sessionId: UUID) async throws -> String {
+        let path = "\(userId.uuidString.lowercased())/\(sessionId.uuidString.lowercased())/edit-\(UUID().uuidString.lowercased()).jpg"
+        try await SupabaseService.shared.storage
+            .from("monitors")
+            .upload(path, data: data, options: FileOptions(contentType: "image/jpeg"))
+        return path
+    }
 }

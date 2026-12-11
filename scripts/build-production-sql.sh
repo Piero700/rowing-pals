@@ -45,6 +45,7 @@ MIGRATIONS=(
   2026-11-26-erg-photos.sql
   2026-11-26-rowing-in-turns.sql
   2026-12-11-entered-bests.sql
+  2026-12-11-edit-posts.sql
 )
 SKIPPED=(2026-11-05-delete-all-clubs.sql)
 

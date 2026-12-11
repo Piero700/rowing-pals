@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Review session's sticky "Post session" bar, with the reason posting is unavailable or the error
+/// Review session's sticky "Post session" bar ("Save post" when editing a post, decision 119), with the reason posting is unavailable or the error
 /// from the last try above it.
 struct ReviewPostBar: View {
     let viewModel: ReviewSheetViewModel
@@ -24,7 +24,10 @@ struct ReviewPostBar: View {
             }
             Button {
                 Task {
-                    if await viewModel.post() {
+                    if viewModel.editingSessionId != nil {
+                        // Edit post (decision 119): saves the post as edited.
+                        if await viewModel.saveEditedPost() { onPosted() }
+                    } else if await viewModel.post() {
                         NotificationCenter.default.post(name: .sessionPosted, object: nil)
                         onPosted()
                     }
@@ -33,7 +36,7 @@ struct ReviewPostBar: View {
                 if viewModel.isPosting {
                     ProgressView().tint(Tokens.Ink.onBrand)
                 } else {
-                    Text("Post session")
+                    Text(viewModel.editingSessionId != nil ? "Save post" : "Post session")
                 }
             }
             .buttonStyle(.rpPrimary)

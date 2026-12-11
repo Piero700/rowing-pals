@@ -44,7 +44,8 @@ Then in Xcode pick the iPhone and press **Run** (▶) to install this build.
    - [ ] The **feed card** shows no rep table and no "All n reps" link.
    - [ ] Tap the post: **Split breakdown** shows the rep table.
    - [ ] It shows **at most 10 reps**, never more, each 500m.
-   - [ ] If the photo didn't show every rep, under the table: "8 of 10 reps were on the photo" (with your numbers).
+   - [ ] If the photo didn't show every rep there is no rep table at all, only the summary (decision 119 replaced the
+     old "8 of 10 reps" note; see `docs/testing/edit-posts-and-rep-order.md`).
    - [ ] Each rep has its **rate**. If you wear a heart-rate strap, the rates are your stroke rates (around 18–32),
      not your heart rate.
 2. Open your earlier 10 × 500m post that showed 15 splits.

@@ -19,7 +19,7 @@ extension Notification.Name {
     /// `object` is its id.
     static let sessionPrivacyChanged = Notification.Name("sessionPrivacyChanged")
     /// The signed-in rower corrected the reps on a post someone else made for them (Check your
-    /// splits, decision 112); `object` is its id. The post, the feed and the profile reload.
+    /// splits, decision 112), or edited a post of their own (decision 119); `object` is its id. The post, the feed and the profile reload.
     static let sessionCorrected = Notification.Name("sessionCorrected")
     /// The signed-in rower answered a practice or a race away from the Calendar (its page, the
     /// Feed's card); the Calendar and Feed reload (decision 68).

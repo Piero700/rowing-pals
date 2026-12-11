@@ -27,6 +27,10 @@ private struct EdgeSwipeToDismiss: ViewModifier {
     @Environment(\.swipeBackPresentation) private var handledPresentation
     @State private var place: PresentationPlace?
     @State private var dragOffset: CGFloat = 0
+    /// While true a full swipe springs back and asks instead of closing: Edit post with unsaved
+    /// changes (decision 119). The swipe itself always works (decision 61).
+    var isBlocked = false
+    var onBlocked: () -> Void = {}
 
     private let edgeWidth = Tokens.Size.swipeBackEdge
     private let dismissThreshold: CGFloat = 100
@@ -51,7 +55,10 @@ private struct EdgeSwipeToDismiss: ViewModifier {
                     }
                     .onEnded { value in
                         guard isActive, value.startLocation.x <= edgeWidth else { return }
-                        if value.translation.width > dismissThreshold {
+                        if value.translation.width > dismissThreshold && isBlocked {
+                            withAnimation(.easeOut(duration: 0.2)) { dragOffset = 0 }
+                            onBlocked()
+                        } else if value.translation.width > dismissThreshold {
                             // Finish the slide-right under our own animation
                             // *before* calling dismiss() - otherwise
                             // .fullScreenCover's own (vertical) dismiss
@@ -82,6 +89,12 @@ private struct EdgeSwipeToDismiss: ViewModifier {
 extension View {
     func edgeSwipeToDismiss() -> some View {
         modifier(EdgeSwipeToDismiss())
+    }
+
+    /// The same swipe, except that while `isBlocked` a full swipe springs back and calls
+    /// `onBlocked` (to ask about unsaved changes) instead of closing.
+    func edgeSwipeToDismiss(isBlocked: Bool, onBlocked: @escaping () -> Void) -> some View {
+        modifier(EdgeSwipeToDismiss(isBlocked: isBlocked, onBlocked: onBlocked))
     }
 }
 

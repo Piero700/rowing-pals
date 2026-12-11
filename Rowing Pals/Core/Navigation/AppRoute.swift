@@ -24,6 +24,9 @@ enum AppRoute: Hashable, Identifiable {
     case followRequests
     /// One workout's detail screen.
     case post(UUID)
+    /// Edit post (decision 119): your own post on Review, saved with "Save post". Opens over the
+    /// post, not pushed, so leaving with unsaved changes can ask first.
+    case editPost(UUID)
     /// Check your splits on a post someone else made for you, rowing in turns (decision 112).
     case checkSplits(sessionId: UUID)
     /// Opens Log (capture) — handled by `RootView`, which owns that modal.

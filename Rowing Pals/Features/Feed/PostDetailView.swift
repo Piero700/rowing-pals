@@ -289,6 +289,8 @@ struct PostDetailView: View {
         .postActionsBubble(
             isPresented: $isShowingDeleteBubble,
             isPrivate: viewModel.isPrivate,
+            // Your own post opens to edit (decision 119); one made for you checks its splits instead.
+            onEdit: viewModel.isPostedForYou ? nil : { navigate(.editPost(viewModel.sessionId)) },
             onCheckSplits: viewModel.isPostedForYou ? { navigate(.checkSplits(sessionId: viewModel.sessionId)) } : nil,
             onTogglePrivate: { Task { await viewModel.setPrivate(!viewModel.isPrivate) } },
             onDelete: { isConfirmingDelete = true }

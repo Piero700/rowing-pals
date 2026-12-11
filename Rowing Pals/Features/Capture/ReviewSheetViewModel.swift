@@ -28,6 +28,8 @@ final class ReviewSheetViewModel {
         let id = UUID()
         let jpeg: Data
         var fields: ParsedMonitorFields?
+        /// Where it's already stored, on a post being edited; nil for a new photo.
+        var storedPath: String?
     }
 
     /// Most environment photos one session can carry — keeps upload size and
@@ -182,7 +184,7 @@ final class ReviewSheetViewModel {
     /// Which test key the user has already answered Yes/No for — so editing
     /// the Main segment into a *different* standard distance re-prompts,
     /// rather than silently keeping a stale decision.
-    private var decidedTestKey: String?
+    var decidedTestKey: String?
 
     /// Whether the highlighted "this looks like a test" suggestion shows.
     var showsTestPrompt: Bool {
@@ -193,6 +195,26 @@ final class ReviewSheetViewModel {
     /// single blank piece to type into.
     /// `startsBlank` is false when a session without a selfie begins from a library photo: that
     /// photo becomes the first piece instead of a blank one.
+    // MARK: - Editing a post (decision 119)
+
+    /// The post being edited, or nil while posting a new one.
+    private(set) var editingSessionId: UUID?
+    /// Loading the post to edit, and why it couldn't be.
+    var isLoadingPost = false
+    var loadError: String?
+    /// The post as it was loaded, to tell whether anything changed.
+    var savedSnapshot: EditSnapshot?
+    /// The erg event the post counted for when it was loaded (it may have closed since).
+    var loadedErgEventId: UUID?
+    /// The main piece's numbers when it was loaded, so a closed event is kept only while they stand.
+    var loadedMainNumbers: [Int]?
+
+    /// Edit post: Review over a posted session, loaded by `loadPostToEdit()`.
+    convenience init(editingSessionId: UUID) {
+        self.init(selfieJPEG: nil, isLiveCapture: false, startsBlank: false)
+        self.editingSessionId = editingSessionId
+    }
+
     init(selfieJPEG: Data?, isLiveCapture: Bool, startsBlank: Bool = true, linkedWorkout: CoachWorkout? = nil) {
         self.selfieJPEG = selfieJPEG
         self.isLiveCapture = isLiveCapture
@@ -837,6 +859,8 @@ final class ReviewSheetViewModel {
     /// The section shows when two or more pieces were read off photos, live or from the library
     /// (decision 112: a library upload posts in turns too, unranked).
     var showsTurns: Bool {
+        // Editing a post changes that post alone: rowing in turns is for posting.
+        guard editingSessionId == nil else { return false }
         let photographed = Set(segments.filter { !$0.isManual }.map(\.id))
         return turnPieces.filter { photographed.contains($0.segmentId) }.count >= 2
     }
