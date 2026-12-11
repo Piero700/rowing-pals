@@ -1,0 +1,33 @@
+//
+//  AdaptiveSplitRules.swift
+//  Rowing Pals
+//
+
+import Foundation
+
+/// The decisions a wide two-pane screen makes, kept apart from the views so they can be tested.
+enum AdaptiveSplitRules {
+    /// Whether `route` opens in the detail pane of this kind of split. Every other route passes
+    /// through to the shell, which opens it over the window as it does when folded.
+    static func capturesInDetail(_ route: AppRoute, kind: SplitKind) -> Bool {
+        switch (kind, route) {
+        case (.feed, .post):
+            true
+        case (.rowerCalendar, .practice), (.rowerCalendar, .event), (.rowerCalendar, .rowerWaterSession):
+            true
+        case (.coachRowers, .coachRower):
+            true
+        case (.coachWorkouts, .workoutResults), (.coachWorkouts, .notepad), (.coachWorkouts, .notebook):
+            true
+        default:
+            false
+        }
+    }
+
+    /// What the detail pane shows: the chosen route while it still exists, otherwise the
+    /// screen's default detail (nil when there is none, which shows the empty pane).
+    static func shownDetail(selected: AppRoute?, fallback: AppRoute?, stillExists: (AppRoute) -> Bool) -> AppRoute? {
+        if let selected, stillExists(selected) { return selected }
+        return fallback
+    }
+}
