@@ -625,6 +625,18 @@ enum Tokens {
 
         /// A chip on a calendar day: an 11 pt caption.
         static let calendarChipFont = Typography.Style(size: 11, weight: .medium, trackingEm: 0, uppercase: false)
+        /// Each chip's height and the gap between two, so a day knows how many fit.
+        static let calendarChipHeight: CGFloat = 15
+        static let calendarChipGap: CGFloat = 2
+        static let calendarChipRadius: CGFloat = 4
+        /// How wide a character of the chip font is allowed to be, for deciding when a name needs two lines. Generous, so a wide letter still fits.
+        static let calendarChipCharWidth: CGFloat = 6
+        static let calendarChipInset: CGFloat = 3
+        /// A day's number circle in the wide month, and the room round the cell's contents.
+        static let calendarDayNumber: CGFloat = 20
+        static let calendarCellInset: CGFloat = 3
+        /// The weekday names above the wide month.
+        static let calendarWeekdayRow: CGFloat = 24
     }
 
     /// v3 motion. Callers skip animation when Reduce Motion is on.

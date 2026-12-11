@@ -106,6 +106,22 @@ final class CoachCalendarViewModel {
         min(practices(on: day).filter { !$0.cancelled }.count + waterSessions(on: day).count, 2)
     }
 
+    /// The named sessions inside a day of the wide month: events first, then by start time.
+    func chips(on day: Date) -> [DayChip] {
+        DayChipRules.chips(
+            practices: practices(on: day), workouts: workouts(on: day),
+            waterSessions: waterSessions(on: day), events: events(on: day), calendar: calendar
+        )
+    }
+
+    /// Puts these on the calendar without loading, for tests and previews.
+    func show(practices: [Practice], workouts: [CoachWorkout], events: [ClubEvent], waterSessions: [WaterSession]) {
+        self.practices = practices
+        self.workouts = workouts
+        self.events = events
+        self.waterSessions = waterSessions
+    }
+
     func counts(for practice: Practice) -> CalendarRules.Counts {
         CalendarRules.counts(audience: practiceAudiences[practice.id] ?? [], responses: responses[practice.id] ?? [])
     }
@@ -155,6 +171,13 @@ final class CoachCalendarViewModel {
 
     func moveMonth(by months: Int) {
         month = calendar.date(byAdding: .month, value: months, to: month) ?? month
+        Task { await load() }
+    }
+
+    /// This month with today chosen.
+    func goToToday() {
+        selectedDay = today
+        month = Date()
         Task { await load() }
     }
 

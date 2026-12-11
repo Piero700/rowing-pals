@@ -45,6 +45,12 @@ enum CalendarRules {
         return (0..<7).map { symbols[(calendar.firstWeekday - 1 + $0) % 7] }
     }
 
+    /// "Mon" … "Sun", from the club's first day of the week.
+    static func weekdayNames(calendar: Calendar) -> [String] {
+        let symbols = calendar.shortStandaloneWeekdaySymbols
+        return (0..<7).map { symbols[(calendar.firstWeekday - 1 + $0) % 7] }
+    }
+
     // MARK: - A rower's answers
 
     /// Answers can change until the practice starts; a cancelled one takes none.
