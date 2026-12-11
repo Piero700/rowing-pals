@@ -67,12 +67,14 @@ struct ProfileView: View {
         _viewModel = State(initialValue: ProfileViewModel(userId: viewing))
     }
 
+#if DEBUG
     /// For tests, which hand in a view model that already holds a rower.
     init(viewing: UUID? = nil, viewModel: ProfileViewModel) {
         self.viewing = viewing
         self.reselects = 0
         _viewModel = State(initialValue: viewModel)
     }
+#endif
 
     var body: some View {
         ScrollView {

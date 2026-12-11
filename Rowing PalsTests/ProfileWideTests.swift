@@ -33,6 +33,25 @@ struct ProfileWideTests {
         #expect(ProfileWideRules.recentPostCount(height: 500, width: 580, columns: 5, spacing: 4) == 20)
     }
 
+    // MARK: - The bests fill their rows
+
+    @Test func bestsUseFourOrFiveAcrossWhicheverLeavesFewerGaps() {
+        #expect(ProfileWideRules.bestsRows(count: 9) == [5, 4])
+        #expect(ProfileWideRules.bestsRows(count: 8) == [4, 4])
+        #expect(ProfileWideRules.bestsRows(count: 10) == [5, 5])
+        #expect(ProfileWideRules.bestsRows(count: 4) == [4])
+        #expect(ProfileWideRules.bestsRows(count: 12) == [4, 4, 4])
+    }
+
+    @Test func aTieGoesToFourAndAShortRowFills() {
+        // 2: both leave gaps (2 or 3), four wins and the two tiles share the row.
+        #expect(ProfileWideRules.bestsRows(count: 2) == [2])
+        // 1 tile alone; 6: four leaves 2 gaps, five leaves 4, so 4+2.
+        #expect(ProfileWideRules.bestsRows(count: 1) == [1])
+        #expect(ProfileWideRules.bestsRows(count: 6) == [4, 2])
+        #expect(ProfileWideRules.bestsRows(count: 0) == [])
+    }
+
     // MARK: - The rower Calendar's default detail
 
     private static var calendar: Calendar {

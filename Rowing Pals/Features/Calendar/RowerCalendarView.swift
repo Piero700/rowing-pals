@@ -28,10 +28,12 @@ struct RowerCalendarView: View {
         _viewModel = State(initialValue: RowerCalendarViewModel())
     }
 
+#if DEBUG
     /// For tests, which hand in a view model that already holds a week.
     init(viewModel: RowerCalendarViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
+#endif
 
     var body: some View {
         ScrollView {

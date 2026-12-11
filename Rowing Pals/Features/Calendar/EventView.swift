@@ -22,6 +22,13 @@ struct EventView: View {
         _viewModel = State(initialValue: EventViewModel(eventId: eventId))
     }
 
+#if DEBUG
+    /// For tests, which hand in a view model that already holds an event.
+    init(viewModel: EventViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {

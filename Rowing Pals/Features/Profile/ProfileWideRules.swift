@@ -21,6 +21,20 @@ enum ProfileWideRules {
         return max(Int(((height + spacing) / (side + spacing) + 0.0001).rounded(.down)), 1)
     }
 
+    /// How the bests fill their rows: across `Tokens.Wide.profileBestsColumns` or one more, whichever
+    /// leaves fewer empty slots (a tie goes to the fewer), and the last row's tiles share the whole
+    /// row. The counts per row, top to bottom: 9 bests are 5 then 4.
+    static func bestsRows(count: Int,
+                          columns: Int = Tokens.Wide.profileBestsColumns,
+                          moreColumns: Int = Tokens.Wide.profileBestsMaxColumns) -> [Int] {
+        guard count > 0, columns > 0 else { return [] }
+        func gaps(_ across: Int) -> Int { (across - count % across) % across }
+        let across = gaps(moreColumns) < gaps(columns) ? moreColumns : columns
+        var rows = Array(repeating: across, count: count / across)
+        if count % across > 0 { rows.append(count % across) }
+        return rows
+    }
+
     /// How many recent posts fill the space.
     static func recentPostCount(height: CGFloat, width: CGFloat, columns: Int, spacing: CGFloat) -> Int {
         let side = tileSide(width: width, columns: columns, spacing: spacing)

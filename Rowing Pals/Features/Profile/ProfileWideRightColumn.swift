@@ -44,10 +44,17 @@ struct ProfileWideRightColumn: View {
 
     private var bests: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight), count: Tokens.Wide.profileBestsColumns),
-                      spacing: Tokens.Spacing.tight) {
-                ForEach(viewModel.pbTiles) { tile in
-                    PBTileView(tile: tile) { onOpenTest(tile.test) }
+            // Four or five across, the last row's tiles sharing the whole row.
+            let tiles = viewModel.pbTiles
+            let rows = ProfileWideRules.bestsRows(count: tiles.count)
+            VStack(spacing: Tokens.Spacing.tight) {
+                ForEach(rows.indices, id: \.self) { row in
+                    let start = rows[..<row].reduce(0, +)
+                    HStack(spacing: Tokens.Spacing.tight) {
+                        ForEach(tiles[start..<(start + rows[row])]) { tile in
+                            PBTileView(tile: tile) { onOpenTest(tile.test) }
+                        }
+                    }
                 }
             }
             .padding(.top, Tokens.Spacing.loose)

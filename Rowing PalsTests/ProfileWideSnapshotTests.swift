@@ -113,12 +113,15 @@ struct ProfileWideSnapshotTests {
                 .environment(\.isDetailPane, true)
         }
         try Self.render(split, name: "calendar")
-        // The same list, with the race open.
+        // The same list, with the race open beside it.
+        let eventModel = EventViewModel(eventId: week.events[0].id)
+        eventModel.seed(event: week.events[0], answer: nil)
         let race = HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
             RowerCalendarView(viewModel: model)
                 .frame(width: Tokens.Wide.listPaneWidth)
                 .environment(\.selectedDetailRoute, .event(week.events[0].id))
-            Color.clear
+            EventView(viewModel: eventModel)
+                .environment(\.isDetailPane, true)
         }
         try Self.render(race, name: "calendar-race")
     }

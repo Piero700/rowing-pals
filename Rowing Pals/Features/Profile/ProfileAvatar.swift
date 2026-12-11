@@ -17,6 +17,8 @@ struct ProfileAvatar: View {
 
     let viewModel: ProfileViewModel
     let isOtherRower: Bool
+    /// 76 pt, or smaller on the wide Profile.
+    var diameter: CGFloat = 76
 
     @State private var isChoosingPhoto = false
     @State private var photoSource: PhotoSource?
@@ -25,7 +27,7 @@ struct ProfileAvatar: View {
 
     var body: some View {
         let picture = AvatarPlaceholder(
-            diameter: 76,
+            diameter: diameter,
             streakDays: viewModel.streakDays,
             name: viewModel.displayName,
             userId: viewModel.profileUserId

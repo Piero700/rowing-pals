@@ -17,11 +17,11 @@ struct ProfileWideOtherRower: View {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 ProfileSectionTitle(text: "Personal bests")
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight), count: 2),
-                          spacing: Tokens.Spacing.tight) {
+                HStack(spacing: Tokens.Spacing.tight) {
                     ForEach(viewModel.pbTiles.filter { ProfileOtherRowerSections.pbKeys.contains($0.test.key) }) { tile in
                         // Decision 21: their all-time best, not a season best.
-                        PBTileView(tile: tile, label: tile.test.longTitle, footnote: "Personal best") { onOpenTest(tile.test) }
+                        PBTileView(tile: tile, label: tile.test.longTitle, footnote: "Personal best",
+                                   minHeight: Tokens.Wide.profileOtherBestHeight) { onOpenTest(tile.test) }
                     }
                 }
                 if viewModel.clubName != nil {

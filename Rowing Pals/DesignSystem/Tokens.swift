@@ -606,6 +606,10 @@ enum Tokens {
         static let profileLeftWidth: CGFloat = 240
         /// The wide Profile's stats tiles sit this many across, two rows of two.
         static let profileStatColumns = 2
+        /// The wide Profile's picture beside the name (76 pt when folded), and the weekly chart's shortest bars,
+        /// so the whole left column fits the unfolded window.
+        static let profileAvatar: CGFloat = 56
+        static let profileChartBarsMin: CGFloat = 72
         static let boatsListWidth: CGFloat = 190
         static let unseatedWidth: CGFloat = 170
 
@@ -625,6 +629,10 @@ enum Tokens {
 
         // Column counts.
         static let profileBestsColumns = 4
+        /// The bests go this many across instead when that leaves fewer empty slots in the last row.
+        static let profileBestsMaxColumns = 5
+        /// Another rower's two bests are this tall, to use the room their narrower profile leaves.
+        static let profileOtherBestHeight: CGFloat = 170
         static let profilePostsColumns = 5
         static let testTileColumns = 2
         static let coachPostsColumns = 3

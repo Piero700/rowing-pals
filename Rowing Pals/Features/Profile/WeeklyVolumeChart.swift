@@ -37,15 +37,18 @@ struct WeeklyVolumeChart: View {
                 yAxis
                 bars
             }
-            .frame(minHeight: Self.chartHeight, maxHeight: fillsHeight ? .infinity : Self.chartHeight)
+            .frame(minHeight: fillsHeight ? Tokens.Wide.profileChartBarsMin : Self.chartHeight,
+                    maxHeight: fillsHeight ? .infinity : Self.chartHeight)
             .padding(.top, 22)
             xAxis
                 .padding(.top, Tokens.Spacing.tight)
                 .padding(.leading, 41)
-            Text("Monday–Sunday · Tap a bar for the total")
-                .font(.system(size: 11))
-                .foregroundStyle(Tokens.Ink.secondary)
-                .padding(.top, 16)
+            if !fillsHeight {
+                Text("Monday–Sunday · Tap a bar for the total")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Tokens.Ink.secondary)
+                    .padding(.top, 16)
+            }
         }
         .frame(maxHeight: fillsHeight ? .infinity : nil, alignment: .top)
     }

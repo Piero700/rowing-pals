@@ -21,10 +21,12 @@ struct RowerPracticeView: View {
         _viewModel = State(initialValue: RowerPracticeViewModel(practiceId: practiceId))
     }
 
+#if DEBUG
     /// For tests, which hand in a view model that already holds a practice.
     init(viewModel: RowerPracticeViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
+#endif
 
     var body: some View {
         ScrollView {
@@ -85,6 +87,8 @@ struct RowerPracticeView: View {
             if let setBy = viewModel.setByName { detail(.people, "Set by \(setBy)") }
         }
         .padding(Tokens.Spacing.card)
+        // In the wide pane the card spans the pane, as the rows under it do.
+        .frame(maxWidth: isDetailPane ? .infinity : nil, alignment: .leading)
         .background(Self.cardShape.fill(Tokens.Surface.card))
         .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
         .padding(.top, Tokens.Spacing.tight)
