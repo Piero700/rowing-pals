@@ -21,8 +21,22 @@ struct MetresLeaderboardView: View {
     @State private var isShowingFilters = false
     @AppStorage(DistanceUnit.storageKey) private var distanceUnit: DistanceUnit = .metres
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
 
     var body: some View {
+        Group {
+            if layoutWidth == .wide { wideBody } else { compactBody }
+        }
+        .task { await viewModel.loadInitial() }
+        .onReceive(NotificationCenter.default.publisher(for: .rowerClubChanged)) { _ in
+            Task { await viewModel.reload() }
+        }
+        .sheet(isPresented: $isShowingFilters) {
+            RankingsFiltersSheet(filters: $viewModel.filters, ownGroup: viewModel.ownGroup)
+        }
+    }
+
+    private var compactBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 RankingsHeader(mode: $mode)
@@ -71,14 +85,60 @@ struct MetresLeaderboardView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .task { await viewModel.loadInitial() }
         .refreshable { ViewerContext.shared.invalidate(); await viewModel.reload() }
-        .onReceive(NotificationCenter.default.publisher(for: .rowerClubChanged)) { _ in
-            Task { await viewModel.reload() }
+    }
+
+    // MARK: - Wide (decision 118)
+
+    /// The filters and your own total on the left, the board with its extra columns on the right.
+    /// Not private so the stack-depth test can build it (a bare `body` never reaches the wide branch).
+    var wideBody: some View {
+        HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
+                    PillSegmentedControl(
+                        options: MetresLeaderboardViewModel.Period.allCases.map(\.label),
+                        selection: periodSelection
+                    )
+                    if viewModel.viewerIsRower { rankHeroCard }
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
+                        RankingsFiltersPill(text: filterSummary) { isShowingFilters = true }
+                        Text(rowerCount)
+                            .textStyle(Typography.meta)
+                            .tabularNumerals()
+                            .foregroundStyle(Tokens.Ink.secondary)
+                    }
+                    Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                }
+                .padding(.leading, Tokens.Spacing.screen)
+                .padding(.top, Tokens.Spacing.caption)
+            }
+            .scrollIndicators(.hidden)
+            .frame(width: Tokens.Wide.rankingsListWidth)
+            .scrollsToTopOnReselect(reselects) { ViewerContext.shared.invalidate(); await viewModel.reload() }
+            .tracksFloatingBar()
+            .refreshable { ViewerContext.shared.invalidate(); await viewModel.reload() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
+                    if viewModel.rankedRows.isEmpty {
+                        emptyCard
+                    } else {
+                        MetresLeaderboardTable(
+                            rows: viewModel.rankedRows,
+                            unit: distanceUnit,
+                            periodLabel: viewModel.period.label.lowercased()
+                        )
+                    }
+                    Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                }
+                .padding(.trailing, Tokens.Spacing.screen)
+                .padding(.top, Tokens.Spacing.caption)
+            }
+            .scrollIndicators(.hidden)
+            .tracksFloatingBar()
         }
-        .sheet(isPresented: $isShowingFilters) {
-            RankingsFiltersSheet(filters: $viewModel.filters, ownGroup: viewModel.ownGroup)
-        }
+        .background(Tokens.Base.ground)
+        .ignoresSafeArea(edges: .bottom)
     }
 
     // MARK: - Controls

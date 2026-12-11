@@ -41,7 +41,7 @@ struct ScreenStackDepthTests {
     }
 
     enum Screen: String, CaseIterable, Sendable {
-        case feed, rankings, rowerCalendar, profile, otherProfile, postSheet, reviewSheet, capture
+        case feed, rankings, rankingsWide, rowerCalendar, profile, otherProfile, postSheet, reviewSheet, capture
         case coachRowers, coachWorkouts, coachBoats, coachBoatsWide, coachCalendar
         case signIn, chooseUsername, clubSearch, clubSearchLater
         case peopleFollowers, peopleFind, followRequests, post, postWide, checkSplits, editProfile
@@ -59,6 +59,7 @@ struct ScreenStackDepthTests {
             switch self {
             case .feed: _ = FeedView().body
             case .rankings: _ = RankingsView().body
+            case .rankingsWide: Self.buildRankingsWide()
             case .rowerCalendar: _ = RowerCalendarView().body
             case .profile: _ = ProfileView().body
             case .otherProfile: _ = ProfileView(viewing: id).body
@@ -128,6 +129,17 @@ struct ScreenStackDepthTests {
             case .editErgEvent: _ = ErgEventEditorView(eventId: id).body
             case .seasonWrapped: _ = WrappedView(termId: nil).body
             }
+        }
+
+        /// The wide Rankings screens: Test results (tiles, board column and table) and Volume's two panes.
+        @MainActor private static func buildRankingsWide() {
+            let viewModel = TestsViewModel()
+            _ = TestsWideView(viewModel: viewModel, selectedKey: .constant(nil), onAddTest: {}, deleteAction: { _ in nil }).body
+            if let tile = viewModel.tiles.first {
+                _ = TestsWideBoardColumn(viewModel: viewModel, tile: tile, onDelete: nil, onDeleted: {}).body
+                _ = TestLeaderboardTable(test: tile.test).body
+            }
+            _ = MetresLeaderboardView(mode: .constant(.volume)).wideBody
         }
 
         /// The wide Boats screen with a boat chosen and loaded, so the band, the boat's page and Not

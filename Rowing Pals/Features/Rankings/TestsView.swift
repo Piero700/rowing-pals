@@ -11,6 +11,8 @@ import SwiftUI
 struct TestsView: View {
     @State private var viewModel = TestsViewModel()
     @State private var selectedTile: TestsViewModel.Tile?
+    @Environment(\.layoutWidth) private var layoutWidth
+    @State private var ownSelectedKey: String?
     @State private var isAddingTest = false
     /// False when embedded under `RankingsView` (redesign, phase A) — this
     /// screen's own title is replaced by `RankingsHeader` there instead.
@@ -19,8 +21,34 @@ struct TestsView: View {
     var mode: Binding<RankingsMode>?
     /// Goes up by one each time Rankings is tapped while already selected (decision 27).
     var reselects = 0
+    /// The chosen test on a wide window; `RankingsView` keeps it so it survives a fold.
+    var selectedKey: Binding<String?>?
 
     var body: some View {
+        Group {
+            if layoutWidth == .wide {
+                TestsWideView(
+                    viewModel: viewModel,
+                    selectedKey: selectedKey ?? $ownSelectedKey,
+                    reselects: reselects,
+                    onAddTest: { isAddingTest = true },
+                    deleteAction: { deleteAction(for: $0) }
+                )
+            } else {
+                compactBody
+            }
+        }
+        .task { await viewModel.loadOwnPBs() }
+        .sheet(isPresented: $isAddingTest) {
+            AddClubTestView(existing: viewModel.clubTests.tests) { await viewModel.loadOwnPBs() }
+        }
+        // Joining or leaving a club changes which club tests show.
+        .onReceive(NotificationCenter.default.publisher(for: .rowerClubChanged)) { _ in
+            Task { await viewModel.loadOwnPBs() }
+        }
+    }
+
+    private var compactBody: some View {
         // Direct ScrollView child, same constraint as FeedView — see its comment.
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -53,7 +81,7 @@ struct TestsView: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.gap), count: 3), spacing: Tokens.Spacing.gap) {
                     ForEach(viewModel.tiles) { tile in
                         distanceTile(tile)
-                            .asButton { selectedTile = tile }
+                            .asButton { selectedTile = tile; selectedKey?.wrappedValue = tile.test.key }
                     }
                     // Club admins and up add their club's own tests (decision 28).
                     if viewModel.clubTests.canManage {
@@ -71,17 +99,9 @@ struct TestsView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
-        .task { await viewModel.loadOwnPBs() }
         .refreshable { ViewerContext.shared.invalidate(); await viewModel.loadOwnPBs() }
         .fullScreenCover(item: $selectedTile) { tile in
             TestLeaderboardView(test: tile.test, onDelete: deleteAction(for: tile))
-        }
-        .sheet(isPresented: $isAddingTest) {
-            AddClubTestView(existing: viewModel.clubTests.tests) { await viewModel.loadOwnPBs() }
-        }
-        // Joining or leaving a club changes which club tests show.
-        .onReceive(NotificationCenter.default.publisher(for: .rowerClubChanged)) { _ in
-            Task { await viewModel.loadOwnPBs() }
         }
     }
 
@@ -120,6 +140,7 @@ struct TestsView: View {
                         groupBestCard(best)
                             .asButton {
                                 selectedTile = viewModel.tiles.first { $0.test.key == best.test.key }
+                                selectedKey?.wrappedValue = best.test.key
                             }
                             .accessibilityLabel(groupBestAccessibility(best))
                     }

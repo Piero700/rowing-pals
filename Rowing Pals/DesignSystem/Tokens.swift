@@ -599,6 +599,8 @@ enum Tokens {
         static let feedListWidth: CGFloat = 235
         static let sidePaneWidth: CGFloat = 255
         static let rankingsListWidth: CGFloat = 200
+        /// The Volume / Test results / Challenges control, beside the Rankings title: three labels do not fit the 200 pt list.
+        static let rankingsModeWidth: CGFloat = 340
         static let profileLeftWidth: CGFloat = 240
         static let boatsListWidth: CGFloat = 190
         static let unseatedWidth: CGFloat = 170
@@ -631,6 +633,23 @@ enum Tokens {
         static let unavailableOpacity: Double = 0.55
         /// The edge of the selected card in a list beside its detail pane.
         static let selectedEdge: CGFloat = 2
+
+        /// The wide test board's table: the fixed columns either side of the flexible Rower column.
+        static let boardRankWidth: CGFloat = 28
+        static let boardTimeWidth: CGFloat = 84
+        static let boardSplitWidth: CGFloat = 64
+        static let boardRateWidth: CGFloat = 40
+        static let boardDateWidth: CGFloat = 60
+        /// Between the table's columns.
+        static let boardColumnGap: CGFloat = 8
+        /// A rower's picture in a row of the wide test board.
+        static let boardAvatar: CGFloat = 28
+        /// The wide Volume board's fixed columns: place, level, streak, how far behind the leader, and the period's total.
+        static let volumeRankWidth: CGFloat = 28
+        static let volumeLevelWidth: CGFloat = 76
+        static let volumeStreakWidth: CGFloat = 68
+        static let volumeGapWidth: CGFloat = 88
+        static let volumeMetresWidth: CGFloat = 88
 
         /// A chip on a calendar day: an 11 pt caption.
         static let calendarChipFont = Typography.Style(size: 11, weight: .medium, trackingEm: 0, uppercase: false)
