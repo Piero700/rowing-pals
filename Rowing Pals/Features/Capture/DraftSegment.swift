@@ -57,11 +57,21 @@ struct DraftSegment: Identifiable {
     /// The reps that have both their metres and their time, in order, each with its rate (`0` where
     /// the monitor's rate didn't read). `postedReps` and `postedRepRates` both come from this one
     /// list, so they are always the same length and in the same order.
+    ///
+    /// When the title gives the rep distance, only reps of that distance count, and never more than
+    /// the total allows (user, 2026-12-11: a 10 × 500m of 5000m has 10 reps, however many rows the
+    /// photos seemed to show — a 10 × 500m once posted with 15).
     private var postedRepRows: [(distanceM: Int, timeMs: Int, rate: Int)] {
-        repRows.compactMap { row in
+        let read: [(distanceM: Int, timeMs: Int, rate: Int)] = repRows.compactMap { row in
             guard let distance = row.distanceM, distance > 0, let time = row.timeMs, time > 0 else { return nil }
+            if let repDistanceM, repDistanceM > 0, distance != repDistanceM { return nil }
             return (distance, time, row.rate ?? 0)
         }
+        guard let expectedRepCount else { return read }
+        // More rows than reps: a screen read twice. Drop the repeats before cutting to the count.
+        var seen = Set<[Int]>()
+        let kept = read.count > expectedRepCount ? read.filter { seen.insert([$0.distanceM, $0.timeMs]).inserted } : read
+        return Array(kept.prefix(expectedRepCount))
     }
 
     /// The reps as posted: each with both its metres and its time, in order.

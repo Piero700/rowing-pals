@@ -7,18 +7,15 @@ import SwiftUI
 
 /// An interval piece's reps as a table, in the style of the coach notepad's Scores table: a header
 /// of small grey labels, then one row per rep under hairlines. The fastest split is in the records
-/// colour. `limit` cuts it to the first rows for the feed card.
+/// colour. Shown on the post only, never on the feed card (user, 2026-12-11).
 struct RepTableView: View {
     let reps: [FeedRep]
-    var limit: Int?
-
-    private var shown: [FeedRep] { limit.map { Array(reps.prefix($0)) } ?? reps }
     private var fastestNumber: Int? { FeedRep.fastest(in: reps)?.number }
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            ForEach(shown) { rep in
+            ForEach(reps) { rep in
                 RepRow(rep: rep, isFastest: rep.number == fastestNumber)
             }
         }

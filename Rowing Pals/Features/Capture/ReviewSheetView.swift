@@ -78,8 +78,9 @@ struct ReviewSheetView: View {
                     .padding(.vertical, Tokens.Spacing.loose)
                 }
 
-                if viewModel.isManual {
-                    // A manual entry adds a blank piece to type into.
+                if !viewModel.isLiveCapture {
+                    // A typed or library session can add a blank piece to type into (which makes
+                    // it manual: a typed piece can't be checked).
                     Button {
                         viewModel.addManualSegment()
                     } label: {
@@ -122,7 +123,7 @@ struct ReviewSheetView: View {
                     .padding(.vertical, Tokens.Spacing.loose)
 
                 if viewModel.isManual {
-                    Text("Manual sessions count toward your own totals and streak, but never appear on leaderboards or set test results — the numbers can't be checked against a monitor photo.")
+                    Text("Typed-in sessions count toward your own totals and streak, but never appear on leaderboards or set test results — the numbers can't be checked against a monitor photo. A monitor photo, live or from your library, can.")
                         .textStyle(Typography.meta)
                         .foregroundStyle(Tokens.Ink.secondary)
                         .guidance()

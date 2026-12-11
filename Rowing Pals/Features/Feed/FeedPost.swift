@@ -44,7 +44,8 @@ struct FeedPost: Decodable, Identifiable {
         let repRates: [Int]?
 
         var reps: [FeedRep] {
-            FeedRep.make(isInterval: isInterval, timesMs: repTimesMs, distancesM: repDistancesM, rates: repRates)
+            FeedRep.make(isInterval: isInterval, timesMs: repTimesMs, distancesM: repDistancesM, rates: repRates,
+                         pieceDistanceM: distanceM)
         }
 
         enum CodingKeys: String, CodingKey {

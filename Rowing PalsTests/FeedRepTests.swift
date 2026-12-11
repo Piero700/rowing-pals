@@ -57,6 +57,45 @@ struct FeedRepTests {
         #expect(odd.reps.first?.splitMs == 100_201)
     }
 
+    // MARK: The total says how many reps (user, 2026-12-11)
+
+    private static func fiveK(times: [Int], metres: [Int]) -> [FeedRep] {
+        FeedRep.make(isInterval: true, timesMs: times, distancesM: metres, rates: nil, pieceDistanceM: 5000)
+    }
+
+    @Test func aTenByFiveHundredNeverShowsMoreThanTenReps() {
+        // 15 rows posted: reps 1-8, then a second screen's 3-10 read again with one row lost.
+        let firstScreen = (1...8).map { 100_000 + $0 * 100 }
+        let secondScreen = (4...10).map { 100_000 + $0 * 100 }
+        let reps = Self.fiveK(times: firstScreen + secondScreen, metres: Array(repeating: 500, count: 15))
+        #expect(reps.count == 10)
+        #expect(reps.map(\.timeMs) == (1...10).map { 100_000 + $0 * 100 })
+        #expect(reps.map(\.number) == Array(1...10))
+        #expect(FeedRep.missingRepsNote(reps, pieceDistanceM: 5000) == nil)
+    }
+
+    @Test func fewerRepsThanTheTotalSaysAreNoted() {
+        let reps = Self.fiveK(times: (1...8).map { 100_000 + $0 }, metres: Array(repeating: 500, count: 8))
+        #expect(reps.count == 8)
+        #expect(FeedRep.missingRepsNote(reps, pieceDistanceM: 5000) == "8 of 10 reps were on the photo")
+    }
+
+    @Test func timedRepsAreLeftAsTheyAre() {
+        // 4 × 5min: every rep's metres differ, so the total says nothing about the count.
+        let reps = FeedRep.make(isInterval: true, timesMs: Array(repeating: 300_000, count: 5),
+                                distancesM: [1400, 1410, 1395, 1402, 1388], rates: nil, pieceDistanceM: 5600)
+        #expect(reps.count == 5)
+        #expect(FeedRep.missingRepsNote(reps, pieceDistanceM: 5600) == nil)
+    }
+
+    @Test func thePostSaysWhenItWentUp() {
+        var calendar = Calendar(identifier: .gregorian)
+        let london = TimeZone(identifier: "Europe/London") ?? .gmt
+        calendar.timeZone = london
+        let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 18, minute: 42)) ?? Date()
+        #expect(PostDetailViewModel.postedLabel(date, calendar: calendar, timeZone: london) == "Posted Thu 3 Dec 2026 at 18:42")
+    }
+
     @Test func theFastestRepIsTheLowestSplitAndTheEarliestOnATie() {
         let reps = [FeedRep(number: 1, timeMs: 106_000, distanceM: 500, splitMs: 106_000, rate: nil),
                     FeedRep(number: 2, timeMs: 104_000, distanceM: 500, splitMs: 104_000, rate: nil),

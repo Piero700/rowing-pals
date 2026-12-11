@@ -78,6 +78,16 @@ final class PostDetailViewModel {
     /// dual-camera shots and any other pieces' monitor photos.
     var galleryPaths: [String] = []
     var postedAt = Date()
+
+    /// "Posted Thu 3 Dec 2026 at 18:42", in the viewer's own calendar and time zone: when the post
+    /// went up, shown on the post only, never on the feed (user, 2026-12-11).
+    var postedLabel: String { Self.postedLabel(postedAt) }
+
+    nonisolated static func postedLabel(_ date: Date, calendar: Calendar = .current, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatterCache.formatter("EEE d MMM yyyy 'at' HH:mm", calendar: calendar,
+                                                     timeZone: timeZone, locale: "en_GB")
+        return "Posted \(formatter.string(from: date))"
+    }
     var segments: [DetailSegment] = []
     var monitorURLs: [String: URL] = [:]
     var selfieURL: URL?
@@ -237,7 +247,7 @@ final class PostDetailViewModel {
             postedAt = row.postedAt
             segments = row.segments
                 .sorted { $0.position < $1.position }
-                .map { DetailSegment(id: $0.id, label: $0.label, position: $0.position, distanceM: $0.distanceM, timeMs: $0.timeMs, splitMs: $0.splitMs, rate: $0.rate, monitorPhotoPath: $0.monitorPhotoPath, reps: FeedRep.make(isInterval: $0.isInterval, timesMs: $0.repTimesMs, distancesM: $0.repDistancesM, rates: $0.repRates)) }
+                .map { DetailSegment(id: $0.id, label: $0.label, position: $0.position, distanceM: $0.distanceM, timeMs: $0.timeMs, splitMs: $0.splitMs, rate: $0.rate, monitorPhotoPath: $0.monitorPhotoPath, reps: FeedRep.make(isInterval: $0.isInterval, timesMs: $0.repTimesMs, distancesM: $0.repDistancesM, rates: $0.repRates, pieceDistanceM: $0.distanceM)) }
             isOwnPost = row.userId == userId
             isPrivate = row.isPrivate
             workoutLabel = row.workoutLabel

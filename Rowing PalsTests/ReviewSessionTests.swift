@@ -517,20 +517,25 @@ struct ReviewSessionTests {
     }
 
     @MainActor
-    @Test func testTurnsPayloadRanksOnlyWhenLive() {
+    @Test func testTurnsPayloadRanksOnlyWithMonitorPhotos() {
         let me = UUID(), a = UUID()
         let vm = ReviewSheetViewModel(selfieJPEG: nil, isLiveCapture: false)
         vm.segments = [Self.intervalSegment(reps: 6)]
         vm.posterId = me
         vm.rowsInTurns = true
         vm.setTurnRowers([me, a])
-        // Library photos may post in turns (decision 112), unranked.
+        // Library photos post in turns (decision 112) and, since 2026-12-11, rank like live ones.
         #expect(vm.showsTurns)
-        let payload = vm.turnsPayload(posterId: me, groupId: UUID(), photoPaths: [:])
-        #expect(payload.isRanked == false)
-        #expect(payload.photoVerified == false)
-        #expect(payload.rowers.count == 2)
-        #expect(payload.rowers.allSatisfy { $0.results.isEmpty })
+        let ranked = vm.turnsPayload(posterId: me, groupId: UUID(), photoPaths: [:])
+        #expect(ranked.isRanked)
+        #expect(ranked.photoVerified)
+
+        // A typed piece can't be checked: the whole post is then unranked.
+        vm.addManualSegment()
+        let typed = vm.turnsPayload(posterId: me, groupId: UUID(), photoPaths: [:])
+        #expect(typed.isRanked == false)
+        #expect(typed.photoVerified == false)
+        #expect(typed.rowers.allSatisfy { $0.results.isEmpty })
     }
 
     @MainActor

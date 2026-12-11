@@ -436,6 +436,10 @@ struct PostDetailView: View {
                     .tabularNumerals()
                     .foregroundStyle(Tokens.Ink.secondary)
             }
+            Text(viewModel.postedLabel)
+                .textStyle(Typography.meta)
+                .tabularNumerals()
+                .foregroundStyle(Tokens.Ink.secondary)
         }
         .padding(14)
         .glassSurface(cornerRadius: Tokens.Radius.card)
@@ -485,6 +489,13 @@ struct PostDetailView: View {
                         detailSegmentRow(segment)
                         if !segment.reps.isEmpty {
                             RepTableView(reps: segment.reps)
+                            if let note = FeedRep.missingRepsNote(segment.reps, pieceDistanceM: segment.distanceM) {
+                                Text(note)
+                                    .textStyle(Typography.meta)
+                                    .tabularNumerals()
+                                    .foregroundStyle(Tokens.Ink.secondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
                         }
                     }
                 }

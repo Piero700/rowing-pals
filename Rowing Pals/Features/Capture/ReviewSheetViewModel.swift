@@ -39,8 +39,8 @@ final class ReviewSheetViewModel {
     /// The selfie (front camera). Nil for a manual entry or a library photo, and for a live
     /// capture with the selfie switched off (decision 98).
     let selfieJPEG: Data?
-    /// True when Log's shutter took the first monitor photo live — with or without a selfie. Only
-    /// a live photo can be checked, so only it can go on leaderboards or set a test result.
+    /// True when Log's shutter took the first monitor photo live — with or without a selfie. A
+    /// live session's pieces all come from photos; a library or typed one can add typed pieces.
     let isLiveCapture: Bool
     var segments: [DraftSegment] = [] { didSet { refreshTurns() } }
     var galleryPhotos: [GalleryPhoto] = []
@@ -51,7 +51,7 @@ final class ReviewSheetViewModel {
     var countsForEvent = true
 
     /// The open event the main piece matches; manual entries never count (the numbers can't be
-    /// checked against a monitor photo), as for tests.
+    /// checked against a monitor photo), as for tests. A library monitor photo counts.
     var matchingEvent: ErgEvent? {
         guard !isManual, let main = mainSegment else { return nil }
         return openEvents.first { $0.accepts(distanceM: main.distanceM, timeMs: main.timeMs) }
@@ -97,9 +97,14 @@ final class ReviewSheetViewModel {
     var isPosting = false
     var postError: String?
 
-    /// Typed in, or started from a library photo: nothing was photographed live (decision 98 — a
-    /// live monitor photo without a selfie is not manual).
-    var isManual: Bool { !isLiveCapture }
+    /// Nothing backs the numbers: a typed entry, or a session with any typed piece. A monitor photo
+    /// from the library counts like a live one (user, 2026-12-11): it can set a test result and go
+    /// on the leaderboards. A live capture is never manual, even before its photo is read
+    /// (decision 98 — a live monitor photo without a selfie is not manual).
+    var isManual: Bool {
+        guard !isLiveCapture else { return false }
+        return segments.isEmpty || segments.contains(where: \.isManual)
+    }
 
     var totalDistanceM: Int { segments.reduce(0) { $0 + $1.distanceM } }
     var totalTimeMs: Int { segments.reduce(0) { $0 + $1.timeMs } }
@@ -123,7 +128,8 @@ final class ReviewSheetViewModel {
     var mainSegment: DraftSegment? { segments.first(where: { $0.label == .main }) }
 
     /// What the "Session type" dropdown offers: Training, the standard tests, then the rower's
-    /// club tests. A manual entry can only be Training: there is no photo to prove a test.
+    /// club tests. A manual entry can only be Training: there is no photo to prove a test. A
+    /// monitor photo from the library can be a test like a live one.
     var availableKinds: [SessionKind] {
         isManual ? [.training] : SessionKind.allCases + clubTests.map { .test($0.asTest) }
     }

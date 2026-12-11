@@ -62,7 +62,6 @@ struct FeedCardView: View {
                     .padding(.bottom, Tokens.Spacing.tight)
             }
             workoutLink
-            repTable
             actionRow
                 .padding(.top, Tokens.Spacing.loose)
         }
@@ -271,20 +270,6 @@ struct FeedCardView: View {
             .contentShape(RoundedRectangle(cornerRadius: Tokens.Feed.inner, style: .continuous))
         }
         .buttonStyle(IconPressStyle())
-    }
-
-    /// The lead piece's reps, when it is an interval: the first few rows, then a link to the rest.
-    @ViewBuilder private var repTable: some View {
-        let reps = post.leadSegment?.reps ?? []
-        if !reps.isEmpty {
-            VStack(spacing: 0) {
-                RepTableView(reps: reps, limit: Tokens.Feed.maxRepRows)
-                if reps.count > Tokens.Feed.maxRepRows {
-                    CardLinkRow(icon: .list, title: "All \(reps.count) reps", action: onOpen)
-                }
-            }
-            .padding(.top, Tokens.Spacing.tight)
-        }
     }
 
     // MARK: - Reactions
