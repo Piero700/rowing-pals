@@ -115,7 +115,7 @@ nonisolated enum MonitorParser {
         // Time and split are both M:SS.d-shaped — only their column
         // (left/right of each other) tells them apart. Same for meter and
         // rate, both plain digits.
-        let (durations, numbers) = byShape(all)
+        let (durations, numbers) = withoutHeartRate(byShape(all))
         if durations.count == 2, numbers.count == 2 {
             time = field(durations[0], parse: parseDurationMs)
             distance = field(numbers[0], parse: parseDistanceM)
@@ -188,7 +188,7 @@ nonisolated enum MonitorParser {
 
     /// One interval row, or nil when it isn't one (a rest row, a word, too little to read).
     private static func intervalRow(_ all: [Candidate], columns: [CGFloat]?) -> MonitorRow? {
-        var (durations, numbers) = byShape(all)
+        var (durations, numbers) = withoutHeartRate(byShape(all))
         // A row number sits left of the time; take it off before reading the four columns.
         var number: Int?
         var numberCandidate: Candidate?
@@ -250,20 +250,76 @@ nonisolated enum MonitorParser {
         return (durations, numbers)
     }
 
+    /// A row's values without the heart rate. A rower wearing a heart-rate strap gets a fifth column
+    /// (♥) right of s/m on every row of View Detail (user's photos, 2026-12-11): read as a plain
+    /// number it made three numbers where the parser wanted two, so the whole screen read as
+    /// nothing, or the heart rate was taken for the rate. Two numbers right of the split are
+    /// therefore rate then heart rate, and the right one goes. A row number left of the time isn't
+    /// touched; `intervalRow` takes that off itself.
+    private static func withoutHeartRate(
+        _ row: (durations: [Candidate], numbers: [Candidate])
+    ) -> (durations: [Candidate], numbers: [Candidate]) {
+        guard row.durations.count == 2 else { return row }
+        let splitX = row.durations[1].x
+        // Whole numbers only: a split's tenths read on their own (".9" beside "1:47", IMG_0866) sits
+        // right of the split too, and must not make a rate look like a heart rate.
+        let afterSplit = row.numbers.filter { $0.x > splitX && $0.text.allSatisfy(\.isNumber) }
+        if afterSplit.count == 2, let heartRate = afterSplit.last {
+            return (row.durations, row.numbers.filter { $0.x != heartRate.x || $0.text != heartRate.text })
+        }
+        // Rate and heart rate read as one number with no gap ("21138": 21 s/m, 138 bpm).
+        if afterSplit.count == 1, let glued = afterSplit.first, let rate = rateBeforeHeartRate(glued.text) {
+            let kept = row.numbers.map { candidate in
+                candidate.x == glued.x && candidate.text == glued.text
+                    ? Candidate(text: rate, x: candidate.x, confidence: candidate.confidence)
+                    : candidate
+            }
+            return (row.durations, kept)
+        }
+        // Only a heart rate, no rate (a last few seconds' row: "30:06.6 15 3:40.0 142"). No stroke
+        // rate goes past 70, so a lone number above that is the heart rate.
+        if afterSplit.count == 1, let lone = afterSplit.first, lone.text.allSatisfy(\.isNumber),
+           let value = Int(lone.text), value > 70 {
+            return (row.durations, row.numbers.filter { $0.x != lone.x || $0.text != lone.text })
+        }
+        return row
+    }
+
+    /// "21138" → "21": a two-digit rate with a two- or three-digit heart rate glued on. Only when
+    /// both halves are believable (rate 10–60, heart rate 40–230), since a real rate is never more
+    /// than two digits.
+    static func rateBeforeHeartRate(_ text: String) -> String? {
+        guard (4...5).contains(text.count), text.allSatisfy(\.isNumber),
+              let rate = Int(text.prefix(2)), (10...60).contains(rate),
+              let heartRate = Int(text.dropFirst(2)), (40...230).contains(heartRate)
+        else { return nil }
+        return String(text.prefix(2))
+    }
+
     /// The x of the time, meter, split and rate columns, from the first interval row under the
     /// summary that reads cleanly as two durations and two numbers. Nil when there's none (a
-    /// one-row table), and then a damaged summary row can't be placed column by column.
+    /// one-row table), and then a damaged summary row can't be placed column by column. When the
+    /// rows carry a heart rate (see `withoutHeartRate`) its x comes fifth, so a reading in that
+    /// column is set aside rather than taken for the rate.
     private static func columnCentres(from rows: ArraySlice<[RecognizedTextObservation]>) -> [CGFloat]? {
         for row in rows {
-            let (durations, numbers) = byShape(candidates(in: row))
+            let read = byShape(candidates(in: row))
+            let (durations, numbers) = withoutHeartRate(read)
             if durations.count == 2, numbers.count == 2 {
-                return [durations[0].x, numbers[0].x, durations[1].x, numbers[1].x]
+                var columns = [durations[0].x, numbers[0].x, durations[1].x, numbers[1].x]
+                if let heartRate = read.numbers.first(where: { candidate in
+                    !numbers.contains { $0.x == candidate.x && $0.text == candidate.text }
+                }) {
+                    columns.append(heartRate.x)
+                }
+                return columns
             }
         }
         return nil
     }
 
-    /// Reads a summary row field by field: each value goes to the column it sits nearest, and a
+    /// Reads a summary row field by field: each value goes to the column it sits nearest (a fifth,
+    /// heart-rate column only soaks up the heart rate, which is never kept), and a
     /// field is only kept if its value has that column's shape (a colon for time and split, plain
     /// digits for meter and rate). A time that lost its colon is recovered only if it agrees with
     /// split × distance — see `recoveredTimeMs`.
