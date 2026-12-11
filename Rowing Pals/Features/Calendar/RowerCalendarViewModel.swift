@@ -48,6 +48,21 @@ final class RowerCalendarViewModel {
     private(set) var water: [WaterRow] = []
     private(set) var hasLoaded = false
     var errorMessage: String?
+    /// Set by `seed`: `load` then leaves what was seeded alone.
+    private var isSeeded = false
+
+    /// For tests: shows these, and does not ask the server.
+    func seed(week: Week = .this, practices: [Practice], answers: [UUID: PracticeAnswer], events: [ClubEvent],
+              water: [WaterRow] = [], workouts: [CoachWorkout] = []) {
+        isSeeded = true
+        self.week = week
+        self.practices = practices
+        self.answers = answers
+        self.events = events
+        self.water = water
+        self.workouts = workouts
+        hasLoaded = true
+    }
 
     var calendar: Calendar { weekStart.calendar() }
 
@@ -95,6 +110,7 @@ final class RowerCalendarViewModel {
     }
 
     func load() async {
+        guard !isSeeded else { return }
         weekStart = await CalendarService.weekStart()
         clubName = try? await ViewerContext.shared.current().clubName
         let first = firstDay

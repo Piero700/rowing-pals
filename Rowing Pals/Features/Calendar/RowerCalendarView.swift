@@ -13,12 +13,25 @@ struct RowerCalendarView: View {
     /// Taps on the tab while it's showing: scroll to the top and refresh (decision 27).
     var reselects = 0
 
-    @State private var viewModel = RowerCalendarViewModel()
+    @State private var viewModel: RowerCalendarViewModel
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    /// Wide: the session, water session or race open beside this list.
+    @Environment(\.selectedDetailRoute) private var selectedDetail
     /// Mine or the whole club's water sessions (Settings → Boats, decision 79).
     @AppStorage(WaterCalendarScope.storageKey) private var waterScope: WaterCalendarScope = .club
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
+
+    init(reselects: Int = 0) {
+        self.reselects = reselects
+        _viewModel = State(initialValue: RowerCalendarViewModel())
+    }
+
+    /// For tests, which hand in a view model that already holds a week.
+    init(viewModel: RowerCalendarViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
 
     var body: some View {
         ScrollView {
@@ -81,6 +94,12 @@ struct RowerCalendarView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
+        // Wide: the next practice (else race, else water session) opens beside the list until the
+        // rower picks one, and a pick the loaded week no longer holds gives way to it.
+        .defaultDetail(RowerCalendarRules.defaultDetail(
+            practices: viewModel.practices, water: viewModel.water.map(\.session), events: viewModel.events,
+            now: Date(), calendar: viewModel.calendar))
+        .liveDetailRoutes(liveRoutes)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
         .onReceive(NotificationCenter.default.publisher(for: .rowerClubChanged)) { _ in
@@ -111,6 +130,15 @@ struct RowerCalendarView: View {
         .padding(.bottom, 14)
         .frame(minHeight: Tokens.Size.headerMinHeight)
         .background(Tokens.Base.ground)
+    }
+
+    private var isWide: Bool { layoutWidth == .wide }
+
+    /// Every session, water session and race the list shows.
+    private var liveRoutes: Set<AppRoute> {
+        Set(viewModel.practices.map { AppRoute.practice($0.id) })
+            .union(viewModel.water.map { AppRoute.rowerWaterSession($0.session.id) })
+            .union(viewModel.events.map { AppRoute.event($0.id) })
     }
 
     private var weekCaption: String {
@@ -209,51 +237,23 @@ struct RowerCalendarView: View {
     }
 
     private func sessionRow(_ practice: Practice, isFirst: Bool) -> some View {
-        let calendar = viewModel.calendar
-        let workouts = viewModel.workouts(during: practice)
-        return VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6) {
             if !isFirst { Rectangle().fill(Tokens.Surface.line).frame(height: Tokens.Grouped.hairline) }
-            HStack(spacing: Tokens.Spacing.gap) {
-                Button {
-                    navigate(.practice(practice.id))
-                } label: {
-                    HStack(spacing: Tokens.Spacing.gap) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(CalendarRules.time(practice.startsAt, calendar: calendar))
-                                .textStyle(Typography.rowTitle)
-                            Text(CalendarRules.time(practice.endsAt, calendar: calendar))
-                                .textStyle(Typography.statLabel)
-                                .foregroundStyle(Tokens.Ink.secondary)
-                        }
-                        .tabularNumerals()
-                        .frame(width: Tokens.Schedule.timeColumn, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(practice.displayTitle)
-                                .textStyle(Typography.rowTitle)
-                            if let place = practice.place {
-                                Text(place)
-                                    .textStyle(Typography.statLabel)
-                                    .foregroundStyle(Tokens.Ink.secondary)
-                            }
-                            ForEach(workouts) { workout in
-                                Text("Workout: \(workout.title)")
-                                    .textStyle(Typography.statLabel)
-                                    .foregroundStyle(Tokens.Accent.brand)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                if isWide {
+                    // The list is narrow: the answer goes under the session, the width of the card.
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
+                        practiceButton(practice)
+                        answerControl(practice, fillsWidth: true)
                     }
-                    .foregroundStyle(Tokens.Ink.primary)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(IconPressStyle())
-                AnswerControl(
-                    answer: viewModel.answers[practice.id],
-                    isEnabled: CalendarRules.canAnswer(practice, now: Date())
-                ) { answer in
-                    Task { await viewModel.answer(practice, answer) }
+                } else {
+                    HStack(spacing: Tokens.Spacing.gap) {
+                        practiceButton(practice)
+                        answerControl(practice, fillsWidth: false)
+                    }
                 }
             }
+            .calendarSelectionEdge(isWide && selectedDetail == .practice(practice.id))
             if viewModel.answers[practice.id] == .cant, let reason = viewModel.reasons[practice.id] {
                 Text("“\(reason)” · only your coaches see this")
                     .textStyle(Typography.statLabel)
@@ -262,6 +262,54 @@ struct RowerCalendarView: View {
             }
         }
         .padding(.top, Tokens.Spacing.loose)
+    }
+
+    private func practiceButton(_ practice: Practice) -> some View {
+        let calendar = viewModel.calendar
+        let workouts = viewModel.workouts(during: practice)
+        return Button {
+            navigate(.practice(practice.id))
+        } label: {
+            HStack(spacing: Tokens.Spacing.gap) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(CalendarRules.time(practice.startsAt, calendar: calendar))
+                        .textStyle(Typography.rowTitle)
+                    Text(CalendarRules.time(practice.endsAt, calendar: calendar))
+                        .textStyle(Typography.statLabel)
+                        .foregroundStyle(Tokens.Ink.secondary)
+                }
+                .tabularNumerals()
+                .frame(width: Tokens.Schedule.timeColumn, alignment: .leading)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(practice.displayTitle)
+                        .textStyle(Typography.rowTitle)
+                    if let place = practice.place {
+                        Text(place)
+                            .textStyle(Typography.statLabel)
+                            .foregroundStyle(Tokens.Ink.secondary)
+                    }
+                    ForEach(workouts) { workout in
+                        Text("Workout: \(workout.title)")
+                            .textStyle(Typography.statLabel)
+                            .foregroundStyle(Tokens.Accent.brand)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .foregroundStyle(Tokens.Ink.primary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(IconPressStyle())
+    }
+
+    private func answerControl(_ practice: Practice, fillsWidth: Bool) -> some View {
+        AnswerControl(
+            answer: viewModel.answers[practice.id],
+            isEnabled: CalendarRules.canAnswer(practice, now: Date()),
+            isWide: fillsWidth
+        ) { answer in
+            Task { await viewModel.answer(practice, answer) }
+        }
     }
 
     /// A water session (decision 79): its times, title and the rower's boat and seat, or how many
@@ -297,6 +345,7 @@ struct RowerCalendarView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(IconPressStyle())
+            .calendarSelectionEdge(isWide && selectedDetail == .rowerWaterSession(row.session.id))
             .accessibilityHint("Opens the water session")
         }
         .padding(.top, Tokens.Spacing.loose)
@@ -373,19 +422,40 @@ struct RowerCalendarView: View {
             .contentShape(Rectangle()) }
             .buttonStyle(IconPressStyle())
             if event.asksAvailability {
-                HStack {
-                    Text(event.kind == .race ? "Can you race?" : "Can you come?")
-                        .textStyle(Typography.meta)
-                        .foregroundStyle(Tokens.Ink.secondary)
-                    Spacer(minLength: 0)
-                    AnswerControl(answer: viewModel.eventAnswers[event.id].map { $0 ? .going : .cant }) { answer in
-                        Task { await viewModel.answer(event, canCome: answer == .going) }
-                    }
-                }
+                eventAnswer(event)
             }
         }
         .padding(Tokens.Spacing.card)
         .background(Self.cardShape.fill(Tokens.Surface.card))
         .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
+        .overlay {
+            if isWide && selectedDetail == .event(event.id) {
+                Self.cardShape.strokeBorder(Tokens.Accent.brand, lineWidth: Tokens.Wide.selectedEdge)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    /// "Can you race?" with Available · Can't: beside the question, or under it in the narrow wide list.
+    @ViewBuilder
+    private func eventAnswer(_ event: ClubEvent) -> some View {
+        let question = Text(event.kind == .race ? "Can you race?" : "Can you come?")
+            .textStyle(Typography.meta)
+            .foregroundStyle(Tokens.Ink.secondary)
+        let control = AnswerControl(answer: viewModel.eventAnswers[event.id].map { $0 ? .going : .cant }, isWide: isWide) { answer in
+            Task { await viewModel.answer(event, canCome: answer == .going) }
+        }
+        if isWide {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
+                question
+                control
+            }
+        } else {
+            HStack {
+                question
+                Spacer(minLength: 0)
+                control
+            }
+        }
     }
 }

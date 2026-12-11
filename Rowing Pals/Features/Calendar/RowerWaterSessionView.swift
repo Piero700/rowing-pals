@@ -12,6 +12,8 @@ import SwiftUI
 struct RowerWaterSessionView: View {
     @State private var viewModel: RowerWaterSessionViewModel
     @Environment(\.dismiss) private var dismiss
+    /// Wide: this is the pane beside the Calendar's list, with nothing to go back to, under the floating tab bar.
+    @Environment(\.isDetailPane) private var isDetailPane
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
@@ -39,10 +41,10 @@ struct RowerWaterSessionView: View {
                 }
             }
             .padding(.horizontal, Tokens.Spacing.screen)
-            .padding(.bottom, 40)
+            .padding(.bottom, isDetailPane ? Tokens.Spacing.tabScrollBottom : 40)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Water session") { dismiss() } }
+        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Water session", onBack: { dismiss() }, showsBack: !isDetailPane) { EmptyView() } }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }

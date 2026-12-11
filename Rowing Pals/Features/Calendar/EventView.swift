@@ -11,6 +11,8 @@ import SwiftUI
 struct EventView: View {
     @State private var viewModel: EventViewModel
     @Environment(\.dismiss) private var dismiss
+    /// Wide: this is the pane beside the Calendar's list, with nothing to go back to, under the floating tab bar.
+    @Environment(\.isDetailPane) private var isDetailPane
     @Environment(\.navigate) private var navigate
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
@@ -57,11 +59,11 @@ struct EventView: View {
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
-            .padding(.bottom, 40)
+            .padding(.bottom, isDetailPane ? Tokens.Spacing.tabScrollBottom : 40)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {
-            ScreenHeader(title: viewModel.event.map { $0.kind == .race ? "Race" : "Event" } ?? "") { dismiss() }
+            ScreenHeader(title: viewModel.event.map { $0.kind == .race ? "Race" : "Event" } ?? "", onBack: { dismiss() }, showsBack: !isDetailPane) { EmptyView() }
         }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)

@@ -186,6 +186,8 @@ enum Tokens {
         static let line: CGFloat = 2
         /// Between chips in a row.
         static let chip: CGFloat = 6
+        /// Between photos in a grid of posts.
+        static let photoGap: CGFloat = 4
     }
 
     /// v3 component sizes.
@@ -602,6 +604,8 @@ enum Tokens {
         /// The Volume / Test results / Challenges control, beside the Rankings title: three labels do not fit the 200 pt list.
         static let rankingsModeWidth: CGFloat = 340
         static let profileLeftWidth: CGFloat = 240
+        /// The wide Profile's stats tiles sit this many across, two rows of two.
+        static let profileStatColumns = 2
         static let boatsListWidth: CGFloat = 190
         static let unseatedWidth: CGFloat = 170
 

@@ -44,6 +44,17 @@ struct ProfileStatsCard: View {
         .overlay { Self.shape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
     }
 
+    /// Your own profile's four figures: this week's metres, season sessions, PBs, streak days.
+    static func own(_ viewModel: ProfileViewModel) -> [Stat] {
+        let week = viewModel.weeklyVolumes.first(where: \.isCurrentWeek)?.distanceM ?? 0
+        return [
+            .init(value: compactMetres(week), label: "weekly volume"),
+            .init(value: "\(viewModel.seasonSessionCount)", label: "sessions"),
+            .init(value: "\(viewModel.pbTiles.filter(\.hasResult).count)", label: "PBs"),
+            .init(value: "\(viewModel.streakDays)", label: "streak days")
+        ]
+    }
+
     /// "116.3k" — thousands of metres, as the v3 stats card writes it.
     static func compactMetres(_ metres: Int) -> String {
         guard metres >= 1_000 else { return "\(metres)" }

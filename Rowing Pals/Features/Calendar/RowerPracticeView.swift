@@ -11,12 +11,19 @@ import SwiftUI
 struct RowerPracticeView: View {
     @State private var viewModel: RowerPracticeViewModel
     @Environment(\.dismiss) private var dismiss
+    /// Wide: this is the pane beside the Calendar's list, with nothing to go back to, under the floating tab bar.
+    @Environment(\.isDetailPane) private var isDetailPane
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
     private static let field = RoundedRectangle(cornerRadius: Tokens.Radius.input, style: .continuous)
 
     init(practiceId: UUID) {
         _viewModel = State(initialValue: RowerPracticeViewModel(practiceId: practiceId))
+    }
+
+    /// For tests, which hand in a view model that already holds a practice.
+    init(viewModel: RowerPracticeViewModel) {
+        _viewModel = State(initialValue: viewModel)
     }
 
     var body: some View {
@@ -49,10 +56,10 @@ struct RowerPracticeView: View {
                 }
             }
             .padding(.horizontal, Tokens.Spacing.screen)
-            .padding(.bottom, 40)
+            .padding(.bottom, isDetailPane ? Tokens.Spacing.tabScrollBottom : 40)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Practice") { dismiss() } }
+        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Practice", onBack: { dismiss() }, showsBack: !isDetailPane) { EmptyView() } }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .dismissesKeyboardOnTap()

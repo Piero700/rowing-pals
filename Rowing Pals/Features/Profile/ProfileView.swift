@@ -51,6 +51,11 @@ struct ProfileView: View {
     @State private var isShowingSettings = false
     @State private var isShowingAllPBs = false
     @State private var tab: Tab = .overview
+    /// Wide: what the pill beside the figures picks. Kept here, with `tab`, so folding and unfolding keeps both.
+    @State private var wideTab: ProfileWideTab = .bests
+    /// The scroll view's visible height, so the wide layout can fill it.
+    @State private var viewportHeight: CGFloat = 0
+    @Environment(\.layoutWidth) private var layoutWidth
     /// The post a press-and-hold on the Posts grid asked to delete (decision 63).
     @State private var postToDelete: UUID?
     @State private var deleteError: String?
@@ -62,50 +67,19 @@ struct ProfileView: View {
         _viewModel = State(initialValue: ProfileViewModel(userId: viewing))
     }
 
+    /// For tests, which hand in a view model that already holds a rower.
+    init(viewing: UUID? = nil, viewModel: ProfileViewModel) {
+        self.viewing = viewing
+        self.reselects = 0
+        _viewModel = State(initialValue: viewModel)
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                ProfileIdentity(viewModel: viewModel, isOtherRower: isOtherRower)
-                ProfileSocialRow(viewModel: viewModel, isOtherRower: isOtherRower)
-
-                if isOtherRower {
-                    ProfileOtherRowerSections(viewModel: viewModel) { expandedTest = $0 }
-                } else if viewModel.isLocked {
-                    ProfilePrivateCard()
-                        .padding(.top, Tokens.Spacing.loose)
-                } else {
-                    ProfileStatsCard(stats: [
-                        .init(value: ProfileStatsCard.compactMetres(currentWeekVolumeM), label: "weekly volume"),
-                        .init(value: "\(viewModel.seasonSessionCount)", label: "sessions"),
-                        .init(value: "\(pbCount)", label: "PBs"),
-                        .init(value: "\(viewModel.streakDays)", label: "streak days")
-                    ])
-                    PillSegmentedControl(
-                        options: Tab.allCases.map(\.label),
-                        selection: Binding(get: { tab.rawValue }, set: { tab = Tab(rawValue: $0) ?? .overview })
-                    )
-                    .padding(.top, Tokens.Spacing.loose)
-
-                    switch tab {
-                    case .overview:
-                        ProfileOverview(
-                            viewModel: viewModel,
-                            onOpenTest: { expandedTest = $0 },
-                            onShowAllPBs: { isShowingAllPBs = true },
-                            onExplain: { explainedTarget = $0 }
-                        )
-                    case .pbs:
-                        ProfilePBGrid(tiles: viewModel.pbTiles) { expandedTest = $0 }
-                    case .posts:
-                        ProfilePostsGrid(viewModel: viewModel) { postToDelete = $0 }
-                    }
-                }
-
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
-            }
-            .padding(.horizontal, Tokens.Spacing.screen)
+            content
         }
         .scrollIndicators(.hidden)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.top } action: { viewportHeight = $0 }
         .scrollsToTopOnReselect(reselects) { ViewerContext.shared.invalidate(); await viewModel.load() }
         .safeAreaInset(edge: .top, spacing: 0) {
             if viewing == nil {
@@ -168,19 +142,69 @@ struct ProfileView: View {
         .settingsSheet(isPresented: $isShowingSettings, onDismiss: { Task { await viewModel.load() } })
     }
 
+    // MARK: - Content
+
+    private var isWide: Bool { layoutWidth == .wide }
+
+    @ViewBuilder
+    private var content: some View {
+        if isWide {
+            ProfileWideContent(
+                viewModel: viewModel, isOtherRower: isOtherRower, minHeight: viewportHeight, tab: $wideTab,
+                onOpenTest: { expandedTest = $0 },
+                onShowAllPBs: { isShowingAllPBs = true },
+                onExplain: { explainedTarget = $0 },
+                onDelete: { postToDelete = $0 }
+            )
+            .padding(.horizontal, Tokens.Spacing.screen)
+        } else {
+            compactContent
+        }
+    }
+
+    private var compactContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ProfileIdentity(viewModel: viewModel, isOtherRower: isOtherRower)
+            ProfileSocialRow(viewModel: viewModel, isOtherRower: isOtherRower)
+
+            if isOtherRower {
+                ProfileOtherRowerSections(viewModel: viewModel) { expandedTest = $0 }
+            } else if viewModel.isLocked {
+                ProfilePrivateCard()
+                    .padding(.top, Tokens.Spacing.loose)
+            } else {
+                ProfileStatsCard(stats: ProfileStatsCard.own(viewModel))
+                PillSegmentedControl(
+                    options: Tab.allCases.map(\.label),
+                    selection: Binding(get: { tab.rawValue }, set: { tab = Tab(rawValue: $0) ?? .overview })
+                )
+                .padding(.top, Tokens.Spacing.loose)
+
+                switch tab {
+                case .overview:
+                    ProfileOverview(
+                        viewModel: viewModel,
+                        onOpenTest: { expandedTest = $0 },
+                        onShowAllPBs: { isShowingAllPBs = true },
+                        onExplain: { explainedTarget = $0 }
+                    )
+                case .pbs:
+                    ProfilePBGrid(tiles: viewModel.pbTiles) { expandedTest = $0 }
+                case .posts:
+                    ProfilePostsGrid(viewModel: viewModel) { postToDelete = $0 }
+                }
+            }
+
+            Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+        }
+        .padding(.horizontal, Tokens.Spacing.screen)
+    }
+
     // MARK: - Figures
 
     /// Someone else's profile, reached from a post, a list or a search.
     private var isOtherRower: Bool {
         viewing != nil && !viewModel.isOwnProfile
-    }
-
-    private var currentWeekVolumeM: Int {
-        viewModel.weeklyVolumes.first(where: \.isCurrentWeek)?.distanceM ?? 0
-    }
-
-    private var pbCount: Int {
-        viewModel.pbTiles.filter(\.hasResult).count
     }
 }
 

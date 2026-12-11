@@ -10,6 +10,12 @@ import SwiftUI
 /// (decision 63), which Profile asks to confirm. A private post's tile wears a crossed-out eye.
 struct ProfilePostsGrid: View {
     let viewModel: ProfileViewModel
+    /// Photos across: three on a phone, `Tokens.Wide.profilePostsColumns` on the wide Profile.
+    var columns = 3
+    /// Only the newest this many (the wide Profile's strip fills the height it has); nil shows all.
+    var maxCount: Int?
+    /// Space above the grid.
+    var topInset: CGFloat = Tokens.Spacing.sectionTop
     let onDelete: (UUID) -> Void
     @Environment(\.navigate) private var navigate
 
@@ -19,8 +25,9 @@ struct ProfilePostsGrid: View {
     @State private var heldPost: UUID?
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
-            ForEach(viewModel.photos) { photo in
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.photoGap), count: columns),
+                  spacing: Tokens.Spacing.photoGap) {
+            ForEach(maxCount.map { Array(viewModel.photos.prefix($0)) } ?? viewModel.photos) { photo in
                 ProfilePhotoTile(photo: photo, url: viewModel.photoURL(for: photo.monitorPath), isPrivate: photo.isPrivate)
                     .asButton {
                         // The release after a press-and-hold isn't a tap.
@@ -44,7 +51,7 @@ struct ProfilePostsGrid: View {
                     )
             }
         }
-        .padding(.top, Tokens.Spacing.sectionTop)
+        .padding(.top, topInset)
         .alert("Couldn't change who can see the post", isPresented: Binding(
             get: { viewModel.privacyError != nil },
             set: { if !$0 { viewModel.privacyError = nil } }

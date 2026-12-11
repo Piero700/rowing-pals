@@ -171,7 +171,11 @@ struct RootView: View {
                 }
             }
             tab(.rankings) { RankingsView(reselects: reselects[.rankings, default: 0]) }
-            tab(.calendar) { RowerCalendarView(reselects: reselects[.calendar, default: 0]) }
+            tab(.calendar) {
+                AdaptiveSplit(kind: .rowerCalendar, listWidth: Tokens.Wide.listPaneWidth) {
+                    RowerCalendarView(reselects: reselects[.calendar, default: 0])
+                }
+            }
             tab(.profile) { ProfileView(reselects: reselects[.profile, default: 0]) }
         }
         // Reaches the physical bottom edge so the nav can sit 6 pt above it, as in v3; each

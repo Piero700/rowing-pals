@@ -41,7 +41,7 @@ struct ScreenStackDepthTests {
     }
 
     enum Screen: String, CaseIterable, Sendable {
-        case feed, rankings, rankingsWide, rowerCalendar, profile, otherProfile, postSheet, reviewSheet, capture
+        case feed, rankings, rankingsWide, rowerCalendar, rowerCalendarWide, profile, profileWide, otherProfile, postSheet, reviewSheet, capture
         case coachRowers, coachWorkouts, coachBoats, coachBoatsWide, coachCalendar
         case signIn, chooseUsername, clubSearch, clubSearchLater
         case peopleFollowers, peopleFind, followRequests, post, postWide, checkSplits, editProfile
@@ -61,7 +61,10 @@ struct ScreenStackDepthTests {
             case .rankings: _ = RankingsView().body
             case .rankingsWide: Self.buildRankingsWide()
             case .rowerCalendar: _ = RowerCalendarView().body
+            case .rowerCalendarWide:
+                _ = AdaptiveSplit(kind: .rowerCalendar, listWidth: Tokens.Wide.listPaneWidth) { RowerCalendarView() }.body
             case .profile: _ = ProfileView().body
+            case .profileWide: Self.buildProfileWide()
             case .otherProfile: _ = ProfileView(viewing: id).body
             case .postSheet: _ = PostSheetView().body
             case .reviewSheet:
@@ -140,6 +143,21 @@ struct ScreenStackDepthTests {
                 _ = TestLeaderboardTable(test: tile.test).body
             }
             _ = MetresLeaderboardView(mode: .constant(.volume)).wideBody
+        }
+
+        /// The wide Profile for your own profile (every pill option) and another rower's.
+        @MainActor private static func buildProfileWide() {
+            for isOther in [false, true] {
+                let viewModel = ProfileViewModel()
+                for tab in ProfileWideTab.allCases {
+                    _ = ProfileWideContent(viewModel: viewModel, isOtherRower: isOther, minHeight: 800, tab: .constant(tab),
+                                           onOpenTest: { _ in }, onShowAllPBs: {}, onExplain: { _ in }, onDelete: { _ in }).body
+                    _ = ProfileWideRightColumn(viewModel: viewModel, isOtherRower: isOther, tab: .constant(tab),
+                                               onOpenTest: { _ in }, onShowAllPBs: {}, onExplain: { _ in }, onDelete: { _ in }).body
+                }
+                _ = ProfileWideLeftColumn(viewModel: viewModel, isOtherRower: isOther).body
+            }
+            _ = ProfileWideRecentPosts(viewModel: ProfileViewModel(), onDelete: { _ in }).body
         }
 
         /// The wide Boats screen with a boat chosen and loaded, so the band, the boat's page and Not

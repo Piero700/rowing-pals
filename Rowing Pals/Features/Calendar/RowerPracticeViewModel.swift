@@ -26,8 +26,18 @@ final class RowerPracticeViewModel {
     var errorMessage: String?
     private(set) var weekStart: WeekStart = .monday
 
+    /// Set by `seed`: `load` then leaves what was seeded alone.
+    private var isSeeded = false
+
     init(practiceId: UUID) {
         self.practiceId = practiceId
+    }
+
+    /// For tests: shows this practice and answer, and does not ask the server.
+    func seed(practice: Practice, answer: PracticeAnswer?) {
+        isSeeded = true
+        self.practice = practice
+        self.answer = answer
     }
 
     var calendar: Calendar { weekStart.calendar() }
@@ -36,6 +46,7 @@ final class RowerPracticeViewModel {
     var reasonChanged: Bool { reason.trimmingCharacters(in: .whitespacesAndNewlines) != savedReason }
 
     func load() async {
+        guard !isSeeded else { return }
         weekStart = await CalendarService.weekStart()
         do {
             let practice = try await CalendarService.practice(practiceId)

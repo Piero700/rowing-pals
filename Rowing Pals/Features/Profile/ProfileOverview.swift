@@ -13,6 +13,8 @@ struct ProfileOverview: View {
     let onOpenTest: (StandardTest) -> Void
     let onShowAllPBs: () -> Void
     let onExplain: (ProfileView.PredictedDistance) -> Void
+    /// False on the wide Profile, which shows the top bests and the weekly chart on their own.
+    var showsSummary = true
     @Environment(\.navigate) private var navigate
 
     private static let pbKeys = ["2k", "5k"]
@@ -20,16 +22,7 @@ struct ProfileOverview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ProfileSectionHeader(text: "Top personal bests") {
-                Button("View all ›", action: onShowAllPBs)
-                    .buttonStyle(.rpText)
-            }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight), count: 2),
-                      spacing: Tokens.Spacing.tight) {
-                ForEach(viewModel.pbTiles.filter { Self.pbKeys.contains($0.test.key) }) { tile in
-                    PBTileView(tile: tile) { onOpenTest(tile.test) }
-                }
-            }
+            if showsSummary { topBests }
 
             if viewModel.isOwnProfile {
                 VStack(spacing: Tokens.Spacing.gap) {
@@ -46,13 +39,7 @@ struct ProfileOverview: View {
                 .padding(.top, Tokens.Spacing.loose)
             }
 
-            ProfileSectionHeader(text: "Weekly volume") { ProfileChip(text: "12 weeks") }
-                .padding(.top, 4)
-            WeeklyVolumeChart(weeks: viewModel.weeklyVolumes)
-                .padding(.vertical, 16)
-                .padding(.horizontal, Tokens.Spacing.card)
-                .background(Self.shape.fill(Tokens.Surface.card))
-                .overlay { Self.shape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
+            if showsSummary { weeklyChart }
 
             ProfileSectionHeader(text: "Consistency") { ProfileChip(text: "\(viewModel.activeDaysInGrid) active days") }
             ConsistencyCalendarView(days: viewModel.consistencyDays, footnote: streakFootnote)
@@ -78,6 +65,31 @@ struct ProfileOverview: View {
                 ProfileClubEntry(viewModel: viewModel)
             }
         }
+    }
+
+    @ViewBuilder
+    private var topBests: some View {
+        ProfileSectionHeader(text: "Top personal bests") {
+            Button("View all ›", action: onShowAllPBs)
+                .buttonStyle(.rpText)
+        }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight), count: 2),
+                  spacing: Tokens.Spacing.tight) {
+            ForEach(viewModel.pbTiles.filter { Self.pbKeys.contains($0.test.key) }) { tile in
+                PBTileView(tile: tile) { onOpenTest(tile.test) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var weeklyChart: some View {
+        ProfileSectionHeader(text: "Weekly volume") { ProfileChip(text: "12 weeks") }
+            .padding(.top, 4)
+        WeeklyVolumeChart(weeks: viewModel.weeklyVolumes)
+            .padding(.vertical, 16)
+            .padding(.horizontal, Tokens.Spacing.card)
+            .background(Self.shape.fill(Tokens.Surface.card))
+            .overlay { Self.shape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
     }
 
     /// v3 streak footnote, carrying the rest-day allowance the old streak block showed.
