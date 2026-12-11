@@ -20,7 +20,7 @@ struct AdaptiveSplit<List: View>: View {
     @Environment(\.navigate) private var parentNavigate
     @State private var selected: AppRoute?
     @State private var defaultRoute: AppRoute?
-    @State private var existsStore = DetailExistsStore()
+    @State private var liveRoutes: Set<AppRoute>?
 
     init(kind: SplitKind, listWidth: CGFloat, @ViewBuilder list: () -> List) {
         self.kind = kind
@@ -32,11 +32,7 @@ struct AdaptiveSplit<List: View>: View {
 
     /// What the detail pane shows now.
     private var shown: AppRoute? {
-        AdaptiveSplitRules.shownDetail(
-            selected: selected,
-            fallback: defaultRoute,
-            stillExists: existsStore.check ?? { _ in true }
-        )
+        AdaptiveSplitRules.shownDetail(selected: selected, fallback: defaultRoute, live: liveRoutes)
     }
 
     var body: some View {
@@ -49,8 +45,8 @@ struct AdaptiveSplit<List: View>: View {
             list
                 .frame(width: isWide ? listWidth : nil)
                 .environment(\.navigate, isWide ? selectingNavigate : parentNavigate)
-                .environment(\.detailExistsStore, existsStore)
                 .onPreferenceChange(DefaultDetailKey.self) { defaultRoute = $0 }
+                .onPreferenceChange(LiveDetailRoutesKey.self) { liveRoutes = $0 }
             if isWide {
                 SplitDetailPane(route: shown) { selected = nil }
             }

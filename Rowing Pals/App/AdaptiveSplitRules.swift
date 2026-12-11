@@ -30,4 +30,9 @@ enum AdaptiveSplitRules {
         if let selected, stillExists(selected) { return selected }
         return fallback
     }
+
+    /// The same, from the set of routes the list says still exist (nil: it doesn't say, keep the choice).
+    static func shownDetail(selected: AppRoute?, fallback: AppRoute?, live: Set<AppRoute>?) -> AppRoute? {
+        shownDetail(selected: selected, fallback: fallback, stillExists: { live?.contains($0) ?? true })
+    }
 }

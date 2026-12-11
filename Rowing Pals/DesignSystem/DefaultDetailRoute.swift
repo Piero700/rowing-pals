@@ -16,32 +16,14 @@ struct DefaultDetailKey: PreferenceKey {
     }
 }
 
-/// Where a list screen leaves its "does this chosen route still exist" check for the
-/// `AdaptiveSplit` around it. Set by `AdaptiveSplit`, written by `detailExists(_:)`.
-@MainActor
-final class DetailExistsStore {
-    var check: ((AppRoute) -> Bool)?
-}
+/// The routes a list screen still has (the posts on the feed, the practices on the calendar). The
+/// detail pane falls back to the default detail when its chosen route is not among them. nil, the
+/// default, means the list does not say, so nothing is filtered.
+struct LiveDetailRoutesKey: PreferenceKey {
+    static let defaultValue: Set<AppRoute>? = nil
 
-private struct DetailExistsStoreKey: EnvironmentKey {
-    static let defaultValue: DetailExistsStore? = nil
-}
-
-extension EnvironmentValues {
-    var detailExistsStore: DetailExistsStore? {
-        get { self[DetailExistsStoreKey.self] }
-        set { self[DetailExistsStoreKey.self] = newValue }
-    }
-}
-
-private struct DetailExistsModifier: ViewModifier {
-    @Environment(\.detailExistsStore) private var store
-    let check: (AppRoute) -> Bool
-
-    func body(content: Content) -> some View {
-        // Handing the latest check over is not a state change, so it never redraws anything.
-        store?.check = check
-        return content
+    static func reduce(value: inout Set<AppRoute>?, nextValue: () -> Set<AppRoute>?) {
+        value = nextValue() ?? value
     }
 }
 
@@ -51,9 +33,9 @@ extension View {
         preference(key: DefaultDetailKey.self, value: route)
     }
 
-    /// Tells the detail pane whether a chosen route is still there (the post was deleted, the
-    /// practice moved off the list), so it falls back to the default detail instead of a dead screen.
-    func detailExists(_ check: @escaping (AppRoute) -> Bool) -> some View {
-        modifier(DetailExistsModifier(check: check))
+    /// Tells the detail pane which routes still exist (the post was deleted, the practice moved
+    /// off the list), so it falls back to the default detail instead of showing a dead screen.
+    func liveDetailRoutes(_ routes: Set<AppRoute>) -> some View {
+        preference(key: LiveDetailRoutesKey.self, value: routes)
     }
 }

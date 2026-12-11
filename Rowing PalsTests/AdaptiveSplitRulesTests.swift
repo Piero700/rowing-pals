@@ -47,4 +47,23 @@ struct AdaptiveSplitRulesTests {
         #expect(AdaptiveSplitRules.shownDetail(selected: chosen, fallback: fallback, stillExists: { _ in true }) == chosen)
         #expect(AdaptiveSplitRules.shownDetail(selected: nil, fallback: fallback, stillExists: { _ in true }) == fallback)
     }
+
+    @Test func selectionMissingFromLiveSetFallsBack() {
+        let chosen = AppRoute.post(id), fallback = AppRoute.post(UUID())
+        #expect(AdaptiveSplitRules.shownDetail(selected: chosen, fallback: fallback, live: [fallback]) == fallback)
+        #expect(AdaptiveSplitRules.shownDetail(selected: chosen, fallback: fallback, live: [chosen, fallback]) == chosen)
+    }
+
+    @Test func nilLiveSetKeepsSelection() {
+        let chosen = AppRoute.post(id), fallback = AppRoute.post(UUID())
+        #expect(AdaptiveSplitRules.shownDetail(selected: chosen, fallback: fallback, live: nil) == chosen)
+    }
+
+    @Test func liveRoutesPreferenceTakesTheLatestPublisher() {
+        var value: Set<AppRoute>? = nil
+        LiveDetailRoutesKey.reduce(value: &value, nextValue: { [.post(id)] })
+        #expect(value == [.post(id)])
+        LiveDetailRoutesKey.reduce(value: &value, nextValue: { nil })
+        #expect(value == [.post(id)])
+    }
 }
