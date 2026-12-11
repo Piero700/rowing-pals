@@ -26,7 +26,7 @@ struct CoachCalendarWideView: View {
                 .frame(width: Tokens.Wide.sidePaneWidth)
         }
         .padding(.horizontal, Tokens.Spacing.screen)
-        .padding(.top, 4)
+        .padding(.top, Tokens.Spacing.caption)
     }
 
     private var monthHeading: some View {
@@ -51,7 +51,7 @@ struct CoachCalendarWideView: View {
                     Text(error)
                         .textStyle(Typography.meta)
                         .foregroundStyle(Tokens.System.error)
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, Tokens.Spacing.caption)
                         .padding(.top, Tokens.Spacing.loose)
                 }
                 if !viewModel.announcements.isEmpty {

@@ -637,6 +637,9 @@ enum Tokens {
         static let calendarCellInset: CGFloat = 3
         /// The weekday names above the wide month.
         static let calendarWeekdayRow: CGFloat = 24
+        /// Today's ring round its number, and the heavier stroke the flag icon needs at this small size.
+        static let calendarTodayRing: CGFloat = 1.5
+        static let calendarFlagWeight: CGFloat = 2.6
     }
 
     /// v3 motion. Callers skip animation when Reduce Motion is on.

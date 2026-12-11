@@ -21,7 +21,7 @@ struct DayChipView: View {
     var body: some View {
         HStack(spacing: Tokens.Wide.calendarChipGap) {
             if chip.kind == .event {
-                RPIconView(icon: .flag, size: Tokens.Schedule.flag, weight: 2.6)
+                RPIconView(icon: .flag, size: Tokens.Schedule.flag, weight: Tokens.Wide.calendarFlagWeight)
             }
             Text(chip.text)
                 .textStyle(Tokens.Wide.calendarChipFont)

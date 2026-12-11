@@ -72,7 +72,7 @@ struct MonthFillDayCell: View {
                 if isSelected {
                     Circle().fill(Tokens.Accent.brand)
                 } else if isToday {
-                    Circle().strokeBorder(Tokens.Accent.brand, lineWidth: 1.5)
+                    Circle().strokeBorder(Tokens.Accent.brand, lineWidth: Tokens.Wide.calendarTodayRing)
                 }
             }
     }

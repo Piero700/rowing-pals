@@ -56,7 +56,10 @@ struct MonthFillGridView: View {
                 onSelect: { viewModel.selectedDay = day }
             )
         } else {
-            Color.clear.frame(maxWidth: .infinity).frame(height: height)
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+                .overlay { Rectangle().strokeBorder(Tokens.Surface.line, lineWidth: Tokens.Grouped.hairline) }
         }
     }
 }
