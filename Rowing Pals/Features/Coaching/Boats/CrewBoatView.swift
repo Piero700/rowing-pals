@@ -16,23 +16,30 @@ import UniformTypeIdentifiers
 struct CrewBoatView: View {
     @State private var viewModel: CrewBoatViewModel
     @State private var isConfirmingDelete = false
+    /// Back with this boat's shared draft changed: "Save changes?".
+    @State private var isAskingToSave = false
     @Environment(\.dismiss) private var dismiss
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
     /// Set when the page edits the Boats workspace's draft of this boat (decision 118): Save then
-    /// stores every changed boat, Delete goes through the workspace, and its save errors show here.
+    /// stores every changed boat, Delete goes through the workspace, its save errors show here, and
+    /// Back asks "Save changes?" while the boat has unsaved changes.
     private let workspace: BoatsWorkspace?
+    /// The boat the shared draft is, in the workspace.
+    private let key: BoatKey?
 
     init(mode: CrewBoatViewModel.Mode) {
         _viewModel = State(initialValue: CrewBoatViewModel(mode: mode))
         workspace = nil
+        key = nil
     }
 
     /// Edits the workspace's draft, the same one the unfolded screen shows.
-    init(editor: CrewBoatViewModel, workspace: BoatsWorkspace) {
+    init(editor: CrewBoatViewModel, workspace: BoatsWorkspace, key: BoatKey) {
         _viewModel = State(initialValue: editor)
         self.workspace = workspace
+        self.key = key
     }
 
     var body: some View {
@@ -52,7 +59,11 @@ struct CrewBoatView: View {
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {
-            ScreenHeader(title: viewModel.isSessionBoat ? "Boat" : "Saved boat") { dismiss() }
+            ScreenHeader(title: viewModel.isSessionBoat ? "Boat" : "Saved boat") { goBack() }
+                .saveChangesAlert(isPresented: $isAskingToSave, changedBoats: workspace?.dirtyKeys.count ?? 1,
+                                  onSave: { Task { if await saveBoat() { dismiss() } } },
+                                  onDiscard: { Task { if await discardDraft() { dismiss() } } },
+                                  onCancel: {})
         }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
@@ -164,10 +175,25 @@ struct CrewBoatView: View {
     }
 
     private func deleteBoat() async -> Bool {
-        guard let workspace, let key = workspace.editors.first(where: { $0.value === viewModel })?.key else {
-            return await viewModel.delete()
-        }
+        guard let workspace, let key else { return await viewModel.delete() }
         return await workspace.delete(key)
+    }
+
+    /// Back: a page with its own editor goes, as it always did. A shared draft with changes asks
+    /// "Save changes?" first, so nothing the coach thinks was dropped is kept and saved later.
+    private func goBack() {
+        guard let workspace, let key else { return dismiss() }
+        switch workspace.leave(key) {
+        case .switched: dismiss()
+        case .needsConfirm: isAskingToSave = true
+        case .busy: break
+        }
+    }
+
+    /// "Save changes?" → Discard: drops this boat's draft (and its session's), as Back used to.
+    private func discardDraft() async -> Bool {
+        guard let workspace, let key else { return true }
+        return await workspace.discardDraft(key).succeeded
     }
 
     // MARK: - Colour

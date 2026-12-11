@@ -61,6 +61,10 @@ struct BoatBand: View {
         let side = Tokens.Wide.boatsListWidth + Tokens.Wide.paneGap
         let drawn = SidewaysBoatDrawing.Layout(type: editor.type, style: .crewing,
                                                spacing: CrewRules.fittedSpacing(width: inner, type: editor.type)).width
+        // Two ways only, and they can't flip-flop: `fittedSpacing` stops at `crewSeatSpacingMax`, so a
+        // short boat stays narrower than the band and leaves room for the side column, while a long one
+        // grows to fill the band and leaves none. Without that cap every boat would fill the width and
+        // the side column would never show.
         if inner - drawn >= side {
             HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {

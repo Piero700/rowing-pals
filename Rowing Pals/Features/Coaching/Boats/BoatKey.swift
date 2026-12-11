@@ -11,6 +11,15 @@ enum BoatKey: Hashable {
     case session(session: UUID, boat: UUID)
     case saved(UUID)
 
+    /// The boat a page opens (`mode`); nil for a new boat, which no draft can hold yet.
+    init?(mode: CrewBoatViewModel.Mode) {
+        switch mode {
+        case .session(let session, let boat?): self = .session(session: session, boat: boat)
+        case .saved(let id?): self = .saved(id)
+        default: return nil
+        }
+    }
+
     var mode: CrewBoatViewModel.Mode {
         switch self {
         case .session(let session, let boat): .session(session, boat: boat)

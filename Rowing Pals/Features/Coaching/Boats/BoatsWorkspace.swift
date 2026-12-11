@@ -113,11 +113,45 @@ final class BoatsWorkspace {
     /// unfolded edit the same boat; nil for a new boat or one with no draft open (the phone page then
     /// keeps its own editor, as before).
     func existingEditor(for mode: CrewBoatViewModel.Mode) -> CrewBoatViewModel? {
-        switch mode {
-        case .session(let session, let boat?): editors[.session(session: session, boat: boat)]
-        case .saved(let id?): editors[.saved(id)]
-        default: nil
+        BoatKey(mode: mode).flatMap { editors[$0] }
+    }
+
+    /// Before the phone page shows a shared draft: a boat with nothing unsaved is fetched again, so a
+    /// draft loaded the last time the phone was unfolded can't save over newer changes. Skipped while
+    /// saving, after a part-way save, and when another boat in its session has changes (a move between
+    /// them changes both, so reloading one would undo half of it) — the same rule as `reloadClean`.
+    func refreshIfClean(_ key: BoatKey) async {
+        guard !isSaving, partialSave == nil, let editor = editors[key], !editor.isDirty else { return }
+        if let session = key.sessionId, dirtyKeys.contains(where: { $0.sessionId == session }) { return }
+        _ = await loader(editor)
+    }
+
+    /// Back on the phone page editing `key`'s draft: `needsConfirm` when that boat has unsaved changes
+    /// (or a part-way save touched it), so the page asks "Save changes?"; other boats' changes stay
+    /// and show as Not saved in the list.
+    func leave(_ key: BoatKey) -> SelectOutcome {
+        guard !isSaving else { return .busy }
+        let touched = editors[key]?.isDirty == true || partialSave?.before[key] != nil
+        return touched ? .needsConfirm : .switched
+    }
+
+    /// "Save changes?" → Discard on the phone page: drops that boat's draft and the drafts of the other
+    /// changed boats in its session (a move between them changes both), reloading them. After a
+    /// part-way save only Undo changes can put the server back, so it discards everything.
+    func discardDraft(_ key: BoatKey) async -> SaveReport {
+        if partialSave != nil || !savedBoatsToPutBack.isEmpty { return await discardAll() }
+        guard !isSaving else { return SaveReport(busy: true) }
+        isSaving = true
+        defer { isSaving = false }
+        var errors: [BoatKey: String] = [:]
+        let dropping = dirtyKeys.filter { $0 == key || ($0.sessionId != nil && $0.sessionId == key.sessionId) }
+        for dropped in dropping.union([key]).sorted(by: { $0.dragID < $1.dragID }) {
+            guard let editor = editors[dropped] else { continue }
+            lastErrors[dropped] = nil
+            if await !loader(editor) { errors[dropped] = editor.errorMessage ?? "Couldn’t load the boat." }
         }
+        lastErrors.merge(errors) { _, new in new }
+        return SaveReport(errors: errors)
     }
 
     /// Deletes the boat; on success its draft goes and, if it was shown, another boat is chosen from

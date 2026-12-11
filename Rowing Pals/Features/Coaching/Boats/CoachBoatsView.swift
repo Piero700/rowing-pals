@@ -39,16 +39,32 @@ struct CoachBoatsView: View {
         .onChange(of: refreshes) { Task { await reload() } }
         // A tap on the tab refreshes the wide page too; the compact scroll view does it itself.
         .onChange(of: reselects) { if isWide { Task { await reload() } } }
-        .onChange(of: isWide) { syncWorkspace() }
+        .onChange(of: isWide) { wasWide, isWide in
+            syncWorkspace()
+            // Folding or unfolding: drafts loaded on the other screen may be hours old.
+            if Self.refreshesCleanDrafts(wasWide: wasWide, isWide: isWide) {
+                Task { await workspace?.reloadClean() }
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .calendarChanged)) { _ in
             Task { await reload() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .boatsChanged)) { _ in
             Task {
                 await reload()
-                if isWide { await workspace?.reloadClean() }
+                // Folded too: the phone page opens these drafts.
+                await workspace?.reloadClean()
             }
         }
+    }
+
+    /// The layout changed between folded and unfolded, so the clean drafts are fetched again.
+    static func refreshesCleanDrafts(wasWide: Bool, isWide: Bool) -> Bool { wasWide != isWide }
+
+    /// Whether a boat has unsaved changes in the workspace (shown as Not saved; never on a phone
+    /// that hasn't been unfolded, which holds no drafts).
+    private func isNotSaved(_ key: BoatKey) -> Bool {
+        workspace?.dirtyKeys.contains(key) == true
     }
 
     /// The phone's page, as it always was.
@@ -210,7 +226,8 @@ struct CoachBoatsView: View {
                             navigate(.sessionBoat(session: session.id, boat: boat.id))
                         } label: {
                             BoatTile(name: boat.name, setup: boat.setup, seats: boat.seats,
-                                     names: viewModel.names, footer: .sent(boat.isSent), colour: boat.colour)
+                                     names: viewModel.names, footer: .sent(boat.isSent), colour: boat.colour,
+                                     isNotSaved: isNotSaved(.session(session: session.id, boat: boat.id)))
                         }
                         .buttonStyle(IconPressStyle())
                         .swipeToDelete(cornerRadius: Tokens.Boat.cardRadius) { await viewModel.deleteBoat(boat) }
@@ -250,7 +267,8 @@ struct CoachBoatsView: View {
                         navigate(.savedBoat(boat.id))
                     } label: {
                         BoatTile(name: boat.name, setup: boat.setup, seats: boat.seats,
-                                 names: viewModel.names, footer: .uses(boat.uses), colour: boat.colour)
+                                 names: viewModel.names, footer: .uses(boat.uses), colour: boat.colour,
+                                 isNotSaved: isNotSaved(.saved(boat.id)))
                     }
                     .buttonStyle(IconPressStyle())
                     .swipeToDelete(cornerRadius: Tokens.Boat.cardRadius) { await viewModel.deleteSavedBoat(boat.id) }

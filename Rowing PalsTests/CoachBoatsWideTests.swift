@@ -123,4 +123,105 @@ struct CoachBoatsWideTests {
         #expect(workspace.editor(for: .saved(a.id)) != nil)
         #expect(workspace.selected == .saved(a.id))
     }
+
+    // MARK: Fix round 2 — the phone page and a shared draft
+
+    @Test func aCleanSharedDraftReloadsBeforeThePhonePageShowsIt() async {
+        let workspace = BoatsWorkspace()
+        workspace.loader = { _ in true }
+        let ann = person("Ann")
+        let cleanKey = BoatKey.saved(UUID())
+        let clean = workspace.prepare(cleanKey)
+        clean.seed(members: [ann], predictions: [:], cant: [:], otherBoats: [:])
+        let dirtyKey = BoatKey.saved(UUID())
+        let dirty = workspace.prepare(dirtyKey)
+        dirty.seed(members: [ann], predictions: [:], cant: [:], otherBoats: [:])
+        dirty.name = "Changed while unfolded"
+        var loaded: [String] = []
+        workspace.loader = { editor in loaded.append(editor.boatKey); return true }
+        // Loaded hours ago and untouched: fetched again so the page can't save over newer changes.
+        await workspace.refreshIfClean(cleanKey)
+        #expect(loaded == [clean.boatKey])
+        // With unsaved changes it is the coach's draft: kept as it is.
+        await workspace.refreshIfClean(dirtyKey)
+        #expect(loaded == [clean.boatKey])
+        #expect(dirty.name == "Changed while unfolded")
+    }
+
+    @Test func aCleanBoatBesideAChangedOneInItsSessionIsNotReloaded() async {
+        let workspace = BoatsWorkspace()
+        workspace.loader = { _ in true }
+        let ann = person("Ann")
+        let session = UUID()
+        let a = BoatKey.session(session: session, boat: UUID()), b = BoatKey.session(session: session, boat: UUID())
+        for key in [a, b] {
+            workspace.prepare(key).seed(members: [ann], predictions: [:], cant: [:], otherBoats: [:])
+        }
+        workspace.editor(for: a)?.name = "Changed"
+        var loaded = 0
+        workspace.loader = { _ in loaded += 1; return true }
+        // A move in the session may have touched it: reloading would undo half of that move.
+        await workspace.refreshIfClean(b)
+        #expect(loaded == 0)
+    }
+
+    @Test func backOnADirtySharedDraftAsksFirst() {
+        let workspace = BoatsWorkspace()
+        workspace.loader = { _ in true }
+        let key = BoatKey.saved(UUID())
+        let draft = workspace.prepare(key)
+        draft.seed(members: [person("Ann")], predictions: [:], cant: [:], otherBoats: [:])
+        #expect(workspace.leave(key) == .switched)
+        draft.name = "Changed"
+        #expect(workspace.leave(key) == .needsConfirm)
+        // Another boat's changes don't stop this page going back: they show as Not saved in the list.
+        let other = BoatKey.saved(UUID())
+        workspace.prepare(other).seed(members: [person("Ben")], predictions: [:], cant: [:], otherBoats: [:])
+        #expect(workspace.leave(other) == .switched)
+    }
+
+    @Test func discardOnBackDropsThatDraftAndItsSessionsButNotOthers() async {
+        let workspace = BoatsWorkspace()
+        workspace.loader = { _ in true }
+        let ann = person("Ann")
+        let session = UUID()
+        let a = BoatKey.session(session: session, boat: UUID()), b = BoatKey.session(session: session, boat: UUID())
+        let elsewhere = BoatKey.saved(UUID())
+        for key in [a, b, elsewhere] {
+            workspace.prepare(key).seed(members: [ann], predictions: [:], cant: [:], otherBoats: [:])
+            workspace.editor(for: key)?.name = "Changed"
+        }
+        var loaded: Set<BoatKey> = []
+        workspace.loader = { editor in
+            if let key = workspace.key(forDragID: editor.boatKey) {
+                loaded.insert(key)
+                editor.seed(members: [ann], predictions: [:], cant: [:], otherBoats: [:])
+            }
+            return true
+        }
+        let report = await workspace.discardDraft(a)
+        #expect(report.succeeded)
+        // The other boat in the session goes too: a move between them changes both.
+        #expect(loaded == [a, b])
+        #expect(workspace.dirtyKeys == [elsewhere])
+    }
+
+    @Test func reloadCleanRefreshesCleanBoatsOnly() async {
+        // Run on every .boatsChanged and when the phone folds or unfolds, whatever the width.
+        let workspace = BoatsWorkspace()
+        workspace.loader = { _ in true }
+        let ann = person("Ann")
+        let clean = BoatKey.saved(UUID()), dirty = BoatKey.saved(UUID())
+        for key in [clean, dirty] {
+            workspace.prepare(key).seed(members: [ann], predictions: [:], cant: [:], otherBoats: [:])
+        }
+        workspace.editor(for: dirty)?.name = "Changed"
+        var loaded: [String] = []
+        workspace.loader = { editor in loaded.append(editor.boatKey); return true }
+        await workspace.reloadClean()
+        #expect(loaded == [clean.dragID])
+        #expect(CoachBoatsView.refreshesCleanDrafts(wasWide: true, isWide: false))
+        #expect(CoachBoatsView.refreshesCleanDrafts(wasWide: false, isWide: true))
+        #expect(!CoachBoatsView.refreshesCleanDrafts(wasWide: true, isWide: true))
+    }
 }

@@ -172,6 +172,8 @@ enum Tokens {
         static let sectionBottom: CGFloat = 8
         /// Above each grouped card in Settings, and above the version line.
         static let group: CGFloat = 24
+        /// Above a page's spinner while it loads.
+        static let loadingTop: CGFloat = 40
         /// Bottom inset on tab screens so content clears the floating nav.
         static let tabScrollBottom: CGFloat = 98
         /// Between a club's name and its verified tag.
