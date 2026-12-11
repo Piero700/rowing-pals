@@ -52,4 +52,31 @@ struct ViewerRankTests {
         #expect(TestLeaderboardViewModel.rateValue(rate: nil, isEntered: false) == "—")
         #expect(TestLeaderboardViewModel.rateValue(rate: 30, isEntered: true) == "—")
     }
+
+    /// The tile and the board order the same rows with the same function, ties and an ENTERED result included.
+    @Test func tileRankEqualsBoardRankWithTiesAndEnteredResults() {
+        struct Result { let userId: UUID; let distanceM: Int; let timeMs: Int; let isEntered: Bool }
+        let tied = UUID()
+        let results = [
+            Result(userId: other, distanceM: 2000, timeMs: 400_000, isEntered: false),
+            Result(userId: tied, distanceM: 2000, timeMs: 410_000, isEntered: false),
+            Result(userId: viewer, distanceM: 2000, timeMs: 410_000, isEntered: false),
+            Result(userId: viewer, distanceM: 2000, timeMs: 405_000, isEntered: true),
+            Result(userId: UUID(), distanceM: 2000, timeMs: 450_000, isEntered: false),
+        ]
+        // The board's order (what its rows are numbered from).
+        let boardOrder = ViewerRankRules.bestFirst(results, isDurationBased: false,
+                                                   userId: { $0.userId }, distanceM: { $0.distanceM }, timeMs: { $0.timeMs })
+        let boardRank = boardOrder.firstIndex { $0.userId == viewer }.map { $0 + 1 }
+        // The tile's rank.
+        let board = ViewerRankRules.rankedBoard(
+            results: results.map { (userId: $0.userId, distanceM: $0.distanceM, timeMs: $0.timeMs) }, isDurationBased: false)
+        #expect(ViewerRankRules.viewerRank(rows: board, viewer: viewer) == boardRank)
+        #expect(boardRank == 2)
+        #expect(boardOrder.first { $0.userId == viewer }?.isEntered == true)
+        // Ties keep one fixed order however the rows arrive.
+        let reversed = ViewerRankRules.rankedBoard(
+            results: results.reversed().map { (userId: $0.userId, distanceM: $0.distanceM, timeMs: $0.timeMs) }, isDurationBased: false)
+        #expect(reversed.map(\.userId) == board.map(\.userId))
+    }
 }

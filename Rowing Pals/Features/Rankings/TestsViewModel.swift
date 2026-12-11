@@ -163,42 +163,46 @@ final class TestsViewModel {
 
         nonisolated struct Row: Decodable {
             let userId: UUID
-            let distanceKey: String
             let distanceM: Int
             let timeMs: Int
             enum CodingKeys: String, CodingKey {
                 case userId = "user_id"
-                case distanceKey = "distance_key"
                 case distanceM = "distance_m"
                 case timeMs = "time_ms"
             }
         }
         let filters = filters
-        let keys = tests.map(\.key)
-        func request(_ table: String) async -> [Row]? {
+        // The board's own query for each test (one test, the same scope and filters), so a tile
+        // and its board see the same rows; the tests are asked for at once.
+        func request(_ table: String, key: String) async -> [Row]? {
             var query = SupabaseService.shared
                 .from(table)
-                .select("user_id, distance_key, distance_m, time_ms")
+                .select("user_id, distance_m, time_ms")
+                .eq("distance_key", value: key)
                 .in("user_id", values: scopeIds)
-                .in("distance_key", values: keys)
             if let gender = filters.gender { query = query.eq("gender_at_time", value: gender.rawValue) }
             if let level = filters.level { query = query.eq("category_at_time", value: level.rawValue) }
             return try? await query.execute().value
         }
-        async let photographed = request("test_results")
-        // Before the entered-bests migration has run there are none.
-        async let entered = request("entered_results")
-        guard let photographedRows = await photographed else { return }
-        let rows = photographedRows + (await entered ?? [])
-        guard !Task.isCancelled else { return }
-
         var ranks: [String: Int] = [:]
-        for test in tests {
-            let results = rows.filter { $0.distanceKey == test.key }
-                .map { (userId: $0.userId, distanceM: $0.distanceM, timeMs: $0.timeMs) }
-            let board = ViewerRankRules.rankedBoard(results: results, isDurationBased: test.isDurationBased)
-            if let rank = ViewerRankRules.viewerRank(rows: board, viewer: viewerId) { ranks[test.key] = rank }
+        await withTaskGroup(of: (String, Int?).self) { group in
+            for test in tests {
+                group.addTask {
+                    async let photographed = request("test_results", key: test.key)
+                    // Before the entered-bests migration has run there are none.
+                    async let entered = request("entered_results", key: test.key)
+                    guard let photographedRows = await photographed else { return (test.key, nil) }
+                    let rows = photographedRows + (await entered ?? [])
+                    let board = ViewerRankRules.rankedBoard(
+                        results: rows.map { (userId: $0.userId, distanceM: $0.distanceM, timeMs: $0.timeMs) },
+                        isDurationBased: test.isDurationBased)
+                    return (test.key, ViewerRankRules.viewerRank(rows: board, viewer: viewerId))
+                }
+            }
+            for await (key, rank) in group { if let rank { ranks[key] = rank } }
         }
+        guard !Task.isCancelled else { return }
+        // Built afresh each time, so a test whose request failed shows "—", never an old place.
         viewerRanks = ranks
     }
 

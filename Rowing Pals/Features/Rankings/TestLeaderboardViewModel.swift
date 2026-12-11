@@ -181,19 +181,9 @@ final class TestLeaderboardViewModel {
             // One row per rower — their best result for this distance,
             // "better" meaning faster (distance tests) or farther
             // (duration tests).
-            var bestByUser: [UUID: ResultRow] = [:]
-            for row in resultRows {
-                guard let existing = bestByUser[row.userId] else {
-                    bestByUser[row.userId] = row
-                    continue
-                }
-                let isBetter = test.isDurationBased ? row.distanceM > existing.distanceM : row.timeMs < existing.timeMs
-                if isBetter { bestByUser[row.userId] = row }
-            }
-
-            let sorted = bestByUser.values.sorted {
-                test.isDurationBased ? $0.distanceM > $1.distanceM : $0.timeMs < $1.timeMs
-            }
+            let sorted = ViewerRankRules.bestFirst(
+                resultRows, isDurationBased: test.isDurationBased,
+                userId: { $0.userId }, distanceM: { $0.distanceM }, timeMs: { $0.timeMs })
 
             let formatter = DateFormatter()
             formatter.dateFormat = "d MMM"

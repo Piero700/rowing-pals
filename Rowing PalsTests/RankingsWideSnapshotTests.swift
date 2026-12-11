@@ -51,17 +51,18 @@ struct RankingsWideSnapshotTests {
 
     private var testList: some View {
         let tests = StandardTest.all
-        let ranks: [Int?] = [4, 9, nil, 12, 3, nil, 120, nil, 1]
-        let tiles = tests.map { TestsViewModel.Tile(test: $0, displayValue: "6:35.2") }
+        let ranks: [Int?] = [nil, nil, 4, 12, 3, nil, 9, nil, 1]
+        let values = ["1:38.5", "3:35.4", "6:35.2", "17:48.0", "21:30.1", "36:12.0", "8,104 m", "7,010 m", "15,230 m"]
+        let tiles = tests.enumerated().map { TestsViewModel.Tile(test: $0.element, displayValue: values[$0.offset % values.count]) }
         return VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.gap), count: Tokens.Wide.testTileColumns),
                       spacing: Tokens.Spacing.gap) {
                 ForEach(Array(tests.enumerated()), id: \.element.key) { index, test in
-                    TestWideTile(label: test.label, rank: ranks[index % ranks.count], isSelected: index == 2)
+                    TestWideTile(label: test.label, rank: ranks[index % ranks.count], isSelected: test.key == "2k")
                 }
                 TestWideAddTile()
             }
-            TestYourBestsCard(tiles: Array(tiles.prefix(4)), bests: Dictionary(uniqueKeysWithValues: tiles.prefix(4).map { ($0.test.key, "6:35.2") }))
+            TestYourBestsCard(tiles: Array(tiles.prefix(4)), bests: Dictionary(uniqueKeysWithValues: tiles.prefix(4).map { ($0.test.key, $0.displayValue ?? "—") }))
         }
         .padding(.leading, Tokens.Spacing.screen)
         .frame(width: Tokens.Wide.rankingsListWidth)
