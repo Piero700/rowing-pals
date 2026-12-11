@@ -514,6 +514,9 @@ enum Tokens {
         /// tiles a name opens to, five to a row.
         static let summaryDoneColumn: CGFloat = 44
         static let summaryValueColumn: CGFloat = 58
+        /// Avg and Best on a narrow card in a wide window, and the card width below which that applies.
+        static let summaryValueColumnNarrow: CGFloat = 48
+        static let summaryNarrowCard: CGFloat = 380
         static let summaryFadeColumn: CGFloat = 44
         static let tileHeight: CGFloat = 44
         static let tilesPerRow = 5

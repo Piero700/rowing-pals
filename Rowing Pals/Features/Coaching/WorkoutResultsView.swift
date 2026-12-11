@@ -120,7 +120,8 @@ struct WorkoutResultsView: View {
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
-            .padding(.bottom, 40)
+            // Wide, the floating tab bar sits over the pane's foot.
+            .padding(.bottom, isWide ? Tokens.Spacing.tabScrollBottom : 40)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -228,21 +229,41 @@ struct WorkoutResultsView: View {
 
     private func rowerCard(_ row: WorkoutResultsViewModel.Row, hasPieces: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: Tokens.Spacing.loose) {
-                AvatarPlaceholder(diameter: Tokens.Size.rowerCardAvatar, name: row.rower.displayName, userId: row.rower.id)
-                VStack(alignment: .leading, spacing: 2) {
+            if showsNotepadBeside {
+                // Narrow half: avatar, name and status on the first line, the target text under
+                // them at the full width.
+                HStack(alignment: .top, spacing: Tokens.Spacing.loose) {
+                    AvatarPlaceholder(diameter: Tokens.Size.rowerCardAvatar, name: row.rower.displayName, userId: row.rower.id)
                     Text(row.rower.displayName)
                         .textStyle(Typography.rowTitle)
                         .foregroundStyle(Tokens.Ink.primary)
-                        .lineLimit(1)
-                    Text(row.targetText)
-                        .textStyle(Typography.meta)
-                        .tabularNumerals()
-                        .foregroundStyle(Tokens.Ink.secondary)
-                        .lineLimit(showsNotepadBeside ? nil : 2)
+                        .frame(maxWidth: .infinity, minHeight: Tokens.Size.rowerCardAvatar, alignment: .leading)
+                    statusChip(row.status)
+                        .frame(minHeight: Tokens.Size.rowerCardAvatar)
                 }
-                Spacer(minLength: 0)
-                statusChip(row.status)
+                Text(row.targetText)
+                    .textStyle(Typography.meta)
+                    .tabularNumerals()
+                    .foregroundStyle(Tokens.Ink.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, Tokens.Spacing.tight)
+            } else {
+                HStack(spacing: Tokens.Spacing.loose) {
+                    AvatarPlaceholder(diameter: Tokens.Size.rowerCardAvatar, name: row.rower.displayName, userId: row.rower.id)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.rower.displayName)
+                            .textStyle(Typography.rowTitle)
+                            .foregroundStyle(Tokens.Ink.primary)
+                            .lineLimit(1)
+                        Text(row.targetText)
+                            .textStyle(Typography.meta)
+                            .tabularNumerals()
+                            .foregroundStyle(Tokens.Ink.secondary)
+                            .lineLimit(showsNotepadBeside ? nil : 2)
+                    }
+                    Spacer(minLength: 0)
+                    statusChip(row.status)
+                }
             }
             if hasPieces && row.status != .notYet && row.status != .absent {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight, alignment: .leading), count: repColumns),
