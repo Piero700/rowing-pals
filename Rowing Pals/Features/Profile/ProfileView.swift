@@ -166,7 +166,8 @@ struct ProfileView: View {
             AllPersonalBestsView(tiles: viewModel.pbTiles)
         }
         .sheet(isPresented: $isShowingSettings, onDismiss: { Task { await viewModel.load() } }) {
-            SettingsView()
+            // A sheet doesn't inherit the width, so it measures its own.
+            SettingsView().measuresLayoutWidth()
         }
     }
 

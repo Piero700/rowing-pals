@@ -26,6 +26,15 @@ struct SettingsStackDepthTests {
         #expect(finished)
     }
 
+    /// The two-column Settings of the unfolded iPhone Duo (decision 118) builds on the same stack,
+    /// so its two columns must not nest the view type any deeper than one.
+    @Test func settingsWideStaysInsideStack() async {
+        let finished = await Self.runOnSmallStack {
+            _ = SettingsView(layoutWidthOverride: .wide).body
+        }
+        #expect(finished)
+    }
+
     /// Runs `work` on a fresh thread with a small stack. The view isn't shown, only built, so calling
     /// its main-actor body from this thread is safe for the test.
     private static func runOnSmallStack(_ work: @escaping @MainActor () -> Void) async -> Bool {

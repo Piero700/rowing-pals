@@ -144,6 +144,8 @@ struct ReviewSheetView: View {
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Review session") { dismissScreen() } }
         .safeAreaInset(edge: .bottom, spacing: 0) { ReviewPostBar(viewModel: viewModel, onPosted: onPosted) }
+        // The form (with its header and Post bar) stays a readable column when wide; the camera is not capped.
+        .readableColumn()
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .dismissesKeyboardOnTap()

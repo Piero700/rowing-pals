@@ -24,7 +24,7 @@ struct RouteHost: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            RouteDestination(route: root)
+            RouteColumn(route: root)
                 // Swipe from the left edge to close this area, like going back (decision 61).
                 .edgeSwipeToDismiss()
                 // The workout screen draws its own back button over its photo.
@@ -43,7 +43,7 @@ struct RouteHost: View {
                 .navigationDestination(for: AppRoute.self) { route in
                     // The stack's own swipe takes a pushed screen back (decision 61); any
                     // `edgeSwipeToDismiss()` inside it sees it was pushed and stands aside.
-                    RouteDestination(route: route)
+                    RouteColumn(route: route)
                 }
         }
         .tint(Tokens.Accent.brand)
@@ -62,7 +62,17 @@ struct RouteHost: View {
             }
         })
         .sheet(isPresented: $isShowingSettings) {
-            SettingsView()
+            // A sheet doesn't inherit the width, so it measures its own.
+            SettingsView().measuresLayoutWidth()
+        }
+    }
+
+    /// Screens that lay themselves out in two panes when wide (decision 118); every other route is
+    /// a single column that stays a readable width.
+    static func hasWideLayout(_ route: AppRoute) -> Bool {
+        switch route {
+        case .post, .coachRower, .workoutResults, .notepad, .notebook, .sessionBoat, .savedBoat, .profile: true
+        default: false
         }
     }
 
@@ -75,6 +85,19 @@ struct RouteHost: View {
              .event, .newEvent, .editEvent, .waterSession, .newWaterSession, .sessionBoat, .savedBoat, .newAnnouncement, .editAnnouncement,
              .challenge, .newChallenge, .editChallenge, .ergEvent, .newErgEvent, .editErgEvent, .seasonWrapped: true
         default: false
+        }
+    }
+}
+
+/// A route's screen, held to a readable column when wide unless it has a wide layout of its own.
+private struct RouteColumn: View {
+    let route: AppRoute
+
+    var body: some View {
+        if RouteHost.hasWideLayout(route) {
+            RouteDestination(route: route)
+        } else {
+            RouteDestination(route: route).readableColumn()
         }
     }
 }

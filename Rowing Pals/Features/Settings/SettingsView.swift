@@ -11,6 +11,9 @@ import SwiftUI
 struct SettingsView: View {
     @State private var viewModel = SettingsViewModel()
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.layoutWidth) private var measuredLayoutWidth
+    /// Set by the stack-depth test to build the two-column layout; nil everywhere else.
+    var layoutWidthOverride: LayoutWidth?
     @State private var isShowingTerms = false
     @State private var isShowingDeleteConfirmation = false
     @State private var isShowingPrivacyPolicy = false
@@ -61,7 +64,84 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                if isWide {
+                    // Two columns side by side, the sections in order, split half-way (decision 118).
+                    HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
+                        VStack(alignment: .leading, spacing: 0) { firstColumn }
+                        VStack(alignment: .leading, spacing: 0) { secondColumn }
+                    }
+                    .padding(.horizontal, Tokens.Spacing.screen)
+                    .padding(.top, 4)
+                    .padding(.bottom, 40)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        firstColumn
+                        secondColumn
+                    }
+                    .padding(.horizontal, Tokens.Spacing.screen)
+                    .padding(.top, 4)
+                    .padding(.bottom, 40)
+                }
+            }
+            .scrollIndicators(.hidden)
+            .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Settings") { dismiss() } }
+            .background(Tokens.Base.ground)
+            .toolbar(.hidden, for: .navigationBar)
+            .task { await viewModel.load() }
+            .task {
+                if let viewer = try? await ViewerContext.shared.current() {
+                    canSwitchVersion = viewer.isCoach && viewer.isRower
+                    canChooseWaterScope = viewer.isRower && viewer.clubId != nil
+                        && WaterCalendarScope.canChoose(isCoach: viewer.isCoach, clubRole: viewer.clubRole)
+                    if viewer.clubRole == .owner, let clubId = viewer.clubId {
+                        ownedClub = (clubId, viewer.clubName ?? "Your club")
+                        verification = (try? await ClubService.verificationStatus()) ?? .none
+                    }
+                    if viewer.isCoach, viewer.clubId != nil {
+                        clubWeek = (viewer.clubName ?? "your club", await CalendarService.weekStart())
+                    }
+                }
+            }
+            .sheet(isPresented: $isShowingTerms) {
+                TermsOfServiceView()
+            }
+            .sheet(isPresented: $isShowingPrivacyPolicy) {
+                PrivacyPolicyView()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    Task { await push.refreshAuthorizationStatus() }
+                }
+            }
+            .disabled(viewModel.isDeletingAccount)
+            .overlay {
+                if viewModel.isDeletingAccount {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(.ultraThinMaterial)
+                }
+            }
+            .alert(
+                "Delete your account?",
+                isPresented: $isShowingDeleteConfirmation
+            ) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete", role: .destructive) {
+                    Task { await viewModel.deleteAccount() }
+                }
+            } message: {
+                Text("This permanently deletes your account and everything you've posted. This can't be undone.")
+            }
+        }
+        // The page-sized sheet is what gives Settings room for two columns on the unfolded
+        // iPhone Duo; on a compact screen a sheet is full-width whatever its sizing.
+        .presentationSizing(.page)
+    }
+
+    // MARK: - Columns
+
+    private var isWide: Bool { (layoutWidthOverride ?? measuredLayoutWidth) == .wide }
+
+    /// The sections down to Logging: the left column when wide.
+    @ViewBuilder private var firstColumn: some View {
                     if canSwitchVersion {
                         switchVersionRow
                     }
@@ -181,7 +261,10 @@ struct SettingsView: View {
                             .padding(.top, Tokens.Spacing.tight)
                             .guidance()
                     }
+    }
 
+    /// Notifications to the version: the right column when wide.
+    @ViewBuilder private var secondColumn: some View {
                     SettingsNotificationsSection(viewModel: viewModel, push: push)
 
                     SettingsGroup(title: "Privacy") {
@@ -293,59 +376,6 @@ struct SettingsView: View {
                         .foregroundStyle(Tokens.Ink.secondary)
                         .frame(maxWidth: .infinity)
                         .padding(.top, Tokens.Spacing.group)
-                }
-                .padding(.horizontal, Tokens.Spacing.screen)
-                .padding(.top, 4)
-                .padding(.bottom, 40)
-            }
-            .scrollIndicators(.hidden)
-            .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Settings") { dismiss() } }
-            .background(Tokens.Base.ground)
-            .toolbar(.hidden, for: .navigationBar)
-            .task { await viewModel.load() }
-            .task {
-                if let viewer = try? await ViewerContext.shared.current() {
-                    canSwitchVersion = viewer.isCoach && viewer.isRower
-                    canChooseWaterScope = viewer.isRower && viewer.clubId != nil
-                        && WaterCalendarScope.canChoose(isCoach: viewer.isCoach, clubRole: viewer.clubRole)
-                    if viewer.clubRole == .owner, let clubId = viewer.clubId {
-                        ownedClub = (clubId, viewer.clubName ?? "Your club")
-                        verification = (try? await ClubService.verificationStatus()) ?? .none
-                    }
-                    if viewer.isCoach, viewer.clubId != nil {
-                        clubWeek = (viewer.clubName ?? "your club", await CalendarService.weekStart())
-                    }
-                }
-            }
-            .sheet(isPresented: $isShowingTerms) {
-                TermsOfServiceView()
-            }
-            .sheet(isPresented: $isShowingPrivacyPolicy) {
-                PrivacyPolicyView()
-            }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
-                    Task { await push.refreshAuthorizationStatus() }
-                }
-            }
-            .disabled(viewModel.isDeletingAccount)
-            .overlay {
-                if viewModel.isDeletingAccount {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(.ultraThinMaterial)
-                }
-            }
-            .alert(
-                "Delete your account?",
-                isPresented: $isShowingDeleteConfirmation
-            ) {
-                Button("Cancel", role: .cancel) {}
-                Button("Delete", role: .destructive) {
-                    Task { await viewModel.deleteAccount() }
-                }
-            } message: {
-                Text("This permanently deletes your account and everything you've posted. This can't be undone.")
-            }
-        }
     }
 
     // MARK: - v3 building blocks
