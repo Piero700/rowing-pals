@@ -152,16 +152,10 @@ struct TestLeaderboardView: View {
                     }
                     if row.isEntered {
                         // Typed in on "Your bests", not photographed (user, 2026-12-11).
-                        Text("ENTERED")
-                            .textStyle(Typography.tag)
-                            .foregroundStyle(Tokens.Ink.secondary)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 2)
-                            .background {
-                                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                    .fill(Tokens.Ink.primary.opacity(0.1))
-                            }
-                            .accessibilityLabel("Entered, not photographed")
+                        GreyTag(text: "ENTERED", accessibilityText: "Entered, not photographed")
+                    } else if row.isEdited {
+                        // A photographed result whose numbers were changed from the photo's.
+                        GreyTag.edited
                     }
                     if row.isRecentPB {
                         Text("PB")

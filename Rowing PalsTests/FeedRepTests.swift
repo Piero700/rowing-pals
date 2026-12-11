@@ -45,19 +45,20 @@ struct FeedRepTests {
         #expect(unknown.reps.isEmpty)
     }
 
-    @Test func aRepWithNoTimeOrDistanceIsLeftOutButKeepsItsNumber() throws {
+    /// A rep with no time or metres means not every rep is there: no table (user, 2026-12-11).
+    @Test func aRepWithNoTimeOrDistanceMeansNoTable() throws {
         let segment = try Self.segment(isInterval: true, times: "[105000, 0, 107000]", metres: "[500, 500, 0]", rates: "[30, 30, 30]")
-        #expect(segment.reps.map(\.number) == [1])
+        #expect(segment.reps.isEmpty)
     }
 
-    @Test func splitIsRoundedFromTimeAndMetres() throws {
-        let segment = try Self.segment(isInterval: true, times: "[52000]", metres: "[250]", rates: "null")
-        #expect(segment.reps.first?.splitMs == 104_000)
-        let odd = try Self.segment(isInterval: true, times: "[100001]", metres: "[499]", rates: "null")
-        #expect(odd.reps.first?.splitMs == 100_201)
+    @Test func splitIsRoundedFromTimeAndMetres() {
+        let quarter = FeedRep.make(isInterval: true, timesMs: [52000], distancesM: [250], rates: nil)
+        #expect(quarter.first?.splitMs == 104_000)
+        let odd = FeedRep.make(isInterval: true, timesMs: [100001], distancesM: [499], rates: nil)
+        #expect(odd.first?.splitMs == 100_201)
     }
 
-    // MARK: The total says how many reps (user, 2026-12-11)
+    // MARK: Every rep there, or none shown (user, 2026-12-11)
 
     private static func fiveK(times: [Int], metres: [Int]) -> [FeedRep] {
         FeedRep.make(isInterval: true, timesMs: times, distancesM: metres, rates: nil, pieceDistanceM: 5000)
@@ -71,21 +72,23 @@ struct FeedRepTests {
         #expect(reps.count == 10)
         #expect(reps.map(\.timeMs) == (1...10).map { 100_000 + $0 * 100 })
         #expect(reps.map(\.number) == Array(1...10))
-        #expect(FeedRep.missingRepsNote(reps, pieceDistanceM: 5000) == nil)
     }
 
-    @Test func fewerRepsThanTheTotalSaysAreNoted() {
-        let reps = Self.fiveK(times: (1...8).map { 100_000 + $0 }, metres: Array(repeating: 500, count: 8))
-        #expect(reps.count == 8)
-        #expect(FeedRep.missingRepsNote(reps, pieceDistanceM: 5000) == "8 of 10 reps were on the photo")
+    @Test func repsMissingFromThePhotosShowNoTable() {
+        // 8 of a 10 × 500m: no table, never made-up rows — the post shows the summary.
+        #expect(Self.fiveK(times: (1...8).map { 100_000 + $0 }, metres: Array(repeating: 500, count: 8)).isEmpty)
+        // The first 4 of a 20 × 1:00 (metres differ, the times don't reach the 20:00).
+        let four = FeedRep.make(isInterval: true, timesMs: Array(repeating: 60_000, count: 4),
+                                distancesM: [290, 288, 291, 287], rates: nil, pieceDistanceM: 5800, pieceTimeMs: 1_200_000)
+        #expect(four.isEmpty)
     }
 
-    @Test func timedRepsAreLeftAsTheyAre() {
-        // 4 × 5min: every rep's metres differ, so the total says nothing about the count.
+    @Test func timedRepsShowWhenTheirTimesMakeThePiece() {
+        // 5 × 5min: every rep's metres differ; their times add up to the piece's 25:00.
         let reps = FeedRep.make(isInterval: true, timesMs: Array(repeating: 300_000, count: 5),
-                                distancesM: [1400, 1410, 1395, 1402, 1388], rates: nil, pieceDistanceM: 5600)
+                                distancesM: [1400, 1410, 1395, 1402, 1388], rates: nil,
+                                pieceDistanceM: 6995, pieceTimeMs: 1_500_000)
         #expect(reps.count == 5)
-        #expect(FeedRep.missingRepsNote(reps, pieceDistanceM: 5600) == nil)
     }
 
     @Test func thePostSaysWhenItWentUp() {

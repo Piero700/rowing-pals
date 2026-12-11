@@ -30,8 +30,24 @@ final class PostDetailViewModel {
         let splitMs: Int?
         let rate: Double?
         let monitorPhotoPath: String?
-        /// An interval piece's reps; empty for a continuous one.
+        /// The photos of the piece's next screens, joined onto it when posted (decision 111).
+        var screenPhotoPaths: [String] = []
+        /// Its numbers differ from what its photos read (user, 2026-12-11: shown as EDITED).
+        var wasEdited = false
+        /// An interval piece's reps, only when every one is there; empty otherwise.
         var reps: [FeedRep] = []
+
+        /// Every photo of the piece, its first screen first.
+        var photoPaths: [String] { [monitorPhotoPath].compactMap { $0 } + screenPhotoPaths }
+    }
+
+    /// One photo of the post as the full-screen viewer and the photo strip show it.
+    struct PostPhoto: Identifiable, Equatable {
+        let path: String
+        let bucket: String
+        /// "MAIN · 2 OF 3" for a piece's screens; nil for an extra photo or the selfie.
+        let caption: String?
+        var id: String { bucket + "/" + path }
     }
 
     struct TestBanner {
@@ -164,12 +180,16 @@ final class PostDetailViewModel {
                     let splitMs: Int?
                     let rate: Double?
                     let monitorPhotoPath: String?
+                    let screenPhotoPaths: [String]?
+                    let wasEdited: Bool?
                     let isInterval: Bool?
                     let repTimesMs: [Int]?
                     let repDistancesM: [Int]?
                     let repRates: [Int]?
                     enum CodingKeys: String, CodingKey {
                         case id, label, position
+                        case screenPhotoPaths = "screen_photo_paths"
+                        case wasEdited = "was_edited"
                         case isInterval = "is_interval"
                         case repTimesMs = "rep_times_ms"
                         case repDistancesM = "rep_distances_m"
@@ -227,7 +247,7 @@ final class PostDetailViewModel {
                 user_id, type, caption, workout_label, total_distance_m, total_time_ms, avg_split_ms, avg_rate, \
                 photo_verified, logged_late, is_private, posted_at, \
                 profiles!sessions_user_id_fkey(id, display_name, category, gender, clubs(*)), \
-                segments(id, label, position, distance_m, time_ms, split_ms, rate, monitor_photo_path, is_interval, rep_times_ms, rep_distances_m, rep_rates), \
+                segments(id, label, position, distance_m, time_ms, split_ms, rate, monitor_photo_path, screen_photo_paths, was_edited, is_interval, rep_times_ms, rep_distances_m, rep_rates), \
                 session_photos(position, path)
                 """)
                 .eq("id", value: sessionId)
@@ -247,7 +267,7 @@ final class PostDetailViewModel {
             postedAt = row.postedAt
             segments = row.segments
                 .sorted { $0.position < $1.position }
-                .map { DetailSegment(id: $0.id, label: $0.label, position: $0.position, distanceM: $0.distanceM, timeMs: $0.timeMs, splitMs: $0.splitMs, rate: $0.rate, monitorPhotoPath: $0.monitorPhotoPath, reps: FeedRep.make(isInterval: $0.isInterval, timesMs: $0.repTimesMs, distancesM: $0.repDistancesM, rates: $0.repRates, pieceDistanceM: $0.distanceM)) }
+                .map { DetailSegment(id: $0.id, label: $0.label, position: $0.position, distanceM: $0.distanceM, timeMs: $0.timeMs, splitMs: $0.splitMs, rate: $0.rate, monitorPhotoPath: $0.monitorPhotoPath, screenPhotoPaths: $0.screenPhotoPaths ?? [], wasEdited: $0.wasEdited ?? false, reps: FeedRep.make(isInterval: $0.isInterval, timesMs: $0.repTimesMs, distancesM: $0.repDistancesM, rates: $0.repRates, pieceDistanceM: $0.distanceM, pieceTimeMs: $0.timeMs)) }
             isOwnPost = row.userId == userId
             isPrivate = row.isPrivate
             workoutLabel = row.workoutLabel
@@ -298,11 +318,46 @@ final class PostDetailViewModel {
         return segment.label.rawValue.uppercased()
     }
 
+    /// Photographed and with any number changed from what its photos read: the post says EDITED.
+    var isEdited: Bool { photoVerified && segments.contains(where: \.wasEdited) }
+
+    /// Every photo of the post in the order the viewer pages through them: each piece's screens in
+    /// workout order, then the extra photos, then the selfie (user, 2026-12-11: every photo kept,
+    /// "for evidence purposes", and each can be opened and zoomed).
+    var allPhotos: [PostPhoto] {
+        var photos: [PostPhoto] = []
+        for segment in segments {
+            let paths = segment.photoPaths
+            for (index, path) in paths.enumerated() {
+                let name = badgeText(for: segment)
+                let caption = paths.count > 1 ? "\(name) · \(index + 1) OF \(paths.count)" : name
+                photos.append(PostPhoto(path: path, bucket: "monitors", caption: caption))
+            }
+        }
+        photos += galleryPaths.map { PostPhoto(path: $0, bucket: "monitors", caption: nil) }
+        if selfieURL != nil {
+            photos.append(PostPhoto(path: FeedViewModel.selfiePath(userId: author?.id ?? UUID(), sessionId: sessionId),
+                                    bucket: "selfies", caption: nil))
+        }
+        return photos
+    }
+
+    /// The link a post photo is shown from.
+    func url(for photo: PostPhoto) -> URL? {
+        photo.bucket == "selfies" ? selfieURL : monitorURLs[photo.path]
+    }
+
+    /// The photos below the big one: every photo except the hero's first monitor photo and the
+    /// selfie (shown on the photo itself).
+    var stripPhotos: [PostPhoto] {
+        allPhotos.filter { $0.bucket == "monitors" && $0.path != segments.first?.monitorPhotoPath }
+    }
+
     // MARK: - Photos
 
     @MainActor
     private func fetchPhotoURLs(authorId: UUID) async {
-        let monitorPaths = segments.compactMap(\.monitorPhotoPath) + galleryPaths
+        let monitorPaths = segments.flatMap(\.photoPaths) + galleryPaths
         async let monitors = Self.signURLs(bucket: "monitors", paths: monitorPaths)
         async let selfies = Self.signURLs(bucket: "selfies", paths: [FeedViewModel.selfiePath(userId: authorId, sessionId: sessionId)])
         let (monitorResults, selfieResults) = await (monitors, selfies)

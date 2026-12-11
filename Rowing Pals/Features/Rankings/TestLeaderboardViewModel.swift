@@ -32,6 +32,8 @@ final class TestLeaderboardViewModel {
         let isRecentPB: Bool
         /// The rower's best here is one they typed in, not a photographed result.
         var isEntered = false
+        /// A photographed best whose numbers were changed from what the photo read (user, 2026-12-11).
+        var isEdited = false
         /// From a batched `daily_totals` fetch computed client-side via
         /// `StreakCalculator`, not a `current_streak(...)` RPC call per row.
         let streakDays: Int
@@ -115,8 +117,15 @@ final class TestLeaderboardViewModel {
                 let categoryAtTime: RowerCategory
                 let setAt: Date
                 let author: Author
+                /// The piece the result came from: was it changed from what its photo read?
+                let segment: SegmentRef?
                 /// Typed in on "Your bests", not photographed (user, 2026-12-11): marked "Entered".
                 var isEntered = false
+
+                struct SegmentRef: Decodable {
+                    let wasEdited: Bool?
+                    enum CodingKeys: String, CodingKey { case wasEdited = "was_edited" }
+                }
 
                 enum CodingKeys: String, CodingKey {
                     case userId = "user_id"
@@ -126,17 +135,18 @@ final class TestLeaderboardViewModel {
                     case categoryAtTime = "category_at_time"
                     case setAt = "set_at"
                     case author = "profiles"
+                    case segment = "segments"
                 }
             }
 
             // Photographed results, and the bests rowers typed in (entered_results, user
             // 2026-12-11): the board shows each rower's better of the two.
-            func query(_ table: String) -> PostgrestFilterBuilder {
+            func query(_ table: String, withPiece: Bool) -> PostgrestFilterBuilder {
                 var query = SupabaseService.shared
                     .from(table)
                     .select("""
                     user_id, distance_m, time_ms, split_ms, category_at_time, set_at, \
-                    profiles(display_name, clubs(*))
+                    profiles(display_name, clubs(*))\(withPiece ? ", segments(was_edited)" : "")
                     """)
                     .eq("distance_key", value: test.key)
                     .in("user_id", values: scopeIds)
@@ -149,9 +159,9 @@ final class TestLeaderboardViewModel {
                 return query
             }
 
-            async let photographed: [ResultRow] = query("test_results").execute().value
+            async let photographed: [ResultRow] = query("test_results", withPiece: true).execute().value
             // Before the entered-bests migration has run there are none.
-            async let enteredRequest: [ResultRow]? = try? await query("entered_results").execute().value
+            async let enteredRequest: [ResultRow]? = try? await query("entered_results", withPiece: false).execute().value
             let entered = (await enteredRequest ?? []).map { row in
                 var row = row
                 row.isEntered = true
@@ -226,6 +236,7 @@ final class TestLeaderboardViewModel {
                     dateLabel: formatter.string(from: row.setAt),
                     isRecentPB: !row.isEntered && row.setAt >= sevenDaysAgo,
                     isEntered: row.isEntered,
+                    isEdited: row.segment?.wasEdited ?? false,
                     streakDays: StreakCalculator.streak(activeDays: activeDaysByUser[row.userId] ?? [])
                 )
             }

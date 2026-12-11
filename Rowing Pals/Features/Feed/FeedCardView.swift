@@ -47,6 +47,11 @@ struct FeedCardView: View {
                 .padding(.top, Tokens.Spacing.loose)
             metricTrio
                 .padding(.vertical, Tokens.Spacing.loose)
+            if post.isEdited {
+                // Numbers changed from what the monitor photos read (user, 2026-12-11).
+                GreyTag.edited
+                    .padding(.bottom, Tokens.Spacing.tight)
+            }
             if let caption = post.caption, !caption.isEmpty {
                 Text(caption)
                     .textStyle(Typography.bodyV3)

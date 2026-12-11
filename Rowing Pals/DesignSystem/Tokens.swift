@@ -262,6 +262,8 @@ enum Tokens {
         static let zoneBar: CGFloat = 14
         static let zoneSwatch: CGFloat = 10
         static let chip: CGFloat = 24
+        /// A photo in the strip under a post (its next screens and extra photos).
+        static let postStripPhoto: CGFloat = 150
         static let checkmark: CGFloat = 22
         /// The round icon at the top of a notice sheet ("UEA Boat Club has coaches").
         static let noticeIcon: CGFloat = 56
@@ -447,6 +449,14 @@ enum Tokens {
         static let segment: CGFloat = 12
         /// The rep table's "#" column; the other four share the rest.
         static let repNumberColumn: CGFloat = 28
+    }
+
+    /// The small grey word tags (ENTERED, EDITED), as the leaderboard's category tag.
+    enum Tag {
+        static let horizontalPadding: CGFloat = 4
+        static let verticalPadding: CGFloat = 2
+        static let cornerRadius: CGFloat = 5
+        static let fillOpacity: Double = 0.1
     }
 
     /// Review session's rep splits (user, 2026-12-11): the collapsed row, and the table it opens.

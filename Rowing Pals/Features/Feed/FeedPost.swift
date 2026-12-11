@@ -36,6 +36,8 @@ struct FeedPost: Decodable, Identifiable {
         let monitorPhotoPath: String?
         /// The piece that leads the post (docs/design/v2-decisions.md #10).
         let isLead: Bool
+        /// Its numbers differ from what its photos read (user, 2026-12-11).
+        var wasEdited: Bool? = nil
         /// Interval pieces carry one time, metres and rate per rep (decision 104). Rates are nil on
         /// posts made before they were stored.
         let isInterval: Bool?
@@ -45,7 +47,7 @@ struct FeedPost: Decodable, Identifiable {
 
         var reps: [FeedRep] {
             FeedRep.make(isInterval: isInterval, timesMs: repTimesMs, distancesM: repDistancesM, rates: repRates,
-                         pieceDistanceM: distanceM)
+                         pieceDistanceM: distanceM, pieceTimeMs: timeMs)
         }
 
         enum CodingKeys: String, CodingKey {
@@ -59,6 +61,7 @@ struct FeedPost: Decodable, Identifiable {
             case repTimesMs = "rep_times_ms"
             case repDistancesM = "rep_distances_m"
             case repRates = "rep_rates"
+            case wasEdited = "was_edited"
         }
     }
 
@@ -105,6 +108,8 @@ struct FeedPost: Decodable, Identifiable {
     let totalTimeMs: Int
     let avgSplitMs: Int?
     let avgRate: Double?
+    /// Photographed, with a number changed from what the photos read: the post says EDITED.
+    var isEdited: Bool { photoVerified && segments.contains { $0.wasEdited == true } }
     let photoVerified: Bool
     let loggedLate: Bool
     /// The session's test result beat the rower's previous best (decision 12).

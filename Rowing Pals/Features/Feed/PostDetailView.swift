@@ -26,6 +26,8 @@ struct PostDetailView: View {
     @State private var isShowingAllComments = false
     @State private var isConfirmingDelete = false
     @State private var isShowingDeleteBubble = false
+    /// The full-screen photo viewer, when a photo is open.
+    @State private var viewer: PhotoViewerRequest?
     /// The "Trained with" picker, for the post's author (decision 90).
     @State private var isTagging = false
     /// Called with the comment total whenever it changes, so the feed card underneath updates.
@@ -72,6 +74,9 @@ struct PostDetailView: View {
             // and hears the new total here.
             NotificationCenter.default.post(name: .commentCountChanged, object: viewModel.sessionId,
                                             userInfo: ["count": count])
+        }
+        .fullScreenCover(item: $viewer) { request in
+            PhotoViewer(images: request.images, startIndex: request.startIndex)
         }
         .fullScreenCover(isPresented: $isShowingAllComments) {
             CommentsView(thread: viewModel.thread, subtitle: threadSubtitle, canComment: viewModel.canInteract)
@@ -165,6 +170,11 @@ struct PostDetailView: View {
             .aspectRatio(contentMode: .fill)
             .frame(height: Self.heroHeight)
             .clipped()
+            // Tap the photo to open it full screen and zoom (user, 2026-12-11).
+            .contentShape(Rectangle())
+            .onTapGesture { if let heroPhoto { openViewer(at: heroPhoto) } }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Open photo")
 
             // Tap-to-swap, BeReal-style — unchanged from the pre-redesign
             // screen, just repositioned under the back button. Only when the session has a
@@ -417,6 +427,10 @@ struct PostDetailView: View {
                 Text("SESSION TOTAL")
                     .textStyle(Typography.label)
                     .foregroundStyle(Tokens.Ink.secondary)
+                if viewModel.isEdited {
+                    // Numbers changed from what the monitor photos read (user, 2026-12-11).
+                    GreyTag.edited
+                }
                 Spacer()
                 // No "Photo-verified" label (decision 38): verification still decides what
                 // reaches the leaderboards, it just isn't shown.
@@ -489,13 +503,6 @@ struct PostDetailView: View {
                         detailSegmentRow(segment)
                         if !segment.reps.isEmpty {
                             RepTableView(reps: segment.reps)
-                            if let note = FeedRep.missingRepsNote(segment.reps, pieceDistanceM: segment.distanceM) {
-                                Text(note)
-                                    .textStyle(Typography.meta)
-                                    .tabularNumerals()
-                                    .foregroundStyle(Tokens.Ink.secondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
                         }
                     }
                 }
@@ -514,6 +521,9 @@ struct PostDetailView: View {
             .aspectRatio(contentMode: .fill)
             .frame(width: 38, height: 38)
             .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .onTapGesture {
+                if let photo = viewModel.allPhotos.first(where: { $0.path == segment.monitorPhotoPath }) { openViewer(at: photo) }
+            }
             Text(viewModel.badgeText(for: segment))
                 .textStyle(Typography.label)
                 .foregroundStyle(Tokens.Ink.secondary)
@@ -652,49 +662,33 @@ struct PostDetailView: View {
         }
     }
 
-    // MARK: - Extra-photo gallery
+    // MARK: - Photos
 
-    /// "An optional extra-photo gallery, only if the session has extra
-    /// photos beyond the two dual-camera shots." The data model has no
-    /// separate photo-gallery field (see `Session`/`Segment` — one monitor
-    /// photo per segment, one selfie per session); the real equivalent
-    /// here is any *other* segment's monitor photo (warmup/cooldown/extra)
-    /// beyond the hero segment already shown full-bleed up top. Only
-    /// renders at all when at least one exists.
-    private var extraPhotoSegments: [PostDetailViewModel.DetailSegment] {
-        viewModel.segments.dropFirst().filter { $0.monitorPhotoPath != nil }
+    /// Every photo below the big one, each opening full screen (user, 2026-12-11).
+    private var extraPhotoGallery: some View {
+        PostPhotoStrip(photos: viewModel.stripPhotos, url: { viewModel.url(for: $0) }) { openViewer(at: $0) }
     }
 
-    @ViewBuilder
-    private var extraPhotoGallery: some View {
-        if !extraPhotoSegments.isEmpty || !viewModel.galleryPaths.isEmpty {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.gap) {
-                Text("MORE PHOTOS")
-                    .textStyle(Typography.label)
-                    .foregroundStyle(Tokens.Ink.secondary)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Tokens.Spacing.gap) {
-                        // Photos the rower added in the review screen's photo
-                        // strip come first, then other pieces' monitor photos.
-                        ForEach(viewModel.galleryPaths, id: \.self) { path in
-                            CachedAsyncImage(url: viewModel.monitorURLs[path]) {
-                                PhotoPlaceholder(cornerRadius: Tokens.Radius.photo, caption: nil)
-                            }
-                            .aspectRatio(contentMode: .fill)
-                            .frame(width: 150, height: 150)
-                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.photo, style: .continuous))
-                        }
-                        ForEach(extraPhotoSegments) { segment in
-                            CachedAsyncImage(url: segment.monitorPhotoPath.flatMap { viewModel.monitorURLs[$0] }) {
-                                PhotoPlaceholder(cornerRadius: Tokens.Radius.photo, caption: segment.label.rawValue.uppercased())
-                            }
-                            .aspectRatio(contentMode: .fill)
-                            .frame(width: 150, height: 150)
-                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.photo, style: .continuous))
-                        }
-                    }
-                }
+    /// The photo the big one shows: the selfie when swapped to it, else the first monitor photo.
+    private var heroPhoto: PostDetailViewModel.PostPhoto? {
+        let all = viewModel.allPhotos
+        return isSelfiePrimary ? all.first { $0.bucket == "selfies" } : all.first { $0.bucket == "monitors" }
+    }
+
+    /// Opens the full-screen viewer at `photo`, able to page through every photo of the post and
+    /// zoom, as on Review. The photos come from the cache (already on screen) or are fetched.
+    private func openViewer(at photo: PostDetailViewModel.PostPhoto) {
+        let photos = viewModel.allPhotos
+        Task {
+            var images: [UIImage] = []
+            var start = 0
+            for candidate in photos {
+                guard let url = viewModel.url(for: candidate), let image = await ImageCache.shared.load(url) else { continue }
+                if candidate == photo { start = images.count }
+                images.append(image)
             }
+            guard !images.isEmpty else { return }
+            viewer = PhotoViewerRequest(images: images, startIndex: start)
         }
     }
 
