@@ -47,6 +47,8 @@ struct RouteHost: View {
                 }
         }
         .tint(Tokens.Accent.brand)
+        // Inside the measurer below, so the sheet is given the window's width, not its own.
+        .settingsSheet(isPresented: $isShowingSettings)
         // A full-screen cover doesn't inherit the shell's width, so measure it again here.
         .measuresLayoutWidth()
         .environment(barVisibility)
@@ -61,10 +63,6 @@ struct RouteHost: View {
                 path.append(route)
             }
         })
-        .sheet(isPresented: $isShowingSettings) {
-            // A sheet doesn't inherit the width, so it measures its own.
-            SettingsView().measuresLayoutWidth()
-        }
     }
 
     /// Screens that lay themselves out in two panes when wide (decision 118); every other route is
@@ -72,6 +70,14 @@ struct RouteHost: View {
     static func hasWideLayout(_ route: AppRoute) -> Bool {
         switch route {
         case .post, .coachRower, .workoutResults, .notepad, .notebook, .sessionBoat, .savedBoat, .profile: true
+        default: false
+        }
+    }
+
+    /// The camera screens fill the window whatever its width.
+    static func isFullBleed(_ route: AppRoute) -> Bool {
+        switch route {
+        case .log, .logWorkout, .scanMonitor: true
         default: false
         }
     }
@@ -94,10 +100,7 @@ private struct RouteColumn: View {
     let route: AppRoute
 
     var body: some View {
-        if RouteHost.hasWideLayout(route) {
-            RouteDestination(route: route)
-        } else {
-            RouteDestination(route: route).readableColumn()
-        }
+        RouteDestination(route: route)
+            .readableColumn(isEnabled: !RouteHost.hasWideLayout(route) && !RouteHost.isFullBleed(route))
     }
 }

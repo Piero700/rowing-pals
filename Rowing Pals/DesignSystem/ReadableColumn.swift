@@ -9,23 +9,22 @@ import SwiftUI
 /// (decision 118), centred in the window. Does nothing when compact.
 private struct ReadableColumn: ViewModifier {
     @Environment(\.layoutWidth) private var layoutWidth
+    let isEnabled: Bool
 
+    /// One view path whatever the width, so a screen's state survives a fold or unfold.
     func body(content: Content) -> some View {
-        if layoutWidth == .wide {
-            content
-                .frame(maxWidth: Tokens.Wide.formMaxWidth)
-                .frame(maxWidth: .infinity)
-                // The bands either side match the screen's own ground.
-                .background(Tokens.Base.ground.ignoresSafeArea())
-        } else {
-            content
-        }
+        let isCapped = isEnabled && layoutWidth == .wide
+        content
+            .frame(maxWidth: isCapped ? Tokens.Wide.formMaxWidth : .infinity)
+            .frame(maxWidth: .infinity)
+            // The bands either side match the screen's own ground; nothing is drawn when compact.
+            .background((isCapped ? Tokens.Base.ground : Color.clear).ignoresSafeArea())
     }
 }
 
 extension View {
     /// Caps the width at `Tokens.Wide.formMaxWidth` and centres it, when the window is wide.
-    func readableColumn() -> some View {
-        modifier(ReadableColumn())
+    func readableColumn(isEnabled: Bool = true) -> some View {
+        modifier(ReadableColumn(isEnabled: isEnabled))
     }
 }

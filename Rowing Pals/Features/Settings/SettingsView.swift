@@ -131,9 +131,6 @@ struct SettingsView: View {
                 Text("This permanently deletes your account and everything you've posted. This can't be undone.")
             }
         }
-        // The page-sized sheet is what gives Settings room for two columns on the unfolded
-        // iPhone Duo; on a compact screen a sheet is full-width whatever its sizing.
-        .presentationSizing(.page)
     }
 
     // MARK: - Columns
@@ -437,6 +434,39 @@ struct SettingsView: View {
             },
             set: { guidanceChoice = ($0 ? GuidanceRules.Choice.on : .off).rawValue }
         )
+    }
+}
+
+/// Presents Settings as a sheet. A sheet doesn't inherit custom environment values, so this hands it
+/// the presenter's (window's) width, and asks for a page-sized sheet only when that is wide.
+private struct SettingsSheet: ViewModifier {
+    @Binding var isPresented: Bool
+    var onDismiss: (() -> Void)?
+    @Environment(\.layoutWidth) private var layoutWidth
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented, onDismiss: onDismiss) {
+            SettingsView()
+                .environment(\.layoutWidth, layoutWidth)
+                .presentationSizing(PresentationSizingSelector(isWide: layoutWidth == .wide))
+        }
+    }
+}
+
+/// Page-sized when wide, the system's choice otherwise (the two differ in type, so one value picks).
+private struct PresentationSizingSelector: PresentationSizing {
+    let isWide: Bool
+
+    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+        isWide ? PagePresentationSizing.page.proposedSize(for: root, context: context)
+               : AutomaticPresentationSizing.automatic.proposedSize(for: root, context: context)
+    }
+}
+
+extension View {
+    /// Apply inside the view that measures the window's width (`measuresLayoutWidth()`).
+    func settingsSheet(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil) -> some View {
+        modifier(SettingsSheet(isPresented: isPresented, onDismiss: onDismiss))
     }
 }
 

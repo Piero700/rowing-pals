@@ -165,10 +165,7 @@ struct ProfileView: View {
         .fullScreenCover(isPresented: $isShowingAllPBs) {
             AllPersonalBestsView(tiles: viewModel.pbTiles)
         }
-        .sheet(isPresented: $isShowingSettings, onDismiss: { Task { await viewModel.load() } }) {
-            // A sheet doesn't inherit the width, so it measures its own.
-            SettingsView().measuresLayoutWidth()
-        }
+        .settingsSheet(isPresented: $isShowingSettings, onDismiss: { Task { await viewModel.load() } })
     }
 
     // MARK: - Figures
