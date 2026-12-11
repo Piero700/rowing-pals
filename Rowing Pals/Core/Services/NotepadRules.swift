@@ -387,7 +387,8 @@ nonisolated enum NotepadRules {
                       newIndices: Set(numbers.indices.filter { !oldNumbers.contains(numbers[$0]) }))
     }
 
-    private static func overlapLength(_ previous: [MonitorRow], _ incoming: [MonitorRow]) -> Int {
+    /// How many rows at the end of `previous` are the rows at the start of `incoming` (0 when none).
+    static func overlapLength(_ previous: [MonitorRow], _ incoming: [MonitorRow]) -> Int {
         for k in stride(from: min(previous.count, incoming.count), through: 1, by: -1) {
             let pairs = Array(zip(previous.suffix(k), incoming.prefix(k)))
             let allClose = pairs.allSatisfy { pair in

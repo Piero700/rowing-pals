@@ -85,6 +85,8 @@ struct CaptureView: View {
     private struct LibraryStart: Hashable {
         let id = UUID()
         let jpegs: [Data]
+        /// When each photo was taken, where it says, to put a workout's screens in order.
+        let takenAt: [Date?]
     }
 
     var body: some View {
@@ -139,7 +141,7 @@ struct CaptureView: View {
         }
         .navigationDestination(item: $libraryStart) { start in
             ReviewSheetView(selfieJPEG: nil, isLiveCapture: false, initialMonitorPhotos: start.jpegs,
-                            linkedWorkout: linkedWorkout, onPosted: onPosted)
+                            initialTakenAt: start.takenAt, linkedWorkout: linkedWorkout, onPosted: onPosted)
         }
         .navigationDestination(isPresented: $isManualEntry) {
             ReviewSheetView(selfieJPEG: nil, isLiveCapture: false, initialMonitorPhotos: [],
@@ -448,16 +450,18 @@ struct CaptureView: View {
     private func startFromLibrary(_ items: [PhotosPickerItem]) async {
         defer { libraryItems = [] }
         var jpegs: [Data] = []
+        var takenAt: [Date?] = []
         for item in items {
             guard
                 let data = try? await item.loadTransferable(type: Data.self),
                 let jpeg = await PhotoDownscaler.jpeg(from: data, maxPixelSide: 1600, quality: 0.8, screenFormat: true)
             else { continue }
             jpegs.append(jpeg)
+            takenAt.append(PhotoDownscaler.takenAt(in: data))
         }
         guard !jpegs.isEmpty else { return }
         viewModel.stop()
-        libraryStart = LibraryStart(jpegs: jpegs)
+        libraryStart = LibraryStart(jpegs: jpegs, takenAt: takenAt)
     }
 
     // MARK: - Help

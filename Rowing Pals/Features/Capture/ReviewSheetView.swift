@@ -31,12 +31,14 @@ struct ReviewSheetView: View {
     @FocusState private var focusedField: ReviewField?
 
     private let initialMonitorPhotos: [Data]
+    private let initialTakenAt: [Date?]
 
     /// A photographed session passes both photos; a manual entry passes none
     /// for both.
-    init(selfieJPEG: Data?, isLiveCapture: Bool, initialMonitorPhotos: [Data], linkedWorkout: CoachWorkout? = nil,
-         onPosted: @escaping () -> Void) {
+    init(selfieJPEG: Data?, isLiveCapture: Bool, initialMonitorPhotos: [Data], initialTakenAt: [Date?] = [],
+         linkedWorkout: CoachWorkout? = nil, onPosted: @escaping () -> Void) {
         self.initialMonitorPhotos = initialMonitorPhotos
+        self.initialTakenAt = initialTakenAt
         self.onPosted = onPosted
         _viewModel = State(initialValue: ReviewSheetViewModel(
             selfieJPEG: selfieJPEG, isLiveCapture: isLiveCapture, startsBlank: initialMonitorPhotos.isEmpty, linkedWorkout: linkedWorkout
@@ -62,7 +64,8 @@ struct ReviewSheetView: View {
                             onNotMonitor: viewModel.canMoveToGallery(segment)
                                 ? { viewModel.moveSegmentToGallery(segment.id) } : nil,
                             onJoinPrevious: viewModel.canJoinWithPrevious(segment)
-                                ? { viewModel.joinWithPrevious(segment.id) } : nil
+                                ? { viewModel.joinWithPrevious(segment.id) } : nil,
+                            onAddPhoto: { isShowingAddPhotoChoice = true }
                         )
                     }
                 }
@@ -151,7 +154,7 @@ struct ReviewSheetView: View {
         .task { await viewModel.loadOpenEvents() }
         .task {
             guard viewModel.segments.isEmpty, !initialMonitorPhotos.isEmpty else { return }
-            await viewModel.addInitialPhotos(initialMonitorPhotos)
+            await viewModel.addInitialPhotos(initialMonitorPhotos, takenAt: initialTakenAt)
             focusFirstLowConfidenceField()
         }
         .confirmationDialog("Add photo", isPresented: $isShowingAddPhotoChoice) {
@@ -187,7 +190,7 @@ struct ReviewSheetView: View {
                 let data = try? await item.loadTransferable(type: Data.self),
                 let jpeg = await Self.downscaledJPEG(from: data)
             else { continue }
-            await viewModel.addPhoto(jpeg)
+            await viewModel.addPhoto(jpeg, takenAt: PhotoDownscaler.takenAt(in: data))
         }
         pickedItems = []
     }

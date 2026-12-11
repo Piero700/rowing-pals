@@ -3,6 +3,7 @@
 //  Rowing Pals
 //
 
+import ImageIO
 import UIKit
 
 /// Shrinks a photo to JPEG with its longest side capped, off the main actor. Decoding a camera
@@ -39,5 +40,27 @@ nonisolated enum PhotoDownscaler {
             image.draw(in: CGRect(origin: .zero, size: size))
         }
         return resized.jpegData(compressionQuality: quality)
+    }
+
+    /// When a library photo was taken, from its own data (EXIF "date taken", with its time-zone
+    /// offset when the photo has one, else the phone's time zone). Read before the photo is shrunk,
+    /// since a shrunk copy keeps none of it, and used only to put a workout's screens in order: it
+    /// isn't stored or posted. Nil when the photo doesn't say.
+    static func takenAt(in data: Data, timeZone: TimeZone = .current) -> Date? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any],
+              let taken = exif[kCGImagePropertyExifDateTimeOriginal] as? String
+        else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        if let offset = exif[kCGImagePropertyExifOffsetTimeOriginal] as? String {
+            formatter.dateFormat = "yyyy:MM:dd HH:mm:ssxxx"
+            if let date = formatter.date(from: taken + offset) { return date }
+        }
+        formatter.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        formatter.timeZone = timeZone
+        return formatter.date(from: taken)
     }
 }

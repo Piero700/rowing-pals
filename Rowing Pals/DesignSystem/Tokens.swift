@@ -449,6 +449,16 @@ enum Tokens {
         static let repNumberColumn: CGFloat = 28
     }
 
+    /// Review session's rep splits (user, 2026-12-11): the collapsed row, and the table it opens.
+    enum Review {
+        /// The rep number's column, as on the post's rep table.
+        static let repNumberColumn: CGFloat = 28
+        /// Space between a rep row's fields.
+        static let repFieldSpacing: CGFloat = 6
+        /// Inside a rep field's box, each side: four fields share one row.
+        static let repFieldPadding: CGFloat = 6
+    }
+
     enum Grouped {
         static let radius: CGFloat = 12
         static let rowHeight: CGFloat = 44

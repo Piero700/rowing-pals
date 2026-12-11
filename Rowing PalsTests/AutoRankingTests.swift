@@ -148,6 +148,7 @@ struct AutoRankingTests {
         vm.segments.append(DraftSegment(label: .main, photoJPEG: Data([0]),
                                         fields: Self.intervalFields(total: (5000, 942_900), reps: [Self.rep(1, 95_000)])))
         #expect(!vm.joinNextScreen(Self.intervalFields(total: (4000, 760_000), reps: [Self.rep(1, 95_000)]), photo: Data([1])))
-        #expect(vm.segments[0].postedReps.count == 1)
+        #expect(vm.segments[0].photos == [Data([0])])
+        #expect(vm.segments[0].repRows.count == 1)
     }
 }

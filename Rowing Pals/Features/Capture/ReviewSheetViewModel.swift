@@ -264,13 +264,16 @@ final class ReviewSheetViewModel {
     @ObservationIgnored
     var fieldReader: (Data) async -> ParsedMonitorFields = { await ReviewSheetViewModel.extractFields(from: $0) }
 
-    /// The photos a session starts with (Log's library button can pass several). The first becomes
-    /// a piece even if it doesn't look like a monitor; the rest are read like any added photo.
+    /// The photos a session starts with (Log's library button can pass several), each with when it
+    /// was taken when the photo says (`takenAt`, in the same order; shorter or empty is fine). The
+    /// first becomes a piece even if it doesn't look like a monitor; the rest are read like any
+    /// added photo.
     @MainActor
-    func addInitialPhotos(_ jpegs: [Data]) async {
+    func addInitialPhotos(_ jpegs: [Data], takenAt: [Date?] = []) async {
         guard let first = jpegs.first else { return }
-        await addSegment(from: first)
-        for jpeg in jpegs.dropFirst() { await addPhoto(jpeg) }
+        func taken(_ index: Int) -> Date? { takenAt.indices.contains(index) ? takenAt[index] : nil }
+        await addSegment(from: first, takenAt: taken(0))
+        for (index, jpeg) in jpegs.enumerated().dropFirst() { await addPhoto(jpeg, takenAt: taken(index)) }
     }
 
     /// Runs OCR on a monitor photo (just taken, or picked from the library) and appends it as a new
@@ -278,60 +281,51 @@ final class ReviewSheetViewModel {
     /// photo, one piece); anything added after defaults to Extra rather than
     /// guessing which of warmup/main/cooldown it is.
     @MainActor
-    func addSegment(from jpeg: Data) async {
+    func addSegment(from jpeg: Data, takenAt: Date? = nil) async {
         isProcessingPhoto = true
         defer { isProcessingPhoto = false }
 
         let fields = await fieldReader(jpeg)
-        if joinNextScreen(fields, photo: jpeg) { return }
+        if joinNextScreen(fields, photo: jpeg, takenAt: takenAt) { return }
         let label: SegmentLabel = segments.isEmpty ? .main : .extra
-        segments.append(DraftSegment(label: label, photoJPEG: jpeg, fields: fields))
+        segments.append(DraftSegment(label: label, photoJPEG: jpeg, fields: fields, takenAt: takenAt))
     }
 
-    /// A photo of the next screen of a workout already on Review (the same total at the top, for an
-    /// interval workout or a continuous piece) adds its rows to that piece instead of becoming a new
-    /// one, so every rep counts on the leaderboards (decision 104). Rows on both screens are kept
-    /// once (`NotepadRules.join`), whatever order the screens were taken in. The photo is kept on
-    /// the piece too, after the ones already there, so every screen can be looked at.
+    /// A photo of another screen of a workout already on Review (the same total at the top, for an
+    /// interval workout or a continuous piece) joins that piece instead of becoming a new one, so
+    /// every rep counts on the leaderboards (decision 104). The piece's screens are then put in
+    /// workout order, whatever order they were added in (`ScreenOrder`), and their rows joined
+    /// again, each kept once (`NotepadRules.join`). The photo is kept on the piece, in that order.
     @discardableResult
-    func joinNextScreen(_ fields: ParsedMonitorFields, photo: Data) -> Bool {
+    func joinNextScreen(_ fields: ParsedMonitorFields, photo: Data, takenAt: Date? = nil) -> Bool {
         guard let time = fields.elapsedTimeMs.value, let distance = fields.distanceM.value else { return false }
-        if fields.isInterval {
-            guard let reps = fields.repRows, !reps.isEmpty,
-                  let index = segments.firstIndex(where: {
-                      $0.isInterval && !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
-                  })
-            else { return false }
-            segments[index].repRows = NotepadRules.join(segments[index].repRows, reps).rows
-            segments[index].photos.append(photo)
-            return true
-        }
-        guard let rows = fields.splitRows, !rows.isEmpty,
+        let rows = (fields.isInterval ? fields.repRows : fields.splitRows) ?? []
+        guard !rows.isEmpty,
               let index = segments.firstIndex(where: {
-                  !$0.isInterval && !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
+                  $0.isInterval == fields.isInterval && !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
               })
         else { return false }
-        segments[index].splitRows = NotepadRules.join(segments[index].splitRows, rows).rows
-        segments[index].photos.append(photo)
+        segments[index].addScreen(DraftScreen(photos: [DraftPhoto(jpeg: photo)], rows: rows, takenAt: takenAt))
         return true
     }
 
     /// Joins a piece onto the one above it by hand, for screens the reader didn't match: this
-    /// piece's photos go after the earlier piece's and its rows are joined onto the earlier piece's
-    /// (`NotepadRules.join`), then this piece is removed. A no-op for the first piece or a manual one.
-    /// If one is an interval workout and the other a continuous piece their rows can't be joined:
-    /// only the photos move, and the rows of the removed piece are dropped.
+    /// piece's screens join the earlier piece's, all put in workout order with their rows joined
+    /// (`DraftSegment.addScreens`), then this piece is removed. A no-op for the first piece or a
+    /// manual one. If one is an interval workout and the other a continuous piece their rows can't
+    /// be joined: only the photos move, and the rows of the removed piece are dropped.
     func joinWithPrevious(_ id: DraftSegment.ID) {
         guard let index = segments.firstIndex(where: { $0.id == id }), !segments[index].isManual,
               let previous = segments[..<index].lastIndex(where: { !$0.isManual })
         else { return }
         let removed = segments.remove(at: index)
-        segments[previous].photos += removed.photos
-        if segments[previous].isInterval && removed.isInterval {
-            segments[previous].repRows = NotepadRules.join(segments[previous].repRows, removed.repRows).rows
-        } else if !segments[previous].isInterval && !removed.isInterval {
-            segments[previous].splitRows = NotepadRules.join(segments[previous].splitRows, removed.splitRows).rows
+        let sameKind = segments[previous].isInterval == removed.isInterval
+        var screens = removed.screens
+        if screens.allSatisfy({ $0.rows.isEmpty }), sameKind, !screens.isEmpty {
+            screens[0].rows = removed.isInterval ? removed.repRows : removed.splitRows
         }
+        if !sameKind { screens = screens.map { DraftScreen(photos: $0.photos, rows: [], takenAt: $0.takenAt) } }
+        segments[previous].addScreens(screens)
     }
 
     /// Adds a blank piece to a manual entry, e.g. a warm-up before the main
@@ -349,15 +343,15 @@ final class ReviewSheetViewModel {
     /// editable, added to the total); anything else is an environment photo
     /// (docs/design/v2-decisions.md #8–9).
     @MainActor
-    func addPhoto(_ jpeg: Data) async {
+    func addPhoto(_ jpeg: Data, takenAt: Date? = nil) async {
         isProcessingPhoto = true
         defer { isProcessingPhoto = false }
 
         let fields = await fieldReader(jpeg)
         if fields.looksLikeMonitor {
-            if joinNextScreen(fields, photo: jpeg) { return }
+            if joinNextScreen(fields, photo: jpeg, takenAt: takenAt) { return }
             let label: SegmentLabel = segments.isEmpty ? .main : .extra
-            segments.append(DraftSegment(label: label, photoJPEG: jpeg, fields: fields))
+            segments.append(DraftSegment(label: label, photoJPEG: jpeg, fields: fields, takenAt: takenAt))
         } else if galleryPhotos.count < Self.maxGalleryPhotos {
             galleryPhotos.append(GalleryPhoto(jpeg: jpeg, fields: fields))
         }
@@ -711,7 +705,7 @@ final class ReviewSheetViewModel {
                     rate: segment.rate,
                     monitorPhotoPath: monitorPaths[index],
                     ocrConfidence: segment.isManual ? nil : segment.ocrConfidence,
-                    wasEdited: segment.wasEdited,
+                    wasEdited: segment.numbersEdited,
                     isLead: segment.id == leadID,
                     repDistanceM: segment.repDistanceM,
                     splits500Ms: segment.postedSplitRowsMs,

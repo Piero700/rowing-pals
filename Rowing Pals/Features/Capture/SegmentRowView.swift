@@ -41,6 +41,8 @@ struct SegmentRowView: View {
     var onNotMonitor: (() -> Void)?
     /// Shown when an earlier piece sits above: joins this piece's photos to it, as one workout.
     var onJoinPrevious: (() -> Void)?
+    /// Opens Add photo, for a piece whose photos don't show every rep.
+    var onAddPhoto: (() -> Void)?
 
     @State private var distanceText: String
     @State private var timeText: String
@@ -71,7 +73,8 @@ struct SegmentRowView: View {
         isLead: Bool = false,
         onRemove: (() -> Void)? = nil,
         onNotMonitor: (() -> Void)? = nil,
-        onJoinPrevious: (() -> Void)? = nil
+        onJoinPrevious: (() -> Void)? = nil,
+        onAddPhoto: (() -> Void)? = nil
     ) {
         self._segment = segment
         self.focusedField = focusedField
@@ -79,6 +82,7 @@ struct SegmentRowView: View {
         self.onRemove = onRemove
         self.onNotMonitor = onNotMonitor
         self.onJoinPrevious = onJoinPrevious
+        self.onAddPhoto = onAddPhoto
         let value = segment.wrappedValue
         // A manual piece starts blank — "0" and "0:00.0" would have to be
         // deleted before typing.
@@ -123,7 +127,11 @@ struct SegmentRowView: View {
                     .foregroundStyle(Tokens.Accent.brand)
             }
             if segment.isInterval && !segment.isManual {
-                repsLine
+                if segment.repsAreComplete {
+                    ReviewRepSplits(segment: $segment)
+                } else {
+                    ReviewMissingReps(segment: segment) { onAddPhoto?() }
+                }
             }
             if segment.isManual {
                 Text("Enter the stroke rate from your session.")
@@ -190,6 +198,23 @@ struct SegmentRowView: View {
             RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
                 .strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline)
         }
+        // A corrected rep moves the piece's totals: show them, unless the rower is typing one.
+        .onChange(of: segment.distanceM) { _, new in
+            guard !isFocused(.distance) else { return }
+            distanceText = new > 0 ? String(new) : ""
+        }
+        .onChange(of: segment.timeMs) { _, new in
+            guard !isFocused(.time) else { return }
+            timeText = Self.shown(new)
+        }
+        .onChange(of: segment.rate) { _, new in
+            guard !isFocused(.rate) else { return }
+            rateText = new > 0 ? new.formattedRate : ""
+        }
+    }
+
+    private func isFocused(_ field: DraftSegment.Field) -> Bool {
+        focusedField.wrappedValue == .field(segmentId: segment.id, field: field)
     }
 
     private var lowConfidenceCaption: String {
@@ -383,27 +408,6 @@ struct SegmentRowView: View {
                 .focused(focusedField, equals: .field(segmentId: segment.id, field: .rate))
                 .onSubmit(commitRate)
                 .fieldBox(highlighted: segment.lowConfidenceFields.contains(.rate))
-        }
-    }
-
-    /// An interval workout's reps read so far, each ranked on its own (decision 104): "5 of 10 reps
-    /// read", with how to add the rest while some are missing.
-    private var repsLine: some View {
-        let read = segment.postedReps.count
-        let expected = segment.expectedRepCount
-        let count = expected.map { "\(min(read, $0)) of \($0) reps read" } ?? "\(read) \(read == 1 ? "rep" : "reps") read"
-        let isMissing = expected.map { read < $0 } ?? false
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(count)
-                .textStyle(Typography.statLabel)
-                .tabularNumerals()
-                .foregroundStyle(Tokens.Ink.secondary)
-            if isMissing || read == 0 {
-                Text("Scroll the monitor to the next reps and add a photo of that screen: its reps join this piece.")
-                    .textStyle(Typography.statLabel)
-                    .foregroundStyle(Tokens.Ink.secondary)
-                    .guidance()
-            }
         }
     }
 

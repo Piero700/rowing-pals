@@ -23,6 +23,9 @@ struct TurnRulesTests {
         segment.repRows = (1...reps).map {
             MonitorRow(timeMs: 100_000 + $0, distanceM: 500, splitMs: 100_000, rate: 24, number: $0)
         }
+        // The piece's totals are its reps added up, so every rep is there.
+        segment.distanceM = reps * 500
+        segment.timeMs = (1...reps).reduce(0) { $0 + 100_000 + $1 }
         return segment
     }
 
@@ -95,9 +98,13 @@ struct TurnRulesTests {
         #expect(result.first?.repIndex == nil)
     }
 
-    @Test func testTurnPieceRateMatchesItsRepWhenARepIsUnreadable() {
+    /// A rep that didn't read means not every rep is there (user, 2026-12-11): the piece is rowed
+    /// as one, never split into the reps that did read.
+    @Test func aPieceWithAnUnreadableRepIsOnePiece() {
         let segment = Self.segmentWithUnreadableMiddleRep()
-        #expect(TurnRules.pieces(in: [segment]).map(\.rate) == [28, 32])
+        let pieces = TurnRules.pieces(in: [segment])
+        #expect(pieces.count == 1)
+        #expect(pieces.first?.repIndex == nil)
     }
 
     static func segmentWithUnreadableMiddleRep() -> DraftSegment {
@@ -108,12 +115,16 @@ struct TurnRulesTests {
             MonitorRow(timeMs: nil, distanceM: 500, splitMs: nil, rate: 30, number: 2),
             MonitorRow(timeMs: 102_000, distanceM: 500, splitMs: 102_000, rate: 32, number: 3),
         ]
+        segment.distanceM = 1500
+        segment.timeMs = 303_000
         return segment
     }
 
-    @Test func testPostedRepRatesSkipUnreadableRepLikePostedReps() {
+    /// No reps are made up and none are posted with one missing: only the summary goes up.
+    @Test func aPieceWithAnUnreadableRepPostsNoReps() {
         let segment = Self.segmentWithUnreadableMiddleRep()
-        #expect(segment.postedReps.count == 2)
-        #expect(segment.postedRepRates == [28, 32])
+        #expect(segment.isInterval && !segment.repsAreComplete)
+        #expect(segment.postedReps.isEmpty)
+        #expect(segment.postedRepRates.isEmpty)
     }
 }
