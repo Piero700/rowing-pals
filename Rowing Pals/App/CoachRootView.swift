@@ -55,6 +55,8 @@ struct CoachRootView: View {
                 }
                 .ignoresSafeArea(.container, edges: .bottom)
             }
+            // After the overlay, so the tab bar in it sees the width too.
+            .measuresLayoutWidth()
             .environment(barVisibility)
             // The first-run tour (decision 109), over the tabs and the bar.
             .modifier(FirstRunTour(mode: .coaching, steps: TourRules.coachSteps,

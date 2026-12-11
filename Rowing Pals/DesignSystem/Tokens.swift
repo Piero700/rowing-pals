@@ -565,6 +565,43 @@ enum Tokens {
         static let cardGap: CGFloat = 12
     }
 
+    /// Wide layouts for the unfolded iPhone Duo (decision 118): the breakpoint, pane widths and
+    /// column counts every two-pane screen uses.
+    enum Wide {
+        /// A window at least this wide (pt) is wide.
+        static let breakpoint: CGFloat = 700
+        /// The floating tab bar stops growing here and sits centred.
+        static let tabBarMaxWidth: CGFloat = 420
+        /// A single-column form or detail screen stops growing here and sits centred.
+        static let formMaxWidth: CGFloat = 600
+        /// Between two panes.
+        static let paneGap: CGFloat = 12
+
+        // Pane widths.
+        static let listPaneWidth: CGFloat = 300
+        static let narrowPaneWidth: CGFloat = 220
+        static let feedListWidth: CGFloat = 235
+        static let sidePaneWidth: CGFloat = 255
+        static let rankingsListWidth: CGFloat = 200
+        static let profileLeftWidth: CGFloat = 240
+        static let boatsListWidth: CGFloat = 190
+        static let unseatedWidth: CGFloat = 170
+
+        /// The widest a seat's slot grows in a crew boat.
+        static let crewSeatSpacingMax: CGFloat = 112
+        /// The notepad sits beside the results from this width (pt) up.
+        static let notepadBesideResultsMin: CGFloat = 640
+
+        // Column counts.
+        static let profileBestsColumns = 4
+        static let profilePostsColumns = 5
+        static let testTileColumns = 2
+        static let coachPostsColumns = 3
+
+        /// A chip on a calendar day: an 11 pt caption.
+        static let calendarChipFont = Typography.Style(size: 11, weight: .medium, trackingEm: 0, uppercase: false)
+    }
+
     /// v3 motion. Callers skip animation when Reduce Motion is on.
     enum Motion {
         /// Press feedback on every button.

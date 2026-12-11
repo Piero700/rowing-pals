@@ -39,7 +39,14 @@ struct FloatingTabBar<Tab: Hashable>: View {
 
     @Environment(FloatingBarVisibility.self) private var visibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutWidth) private var layoutWidth
     @Namespace private var thumb
+
+    /// The gap to the screen sides; none when wide, where the bar is capped and centred instead.
+    private var sideInset: CGFloat {
+        guard layoutWidth == .compact else { return 0 }
+        return showsLog ? Tokens.Size.navSideInset : Tokens.Size.navSideInsetNoLog
+    }
 
     var body: some View {
         HStack(spacing: Tokens.Size.navGap) {
@@ -62,7 +69,9 @@ struct FloatingTabBar<Tab: Hashable>: View {
                     .onTapGesture {}
             }
         }
-        .padding(.horizontal, showsLog ? Tokens.Size.navSideInset : Tokens.Size.navSideInsetNoLog)
+        // Wide (the unfolded Duo): the bar keeps its phone proportions, centred, not stretched.
+        .frame(maxWidth: layoutWidth == .wide ? Tokens.Wide.tabBarMaxWidth : nil)
+        .padding(.horizontal, sideInset)
         .padding(.bottom, Tokens.Size.navBottomInset)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: visibility.isExpanded)
     }
