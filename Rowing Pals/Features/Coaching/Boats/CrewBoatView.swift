@@ -23,12 +23,19 @@ struct CrewBoatView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.layoutWidth) private var layoutWidth
     @Environment(\.isDetailPane) private var isDetailPane
+    @Environment(\.closeRoute) private var closeRoute
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
     private static let buttonShape = RoundedRectangle(cornerRadius: Tokens.Boat.seatButtonRadius, style: .continuous)
 
     init(mode: CrewBoatViewModel.Mode) {
         _viewModel = State(initialValue: CrewBoatViewModel(mode: mode))
+    }
+
+    /// The coach's open boat on the iPhone Duo, handed between the pane and the phone's page with
+    /// its unsaved edits (decision 118).
+    init(viewModel: CrewBoatViewModel) {
+        _viewModel = State(initialValue: viewModel)
     }
 
     var body: some View {
@@ -54,10 +61,11 @@ struct CrewBoatView: View {
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .dismissesKeyboardOnTap()
-        .task { await viewModel.load() }
+        // A boat handed over on a fold is already loaded and may hold edits.
+        .task { if !viewModel.hasLoaded { await viewModel.load() } }
         .alert("Delete \(viewModel.name.isEmpty ? "this boat" : viewModel.name)?", isPresented: $isConfirmingDelete) {
             Button("Delete", role: .destructive) {
-                Task { if await viewModel.delete() { dismiss() } }
+                Task { if await viewModel.delete() { close() } }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -86,7 +94,7 @@ struct CrewBoatView: View {
             }
         }
         .scrollIndicators(.hidden)
-        .scrollClipDisabled()
+        .sidewaysRowClip()
 
         if !viewModel.type.isSculling {
             FormLabel("Rigging").padding(.top, Tokens.Spacing.card)
@@ -128,7 +136,7 @@ struct CrewBoatView: View {
         }
 
         Button {
-            Task { if await viewModel.save() { dismiss() } }
+            Task { if await viewModel.save() { close() } }
         } label: {
             if viewModel.isSaving {
                 ProgressView().tint(Tokens.Ink.onBrand)
@@ -209,7 +217,13 @@ struct CrewBoatView: View {
             }
         }
         .scrollIndicators(.hidden)
-        .scrollClipDisabled()
+        .sidewaysRowClip()
+    }
+
+    /// Back to the list: in the pane beside the boats list, the pane closes the boat (there is no
+    /// screen under it to go back to); on the phone, as always, the page goes back.
+    private func close() {
+        if isDetailPane { closeRoute() } else { dismiss() }
     }
 
     /// The ring round the chosen colour.

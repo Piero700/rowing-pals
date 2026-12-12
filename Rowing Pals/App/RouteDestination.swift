@@ -11,6 +11,9 @@ import SwiftUI
 struct RouteDestination: View {
     let route: AppRoute
 
+    @Environment(\.openBoatDraft) private var openBoat
+    @Environment(\.sharedBoatRoute) private var sharedBoatRoute
+
     @ViewBuilder
     var body: some View {
         switch route {
@@ -84,9 +87,9 @@ struct RouteDestination: View {
         case .newWaterSession(let seed):
             WaterSessionView(sessionId: nil, seed: seed)
         case .sessionBoat(let sessionId, let boatId):
-            CrewBoatView(mode: .session(sessionId, boat: boatId))
+            boatPage(.session(sessionId, boat: boatId))
         case .savedBoat(let id):
-            CrewBoatView(mode: .saved(id))
+            boatPage(.saved(id))
         case .rowerWaterSession(let sessionId):
             RowerWaterSessionView(sessionId: sessionId)
         case .newAnnouncement:
@@ -116,5 +119,14 @@ struct RouteDestination: View {
         case .checkSplits(let sessionId):
             CheckSplitsView(sessionId: sessionId)
         }
+    }
+
+    /// A boat's page: the coach's open boat when this is the Boats tab's boat (so its edits survive
+    /// a fold), otherwise a page of its own.
+    private func boatPage(_ mode: CrewBoatViewModel.Mode) -> CrewBoatView {
+        if let openBoat, sharedBoatRoute == route, let model = openBoat.model(for: route) {
+            return CrewBoatView(viewModel: model)
+        }
+        return CrewBoatView(mode: mode)
     }
 }

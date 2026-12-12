@@ -27,6 +27,18 @@ enum AdaptiveSplitRules {
         }
     }
 
+    /// Folding the iPhone Duo: the boat beside the Boats list goes onto the phone's stack, with its
+    /// unsaved edits (decision 118). nil for every other split and when no boat is shown.
+    static func handsToPhone(_ shown: AppRoute?, kind: SplitKind) -> AppRoute? {
+        guard let shown, kind == .coachBoats, capturesInDetail(shown, kind: kind) else { return nil }
+        return shown
+    }
+
+    /// Unfolding: the boat the phone has open over the Boats tab moves into the pane beside the list.
+    static func takesFromPhone(_ coverRoute: AppRoute?, kind: SplitKind) -> AppRoute? {
+        handsToPhone(coverRoute, kind: kind)
+    }
+
     /// What the detail pane shows: the chosen route while it still exists, otherwise the
     /// screen's default detail (nil when there is none, which shows the empty pane).
     static func shownDetail(selected: AppRoute?, fallback: AppRoute?, stillExists: (AppRoute) -> Bool) -> AppRoute? {

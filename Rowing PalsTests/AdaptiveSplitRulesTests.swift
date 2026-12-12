@@ -44,6 +44,33 @@ struct AdaptiveSplitRulesTests {
         #expect(!AdaptiveSplitRules.capturesInDetail(.waterSession(id), kind: .coachBoats))
     }
 
+    @Test func foldingHandsOnlyTheBoatsPaneBoatToThePhone() {
+        let boat = AppRoute.savedBoat(id)
+        #expect(AdaptiveSplitRules.handsToPhone(boat, kind: .coachBoats) == boat)
+        #expect(AdaptiveSplitRules.handsToPhone(nil, kind: .coachBoats) == nil)
+        #expect(AdaptiveSplitRules.handsToPhone(.savedBoat(nil), kind: .coachBoats) == nil)
+        #expect(AdaptiveSplitRules.handsToPhone(.coachRower(id), kind: .coachRowers) == nil)
+        #expect(AdaptiveSplitRules.takesFromPhone(boat, kind: .coachBoats) == boat)
+        #expect(AdaptiveSplitRules.takesFromPhone(boat, kind: .coachRowers) == nil)
+    }
+
+    @MainActor @Test func theOpenBoatKeepsOneModelPerBoat() {
+        let draft = OpenBoatDraft()
+        let boat = AppRoute.sessionBoat(session: id, boat: UUID())
+        let first = draft.model(for: boat)
+        #expect(first != nil)
+        // The pane's page and the phone's page get the same model, so edits go with it.
+        #expect(draft.model(for: boat) === first)
+        // Another boat starts fresh and replaces it; going back starts fresh too.
+        let other = draft.model(for: .savedBoat(UUID()))
+        #expect(other !== first)
+        #expect(draft.model(for: boat) !== first)
+        // A new boat is never shared.
+        #expect(draft.model(for: .savedBoat(nil)) == nil)
+        draft.clear()
+        #expect(draft.route == nil)
+    }
+
     @Test func staleSelectionFallsBack() {
         let gone = AppRoute.post(UUID()), fallback = AppRoute.post(id)
         #expect(AdaptiveSplitRules.shownDetail(selected: gone, fallback: fallback, stillExists: { $0 == fallback }) == fallback)

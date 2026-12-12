@@ -21,6 +21,10 @@ struct CoachRootView: View {
     @State private var selection: CoachTab = .rowers
     @State private var barVisibility = FloatingBarVisibility()
     @State private var presentedRoute: AppRoute?
+    /// The Boats tab's open boat, kept here so a fold or unfold hands it over with its edits (decision 118).
+    @State private var openBoat = OpenBoatDraft()
+    /// True while an unfold closes the phone's boat page so the pane can take it.
+    @State private var isHandingBoatToPane = false
     /// + asks Land session or Water session; the choice opens once the sheet has gone.
     @State private var isChoosingNew = false
     @State private var chosenRoute: AppRoute?
@@ -71,12 +75,12 @@ struct CoachRootView: View {
                 // A coach logs nothing here: Log belongs to the rower version.
                 if route == .log { return }
                 if case .logWorkout = route { return }
-                presentedRoute = route
+                present(route)
             })
             .sheet(isPresented: $isChoosingNew, onDismiss: {
                 if let route = chosenRoute {
                     chosenRoute = nil
-                    presentedRoute = route
+                    present(route)
                 }
             }) {
                 NewSessionSheet { route in
@@ -84,9 +88,13 @@ struct CoachRootView: View {
                     isChoosingNew = false
                 }
             }
-            .fullScreenCover(item: $presentedRoute, onDismiss: { refreshes += 1 }) { route in
+            .fullScreenCover(item: $presentedRoute, onDismiss: closedRoute) { route in
                 RouteHost(root: route)
+                    .environment(\.openBoatDraft, openBoat)
+                    .environment(\.sharedBoatRoute, openBoat.coverRoute)
             }
+            .environment(\.openBoatDraft, openBoat)
+            .onAppear { setUpBoatHandOver() }
             .task { await push.start() }
             .task { await membershipMonitor.run() }
             .onChange(of: scenePhase) { _, phase in
@@ -96,6 +104,38 @@ struct CoachRootView: View {
                 // Next run loop: on a launch from an alert, the window is still being set up.
                 Task { openPendingRoute() }
             }
+    }
+
+    /// Opens a route over the tabs. A boat opened from the Boats tab shares the open boat's edits.
+    private func present(_ route: AppRoute) {
+        let isBoatsBoat = selection == .boats && OpenBoatDraft.mode(of: route) != nil
+        openBoat.coverRoute = isBoatsBoat ? route : nil
+        presentedRoute = route
+    }
+
+    /// The covering screen closed. A boat page closed on the phone drops its edits; one closed by an
+    /// unfold keeps them for the pane.
+    private func closedRoute() {
+        refreshes += 1
+        if openBoat.coverRoute != nil {
+            if !isHandingBoatToPane { openBoat.clear() }
+            openBoat.coverRoute = nil
+        }
+        isHandingBoatToPane = false
+    }
+
+    /// Folding with a boat beside the Boats list opens it on the phone; unfolding closes that page
+    /// so the pane takes it (`AdaptiveSplit`).
+    private func setUpBoatHandOver() {
+        openBoat.handToPhone = { route in
+            guard selection == .boats, presentedRoute == nil else { return }
+            present(route)
+        }
+        openBoat.handToPane = {
+            guard openBoat.coverRoute != nil else { return }
+            isHandingBoatToPane = true
+            presentedRoute = nil
+        }
     }
 
     /// Opens a tapped alert's post over whatever is showing (see `AlertRoutePresenter`).

@@ -24,7 +24,8 @@ struct SidewaysBoatDrawing: View {
     /// Crewing (decision 88): the seat being chosen for, and seats with nobody in them yet.
     var selectedSeat: Int?
     var emptySeats: Set<Int> = []
-    /// Each seat's predicted 2k ("7:01") in the records colour (decision 118): the Feed-style names show it under the name; the crewing screen puts it in its own seat cards. Either way the drawing grows by one time row.
+    /// Each seat's predicted 2k ("7:01"; decision 118), for the crewing screen, which shows it in its own
+    /// seat cards: the drawing grows by one time row for it, and VoiceOver reads it with the seat.
     var times: [Int: String] = [:]
     /// Overrides the style's seat spacing: the unfolded screen spreads the crew to fill its width.
     var seatSpacing: CGFloat?
@@ -167,13 +168,6 @@ struct SidewaysBoatDrawing: View {
                     .textStyle(Typography.navLabel)
                     .fontWeight(.regular)
                     .foregroundStyle(Tokens.Ink.secondary)
-            }
-            if let time = times[seat] {
-                Text(time)
-                    .textStyle(Typography.chip)
-                    .monospacedDigit()
-                    .foregroundStyle(Tokens.Accent.records)
-                    .lineLimit(1)
             }
         }
         .frame(width: width)

@@ -18,6 +18,8 @@ struct AdaptiveSplit<List: View>: View {
 
     @Environment(\.layoutWidth) private var layoutWidth
     @Environment(\.navigate) private var parentNavigate
+    /// The coach's open boat, handed between the pane and the phone's page on a fold (decision 118).
+    @Environment(\.openBoatDraft) private var openBoat
     @State private var selected: AppRoute?
     @State private var defaultRoute: AppRoute?
     @State private var liveRoutes: Set<AppRoute>?
@@ -49,8 +51,23 @@ struct AdaptiveSplit<List: View>: View {
                 .onPreferenceChange(DefaultDetailKey.self) { defaultRoute = $0 }
                 .onPreferenceChange(LiveDetailRoutesKey.self) { liveRoutes = $0 }
             if isWide {
-                SplitDetailPane(route: shown) { selected = nil }
+                SplitDetailPane(route: shown, sharesBoat: kind == .coachBoats) { selected = nil }
             }
+        }
+        .onChange(of: isWide) { _, wide in handOverBoat(toWide: wide) }
+    }
+
+    /// Folding hands the open boat to the phone's page; unfolding takes the phone's page back
+    /// beside the list. The same view model goes both ways, so unsaved edits stay.
+    private func handOverBoat(toWide wide: Bool) {
+        guard let openBoat else { return }
+        if wide {
+            if let route = AdaptiveSplitRules.takesFromPhone(openBoat.coverRoute, kind: kind) {
+                selected = route
+                openBoat.handToPane()
+            }
+        } else if let route = AdaptiveSplitRules.handsToPhone(shown, kind: kind) {
+            openBoat.handToPhone(route)
         }
     }
 
@@ -70,6 +87,8 @@ struct AdaptiveSplit<List: View>: View {
 /// It sees the shell's `navigate`, so anything opened from inside it goes over the window.
 private struct SplitDetailPane: View {
     let route: AppRoute?
+    /// The Boats pane: its boat page uses the shell's open boat, so a fold keeps the edits.
+    let sharesBoat: Bool
     let onClose: () -> Void
 
     /// A profile scrolling in here must not move the tab bar, as in `RouteHost`.
@@ -96,6 +115,7 @@ private struct SplitDetailPane: View {
         .tint(Tokens.Accent.brand)
         .environment(barVisibility)
         .environment(\.isDetailPane, true)
+        .environment(\.sharedBoatRoute, sharesBoat ? route : nil)
         .environment(\.closeRoute, CloseRouteAction(onClose))
     }
 }
