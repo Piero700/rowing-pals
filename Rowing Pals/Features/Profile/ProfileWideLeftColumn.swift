@@ -7,7 +7,8 @@ import SwiftUI
 
 /// The wide Profile's left column (decision 118): who it is, the followers, the four figures as
 /// tiles two across, and the weekly volume chart filling the rest of the height. All of it fits the
-/// unfolded window without scrolling. Another rower's has just who they are and Follow.
+/// unfolded window without scrolling. Another rower's has just who they are, Follow and the
+/// followers; their figures sit in the right column.
 struct ProfileWideLeftColumn: View {
     let viewModel: ProfileViewModel
     let isOtherRower: Bool
@@ -18,13 +19,8 @@ struct ProfileWideLeftColumn: View {
         VStack(alignment: .leading, spacing: 0) {
             ProfileWideIdentity(viewModel: viewModel, isOtherRower: isOtherRower)
             if isOtherRower {
-                // Their bests and club ranks fill the right column; their figures share the rest of this one.
+                // Their bests, club ranks and figures are in the right column.
                 ProfileSocialRow(viewModel: viewModel, isOtherRower: true)
-                if !viewModel.isLocked {
-                    ProfileSectionTitle(text: "Volume · This week")
-                    ProfileStatsTiles(stats: ProfileOtherRowerSections.stats(viewModel), fillsHeight: true)
-                        .frame(maxHeight: .infinity)
-                }
             } else {
                 ProfileWideSocialRow(viewModel: viewModel)
                 if !viewModel.isLocked {

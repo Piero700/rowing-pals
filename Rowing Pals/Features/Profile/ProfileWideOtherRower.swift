@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// Another rower's wide profile, right column (decision 22 on a wide window): their two personal bests
-/// and their place in their own club. No tabs, chart or posts, as when folded.
+/// their place in their own club, and this week's volume four across. Everything is as tall as its
+/// content, so this column may end above or below the left one. No tabs, chart or posts, as when folded.
 struct ProfileWideOtherRower: View {
     let viewModel: ProfileViewModel
     let onOpenTest: (StandardTest) -> Void
@@ -27,6 +28,9 @@ struct ProfileWideOtherRower: View {
                     ProfileSectionTitle(text: "Club rankings")
                     ProfileClubRanksCard(viewModel: viewModel)
                 }
+                ProfileSectionTitle(text: "Volume · This week")
+                ProfileStatsTiles(stats: ProfileOtherRowerSections.stats(viewModel),
+                                  columns: Tokens.Wide.profileOtherStatColumns)
             }
         }
     }

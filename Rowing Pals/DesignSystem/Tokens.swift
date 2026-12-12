@@ -606,6 +606,8 @@ enum Tokens {
         static let profileLeftWidth: CGFloat = 240
         /// The wide Profile's stats tiles sit this many across, two rows of two.
         static let profileStatColumns = 2
+        /// Another rower's wide profile puts their four figures in one row of four, under the club ranks.
+        static let profileOtherStatColumns = 4
         /// The wide Profile's picture beside the name (76 pt when folded), and the weekly chart's shortest bars,
         /// so the whole left column fits the unfolded window.
         static let profileAvatar: CGFloat = 56

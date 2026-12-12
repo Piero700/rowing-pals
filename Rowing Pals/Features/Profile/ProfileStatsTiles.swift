@@ -5,18 +5,19 @@
 
 import SwiftUI
 
-/// The wide Profile's figures as tiles, two across (decision 118): the same four numbers as
-/// `ProfileStatsCard`, each in a card of its own, in the narrow left column.
+/// The wide Profile's figures as tiles (decision 118): the same four numbers as `ProfileStatsCard`,
+/// each in a card of its own, two across in the own profile's left column, or four across under
+/// another rower's club ranks. Always as tall as their text.
 struct ProfileStatsTiles: View {
     let stats: [ProfileStatsCard.Stat]
-    /// The tiles share the height they are given, instead of being as tall as their text.
-    var fillsHeight = false
+    /// How many tiles sit in a row.
+    var columns = Tokens.Wide.profileStatColumns
 
     private static let shape = RoundedRectangle(cornerRadius: Tokens.Radius.input, style: .continuous)
 
     var body: some View {
-        let rows = stride(from: 0, to: stats.count, by: Tokens.Wide.profileStatColumns).map {
-            Array(stats.indices[$0..<min($0 + Tokens.Wide.profileStatColumns, stats.count)])
+        let rows = stride(from: 0, to: stats.count, by: columns).map {
+            Array(stats.indices[$0..<min($0 + columns, stats.count)])
         }
         VStack(spacing: Tokens.Spacing.tight) {
             ForEach(rows.indices, id: \.self) { row in
@@ -29,7 +30,6 @@ struct ProfileStatsTiles: View {
 
     private func tile(_ index: Int) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
-            if fillsHeight { Spacer(minLength: 0) }
             Text(stats[index].value)
                 .textStyle(Typography.coachStatSmall)
                 .tabularNumerals()
@@ -41,10 +41,9 @@ struct ProfileStatsTiles: View {
                 .foregroundStyle(Tokens.Ink.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            if fillsHeight { Spacer(minLength: 0) }
         }
         .padding(Tokens.Spacing.loose)
-        .frame(maxWidth: .infinity, maxHeight: fillsHeight ? .infinity : nil, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Self.shape.fill(Tokens.Surface.card))
         .overlay { Self.shape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
         .accessibilityElement(children: .combine)
