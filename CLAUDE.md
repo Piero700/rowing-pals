@@ -90,7 +90,8 @@ Structure that should survive any redesign:
   when turned off in Settings. Never mark errors, empty-state facts or anything needed to use a screen.
 - **Every workout time is typed with `DurationTextField`** (decisions 53, 56): digits only, the colon
   put in as you type.
-- **Wide windows (decision 118, iPhone Duo):** at 700 pt or more (`Tokens.Wide.breakpoint`) the window is wide. Read
+- **Wide windows (decision 118, iPhone Duo):** at 700 pt or more (`Tokens.Wide.breakpoint`) **and** with the Duo's
+  right-hand strip (the rail's, below) the window is wide; an ordinary iPhone on its side stays the phone. Read
   `\.layoutWidth` (`LayoutWidth`, measured from the window by the shell; never `UIScreen`, idiom, orientation or size
   class). A wide screen is its own small `…WideView` beside the phone view, sharing its view model, so the folded layout
   never changes. It is the phone's content side by side and bigger, nothing added (the user's 2026-12-12 revision).
@@ -187,8 +188,8 @@ rower Calendar beside the opened practice; for coaches Rowers and Workouts as li
 the screen with the phone's own markers and today and tomorrow beside it, and Boats as the boats list beside the phone's
 boat page, drawn bigger (an eight still scrolls sideways). Forms are capped and centred, Settings goes two columns. The
 tab bar stands upright in the right-hand strip on the Duo, open and folded (`TabBarPlacement`); other iPhones keep the
-bottom bar. The folded layout is unchanged apart from the 2k under each seat name. The first version's extras (boat band,
-drag to seat, one Save, chips, "You #N", extra board columns, Profile "More") were removed. No migration. Phone
+bottom bar, and an ordinary iPhone on its side keeps the phone layouts (wide needs that strip too). The folded layout is unchanged apart from the 2k under each seat name. The first version's extras (boat band,
+drag between boats, one Save, chips, "You #N", extra board columns, Profile "More") were removed. No migration. Phone
 checklist `docs/testing/iphone-duo-wide-layouts.md` (needs an iPhone Duo; the bottom-bar and folded-phone checks also run
 on any iPhone). Spec `docs/superpowers/specs/2026-12-11-iphone-duo-wide-layouts-design.md` (section "Revision,
 2026-12-12"), plan `docs/superpowers/plans/2026-12-12-iphone-duo-revision.md`. Earlier:

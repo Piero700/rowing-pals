@@ -7,7 +7,8 @@ Duo's wide screen, with the tab bar standing in the empty strip on the right-han
 ("move the navigation bar to the un-used space on the right-hand side", "revert all changes that I did not come up
 with", "do it on the side when closed also") and chose "Keep side-by-side, drop extras".
 
-You need the iPhone Duo. Section 2's last step also needs an ordinary iPhone (or the iPhone 17 Pro simulator). Use your
+You need the iPhone Duo. Section 2's last step and section 3's last step also need an ordinary iPhone (or the iPhone 17
+Pro simulator). Use your
 own staging account (**A**), which rows and coaches. A second rower account is not needed.
 
 **The three ways to hold the Duo**, used throughout:
@@ -16,7 +17,9 @@ own staging account (**A**), which rows and coaches. A second rower account is n
 - **Half-open**: unfolded partway, like a small laptop (about 130 degrees). The inner screen lights and the app goes wide.
 - **Flat**: unfolded all the way. The same wide layout as half-open.
 
-"Wide" means the window is at least 700 points across; on the Duo that is the inner screen, half-open or flat.
+"Wide" means the window is at least 700 points across **and** has the Duo's empty strip on the right; on the Duo that is
+the inner screen, half-open or flat. An ordinary iPhone turned on its side is as wide but has no such strip, so it keeps
+the phone's layout.
 
 Lines marked **Added, check you want it** are the only things beyond what you asked for. Everything else is yours or is
 simply the phone's own behaviour.
@@ -83,15 +86,25 @@ Hold the Duo **closed**. Go through every tab once.
    - [ ] The Boat type and Colour rows at the top of the page scroll sideways but stop before the bar on the right.
 4. Open **Settings**.
    - [ ] One column, as before.
+5. Coaching, **Rowers**, a rower with a long name (or long squad names).
+   - [ ] The card is the phone's: the name, the squads and the attendance each stay on one line and are cut short with
+     "…" when too long, as before this build. Nothing drops onto a second line.
+6. **An ordinary iPhone on its side** (or the iPhone 17 Pro simulator turned sideways). Open Feed, Rowers and Settings.
+   - [ ] Each is the phone's own one-column layout, stretched across, with the bar at the bottom as before. There is no
+     list beside a detail, no two-column Settings and no upright bar. Turn it back upright.
 
 ## 4. Rowing: Feed (wide)
 
 Unfold flat and tap **Feed**.
 1. Look at the screen.
-   - [ ] The list of posts on the left, and the first post open beside it (photo and details).
+   - [ ] The list of posts on the left, and the first post open beside it. The open post is the **phone's post page**:
+     the photo on top, the numbers and comments below it, and no Back button (there is nothing to go back to).
    - [ ] A post in the list is the phone's feed card, with nothing cut off: the headings DISTANCE, TIME and /500M each
      on one line, and the comment button showing its number in full.
    - [ ] The post you are reading has a blue edge in the list.
+   - [ ] The list is a phone's width (375 points). Find a post by someone with a long name, one with reactions and one
+     with many comments: the name shows in full, the **+** reaction chip is there at the end of the reactions, and a
+     three-figure comment count (for example "128") shows in full, not cut with "…".
 2. Tap a different post in the list.
    - [ ] The open post changes, and so does the blue edge.
 3. Scroll the open post's details.
@@ -101,15 +114,28 @@ Unfold flat and tap **Feed**.
    - [ ] The same post is still open.
 5. Scroll the list down a long way, then tap **Feed** in the bar.
    - [ ] The list scrolls back to the top. The open post stays open.
+6. With no post open (for example on an account with no posts in its feed):
+   - [ ] The right side says **No post open.** With helper text on (Settings, Help) it also says "Tap a post in the list to
+     open it here."; with helper text off only the first line shows.
+7. **A post over the whole window.** Open one of your posts from **Profile**, Posts (it opens over the whole wide
+   screen, not in a pane).
+   - [ ] The photo is on the left and the numbers and comments on the right, with the comment box at the foot of the
+     right-hand side. (Photos beside the text only happen when the post has the whole window, 640 points or more; in
+     the Feed's pane it is always the phone's page.)
+   - [ ] Tap in the comment box: the keyboard opens and stays open while you type. Tap the photo: the keyboard closes.
+   - [ ] Swipe in from the left edge: the post closes.
 
 ## 5. Rowing: Rankings (wide)
 
 Tap **Rankings**.
 1. **Volume**.
+   - [ ] The **Volume / Test results / Challenges** switch is where the phone has it: the first thing at the top of the
+     left-hand column, above the period switch. It is not beside the **Rankings** title.
    - [ ] The phone's board with the phone's columns, laid out at the wide width. There are no extra columns.
    - [ ] The filter button at the top shows its whole label, wrapping onto two lines if it is long (for example
      "Novice women · Following"). It is not cut with "…".
 2. **Test results**.
+   - [ ] The same switch at the top of the left-hand column.
    - [ ] The list of tests (with the "Best in your group" cards, as on the phone) on the left; the board for the chosen
      test on the right, with the phone's columns.
    - [ ] Tap a different test: the board changes.
@@ -125,36 +151,51 @@ Tap **Rankings**.
 
 Tap **Calendar**.
 1. [ ] The phone's week list on the left; on the right, a practice once you tap one.
+   - [ ] Each session in the list is the phone's row: the times, the title, and **Available · Can't** beside them on the
+     same line (not dropped underneath). A race's "Can you race?" has its answer beside it too.
 2. Tap a practice the coach has set.
-   - [ ] Its details show on the right, with the **Going / Not going** answer. Change your answer, then change it back.
+   - [ ] Its details show on the right, with the **Available · Can't** answer. Change your answer, then change it back.
    - [ ] The answer changes on the right and in the list at once.
 3. Fold closed, then unfold flat.
    - [ ] The same practice is still open.
 
 ## 7. Rowing: Profile (wide)
 
-*These checks come from the Profile and Feed part of the plan, being finished as this is written. If a line here does not
-match what you see, tell me which and I will fix the line or the app.*
-
 Tap **Profile**.
-1. [ ] Two columns showing the phone's own content in the phone's own order, with nothing added: your photo, name and
-   stats on the left; your bests, posts and the overview sections (predictions, consistency) on the right.
+1. [ ] Two columns showing the phone's own content in the phone's own order, with nothing added. **Left:** your photo
+   and name, the followers / following counts with **Find rowers**, and the stats card. **Right:** the **Overview / PBs /
+   Posts** switch and the chosen one's content. The left column ends under the stats card (see Deviations).
 2. [ ] There is no "More" button, and nothing is stretched hollow or cut off.
 3. Scroll the right-hand column down, then tap **Profile** in the bar.
    - [ ] It scrolls back to the top.
 4. Tap the gear (top right).
    - [ ] Settings opens (section 9).
 5. Open another rower's profile (tap their name in Feed).
-   - [ ] It uses the width in the same way, and swiping in from the left edge goes back.
+   - [ ] **Left:** their photo and name, **Follow**, and their counts. **Right:** their volume, PBs and club ranks.
+   - [ ] Swiping in from the left edge goes back.
 
 ## 8. Coaching: Rowers, Workouts, Calendar (wide)
 
 1. **Rowers**.
    - [ ] Rower cards on the left; the chosen rower's page on the right. The chosen card has a blue edge.
+   - [ ] In the narrow list, a card whose name, squads or attendance would not fit on one line moves the attendance (or
+     the sessions, or Predicted) onto the next line instead of cutting it. Folded, the card is the phone's (section 3).
+   - [ ] The rower's page is the **phone's page in two columns**, with the phone's titles and order and nothing added.
+     **Left:** photo, name, squads and the Age / kg / Private chips, any flags as the phone's cards, the week's figures
+     (km, sessions, the 2k prediction with "pred."), **Weekly volume · 8 weeks** and **Zone mix · last 4 weeks**.
+     **Right:** **Effort trend**, **Tests**, **Attendance** (once marks are taken) and **Posts** three across. There is
+     no "This week" or "Personal bests" heading, no "attended" figure and no card stretched to fill a gap.
+   - [ ] With no rower chosen (for example a squad with no rowers), the right side says **No rower chosen.**, with the
+     hint "Tap a rower in the list to see their page here." only while helper text is on.
    - [ ] Tap another rower: the right side changes.
    - [ ] Fold and unfold: the same rower is still chosen.
 2. **Workouts**.
-   - [ ] Workouts on the left; the chosen workout's results and notepad on the right.
+   - [ ] Workouts on the left; the chosen workout's results and notepad on the right, side by side. Each is the phone's
+     own screen, unchanged: the results' rower cards as on the phone with **three** reps across, and the phone's notepad.
+     The results' pencil (Notepad) button is hidden while the notepad is already beside them.
+   - [ ] Open **Notebook** (Workouts, Past, Notebook). It is the **phone's notebook**: the Splits / Against target switch,
+     the page with the left and right arrows, swiping to turn the page, the dots and the hint line under it. It is only
+     bigger: its columns share the wider card. There is no list of pages down the side.
    - [ ] Open a workout's notebook with many reps (10 or more): nothing is cut off, and wide tables scroll sideways.
    - [ ] Fold and unfold: the same workout is still open.
 3. **Calendar**.
@@ -187,6 +228,8 @@ Tap **Profile**.
      marks and no averages); on the right, the phone's boat page for the open boat, drawn bigger so the seats fill the
      pane. Today's first session boat is open, or the first saved boat if there is none.
    - [ ] The open boat's tile in the list has a blue edge.
+   - [ ] With no boats at all, the right side says **No boat chosen.**, with the hint "Tap a boat in the list to crew it
+     here." only while helper text is on.
 2. Tap another boat in the list.
    - [ ] The page on the right changes.
 3. **2k on seats.**
@@ -220,15 +263,31 @@ Tap **Profile**.
 
 ## 12. Added, check you want it
 
-These are the only things beyond what you asked for. Tell me any you do not want.
+These are the only things beyond what you asked for, re-checked after the reverts of 2026-12-12 (the rower page,
+Notebook, Workouts results, the Rankings switch and the Calendar answers are back to the phone's own). Tell me any you do
+not want.
 - [ ] Challenges in two columns (wide).
 - [ ] Settings in two columns (wide).
 - [ ] Folding with an unsaved boat edit keeps the open boat and its edit (the Back then discards it).
+- [ ] In the narrow wide Rowers list, a card's line that would not fit moves down instead of being cut (folded, it is cut
+  as on the phone).
+- [ ] The Workouts results hide their Notepad (pencil) button while the notepad is already beside them.
 
 Yours, not additions: the bar in the strip on both Duo screens, side by side, the bigger calendar and boats, and the 2k
 under each seat name.
 
 ## Deviations (where the build differs from the plan, and why)
+
+- **The Feed's pane shows the phone's post page, not photos beside the text.** The pane beside the 375-point list is
+  about a phone's width, so the post is the phone's page there. Photos beside the text only appear when a post has the
+  whole window (opened from Profile, a notification or a coach's rower page).
+- **Your own Profile, wide: the left column ends under the stats card.** It holds the phone's own pieces only (photo,
+  name, counts, stats card), so there is empty ground below it while the right-hand column runs on. Nothing was added
+  to fill it.
+- **Landscape on an ordinary iPhone stays the phone.** Wide needs the Duo's right-hand strip as well as 700 points, so a
+  conventional iPhone on its side keeps its phone layouts and the bottom bar.
+- **The Rankings left column is 340 points** (was 200) so the phone's Volume / Test results / Challenges switch fits
+  there, where the phone has it.
 
 - **An eight scrolls sideways in the wide pane.** At the phone's spacing an eight needs about 760 points; the boat page
   has about 696 beside the list. Making it fit would mean a narrower list (about 236 points) that cuts the boat tiles'
