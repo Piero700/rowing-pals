@@ -179,3 +179,20 @@ If any value turns out not to exist in the database, the builder stops and says 
 ## Open questions
 
 1. Should the 2k on seats also show on the phone (folded) layout? Assumed **yes**, because the request didn't limit it to the Duo.
+
+## Revision, 2026-12-12 (supersedes the sections above where they differ)
+
+The user, after the build: "move the navigation bar to the un-used space on the right-hand side of the screen. Revert all changes that I did not come up with and keep it simply how it is for a conventional phone but optimised to take advantage of the extra space and screen ratio of the duo please". Asked what to keep, they chose **"Keep side-by-side, drop extras"**: side-by-side panes, bigger calendar and boats, and the 2k on seats stay; every extra feature goes.
+
+**Kept:** `LayoutWidth`, `AdaptiveSplit` list | detail panes (Feed, Rowers, Workouts, Calendars, Rankings tests | board, Profile two columns), Settings and forms in a capped column, the 2k under each seat name (folded too), bigger month grid, bigger boat drawing.
+
+**Removed (back to the phone's behaviour):**
+- Boats: the boat band across the top, three-column workspace, `BoatsWorkspace` drafts and the one Save, "Save changes?" prompts, "Not saved" rows, drag to seat, same-session boats, crew averages card, the avg 2k on boat tiles, Not seated column. Wide Boats becomes the boats list on the left and the phone's boat page (`CrewBoatView`, saving as today) on the right, with the boat drawn bigger to fit the pane.
+- Calendar: session-name chips in day cells. The bigger month grid shows the phone calendar's own day markers.
+- Rankings: "You #N" on test tiles and its rank loading; the extra Split / Rate / Date columns and Volume's Level / Streak / Behind columns. The wide boards show the phone's columns, laid out wider.
+- Profile: the "More" pill. The wide Profile shows the phone's own content and order across its two columns (nothing lost, nothing added).
+- Feed: no new card type; the list shows the phone's card at a width where nothing truncates.
+
+**Tab bar (new, the user's):** when wide, the floating glass tab bar stands vertically in the unused strip on the right-hand side of the screen (the right safe-area strip), tabs stacked top to bottom with Log / + in its own circle, still Liquid Glass, still hiding on scroll. Content no longer reserves bottom space for the bar when wide; panes run to the bottom edge and stop before the bar on the right. Folded: the bottom bar exactly as today.
+
+**Layout bugs fixed in the same pass** (from the final review): the open post's info column running under the status bar, black gutters and the black empty detail pane, Challenges stretched as one column (cards in two columns when wide), the Volume filter pill and a Settings row cut off, the compact `CoachTabHeader` gaining `lineLimit(1)`, the wide coach Calendar missing its week-start note, test seams left in release code.
