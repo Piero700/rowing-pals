@@ -37,6 +37,8 @@ struct PostDetailView: View {
     /// This screen's own width: the photos go beside the numbers only when there is room for both
     /// (a post over the whole unfolded window), not in the Feed's detail pane, which is a phone's width.
     @State private var width: CGFloat = 0
+    /// Wide: the composer's height, kept clear at the end of the right-hand column.
+    @State private var composerHeight: CGFloat = 0
     /// Redesign phase B — per-device display preferences, not synced to
     /// the profile. See DesignSystem/PaceDisplay.swift.
     @AppStorage(PaceDisplay.storageKey) private var paceDisplay: PaceDisplay = .split
@@ -73,9 +75,6 @@ struct PostDetailView: View {
             if isSideBySide { wideLayout } else { compactLayout }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .background(Tokens.Base.ground)
-        .dismissesKeyboardOnTap()
-        .edgeSwipeToDismiss()
         .onChange(of: viewModel.thread.comments.count) { _, count in
             onCommentCountChange(count)
             // The Feed opens a post through RouteHost (so Check your splits can push inside it)
@@ -159,6 +158,8 @@ struct PostDetailView: View {
         layoutWidth == .wide && width >= Tokens.Wide.postSideBySideMin
     }
 
+    /// As before decision 118: the tap that hides the keyboard and the swipe back go on the page, then
+    /// the composer over it, so a tap in the composer never reaches them.
     private var compactLayout: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -166,6 +167,9 @@ struct PostDetailView: View {
                 sheetLip
             }
         }
+        .background(Tokens.Base.ground)
+        .dismissesKeyboardOnTap()
+        .edgeSwipeToDismiss()
         .overlay(alignment: .bottom) {
             composer
         }
@@ -174,16 +178,30 @@ struct PostDetailView: View {
 
     /// Photos beside the session's numbers and comments (decision 118). Not private so the stack-depth
     /// test can build the wide screen, which a bare `body` call (no window) never reaches.
+    /// The composer sits over the foot of the right-hand column, after the keyboard tap and swipe back,
+    /// as on the phone; the column keeps its height clear at the end of the scroll.
     var wideLayout: some View {
-        PostDetailWideLayout(viewModel: viewModel, isSelfiePrimary: $isSelfiePrimary) {
+        PostDetailWideLayout(viewModel: viewModel, isSelfiePrimary: $isSelfiePrimary, composerHeight: composerHeight) {
             wideControls
         } header: {
             wideAuthorRow
         } info: {
             infoSections
-        } composer: {
-            composer
         }
+        .background(Tokens.Base.ground)
+        .dismissesKeyboardOnTap()
+        .edgeSwipeToDismiss()
+        .overlay(alignment: .bottomTrailing) {
+            composer
+                .frame(width: wideInfoWidth)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { composerHeight = $0 }
+                .padding(.trailing, Tokens.Spacing.loose)
+        }
+    }
+
+    /// `PostDetailWideLayout`'s right-hand column: its share of the width inside the margins and gap.
+    private var wideInfoWidth: CGFloat {
+        max(0, width - Tokens.Spacing.loose * 2 - Tokens.Wide.paneGap) * (1 - Tokens.Wide.postPhotoShare)
     }
 
     /// Back and the post's menu over the photo; the detail pane has nothing to go back to.

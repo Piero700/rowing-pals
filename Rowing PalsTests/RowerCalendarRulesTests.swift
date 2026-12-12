@@ -1,5 +1,5 @@
 //
-//  ProfileWideTests.swift
+//  RowerCalendarRulesTests.swift
 //  Rowing PalsTests
 //
 
@@ -8,7 +8,7 @@ import Testing
 @testable import Rowing_Pals
 
 /// The wide rower Calendar's default detail (decision 118).
-struct ProfileWideTests {
+struct RowerCalendarRulesTests {
     // MARK: - The rower Calendar's default detail
 
     private static var calendar: Calendar {

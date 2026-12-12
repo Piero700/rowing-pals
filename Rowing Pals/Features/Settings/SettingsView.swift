@@ -448,8 +448,9 @@ struct SettingsView: View {
     }
 }
 
-/// Presents Settings as a sheet. A sheet doesn't inherit custom environment values, so this hands it
-/// the presenter's (window's) width, and asks for a page-sized sheet only when that is wide.
+/// Presents Settings as a sheet. The sheet's content inherits the presenter's environment, so it already
+/// has the window's `layoutWidth` (passed again here only to make that plain); the sheet itself is
+/// asked to be page-sized only when that is wide.
 private struct SettingsSheet: ViewModifier {
     @Binding var isPresented: Bool
     var onDismiss: (() -> Void)?

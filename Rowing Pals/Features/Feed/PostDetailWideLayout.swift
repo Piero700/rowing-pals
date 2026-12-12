@@ -6,30 +6,29 @@
 import SwiftUI
 
 /// The open post on a wide window (decision 118): the photos in one column, everything about the
-/// session in the other, with the comment composer at the foot of that column so it never covers
-/// the feed. The sections themselves are `PostDetailView`'s own, handed in, so the folded and
-/// unfolded screens show exactly the same things.
-struct PostDetailWideLayout<PhotoControls: View, Header: View, Info: View, Composer: View>: View {
+/// session in the other. `PostDetailView` lays the comment composer over the foot of that column, so
+/// it never covers the feed. The sections themselves are `PostDetailView`'s own, handed in, so the
+/// folded and unfolded screens show exactly the same things.
+struct PostDetailWideLayout<PhotoControls: View, Header: View, Info: View>: View {
     let viewModel: PostDetailViewModel
     @Binding var isSelfiePrimary: Bool
+    /// Kept clear at the end of the right-hand column's scroll, under the composer.
+    let composerHeight: CGFloat
     private let photoControls: PhotoControls
     private let header: Header
     private let info: Info
-    private let composer: Composer
 
     @State private var viewer: PhotoViewerRequest?
-    @Environment(\.isDetailPane) private var isDetailPane
-    @Environment(\.tabBarPlacement) private var tabBarPlacement
 
-    init(viewModel: PostDetailViewModel, isSelfiePrimary: Binding<Bool>,
+    init(viewModel: PostDetailViewModel, isSelfiePrimary: Binding<Bool>, composerHeight: CGFloat,
          @ViewBuilder photoControls: () -> PhotoControls, @ViewBuilder header: () -> Header,
-         @ViewBuilder info: () -> Info, @ViewBuilder composer: () -> Composer) {
+         @ViewBuilder info: () -> Info) {
         self.viewModel = viewModel
         _isSelfiePrimary = isSelfiePrimary
+        self.composerHeight = composerHeight
         self.photoControls = photoControls()
         self.header = header()
         self.info = info()
-        self.composer = composer()
     }
 
     var body: some View {
@@ -56,18 +55,13 @@ struct PostDetailWideLayout<PhotoControls: View, Header: View, Info: View, Compo
     }
 
     private var infoColumn: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
-                    header
-                    info
-                }
-                .padding(.bottom, Tokens.Spacing.loose)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
+                header
+                info
             }
-            .scrollIndicators(.hidden)
-            composer
+            .padding(.bottom, Tokens.Spacing.loose + composerHeight)
         }
-        // Beside a feed with the tab bar along the bottom, the bar sits over the foot of this pane.
-        .padding(.bottom, isDetailPane && tabBarPlacement == .bottom ? Tokens.Wide.postComposerClearance : 0)
+        .scrollIndicators(.hidden)
     }
 }

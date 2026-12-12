@@ -77,7 +77,6 @@ struct ProfileView: View {
     var body: some View {
         content
         .scrollIndicators(.hidden)
-        .scrollsToTopOnReselect(reselects) { ViewerContext.shared.invalidate(); await viewModel.load() }
         .safeAreaInset(edge: .top, spacing: 0) {
             if viewing == nil {
                 ProfileHeaderBar { isShowingSettings = true }
@@ -87,7 +86,6 @@ struct ProfileView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .background(Tokens.Base.ground)
-        .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
         .task { await viewModel.load() }
         .refreshable { ViewerContext.shared.invalidate(); await viewModel.load() }
@@ -148,7 +146,8 @@ struct ProfileView: View {
         if isWide {
             // The phone's pieces in the phone's order, across two columns (decision 118, revised
             // 2026-12-12): who it is, the followers and the figures left; the rest right.
-            ProfileWideColumns {
+            // A tap on the tab and the floating bar follow the right-hand column, the one that scrolls far.
+            ProfileWideColumns(reselects: reselects, refresh: reload) {
                 VStack(alignment: .leading, spacing: 0) {
                     ProfileIdentity(viewModel: viewModel, isOtherRower: isOtherRower)
                     ProfileSocialRow(viewModel: viewModel, isOtherRower: isOtherRower)
@@ -173,7 +172,14 @@ struct ProfileView: View {
             ScrollView {
                 compactSections
             }
+            .scrollsToTopOnReselect(reselects, refresh: reload)
+            .tracksFloatingBar()
         }
+    }
+
+    private func reload() async {
+        ViewerContext.shared.invalidate()
+        await viewModel.load()
     }
 
     private var compactSections: some View {

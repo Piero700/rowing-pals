@@ -11,10 +11,16 @@ import SwiftUI
 struct ProfileWideColumns<Left: View, Right: View>: View {
     /// The tab bar along the bottom or on the right decides the room left below the last row.
     @Environment(\.tabBarPlacement) private var tabBarPlacement
+    /// Taps on the tab while it's showing: the right-hand column scrolls to the top and refreshes.
+    let reselects: Int
+    let refresh: () async -> Void
     private let left: Left
     private let right: Right
 
-    init(@ViewBuilder left: () -> Left, @ViewBuilder right: () -> Right) {
+    init(reselects: Int, refresh: @escaping () async -> Void,
+         @ViewBuilder left: () -> Left, @ViewBuilder right: () -> Right) {
+        self.reselects = reselects
+        self.refresh = refresh
         self.left = left()
         self.right = right()
     }
@@ -29,6 +35,8 @@ struct ProfileWideColumns<Left: View, Right: View>: View {
             ScrollView {
                 right.padding(.bottom, tabBarPlacement.scrollBottom)
             }
+            .scrollsToTopOnReselect(reselects, refresh: refresh)
+            .tracksFloatingBar()
         }
     }
 }
