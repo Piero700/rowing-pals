@@ -54,6 +54,8 @@ struct ProfileView: View {
     /// Wide: what the pill beside the figures picks. Kept here, with `tab`, so folding and unfolding keeps both.
     @State private var wideTab: ProfileWideTab = .bests
     @Environment(\.layoutWidth) private var layoutWidth
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     /// The post a press-and-hold on the Posts grid asked to delete (decision 63).
     @State private var postToDelete: UUID?
     @State private var deleteError: String?
@@ -198,7 +200,7 @@ struct ProfileView: View {
                 }
             }
 
-            Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+            Color.clear.frame(height: tabBarPlacement.scrollBottom)
         }
         .padding(.horizontal, Tokens.Spacing.screen)
     }

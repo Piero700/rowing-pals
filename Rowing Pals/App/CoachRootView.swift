@@ -47,11 +47,9 @@ struct CoachRootView: View {
 
     var body: some View {
         content
-            // Tabs keep clear of the wide rail (inside the measurer, which sets the width below).
-            .reservesTabRail()
             .overlay {
-                // The bar places itself: along the foot of the screen on a phone, upright in the
-                // right-hand strip when wide.
+                // The bar places itself: along the foot of the screen, or upright in the window's
+                // right-hand strip where there is one (the iPhone Duo, open and folded).
                 FloatingTabBar(
                     items: Self.items,
                     selection: tabSelection,
@@ -64,8 +62,6 @@ struct CoachRootView: View {
                               onSave: { leaveBoats { await boatsWorkspace.saveAll() } },
                               onDiscard: { leaveBoats { await boatsWorkspace.discardAll() } },
                               onCancel: { pendingTab = nil })
-            // After the overlay, so the tab bar in it sees the width too.
-            .measuresLayoutWidth()
             .environment(barVisibility)
             .environment(boatsWorkspace)
             // The first-run tour (decision 109), over the tabs and the bar.
@@ -78,6 +74,10 @@ struct CoachRootView: View {
                                        }
                                    },
                                    onFinish: { selection = .rowers }))
+            // After the overlay and the tour, so the tab bar and the tour's card see the width and
+            // the bar's placement too.
+            .measuresLayoutWidth()
+            .measuresTabBarPlacement()
             .environment(\.navigate, NavigateAction { route in
                 // A coach logs nothing here: Log belongs to the rower version.
                 if route == .log { return }

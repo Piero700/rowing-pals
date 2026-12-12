@@ -15,6 +15,8 @@ struct RowerCalendarView: View {
 
     @State private var viewModel: RowerCalendarViewModel
     @Environment(\.navigate) private var navigate
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @Environment(\.layoutWidth) private var layoutWidth
     /// Wide: the session, water session or race open beside this list.
     @Environment(\.selectedDetailRoute) private var selectedDetail
@@ -85,7 +87,7 @@ struct RowerCalendarView: View {
                         .padding(.top, Tokens.Spacing.loose)
                         .guidance()
                 }
-                Color.clear.frame(height: layoutWidth.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)

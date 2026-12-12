@@ -12,6 +12,8 @@ import SwiftUI
 /// and a gold edge bar, your row tinted brand). Opens on the viewer's own group; scope stays My
 /// club / Following (decision 17). Distances follow the km toggle (decision 3).
 struct MetresLeaderboardView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @Binding var mode: RankingsMode
     /// Goes up by one each time Rankings is tapped while already selected (decision 27).
     var reselects = 0
@@ -69,7 +71,7 @@ struct MetresLeaderboardView: View {
                     leaderboard
                 }
 
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
         }
@@ -108,7 +110,7 @@ struct MetresLeaderboardView: View {
                             .tabularNumerals()
                             .foregroundStyle(Tokens.Ink.secondary)
                     }
-                    Color.clear.frame(height: Tokens.Wide.scrollBottom)
+                    Color.clear.frame(height: tabBarPlacement.scrollBottom)
                 }
                 .padding(.leading, Tokens.Spacing.screen)
                 .padding(.top, Tokens.Spacing.caption)
@@ -129,7 +131,7 @@ struct MetresLeaderboardView: View {
                             periodLabel: viewModel.period.label.lowercased()
                         )
                     }
-                    Color.clear.frame(height: Tokens.Wide.scrollBottom)
+                    Color.clear.frame(height: tabBarPlacement.scrollBottom)
                 }
                 .padding(.trailing, Tokens.Spacing.screen)
                 .padding(.top, Tokens.Spacing.caption)

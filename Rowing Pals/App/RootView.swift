@@ -75,11 +75,9 @@ struct RootView: View {
 
     var body: some View {
         content
-            // Tabs keep clear of the wide rail (inside the measurer, which sets the width below).
-            .reservesTabRail()
             .overlay {
-                // The bar places itself: along the foot of the screen on a phone, upright in the
-                // right-hand strip when wide.
+                // The bar places itself: along the foot of the screen, or upright in the window's
+                // right-hand strip where there is one (the iPhone Duo, open and folded).
                 FloatingTabBar(
                     items: Self.items,
                     selection: $selection,
@@ -88,8 +86,6 @@ struct RootView: View {
                     onTapLog: { isShowingPostSheet = true }
                 )
             }
-            // After the overlay, so the tab bar in it sees the width too.
-            .measuresLayoutWidth()
             .environment(barVisibility)
             // The first-run tour (decision 109), over the tabs and the bar.
             .modifier(FirstRunTour(mode: .rowing, steps: TourRules.rowerSteps(showsLog: isRower),
@@ -101,6 +97,10 @@ struct RootView: View {
                                        }
                                    },
                                    onFinish: { selection = .feed }))
+            // After the overlay and the tour, so the tab bar and the tour's card see the width and
+            // the bar's placement too.
+            .measuresLayoutWidth()
+            .measuresTabBarPlacement()
             .environment(\.navigate, NavigateAction { route in
                 if route == .log {
                     // A coach-only account never logs a session.

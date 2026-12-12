@@ -10,6 +10,8 @@ import SwiftUI
 /// challenges, next week's availability, races coming up) scroll in a column on the right.
 /// The chosen day and the month live in the view model, so folding and unfolding keep them.
 struct CoachCalendarWideView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     let viewModel: CoachCalendarViewModel
     let challenges: CoachChallengesModel
     let onAdd: (Date) -> Void
@@ -21,7 +23,7 @@ struct CoachCalendarWideView: View {
                 MonthFillGridView(viewModel: viewModel)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.bottom, Tokens.Wide.scrollBottom)
+            .padding(.bottom, tabBarPlacement.scrollBottom)
             dayColumn
                 .frame(width: Tokens.Wide.sidePaneWidth)
         }
@@ -66,7 +68,7 @@ struct CoachCalendarWideView: View {
                 if !viewModel.upcomingEvents.isEmpty {
                     CalendarUpcomingEventsSection(viewModel: viewModel)
                 }
-                Color.clear.frame(height: Tokens.Wide.scrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
         }
         .scrollIndicators(.hidden)

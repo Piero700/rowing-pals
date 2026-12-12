@@ -28,6 +28,7 @@ struct TabRailSnapshotTests {
         let rail = FloatingTabRail(items: items, selection: .constant(1), onReselect: { _ in }, showsLog: true,
                                    logLabel: "Log workout", onTapLog: {})
             .environment(visibility)
+            .measuresTabBarPlacement()
         let image = try Self.render(rail, name: "rail-hidden")
         #expect(image.size.width > 0)
     }

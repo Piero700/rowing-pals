@@ -11,6 +11,8 @@ import SwiftUI
 /// the club puts out again and again. Swipe a boat left to delete it (user, 2026-11-03). A water
 /// session is new from + → Water session.
 struct CoachBoatsView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     var reselects = 0
     var refreshes = 0
 
@@ -100,7 +102,7 @@ struct CoachBoatsView: View {
                 } else {
                     savedList
                 }
-                Color.clear.frame(height: layoutWidth.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)

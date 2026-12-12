@@ -21,9 +21,9 @@ import SwiftUI
 /// Scroll behaviour is unchanged from 2026-09-17 device feedback: scrolling down hides the pill
 /// (and stops it taking touches) while the Log button only shrinks and stays tappable.
 ///
-/// It places itself: at the foot of the screen on a phone-width window, and stood upright in the
-/// window's right-hand strip when wide (`FloatingTabRail`, user 2026-12-12). Give it the shell's
-/// whole area in an `.overlay`.
+/// It places itself (`TabBarPlacement`): at the foot of the screen, or stood upright in the window's
+/// right-hand safe-area strip where there is one (`FloatingTabRail`, the iPhone Duo open and folded,
+/// user 2026-12-12). Give it the shell's whole area in an `.overlay`.
 struct FloatingTabBar<Tab: Hashable>: View {
     struct Item {
         let tab: Tab
@@ -43,12 +43,12 @@ struct FloatingTabBar<Tab: Hashable>: View {
 
     @Environment(FloatingBarVisibility.self) private var visibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.tabBarPlacement) private var placement
     @Namespace private var thumb
 
     var body: some View {
-        if layoutWidth == .wide {
-            // The unfolded Duo: the same tabs stood upright in the window's right-hand strip.
+        if placement == .rail {
+            // The iPhone Duo, open or folded: the same tabs stood upright in the window's right-hand strip.
             FloatingTabRail(items: items, selection: $selection, onReselect: onReselect,
                             showsLog: showsLog, logLabel: logLabel, onTapLog: onTapLog)
         } else {

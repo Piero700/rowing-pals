@@ -8,6 +8,8 @@ import SwiftUI
 /// The wide Rankings screen's right column: the chosen test's name, the Filters pill (and a club
 /// test's Delete) over its leaderboard table.
 struct TestsWideBoardColumn: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @Bindable var viewModel: TestsViewModel
     let tile: TestsViewModel.Tile
     /// Deletes this club test (decision 28); nil for a standard test, or a rower who can't.
@@ -42,7 +44,7 @@ struct TestsWideBoardColumn: View {
                 }
                 TestLeaderboardTable(test: tile.test, filters: viewModel.filters)
                     .id(tile.test.key)
-                Color.clear.frame(height: Tokens.Wide.scrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.trailing, Tokens.Spacing.screen)
             .padding(.top, Tokens.Spacing.caption)

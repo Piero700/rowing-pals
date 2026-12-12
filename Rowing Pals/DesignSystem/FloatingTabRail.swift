@@ -5,17 +5,18 @@
 
 import SwiftUI
 
-/// The floating tab bar stood upright for a wide window (user 2026-12-12: "move the navigation bar
-/// to the un-used space on the right-hand side of the screen"). On the unfolded iPhone Duo the
-/// window keeps an empty safe-area strip down its right-hand side; the rail stands in it, vertically
-/// centred: the tabs top to bottom in one glass pill, the Log / + circle below them.
+/// The floating tab bar stood upright (user 2026-12-12: "move the navigation bar to the un-used space
+/// on the right-hand side of the screen", then "do it on the side when closed also"). The iPhone Duo
+/// keeps an empty safe-area strip down the window's right-hand side, open and folded; the rail stands
+/// in it, vertically centred: the tabs top to bottom in one glass pill, the Log / + circle below them.
 ///
 /// It behaves as the phone's bar: the selected glass thumb slides (here up and down), tapping the
 /// selected tab reports it through `onReselect`, and scrolling down slides the pill out to the
 /// right (and stops it taking touches) while Log only shrinks and stays tappable.
 ///
-/// Fills the area it is given, ignoring the trailing safe area so it can measure and use the strip
-/// (`TabRailLayout`). The shell moves its content in by any shortfall (`reservesTabRail()`).
+/// Fills the area it is given, ignoring the trailing safe area so it can use the strip the shell
+/// measured (`TabRailLayout`, `tabRailStripWidth`). `FloatingTabBar` shows it only where that strip holds it (`TabBarPlacement`),
+/// so the content, which keeps to the safe area, never runs under it.
 struct FloatingTabRail<Tab: Hashable>: View {
     let items: [FloatingTabBar<Tab>.Item]
     @Binding var selection: Tab
@@ -26,13 +27,17 @@ struct FloatingTabRail<Tab: Hashable>: View {
 
     @Environment(FloatingBarVisibility.self) private var visibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.tabRailStripWidth) private var strip
     @Namespace private var thumb
 
     var body: some View {
-        GeometryReader { proxy in
-            let layout = TabRailLayout(trailingInset: proxy.safeAreaInsets.trailing)
-            column(slideOut: layout.stripWidth)
-                .position(x: layout.railCentreX(windowWidth: proxy.size.width), y: proxy.size.height / 2)
+        // Out to the window's edges, so the column, as wide as the strip, ends at the right-hand
+        // edge and stands in the strip, centred top to bottom. (A reader, so the scroll state is
+        // only read once the rail is on screen.)
+        GeometryReader { _ in
+            column(slideOut: strip)
+                .frame(width: strip)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         }
         .ignoresSafeArea(.container, edges: [.trailing, .vertical])
     }

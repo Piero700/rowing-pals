@@ -10,6 +10,8 @@ import SwiftUI
 /// on its own, and is at least as tall as the window so the recent posts can fill it. Both keep their foot
 /// clear of the floating tab bar.
 struct ProfileWideLayout<Left: View, Right: View>: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     private let left: Left
     private let right: Right
 
@@ -28,7 +30,7 @@ struct ProfileWideLayout<Left: View, Right: View>: View {
             // (large Dynamic Type, a long name).
             ScrollView {
                 left
-                    .padding(.bottom, Tokens.Wide.scrollBottom)
+                    .padding(.bottom, tabBarPlacement.scrollBottom)
                     .frame(minHeight: leftViewportHeight, alignment: .top)
             }
             .scrollIndicators(.hidden)
@@ -37,7 +39,7 @@ struct ProfileWideLayout<Left: View, Right: View>: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { leftViewportHeight = $0 }
             ScrollView {
                 right
-                    .padding(.bottom, Tokens.Wide.scrollBottom)
+                    .padding(.bottom, tabBarPlacement.scrollBottom)
                     .frame(minHeight: viewportHeight, alignment: .top)
             }
             .scrollIndicators(.hidden)

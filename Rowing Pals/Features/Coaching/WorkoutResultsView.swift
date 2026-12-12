@@ -11,6 +11,8 @@ import SwiftUI
 /// "Link this session" on. Edit (user, 2026-11-05) and the notepad (decision 96) are top right; Delete
 /// workout sits at the bottom.
 struct WorkoutResultsView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel: WorkoutResultsViewModel
     @State private var isConfirmingDelete = false
     @State private var hasAppeared = false
@@ -121,7 +123,7 @@ struct WorkoutResultsView: View {
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
             // Wide, the floating tab bar sits over the pane's foot.
-            .padding(.bottom, isWide ? Tokens.Wide.scrollBottom : 40)
+            .padding(.bottom, isWide ? tabBarPlacement.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {

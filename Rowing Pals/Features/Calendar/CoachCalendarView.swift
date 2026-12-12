@@ -20,6 +20,8 @@ struct CoachCalendarView: View {
     @State private var addingTo: AddTarget?
     @State private var chosenRoute: AppRoute?
     @Environment(\.navigate) private var navigate
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @Environment(\.layoutWidth) private var layoutWidth
 
     private struct AddTarget: Identifiable {
@@ -126,7 +128,7 @@ struct CoachCalendarView: View {
                     .padding(.horizontal, 4)
                     .padding(.top, Tokens.Spacing.loose)
                     .guidance()
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)

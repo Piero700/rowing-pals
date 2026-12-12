@@ -9,13 +9,13 @@ import SwiftUI
 /// progress), Coming up and Finished — each opening its page; the club's coaches, owner, co-owners
 /// and admins also get New challenge and New erg event.
 struct ChallengesView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @Binding var mode: RankingsMode
     var reselects = 0
 
     @State private var viewModel = ChallengesViewModel()
     @Environment(\.navigate) private var navigate
-    /// Wide, the tab bar stands on the right, so the list needs no room for it at the bottom.
-    @Environment(\.layoutWidth) private var layoutWidth
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
@@ -58,7 +58,7 @@ struct ChallengesView: View {
                     section("Finished", viewModel.finished)
                 }
 
-                Color.clear.frame(height: layoutWidth.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
         }

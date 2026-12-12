@@ -7,6 +7,8 @@ import SwiftUI
 
 /// The wide Rankings screen's left column: the tests two across, each with "You #N", then "Your bests".
 struct TestsWideListColumn: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     let viewModel: TestsViewModel
     let selectedKey: String?
     let reselects: Int
@@ -33,7 +35,7 @@ struct TestsWideListColumn: View {
                     }
                 }
                 TestYourBestsCard(tiles: viewModel.tiles, bests: viewModel.viewerBests)
-                Color.clear.frame(height: Tokens.Wide.scrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.leading, Tokens.Spacing.screen)
             .padding(.top, Tokens.Spacing.caption)

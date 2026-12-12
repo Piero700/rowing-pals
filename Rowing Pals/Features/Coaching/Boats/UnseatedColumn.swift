@@ -10,6 +10,8 @@ import SwiftUI
 /// and can be dragged onto a seat or tapped to fill the chosen seat. Then those who can't make it,
 /// faded and never seated.
 struct UnseatedColumn: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     let workspace: BoatsWorkspace
 
     private static let shape = RoundedRectangle(cornerRadius: Tokens.Grouped.radius, style: .continuous)
@@ -20,7 +22,7 @@ struct UnseatedColumn: View {
                 if let key = workspace.selected, let editor = workspace.editor(for: key), editor.isReady {
                     content(editor)
                 }
-                Color.clear.frame(height: Tokens.Wide.scrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
         }
         .scrollIndicators(.hidden)

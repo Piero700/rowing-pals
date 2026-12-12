@@ -10,6 +10,8 @@ import SwiftUI
 /// left deletes it; today's have **Open notepad** under them (decision 96). New workout is the +
 /// beside the tab bar.
 struct CoachWorkoutsView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     /// Taps on the tab while it's showing: scroll to the top and refresh (decision 27).
     var reselects = 0
     /// Bumped by the coach app when a screen it opened closes (a new or deleted workout).
@@ -49,7 +51,7 @@ struct CoachWorkoutsView: View {
                 section("Today", workouts.today, isToday: true, isFirst: true)
                 section("Upcoming", workouts.upcoming, isToday: false, isFirst: workouts.today.isEmpty)
                 section("Past", workouts.past, isToday: false, isFirst: workouts.today.isEmpty && workouts.upcoming.isEmpty)
-                Color.clear.frame(height: layoutWidth.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)

@@ -9,6 +9,8 @@ import SwiftUI
 /// Available · Can't with a reason only coaches see, Check in on the day, and the coach's mark,
 /// which always counts.
 struct RowerPracticeView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel: RowerPracticeViewModel
     @Environment(\.dismiss) private var dismiss
     /// Wide: this is the pane beside the Calendar's list, with nothing to go back to, under the floating tab bar.
@@ -58,7 +60,7 @@ struct RowerPracticeView: View {
                 }
             }
             .padding(.horizontal, Tokens.Spacing.screen)
-            .padding(.bottom, isDetailPane ? Tokens.Wide.scrollBottom : 40)
+            .padding(.bottom, isDetailPane ? tabBarPlacement.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Practice", onBack: { dismiss() }, showsBack: !isDetailPane) { EmptyView() } }

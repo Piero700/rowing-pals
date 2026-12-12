@@ -9,6 +9,8 @@ import SwiftUI
 /// boats, then Saved boats, then + New. Each boat says how it stands ("Full · avg 2k 6:40", "2 seats
 /// empty"); tapping one shows it, asking "Save changes?" first when anything is unsaved.
 struct BoatsListColumn: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     let viewModel: CoachBoatsViewModel
     let workspace: BoatsWorkspace
     let onChoose: (BoatKey) -> Void
@@ -48,7 +50,7 @@ struct BoatsListColumn: View {
                                      isSelected: workspace.selected == key)
                     }
                 }
-                Color.clear.frame(height: Tokens.Wide.scrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
         }
         .scrollIndicators(.hidden)

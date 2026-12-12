@@ -18,6 +18,8 @@ struct PostDetailWideLayout<PhotoControls: View, Header: View, Info: View, Compo
     private let composer: Composer
 
     @State private var viewer: PhotoViewerRequest?
+    @Environment(\.isDetailPane) private var isDetailPane
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
 
     init(viewModel: PostDetailViewModel, isSelfiePrimary: Binding<Bool>,
          @ViewBuilder photoControls: () -> PhotoControls, @ViewBuilder header: () -> Header,
@@ -58,6 +60,8 @@ struct PostDetailWideLayout<PhotoControls: View, Header: View, Info: View, Compo
             .scrollIndicators(.hidden)
             composer
         }
+        // Beside a feed with the tab bar along the bottom, the bar sits over the foot of this pane.
+        .padding(.bottom, isDetailPane && tabBarPlacement == .bottom ? Tokens.Wide.postComposerClearance : 0)
     }
 }
 

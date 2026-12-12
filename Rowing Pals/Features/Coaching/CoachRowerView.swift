@@ -13,6 +13,8 @@ import SwiftUI
 /// comment on a post they see only because they coach the rower (decision 40). Attendance shows
 /// this term's register marks, once any are taken.
 struct CoachRowerView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel: CoachRowerViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.navigate) private var navigate
@@ -52,7 +54,7 @@ struct CoachRowerView: View {
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
             // Wide, the floating tab bar sits over the pane's foot.
-            .padding(.bottom, isWide ? Tokens.Wide.scrollBottom : 40)
+            .padding(.bottom, isWide ? tabBarPlacement.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {

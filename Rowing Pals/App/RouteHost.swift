@@ -51,6 +51,7 @@ struct RouteHost: View {
         .settingsSheet(isPresented: $isShowingSettings)
         // A full-screen cover doesn't inherit the shell's width, so measure it again here.
         .measuresLayoutWidth()
+        .measuresTabBarPlacement()
         .environment(barVisibility)
         .environment(\.closeRoute, CloseRouteAction { dismiss() })
         .environment(\.navigate, NavigateAction { route in

@@ -11,6 +11,8 @@ import SwiftUI
 /// sees and edits the same page; nothing on it counts for anyone's volume, pieces or PBs. Erg
 /// order sits top right.
 struct NotepadView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel: NotepadViewModel
     @State private var isOrdering = false
     /// Many pieces: Summary (0) or Every piece (1), as on CoachNotepadPieces.
@@ -63,7 +65,7 @@ struct NotepadView: View {
                 .padding(.horizontal, Tokens.Spacing.screen)
                 .padding(.top, 4)
                 // In the detail pane the floating tab bar sits over the pane's foot.
-                .padding(.bottom, isDetailPane ? Tokens.Wide.scrollBottom : Tokens.Spacing.group)
+                .padding(.bottom, isDetailPane ? tabBarPlacement.scrollBottom : Tokens.Spacing.group)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)

@@ -579,6 +579,8 @@ enum Tokens {
         static let cutoutInset: CGFloat = 4
         /// Between the card and the control it points at.
         static let cardGap: CGFloat = 12
+        /// The card's widest beside the tab rail, where it stands to the rail's left.
+        static let railCardMaxWidth: CGFloat = 320
     }
 
     /// Wide layouts for the unfolded iPhone Duo (decision 118): the breakpoint, pane widths and
@@ -591,9 +593,10 @@ enum Tokens {
         static let railWidth: CGFloat = 68
         /// ...each tab in it this tall...
         static let railItemHeight: CGFloat = 56
-        /// ...with at least this much room either side of it in the strip.
-        static let railMinMargin: CGFloat = 8
-        /// Below the last row of a scrolling pane when wide: the bar is on the right, not at the bottom.
+        /// The rail stands in the right-hand strip only when the strip is at least this wide; the
+        /// iPhone Duo's strip is 84 pt open and folded, a portrait iPhone has none (user 2026-12-12).
+        static let railMinStrip: CGFloat = 76
+        /// Below the last row of a scrolling screen when the bar is on the right, not at the bottom.
         static let scrollBottom: CGFloat = 40
         /// A single-column form or detail screen stops growing here and sits centred.
         static let formMaxWidth: CGFloat = 600
@@ -626,6 +629,8 @@ enum Tokens {
         static let postSelfieWidth: CGFloat = 86
         static let postSelfieHeight: CGFloat = 116
         static let postStripThumb: CGFloat = 64
+        /// Kept clear under the open post's composer when the tab bar is along the bottom.
+        static let postComposerClearance: CGFloat = 56
 
         /// The widest a seat's slot grows in a crew boat.
         static let crewSeatSpacingMax: CGFloat = 112

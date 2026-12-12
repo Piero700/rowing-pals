@@ -11,6 +11,8 @@ import SwiftUI
 /// rowers (tap a name for their line), the squad's averages, Notes, "6 posted · 4 you noted" and
 /// **Edit page**. Workouts → Past → Notebook.
 struct NotebookView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel = NotebookViewModel()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.navigate) private var navigate
@@ -83,7 +85,7 @@ struct NotebookView: View {
                 }
                 .padding(.trailing, Tokens.Spacing.screen)
                 .padding(.top, 4)
-                .padding(.bottom, Tokens.Wide.scrollBottom)
+                .padding(.bottom, tabBarPlacement.scrollBottom)
             }
             .scrollIndicators(.hidden)
             .refreshable { await viewModel.load() }
@@ -149,7 +151,7 @@ struct NotebookView: View {
             }
             .padding(.leading, Tokens.Spacing.screen)
             .padding(.top, 4)
-            .padding(.bottom, Tokens.Wide.scrollBottom)
+            .padding(.bottom, tabBarPlacement.scrollBottom)
         }
         .scrollIndicators(.hidden)
     }

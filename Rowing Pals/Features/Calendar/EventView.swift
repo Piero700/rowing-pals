@@ -11,6 +11,8 @@ import SwiftUI
 struct EventView: View {
     @State private var viewModel: EventViewModel
     @Environment(\.dismiss) private var dismiss
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     /// Wide: this is the pane beside the Calendar's list, with nothing to go back to, under the floating tab bar.
     @Environment(\.isDetailPane) private var isDetailPane
     @Environment(\.navigate) private var navigate
@@ -66,7 +68,7 @@ struct EventView: View {
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
-            .padding(.bottom, isDetailPane ? Tokens.Wide.scrollBottom : 40)
+            .padding(.bottom, isDetailPane ? tabBarPlacement.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {

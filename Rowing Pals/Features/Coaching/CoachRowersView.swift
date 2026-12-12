@@ -9,6 +9,8 @@ import SwiftUI
 /// with this week against their target, their 2k and prediction, attendance and flags — filtered by
 /// squad and sorted from one button. Squads and the coach's own Profile sit top right.
 struct CoachRowersView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     /// Taps on the tab while it's showing: scroll to the top and refresh (decision 27).
     var reselects = 0
     /// Bumped by the coach app when a screen it opened closes, so a change made there shows here.
@@ -40,7 +42,7 @@ struct CoachRowersView: View {
                         .padding(.horizontal, 4)
                         .padding(.top, Tokens.Spacing.loose)
                 }
-                Color.clear.frame(height: layoutWidth.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
