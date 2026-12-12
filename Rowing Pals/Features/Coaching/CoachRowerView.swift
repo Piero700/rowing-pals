@@ -138,7 +138,7 @@ struct CoachRowerView: View {
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             VStack(alignment: .leading, spacing: 0) {
-                section("Effort trend", top: 0)
+                section("Effort trend")
                 effortCard(detail)
                 testsAttendancePosts(detail)
             }
@@ -173,19 +173,6 @@ struct CoachRowerView: View {
     }
 
     private func flagCard(_ flag: CoachFlag) -> some View {
-        flagRow(flag)
-            .padding(Tokens.Spacing.card)
-            .background {
-                Self.cardShape.fill(Tokens.Surface.card)
-                if flag.isWarning {
-                    Self.cardShape.fill(Tokens.System.error.opacity(Tokens.Coaching.flagCardTint))
-                }
-            }
-            .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
-    }
-
-    /// The flag's icon, title and detail.
-    private func flagRow(_ flag: CoachFlag) -> some View {
         HStack(alignment: .top, spacing: Tokens.Spacing.loose) {
             RPIconView(icon: flag.isWarning ? .warning : .tag)
                 .foregroundStyle(flag.isWarning ? Tokens.System.error : Tokens.Ink.secondary)
@@ -202,6 +189,14 @@ struct CoachRowerView: View {
             }
             Spacer(minLength: 0)
         }
+        .padding(Tokens.Spacing.card)
+        .background {
+            Self.cardShape.fill(Tokens.Surface.card)
+            if flag.isWarning {
+                Self.cardShape.fill(Tokens.System.error.opacity(Tokens.Coaching.flagCardTint))
+            }
+        }
+        .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
         .accessibilityElement(children: .combine)
     }
 
@@ -420,7 +415,7 @@ struct CoachRowerView: View {
             .background(card)
     }
 
-    private func section(_ title: String, trailing: String? = nil, top: CGFloat = Tokens.Spacing.group) -> some View {
+    private func section(_ title: String, trailing: String? = nil) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
                 .textStyle(Typography.sectionTitle)
@@ -434,7 +429,7 @@ struct CoachRowerView: View {
             }
         }
         .padding(.horizontal, 4)
-        .padding(.top, top)
+        .padding(.top, Tokens.Spacing.group)
         .padding(.bottom, Tokens.Spacing.tight)
     }
 }

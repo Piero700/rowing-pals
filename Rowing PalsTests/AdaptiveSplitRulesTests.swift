@@ -18,9 +18,10 @@ struct AdaptiveSplitRulesTests {
         #expect(!AdaptiveSplitRules.capturesInDetail(.checkSplits(sessionId: id), kind: .feed))
     }
 
-    @Test func coachWorkoutsCapturesResultsNotepadNotebook() {
+    @Test func coachWorkoutsCapturesResultsAndNotebook() {
         #expect(AdaptiveSplitRules.capturesInDetail(.workoutResults(id), kind: .coachWorkouts))
-        #expect(AdaptiveSplitRules.capturesInDetail(.notepad(id), kind: .coachWorkouts))
+        // The notepad opens over the whole window, as on the phone, from the pencil and the list alike.
+        #expect(!AdaptiveSplitRules.capturesInDetail(.notepad(id), kind: .coachWorkouts))
         #expect(AdaptiveSplitRules.capturesInDetail(.notebook, kind: .coachWorkouts))
         #expect(!AdaptiveSplitRules.capturesInDetail(.editWorkout(id), kind: .coachWorkouts))
     }

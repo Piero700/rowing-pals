@@ -86,7 +86,7 @@ struct ScreenStackDepthTests {
             case .peopleFind: _ = PeopleListView(kind: .find).body
             case .followRequests: _ = FollowRequestsView().body
             case .post: _ = PostDetailView(sessionId: id).body
-            case .postWide: _ = PostDetailView(sessionId: id).wideLayout   // a modifier chain: building it builds the columns
+            case .postWide: _ = WideBodyProbe(content: PostDetailView(sessionId: id).wideLayout).body
             case .checkSplits: _ = CheckSplitsView(sessionId: id).body
             case .editProfile: _ = EditProfileView(viewModel: SettingsViewModel()).body
             case .clubHub: _ = ClubHubView().body
@@ -189,7 +189,7 @@ struct ScreenStackDepthTests {
             let viewModel = CoachRowerViewModel(userId: id)
             viewModel.detail = detail
             viewModel.marks = [.present, .late, .absent, .excused]
-            _ = CoachRowerView(viewModel: viewModel).wideLayout(detail)   // an HStack: building it builds both columns
+            _ = WideBodyProbe(content: CoachRowerView(viewModel: viewModel).wideLayout(detail)).body
         }
     }
 }

@@ -192,8 +192,10 @@ Tap **Profile**.
 2. **Workouts**.
    - [ ] Workouts on the left; the chosen workout's results on the right, the phone's own screen: the rower cards as on
      the phone with **three** reps across, nothing cut short. Each workout card in the list shows its date on one line.
-   - [ ] Tap the pencil (Notepad) at the top of the results: the phone's notepad opens in the same place on the right, as
-     on the phone; Back returns to the results.
+   - [ ] Tap the pencil (Notepad) at the top of the results: the phone's notepad opens over the whole screen, as on the
+     phone, in a centred column (not stretched edge to edge); Back returns to the results.
+   - [ ] In the Workouts list, on a workout set for today, tap **Open notepad** under its bar: the same notepad opens over the whole screen;
+     Back returns to the list.
    - [ ] Open **Notebook** (Workouts, Past, Notebook). It is the **phone's notebook**: the Splits / Against target switch,
      the page with the left and right arrows, swiping to turn the page, the dots and the hint line under it. It is only
      bigger: its columns share the wider card. There is no list of pages down the side.

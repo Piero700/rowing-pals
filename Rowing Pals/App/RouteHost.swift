@@ -66,11 +66,12 @@ struct RouteHost: View {
         })
     }
 
-    /// Screens that lay themselves out in two panes when wide (decision 118); every other route is
-    /// a single column that stays a readable width.
+    /// Screens that use the whole wide window themselves (decision 118): a post with its photos beside the
+    /// text, the rower page and Profile in two columns, the Notebook with its wider columns. Every other
+    /// route, Workouts' results and notepad included, is the phone's single column, kept a readable width.
     static func hasWideLayout(_ route: AppRoute) -> Bool {
         switch route {
-        case .post, .coachRower, .workoutResults, .notepad, .notebook, .profile: true
+        case .post, .coachRower, .profile, .notebook: true
         default: false
         }
     }
