@@ -20,8 +20,6 @@ struct WorkoutResultsView: View {
     @Environment(\.navigate) private var navigate
     @Environment(\.layoutWidth) private var layoutWidth
     @Environment(\.isDetailPane) private var isDetailPane
-    /// Wide: the width of the pane this screen has, which decides whether the notepad sits beside.
-    @State private var paneWidth: CGFloat = 0
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
@@ -31,37 +29,7 @@ struct WorkoutResultsView: View {
 
     private var isWide: Bool { layoutWidth == .wide }
 
-    /// Wide and the pane has room: the notepad beside the results.
-    private var showsNotepadBeside: Bool {
-        isWide && paneWidth >= Tokens.Wide.notepadBesideResultsMin
-    }
-
     var body: some View {
-        Group {
-            if showsNotepadBeside {
-                resultsWithNotepad
-            } else {
-                resultsPane
-            }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { paneWidth = $0 }
-    }
-
-    /// The phone's results and the phone's notepad side by side, each unchanged with its own header.
-    var resultsWithNotepad: some View {
-        // The notepad is the wider half: its Scores table needs the room.
-        let notepadWidth = ((paneWidth - Tokens.Wide.paneGap) * Tokens.Wide.notepadShare).rounded()
-        return HStack(spacing: Tokens.Wide.paneGap) {
-            resultsPane
-                .frame(maxWidth: .infinity)
-            NotepadView(workoutId: viewModel.workoutId)
-                .frame(width: notepadWidth)
-        }
-        // The screen's ground in the gap between the two, never black.
-        .background(Tokens.Base.ground)
-    }
-
-    var resultsPane: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let workout = viewModel.workout {
@@ -130,9 +98,7 @@ struct WorkoutResultsView: View {
                         .buttonStyle(.rpText)
                         .disabled(viewModel.workout == nil)
                         .accessibilityLabel("Edit workout")
-                    if !showsNotepadBeside {
-                        GlassIconButton(icon: .pencil, accessibilityLabel: "Notepad") { navigate(.notepad(viewModel.workoutId)) }
-                    }
+                    GlassIconButton(icon: .pencil, accessibilityLabel: "Notepad") { navigate(.notepad(viewModel.workoutId)) }
                 }
             }
         }

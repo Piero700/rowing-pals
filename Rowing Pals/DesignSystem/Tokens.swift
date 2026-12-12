@@ -599,8 +599,8 @@ enum Tokens {
         // Pane widths.
         static let listPaneWidth: CGFloat = 300
         static let narrowPaneWidth: CGFloat = 220
-        /// The Workouts list: narrow enough that the results and notepad fit beside it on the unfolded Duo.
-        static let workoutsListWidth: CGFloat = 200
+        /// The Workouts list: wide enough for the phone's workout card (its date on one line).
+        static let workoutsListWidth: CGFloat = 300
         /// The Feed's list: the phone's own card fits whole at this width (an iPhone mini's, measured with
         /// a long name, a six-figure distance and a three-figure comment count).
         static let feedListWidth: CGFloat = 375
@@ -625,10 +625,6 @@ enum Tokens {
 
         /// The widest a seat's slot grows when the crewing page draws the boat bigger.
         static let crewSeatSpacingMax: CGFloat = 112
-        /// The notepad sits beside the results from this width (pt) up.
-        static let notepadBesideResultsMin: CGFloat = 640
-        /// How much of that pane the notepad takes; the results have the rest.
-        static let notepadShare: CGFloat = 0.57
 
         // Column counts.
         static let testTileColumns = 2

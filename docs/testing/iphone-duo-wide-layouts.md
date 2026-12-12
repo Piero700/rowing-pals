@@ -190,9 +190,10 @@ Tap **Profile**.
    - [ ] Tap another rower: the right side changes.
    - [ ] Fold and unfold: the same rower is still chosen.
 2. **Workouts**.
-   - [ ] Workouts on the left; the chosen workout's results and notepad on the right, side by side. Each is the phone's
-     own screen, unchanged: the results' rower cards as on the phone with **three** reps across, and the phone's notepad.
-     The results' pencil (Notepad) button is hidden while the notepad is already beside them.
+   - [ ] Workouts on the left; the chosen workout's results on the right, the phone's own screen: the rower cards as on
+     the phone with **three** reps across, nothing cut short. Each workout card in the list shows its date on one line.
+   - [ ] Tap the pencil (Notepad) at the top of the results: the phone's notepad opens in the same place on the right, as
+     on the phone; Back returns to the results.
    - [ ] Open **Notebook** (Workouts, Past, Notebook). It is the **phone's notebook**: the Splits / Against target switch,
      the page with the left and right arrows, swiping to turn the page, the dots and the hint line under it. It is only
      bigger: its columns share the wider card. There is no list of pages down the side.
@@ -271,7 +272,6 @@ not want.
 - [ ] Folding with an unsaved boat edit keeps the open boat and its edit (the Back then discards it).
 - [ ] In the narrow wide Rowers list, a card's line that would not fit moves down instead of being cut (folded, it is cut
   as on the phone).
-- [ ] The Workouts results hide their Notepad (pencil) button while the notepad is already beside them.
 
 Yours, not additions: the bar in the strip on both Duo screens, side by side, the bigger calendar and boats, and the 2k
 under each seat name.
