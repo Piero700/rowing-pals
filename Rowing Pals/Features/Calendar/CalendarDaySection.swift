@@ -13,23 +13,45 @@ struct CalendarDaySection: View {
     let onAdd: (Date) -> Void
     /// Above the heading: the page's gap between sections, or none when the day starts a column.
     var topPadding: CGFloat = Tokens.Spacing.group
+    /// Wide: the least room kept between the heading and Add, the heading shrinking before it would
+    /// touch. Nil on the phone, whose heading row is as it always was.
+    var headingGap: CGFloat? = nil
 
     @Environment(\.navigate) private var navigate
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
+    @ViewBuilder
+    private var headingRow: some View {
+        if let headingGap {
+            HStack(spacing: headingGap) {
+                SectionTitle(viewModel.heading(for: day))
+                    .lineLimit(1)
+                    .minimumScaleFactor(Tokens.Wide.calendarHeadingMinScale)
+                Spacer(minLength: 0)
+                addButton
+            }
+        } else {
+            HStack {
+                SectionTitle(viewModel.heading(for: day))
+                Spacer(minLength: 0)
+                addButton
+            }
+        }
+    }
+
+    private var addButton: some View {
+        Button {
+            onAdd(day)
+        } label: {
+            Label("Add", icon: .plus)
+        }
+        .buttonStyle(.rpPill(isOn: false))
+    }
+
 
     var body: some View {
-        HStack {
-            SectionTitle(viewModel.heading(for: day))
-            Spacer(minLength: 0)
-            Button {
-                onAdd(day)
-            } label: {
-                Label("Add", icon: .plus)
-            }
-            .buttonStyle(.rpPill(isOn: false))
-        }
+        headingRow
         .padding(.top, topPadding)
         .padding(.bottom, Tokens.Spacing.tight)
 

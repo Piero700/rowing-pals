@@ -609,7 +609,6 @@ enum Tokens {
         /// The Workouts list: narrow enough that the results and notepad fit beside it on the unfolded Duo.
         static let workoutsListWidth: CGFloat = 200
         static let feedListWidth: CGFloat = 235
-        static let sidePaneWidth: CGFloat = 255
         static let rankingsListWidth: CGFloat = 200
         /// The Volume / Test results / Challenges control, beside the Rankings title: three labels do not fit the 200 pt list.
         static let rankingsModeWidth: CGFloat = 340
@@ -670,6 +669,10 @@ enum Tokens {
         /// Today's ring round its number, and the heavier stroke the flag icon needs (as on the phone).
         static let calendarTodayRing: CGFloat = 2
         static let calendarFlagWeight: CGFloat = 2.6
+        /// The chosen day's column beside the wide month: wide enough for "TOMORROW · WED 30 SEP", a gap and Add.
+        static let calendarDayColumnWidth: CGFloat = 300
+        /// The day's heading there shrinks this far, never cut off, if a longer one still doesn't fit.
+        static let calendarHeadingMinScale: CGFloat = 0.8
     }
 
     /// v3 motion. Callers skip animation when Reduce Motion is on.

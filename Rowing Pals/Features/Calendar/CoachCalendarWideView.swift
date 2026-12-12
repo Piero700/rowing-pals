@@ -22,7 +22,7 @@ struct CoachCalendarWideView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.bottom, tabBarPlacement.scrollBottom)
             dayColumn
-                .frame(width: Tokens.Wide.sidePaneWidth)
+                .frame(width: Tokens.Wide.calendarDayColumnWidth)
         }
         .padding(.horizontal, Tokens.Spacing.screen)
         .padding(.top, Tokens.Spacing.caption)
@@ -34,9 +34,11 @@ struct CoachCalendarWideView: View {
                 // The chosen day, and tomorrow too when today is chosen, as on the phone.
                 ForEach(Array(viewModel.shownDays.enumerated()), id: \.element) { index, day in
                     if index == 0 {
-                        CalendarDaySection(day: day, viewModel: viewModel, onAdd: onAdd, topPadding: 0)
+                        CalendarDaySection(day: day, viewModel: viewModel, onAdd: onAdd, topPadding: 0,
+                                           headingGap: Tokens.Spacing.gap)
                     } else {
-                        CalendarDaySection(day: day, viewModel: viewModel, onAdd: onAdd)
+                        CalendarDaySection(day: day, viewModel: viewModel, onAdd: onAdd,
+                                           headingGap: Tokens.Spacing.gap)
                     }
                 }
 
