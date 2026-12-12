@@ -14,17 +14,6 @@ struct NotepadSummaryCard: View {
     let onSelect: (NotepadRules.Spot) -> Void
     @Environment(\.navigate) private var navigate
     @State private var open: Set<UUID> = []
-    @Environment(\.layoutWidth) private var layoutWidth
-    /// The card's width, as laid out.
-    @State private var cardWidth: CGFloat = 0
-
-    /// Wide window, narrow card (the notepad beside the results): the figures give up a little
-    /// width so a first name shows in full. A phone is unchanged.
-    private var isNarrowWide: Bool {
-        layoutWidth == .wide && cardWidth > 0 && cardWidth < Tokens.Notepad.summaryNarrowCard
-    }
-    private var valueColumn: CGFloat { isNarrowWide ? Tokens.Notepad.summaryValueColumnNarrow : Tokens.Notepad.summaryValueColumn }
-    private var leadingPad: CGFloat { isNarrowWide ? Tokens.Spacing.tight : Tokens.Spacing.card }
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
     private static let tileShape = RoundedRectangle(cornerRadius: Tokens.Notepad.cellRadius, style: .continuous)
@@ -51,7 +40,6 @@ struct NotepadSummaryCard: View {
         .background(Self.cardShape.fill(Tokens.Surface.card))
         .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
         .clipShape(Self.cardShape)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = $0 }
         .onChange(of: viewModel.selection) { _, spot in
             // A box picked by Next on a closed row opens it, so the coach sees where they are.
             if let spot { open.insert(spot.rowerId) }
@@ -70,13 +58,13 @@ struct NotepadSummaryCard: View {
             Text("Rower").frame(maxWidth: .infinity, alignment: .leading)
             Color.clear.frame(width: Tokens.Notepad.scanButton)
             Text("Done").frame(width: Tokens.Notepad.summaryDoneColumn, alignment: .trailing)
-            Text("Avg").frame(width: valueColumn, alignment: .trailing)
-            Text("Best").frame(width: valueColumn, alignment: .trailing)
+            Text("Avg").frame(width: Tokens.Notepad.summaryValueColumn, alignment: .trailing)
+            Text("Best").frame(width: Tokens.Notepad.summaryValueColumn, alignment: .trailing)
             Text("Fade").frame(width: Tokens.Notepad.summaryFadeColumn, alignment: .trailing)
         }
         .textStyle(Typography.tag)
         .foregroundStyle(Tokens.Ink.secondary)
-        .padding(.leading, leadingPad)
+        .padding(.leading, Tokens.Spacing.card)
         .padding(.trailing, Tokens.Spacing.gap)
         .padding(.top, Tokens.Spacing.loose)
         .padding(.bottom, 6)
@@ -118,11 +106,11 @@ struct NotepadSummaryCard: View {
             Text(summary.averageMs.map(WorkoutRules.splitTenthsText) ?? "–")
                 .textStyle(Typography.rowTitle)
                 .foregroundStyle(summary.averageMs == nil ? Tokens.Ink.faint : Tokens.Ink.primary)
-                .frame(width: valueColumn, alignment: .trailing)
+                .frame(width: Tokens.Notepad.summaryValueColumn, alignment: .trailing)
             Text(summary.bestMs.map(WorkoutRules.splitTenthsText) ?? "–")
                 .textStyle(Typography.detail)
                 .foregroundStyle(Tokens.Ink.secondary)
-                .frame(width: valueColumn, alignment: .trailing)
+                .frame(width: Tokens.Notepad.summaryValueColumn, alignment: .trailing)
             Text(summary.fadeMs.map(NotepadRules.fadeText) ?? "–")
                 .textStyle(Typography.pill)
                 .foregroundStyle((summary.fadeMs ?? 0) >= NotepadRules.fadeWarningMs ? Tokens.System.error : Tokens.Ink.secondary)
@@ -131,7 +119,7 @@ struct NotepadSummaryCard: View {
         .tabularNumerals()
         .lineLimit(1)
         .minimumScaleFactor(0.85)
-        .padding(.leading, leadingPad)
+        .padding(.leading, Tokens.Spacing.card)
         .padding(.trailing, Tokens.Spacing.gap)
         .frame(minHeight: Tokens.Notepad.rowHeight - 1)
     }

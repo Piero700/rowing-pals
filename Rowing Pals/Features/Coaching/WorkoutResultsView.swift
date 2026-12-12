@@ -36,11 +36,6 @@ struct WorkoutResultsView: View {
         isWide && paneWidth >= Tokens.Wide.notepadBesideResultsMin
     }
 
-    /// Reps across a row: three, or on a wide pane with the room to itself, up to six.
-    private var repColumns: Int {
-        isWide && !showsNotepadBeside ? Tokens.Wide.resultsRepColumns : 3
-    }
-
     var body: some View {
         Group {
             if showsNotepadBeside {
@@ -52,7 +47,7 @@ struct WorkoutResultsView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { paneWidth = $0 }
     }
 
-    /// The results and the workout's notepad side by side, each with its own header (Task 6).
+    /// The phone's results and the phone's notepad side by side, each unchanged with its own header.
     var resultsWithNotepad: some View {
         // The notepad is the wider half: its Scores table needs the room.
         let notepadWidth = ((paneWidth - Tokens.Wide.paneGap) * Tokens.Wide.notepadShare).rounded()
@@ -233,44 +228,24 @@ struct WorkoutResultsView: View {
 
     private func rowerCard(_ row: WorkoutResultsViewModel.Row, hasPieces: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if showsNotepadBeside {
-                // Narrow half: avatar, name and status on the first line, the target text under
-                // them at the full width.
-                HStack(alignment: .top, spacing: Tokens.Spacing.loose) {
-                    AvatarPlaceholder(diameter: Tokens.Size.rowerCardAvatar, name: row.rower.displayName, userId: row.rower.id)
+            HStack(spacing: Tokens.Spacing.loose) {
+                AvatarPlaceholder(diameter: Tokens.Size.rowerCardAvatar, name: row.rower.displayName, userId: row.rower.id)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(row.rower.displayName)
                         .textStyle(Typography.rowTitle)
                         .foregroundStyle(Tokens.Ink.primary)
-                        .frame(maxWidth: .infinity, minHeight: Tokens.Size.rowerCardAvatar, alignment: .leading)
-                    statusChip(row.status)
-                        .frame(minHeight: Tokens.Size.rowerCardAvatar)
+                        .lineLimit(1)
+                    Text(row.targetText)
+                        .textStyle(Typography.meta)
+                        .tabularNumerals()
+                        .foregroundStyle(Tokens.Ink.secondary)
+                        .lineLimit(2)
                 }
-                Text(row.targetText)
-                    .textStyle(Typography.meta)
-                    .tabularNumerals()
-                    .foregroundStyle(Tokens.Ink.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Tokens.Spacing.tight)
-            } else {
-                HStack(spacing: Tokens.Spacing.loose) {
-                    AvatarPlaceholder(diameter: Tokens.Size.rowerCardAvatar, name: row.rower.displayName, userId: row.rower.id)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.rower.displayName)
-                            .textStyle(Typography.rowTitle)
-                            .foregroundStyle(Tokens.Ink.primary)
-                            .lineLimit(1)
-                        Text(row.targetText)
-                            .textStyle(Typography.meta)
-                            .tabularNumerals()
-                            .foregroundStyle(Tokens.Ink.secondary)
-                            .lineLimit(showsNotepadBeside ? nil : 2)
-                    }
-                    Spacer(minLength: 0)
-                    statusChip(row.status)
-                }
+                Spacer(minLength: 0)
+                statusChip(row.status)
             }
             if hasPieces && row.status != .notYet && row.status != .absent {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight, alignment: .leading), count: repColumns),
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight, alignment: .leading), count: 3),
                           alignment: .leading, spacing: Tokens.Spacing.tight) {
                     ForEach(row.reps) { rep in
                         repCell(rep)

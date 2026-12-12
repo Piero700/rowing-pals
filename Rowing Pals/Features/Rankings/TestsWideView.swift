@@ -9,6 +9,8 @@ import SwiftUI
 /// the chosen test's board, as the phone shows it, on the right.
 struct TestsWideView: View {
     let viewModel: TestsViewModel
+    /// Rankings' Volume / Test results / Challenges control, shown where the phone has it.
+    var mode: Binding<RankingsMode>?
     /// The chosen test's key; nil shows the first. Kept by `RankingsView`, so it survives a fold.
     @Binding var selectedKey: String?
     var reselects = 0
@@ -27,6 +29,7 @@ struct TestsWideView: View {
         HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
             TestsWideListColumn(
                 viewModel: viewModel,
+                mode: mode,
                 selectedKey: shownTile?.test.key,
                 reselects: reselects,
                 onSelect: { selectedKey = $0 },

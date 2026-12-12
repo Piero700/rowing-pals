@@ -47,7 +47,7 @@ struct ScreenStackDepthTests {
         case peopleFollowers, peopleFind, followRequests, post, postWide, checkSplits, editProfile
         case clubHub, createClub, editClub, manageClub, coachProfile
         case coachRower, coachRowerWide, squads, squadEdit, newSquad, newWorkout, workoutResults, editWorkout, notepad, scanMonitor
-        case notebook, notebookWide, workoutResultsWide, notebookRower, pbHistory, newWorkoutOn
+        case notebook, workoutResultsWide, notebookRower, pbHistory, newWorkoutOn
         case practice, newPractice, editPractice, register, attendanceTotals, availability
         case event, newEvent, editEvent, waterSession, newWaterSession, sessionBoat, savedBoat, rowerWaterSession
         case newAnnouncement, editAnnouncement, challenge, newChallenge, editChallenge
@@ -86,7 +86,7 @@ struct ScreenStackDepthTests {
             case .peopleFind: _ = PeopleListView(kind: .find).body
             case .followRequests: _ = FollowRequestsView().body
             case .post: _ = PostDetailView(sessionId: id).body
-            case .postWide: _ = PostDetailView(sessionId: id).wideLayout.body
+            case .postWide: _ = PostDetailView(sessionId: id).wideLayout   // a modifier chain: building it builds the columns
             case .checkSplits: _ = CheckSplitsView(sessionId: id).body
             case .editProfile: _ = EditProfileView(viewModel: SettingsViewModel()).body
             case .clubHub: _ = ClubHubView().body
@@ -105,7 +105,6 @@ struct ScreenStackDepthTests {
             case .notepad: _ = NotepadView(workoutId: id).body
             case .scanMonitor: _ = ScanMonitorView(workoutId: id, rowerId: id).body
             case .notebook: _ = NotebookView().body
-            case .notebookWide: _ = NotebookView().wideBody
             case .workoutResultsWide: _ = WorkoutResultsView(workoutId: id).resultsWithNotepad
             case .notebookRower: _ = NotebookRowerView(rowerId: id).body
             case .pbHistory:
@@ -160,7 +159,7 @@ struct ScreenStackDepthTests {
         @MainActor private static func buildProfileWide() {
             for isOther in [false, true] {
                 let viewModel = ProfileViewModel()
-                _ = ProfileWideColumns {
+                _ = ProfileWideColumns(reselects: 0, refresh: {}) {
                     ProfileIdentity(viewModel: viewModel, isOtherRower: isOther)
                     ProfileSocialRow(viewModel: viewModel, isOtherRower: isOther)
                 } right: {
@@ -191,7 +190,7 @@ struct ScreenStackDepthTests {
             let viewModel = CoachRowerViewModel(userId: id)
             viewModel.detail = detail
             viewModel.marks = [.present, .late, .absent, .excused]
-            _ = CoachRowerView(viewModel: viewModel).wideLayout(detail).body
+            _ = CoachRowerView(viewModel: viewModel).wideLayout(detail)   // an HStack: building it builds both columns
         }
     }
 }

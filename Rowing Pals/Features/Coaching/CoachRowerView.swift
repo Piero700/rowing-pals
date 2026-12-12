@@ -60,9 +60,8 @@ struct CoachRowerView: View {
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {
-            // Wide, the page's own header carries the name (and a back button, unless this is the
-            // detail pane, which has nothing to go back to).
-            if !isWide { ScreenHeader(title: "Rower") { dismiss() } }
+            // The phone's header; the detail pane beside the Rowers list has nothing to go back to.
+            if !isDetailPane { ScreenHeader(title: "Rower") { dismiss() } }
         }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
@@ -83,6 +82,16 @@ struct CoachRowerView: View {
         weekStats(detail)
             .padding(.top, Tokens.Spacing.loose)
 
+        volumeSection(detail)
+
+        section("Effort trend")
+        effortCard(detail)
+
+        testsAttendancePosts(detail)
+    }
+
+    @ViewBuilder
+    private func volumeSection(_ detail: CoachingService.RowerDetail) -> some View {
         section("Weekly volume · 8 weeks")
         VolumeBars(weeks: detail.weeklyMetres, weekStarts: detail.weekStarts)
             .padding(Tokens.Spacing.card)
@@ -92,10 +101,10 @@ struct CoachRowerView: View {
         ZoneMixBar(shares: detail.zoneMix)
             .padding(Tokens.Spacing.card)
             .background(card)
+    }
 
-        section("Effort trend")
-        effortCard(detail)
-
+    @ViewBuilder
+    private func testsAttendancePosts(_ detail: CoachingService.RowerDetail) -> some View {
         section("Tests")
         testsCard(detail)
 
@@ -111,105 +120,30 @@ struct CoachRowerView: View {
 
     // MARK: - Wide
 
-    /// The page as a grid of cards (decision 118). Not private so the stack-depth test can build it.
+    /// The phone's page laid across two columns (decision 118): the phone's own sections, titles and
+    /// order, nothing added — identity, flags, this week, volume and zone mix down the left, then
+    /// effort, tests, attendance and posts down the right. Not private so the stack-depth test can
+    /// build it.
     func wideLayout(_ detail: CoachingService.RowerDetail) -> some View {
-        CoachRowerWideLayout {
-            wideHeader(detail)
-        } effort: {
-            effortCard(detail, heading: "Effort trend")
-        } week: {
-            weekCard(detail)
-        } bests: {
+        HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
             VStack(alignment: .leading, spacing: 0) {
-                if !viewModel.marks.isEmpty {
-                    let totals = CalendarRules.totals(viewModel.marks)
-                    section("Attendance · \(viewModel.marksSpan)", trailing: "\(totals.attended) of \(totals.counted)", top: 0)
-                    attendanceStrip(viewModel.marks)
+                identity(detail)
+                ForEach(detail.rower.flags, id: \.self) { flag in
+                    flagCard(flag)
+                        .padding(.top, Tokens.Spacing.loose)
                 }
-                section("Personal bests", top: viewModel.marks.isEmpty ? 0 : Tokens.Spacing.group)
-                testsCard(detail)
+                weekStats(detail)
+                    .padding(.top, Tokens.Spacing.loose)
+                volumeSection(detail)
             }
-        } posts: {
+            .frame(maxWidth: .infinity, alignment: .topLeading)
             VStack(alignment: .leading, spacing: 0) {
-                section("Recent posts", top: 0)
-                postsGrid(detail.posts, columns: Tokens.Wide.coachPostsColumns)
+                section("Effort trend", top: 0)
+                effortCard(detail)
+                testsAttendancePosts(detail)
             }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-    }
-
-    /// Who they are on the left, the Pace Engine's prediction on the right, across the full width.
-    private func wideHeader(_ detail: CoachingService.RowerDetail) -> some View {
-        let rower = detail.rower
-        return HStack(alignment: .center, spacing: Tokens.Spacing.card) {
-            if !isDetailPane {
-                GlassIconButton(icon: .chevronLeft, accessibilityLabel: "Back") { dismiss() }
-            }
-            AvatarPlaceholder(diameter: Tokens.Size.rowerPageAvatar, name: rower.displayName, userId: rower.id)
-            VStack(alignment: .leading, spacing: Tokens.Spacing.caption) {
-                Text(rower.displayName)
-                    .textStyle(Typography.profileName)
-                    .foregroundStyle(Tokens.Ink.primary)
-                    .lineLimit(1)
-                Text(CoachRowerText.subtitle(rower))
-                    .textStyle(Typography.meta)
-                    .foregroundStyle(Tokens.Ink.secondary)
-                HStack(spacing: Tokens.Spacing.chip) {
-                    if let age = detail.age { FlagChip(text: "Age \(age)") }
-                    if let weight = detail.weightKg { FlagChip(text: String(format: "%.1f kg", weight)) }
-                    if rower.isPrivate { FlagChip(text: "Private account") }
-                }
-            }
-            Spacer(minLength: Tokens.Spacing.tight)
-            VStack(alignment: .trailing, spacing: Tokens.Spacing.line) {
-                Text(CoachRowerText.predictedTime(rower.prediction) ?? "—")
-                    .textStyle(Typography.coachStat)
-                    .tabularNumerals()
-                    .foregroundStyle(Tokens.Ink.primary)
-                Text(CoachRowerText.range(rower.prediction).map { "predicted 2k \($0)" } ?? "predicted 2k")
-                    .textStyle(Typography.statLabel)
-                    .tabularNumerals()
-                    .foregroundStyle(Tokens.Ink.secondary)
-            }
-            .accessibilityElement(children: .combine)
-        }
-        .padding(Tokens.Spacing.card)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(card)
-    }
-
-    /// This week's volume, sessions and attendance against the target, the flags, then the eight
-    /// weeks of volume and the zone mix, in one card.
-    private func weekCard(_ detail: CoachingService.RowerDetail) -> some View {
-        let rower = detail.rower
-        return VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
-            Text("This week")
-                .textStyle(Typography.sectionTitle)
-                .foregroundStyle(Tokens.Ink.secondary)
-                .accessibilityAddTraits(.isHeader)
-            HStack(alignment: .top, spacing: Tokens.Spacing.caption) {
-                stat(CoachRowerText.km(rower.weekMetres), "of \(CoachRowerText.km(rower.weeklyTargetM, decimals: false)) km", isAlert: rower.isBehindTarget)
-                stat("\(rower.weekSessions)", rower.weekSessions == 1 ? "session" : "sessions")
-                if !viewModel.marks.isEmpty {
-                    let totals = CalendarRules.totals(viewModel.marks)
-                    stat("\(totals.attended)/\(totals.counted)", "attended")
-                }
-            }
-            TargetBar(metres: rower.weekMetres, target: rower.weeklyTargetM, isBehind: rower.isBehindTarget)
-            ForEach(rower.flags, id: \.self) { flag in
-                flagRow(flag)
-            }
-            Text("Weekly volume · 8 weeks")
-                .textStyle(Typography.statLabel)
-                .foregroundStyle(Tokens.Ink.secondary)
-            VolumeBars(weeks: detail.weeklyMetres, weekStarts: detail.weekStarts)
-            Text("Zone mix · last 4 weeks")
-                .textStyle(Typography.statLabel)
-                .foregroundStyle(Tokens.Ink.secondary)
-            ZoneMixBar(shares: detail.zoneMix)
-        }
-        .padding(Tokens.Spacing.card)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(card)
     }
 
     // MARK: - Identity
@@ -307,15 +241,9 @@ struct CoachRowerView: View {
 
     // MARK: - Effort
 
-    private func effortCard(_ detail: CoachingService.RowerDetail, heading: String? = nil) -> some View {
+    private func effortCard(_ detail: CoachingService.RowerDetail) -> some View {
         let isElevated = detail.rower.flags.contains { if case .elevatedEffort = $0 { true } else { false } }
         return VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
-            if let heading {
-                Text(heading)
-                    .textStyle(Typography.sectionTitle)
-                    .foregroundStyle(Tokens.Ink.secondary)
-                    .accessibilityAddTraits(.isHeader)
-            }
             HStack {
                 Text("Average effort per session")
                     .textStyle(Typography.meta)
@@ -328,7 +256,7 @@ struct CoachRowerView: View {
             }
             if detail.weeklyEffort.contains(where: { $0 != nil }) {
                 EffortTrendChart(weeks: detail.weeklyEffort, weekStarts: detail.weekStarts,
-                                 average: detail.monthEffort, isElevated: isElevated, fillsHeight: heading != nil)
+                                 average: detail.monthEffort, isElevated: isElevated)
             } else {
                 Text("No effort ratings in the last 8 weeks.")
                     .textStyle(Typography.meta)
@@ -336,9 +264,6 @@ struct CoachRowerView: View {
             }
         }
         .padding(Tokens.Spacing.card)
-        // Wide, it fills the row beside This week, so the two cards are as tall as each other.
-        .frame(maxWidth: heading == nil ? nil : .infinity, maxHeight: heading == nil ? nil : .infinity,
-               alignment: .topLeading)
         .background(card)
     }
 
@@ -455,11 +380,11 @@ struct CoachRowerView: View {
     // MARK: - Posts
 
     @ViewBuilder
-    private func postsGrid(_ posts: [CoachingService.PostTile], columns: Int = 3) -> some View {
+    private func postsGrid(_ posts: [CoachingService.PostTile]) -> some View {
         if posts.isEmpty {
             emptyCard("No posts yet.")
         } else {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: columns), spacing: 4) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
                 ForEach(posts) { post in
                     let shape = RoundedRectangle(cornerRadius: Tokens.Coaching.postRadius, style: .continuous)
                     Color.clear

@@ -56,8 +56,6 @@ struct RankingsView: View {
                     .foregroundStyle(Tokens.Ink.primary)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                // Wide: the mode control sits here, beside the title, over both panes.
-                RankingsHeader(mode: $mode, isInTitleRow: true)
             }
             .padding(.top, Tokens.Spacing.tight)
             .padding(.horizontal, Tokens.Spacing.headerHorizontal)
@@ -87,22 +85,15 @@ enum RankingsMode: Int, CaseIterable {
 /// is pinned above by `RankingsView`.)
 struct RankingsHeader: View {
     @Binding var mode: RankingsMode
-    /// True for the one in the title row, which is the only one a wide window shows: three labels
-    /// do not fit the 200 pt list, so the control moves up beside the title.
-    var isInTitleRow = false
-    @Environment(\.layoutWidth) private var layoutWidth
 
     var body: some View {
-        if isInTitleRow == (layoutWidth == .wide) {
-            PillSegmentedControl(
-                options: RankingsMode.allCases.map(\.label),
-                selection: Binding(
-                    get: { mode.rawValue },
-                    set: { mode = RankingsMode(rawValue: $0) ?? .volume }
-                )
+        PillSegmentedControl(
+            options: RankingsMode.allCases.map(\.label),
+            selection: Binding(
+                get: { mode.rawValue },
+                set: { mode = RankingsMode(rawValue: $0) ?? .volume }
             )
-            .frame(maxWidth: isInTitleRow ? Tokens.Wide.rankingsModeWidth : nil)
-        }
+        )
     }
 }
 

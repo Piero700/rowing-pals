@@ -11,8 +11,6 @@ import SwiftUI
 /// rowers (tap a name for their line), the squad's averages, Notes, "6 posted · 4 you noted" and
 /// **Edit page**. Workouts → Past → Notebook.
 struct NotebookView: View {
-    /// The tab bar along the bottom or on the right decides the room left below the last row.
-    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel = NotebookViewModel()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.navigate) private var navigate
@@ -25,15 +23,14 @@ struct NotebookView: View {
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
     var body: some View {
-        Group {
-            if isWide { wideBody } else { compactBody }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            ScreenHeader(title: "Notebook", onBack: { dismiss() }, showsBack: !isDetailPane) { squadMenu }
-        }
-        .background(Tokens.Base.ground)
-        .toolbar(.hidden, for: .navigationBar)
-        .task { await viewModel.load() }
+        // Wide shows the phone's notebook, its columns sharing the wider card (decision 118).
+        compactBody
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ScreenHeader(title: "Notebook", onBack: { dismiss() }, showsBack: !isDetailPane) { squadMenu }
+            }
+            .background(Tokens.Base.ground)
+            .toolbar(.hidden, for: .navigationBar)
+            .task { await viewModel.load() }
     }
 
     private var compactBody: some View {
@@ -63,33 +60,6 @@ struct NotebookView: View {
         }
         .scrollIndicators(.hidden)
         .refreshable { await viewModel.load() }
-    }
-
-    /// Wide: the pages as a list on the left, the chosen page's table on the right at full width.
-    /// Not private so the stack-depth test can build it (a bare `body` never reaches the wide branch).
-    var wideBody: some View {
-        HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
-            pageList
-                .frame(width: Tokens.Wide.narrowPaneWidth)
-            ScrollView {
-                VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
-                    scoreModeControl
-                    if let page = viewModel.page {
-                        pageCard(page)
-                        if !page.notes.isEmpty { notes(page.notes) }
-                        pageFooter(page)
-                    } else {
-                        emptyOrLoading
-                    }
-                    errorText
-                }
-                .padding(.trailing, Tokens.Spacing.screen)
-                .padding(.top, 4)
-                .padding(.bottom, tabBarPlacement.scrollBottom)
-            }
-            .scrollIndicators(.hidden)
-            .refreshable { await viewModel.load() }
-        }
     }
 
     private var scoreModeControl: some View {
@@ -138,49 +108,6 @@ struct NotebookView: View {
         }
     }
 
-    // MARK: - Wide: the pages as a list
-
-    /// Newest first; the chosen page has the brand edge.
-    private var pageList: some View {
-        ScrollView {
-            LazyVStack(spacing: Tokens.Spacing.tight) {
-                ForEach(Array(viewModel.pages.enumerated().reversed()), id: \.element.id) { index, page in
-                    pageRow(page, isSelected: index == viewModel.index)
-                        .asButton { viewModel.index = index }
-                }
-            }
-            .padding(.leading, Tokens.Spacing.screen)
-            .padding(.top, 4)
-            .padding(.bottom, tabBarPlacement.scrollBottom)
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private func pageRow(_ page: NotebookRules.Page, isSelected: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(WorkoutRules.whenText(page.workout, calendar: .current))
-                .textStyle(Typography.meta)
-                .tabularNumerals()
-                .foregroundStyle(Tokens.Ink.secondary)
-            Text(page.workout.title)
-                .textStyle(Typography.rowTitle)
-                .foregroundStyle(Tokens.Ink.primary)
-                .multilineTextAlignment(.leading)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Tokens.Spacing.loose)
-        .background(Self.cardShape.fill(Tokens.Surface.card))
-        .overlay {
-            if isSelected {
-                Self.cardShape.strokeBorder(Tokens.Accent.brand, lineWidth: Tokens.Wide.selectedEdge)
-            } else {
-                Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline)
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
     // MARK: - Squad filter
 
     private var squadMenu: some View {
@@ -220,9 +147,7 @@ struct NotebookView: View {
     private func pageCard(_ page: NotebookRules.Page) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Tokens.Spacing.tight) {
-                if !isWide {
-                    pageArrow(.chevronLeft, label: "Older page", enabled: viewModel.index > 0) { viewModel.turn(by: -1) }
-                }
+                pageArrow(.chevronLeft, label: "Older page", enabled: viewModel.index > 0) { viewModel.turn(by: -1) }
                 VStack(spacing: 2) {
                     Text(WorkoutRules.whenText(page.workout, calendar: .current))
                         .textStyle(Typography.meta)
@@ -237,9 +162,7 @@ struct NotebookView: View {
                 .tabularNumerals()
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-                if !isWide {
-                    pageArrow(.chevronRight, label: "Newer page", enabled: viewModel.index < viewModel.pages.count - 1) { viewModel.turn(by: 1) }
-                }
+                pageArrow(.chevronRight, label: "Newer page", enabled: viewModel.index < viewModel.pages.count - 1) { viewModel.turn(by: 1) }
             }
             .padding(Tokens.Spacing.loose)
 

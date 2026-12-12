@@ -168,7 +168,7 @@ struct RootView: View {
             }
             tab(.rankings) { RankingsView(reselects: reselects[.rankings, default: 0]) }
             tab(.calendar) {
-                AdaptiveSplit(kind: .rowerCalendar, listWidth: Tokens.Wide.listPaneWidth) {
+                AdaptiveSplit(kind: .rowerCalendar, listWidth: Tokens.Wide.rowerCalendarListWidth) {
                     RowerCalendarView(reselects: reselects[.calendar, default: 0])
                 }
             }

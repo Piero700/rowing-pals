@@ -243,19 +243,10 @@ struct RowerCalendarView: View {
     private func sessionRow(_ practice: Practice, isFirst: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if !isFirst { Rectangle().fill(Tokens.Surface.line).frame(height: Tokens.Grouped.hairline) }
-            Group {
-                if isWide {
-                    // The list is narrow: the answer goes under the session, the width of the card.
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
-                        practiceButton(practice)
-                        answerControl(practice, fillsWidth: true)
-                    }
-                } else {
-                    HStack(spacing: Tokens.Spacing.gap) {
-                        practiceButton(practice)
-                        answerControl(practice, fillsWidth: false)
-                    }
-                }
+            // The phone's row, wide or not: the session, then Available · Can't beside it.
+            HStack(spacing: Tokens.Spacing.gap) {
+                practiceButton(practice)
+                answerControl(practice)
             }
             .calendarSelectionEdge(isWide && selectedDetail == .practice(practice.id))
             if viewModel.answers[practice.id] == .cant, let reason = viewModel.reasons[practice.id] {
@@ -306,11 +297,10 @@ struct RowerCalendarView: View {
         .buttonStyle(IconPressStyle())
     }
 
-    private func answerControl(_ practice: Practice, fillsWidth: Bool) -> some View {
+    private func answerControl(_ practice: Practice) -> some View {
         AnswerControl(
             answer: viewModel.answers[practice.id],
-            isEnabled: CalendarRules.canAnswer(practice, now: Date()),
-            isWide: fillsWidth
+            isEnabled: CalendarRules.canAnswer(practice, now: Date())
         ) { answer in
             Task { await viewModel.answer(practice, answer) }
         }
@@ -440,25 +430,15 @@ struct RowerCalendarView: View {
         }
     }
 
-    /// "Can you race?" with Available · Can't: beside the question, or under it in the narrow wide list.
-    @ViewBuilder
+    /// "Can you race?" with Available · Can't beside it, as on the phone.
     private func eventAnswer(_ event: ClubEvent) -> some View {
-        let question = Text(event.kind == .race ? "Can you race?" : "Can you come?")
-            .textStyle(Typography.meta)
-            .foregroundStyle(Tokens.Ink.secondary)
-        let control = AnswerControl(answer: viewModel.eventAnswers[event.id].map { $0 ? .going : .cant }, isWide: isWide) { answer in
-            Task { await viewModel.answer(event, canCome: answer == .going) }
-        }
-        if isWide {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
-                question
-                control
-            }
-        } else {
-            HStack {
-                question
-                Spacer(minLength: 0)
-                control
+        HStack {
+            Text(event.kind == .race ? "Can you race?" : "Can you come?")
+                .textStyle(Typography.meta)
+                .foregroundStyle(Tokens.Ink.secondary)
+            Spacer(minLength: 0)
+            AnswerControl(answer: viewModel.eventAnswers[event.id].map { $0 ? .going : .cant }) { answer in
+                Task { await viewModel.answer(event, canCome: answer == .going) }
             }
         }
     }

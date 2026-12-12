@@ -172,8 +172,6 @@ enum Tokens {
         static let sectionBottom: CGFloat = 8
         /// Above each grouped card in Settings, and above the version line.
         static let group: CGFloat = 24
-        /// Above a page's spinner while it loads.
-        static let loadingTop: CGFloat = 40
         /// Bottom inset on tab screens so content clears the floating nav.
         static let tabScrollBottom: CGFloat = 98
         /// Between a club's name and its verified tag.
@@ -521,9 +519,6 @@ enum Tokens {
         /// tiles a name opens to, five to a row.
         static let summaryDoneColumn: CGFloat = 44
         static let summaryValueColumn: CGFloat = 58
-        /// Avg and Best on a narrow card in a wide window, and the card width below which that applies.
-        static let summaryValueColumnNarrow: CGFloat = 48
-        static let summaryNarrowCard: CGFloat = 380
         static let summaryFadeColumn: CGFloat = 44
         static let tileHeight: CGFloat = 44
         static let tilesPerRow = 5
@@ -609,9 +604,11 @@ enum Tokens {
         /// The Feed's list: the phone's own card fits whole at this width (an iPhone mini's, measured with
         /// a long name, a six-figure distance and a three-figure comment count).
         static let feedListWidth: CGFloat = 375
-        static let rankingsListWidth: CGFloat = 200
-        /// The Volume / Test results / Challenges control, beside the Rankings title: three labels do not fit the 200 pt list.
-        static let rankingsModeWidth: CGFloat = 340
+        /// The rower Calendar's list: a phone's width, so the phone's session row (times, title and
+        /// Available · Can't beside them) fits as it is.
+        static let rowerCalendarListWidth: CGFloat = 375
+        /// Rankings' left column: wide enough for the phone's Volume / Test results / Challenges control.
+        static let rankingsListWidth: CGFloat = 340
         /// The wide Profile's left column (identity, followers and the figures card): a phone's width,
         /// so the phone's own pieces sit in it unchanged.
         static let profileLeftWidth: CGFloat = 370
@@ -625,8 +622,6 @@ enum Tokens {
         static let postSideBySideMin: CGFloat = 640
         /// How much of the open post's width the photos take; the session's numbers and comments have the rest.
         static let postPhotoShare: CGFloat = 0.45
-        /// Kept clear under the open post's composer when the tab bar is along the bottom.
-        static let postComposerClearance: CGFloat = 56
 
         /// The widest a seat's slot grows when the crewing page draws the boat bigger.
         static let crewSeatSpacingMax: CGFloat = 112
@@ -643,12 +638,6 @@ enum Tokens {
         static let heroNumberMinScale: CGFloat = 0.6
         /// A long leader's name on a stacked Best in your group card may shrink this far before it is cut.
         static let groupBestNameMinScale: CGFloat = 0.75
-        static let coachPostsColumns = 3
-        /// A rower's page on a wide window: the effort chart is this many times as wide as the
-        /// This week card beside it.
-        static let coachChartWeight: Double = 1.4
-        /// A workout's results with room to spare show up to this many reps across a row.
-        static let resultsRepColumns = 6
         /// The edge of the selected card in a list beside its detail pane.
         static let selectedEdge: CGFloat = 2
 

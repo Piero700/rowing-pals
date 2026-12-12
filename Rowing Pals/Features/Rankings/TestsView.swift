@@ -29,6 +29,7 @@ struct TestsView: View {
             if layoutWidth == .wide {
                 TestsWideView(
                     viewModel: viewModel,
+                    mode: mode,
                     selectedKey: selectedKey ?? $ownSelectedKey,
                     reselects: reselects,
                     onAddTest: { isAddingTest = true },

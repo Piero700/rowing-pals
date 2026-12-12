@@ -11,6 +11,7 @@ struct TestsWideListColumn: View {
     /// The tab bar along the bottom or on the right decides the room left below the last row.
     @Environment(\.tabBarPlacement) private var tabBarPlacement
     let viewModel: TestsViewModel
+    var mode: Binding<RankingsMode>?
     let selectedKey: String?
     let reselects: Int
     let onSelect: (String) -> Void
@@ -19,6 +20,8 @@ struct TestsWideListColumn: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                // The phone's place for the mode control: first, above the tests.
+                if let mode { RankingsHeader(mode: mode) }
                 if viewModel.groupCaption != nil {
                     TestsGroupBestSection(viewModel: viewModel, isStacked: true, onSelect: onSelect)
                     Text("Your results")

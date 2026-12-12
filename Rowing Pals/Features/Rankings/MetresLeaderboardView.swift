@@ -112,6 +112,8 @@ struct MetresLeaderboardView: View {
         HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
+                    // The phone's place for the mode control: first, above the period.
+                    RankingsHeader(mode: $mode)
                     PillSegmentedControl(
                         options: MetresLeaderboardViewModel.Period.allCases.map(\.label),
                         selection: periodSelection

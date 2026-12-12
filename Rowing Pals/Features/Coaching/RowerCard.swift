@@ -20,39 +20,40 @@ struct RowerCard: View {
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
+    @Environment(\.layoutWidth) private var layoutWidth
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // In a narrow pane the attendance drops under the squad and nothing is cut short.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Tokens.Spacing.loose) {
-                    avatar
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
-                        nameText.lineLimit(1)
-                        subtitleText.lineLimit(1)
+            // The phone's card: every row on one line, long text cut short (as before decision 118).
+            // Only in the wide window's narrow list pane does a row restack instead of cutting.
+            if layoutWidth == .wide {
+                ViewThatFits(in: .horizontal) {
+                    identityRow
+                    HStack(alignment: .top, spacing: Tokens.Spacing.loose) {
+                        avatar
+                        VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
+                            nameText
+                            subtitleText
+                            attendanceText
+                        }
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
-                    attendanceText.lineLimit(1)
                 }
-                HStack(alignment: .top, spacing: Tokens.Spacing.loose) {
-                    avatar
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
-                        nameText
-                        subtitleText
-                        attendanceText
-                    }
-                    Spacer(minLength: 0)
-                }
+            } else {
+                identityRow
             }
 
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) {
-                    kmText
-                    Spacer(minLength: Tokens.Spacing.tight)
-                    sessionsText
-                }
-                VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
-                    kmText
-                    sessionsText
+            Group {
+                if layoutWidth == .wide {
+                    ViewThatFits(in: .horizontal) {
+                        weekRow
+                        VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
+                            kmText
+                            sessionsText
+                        }
+                    }
+                } else {
+                    weekRow
                 }
             }
             .padding(.top, Tokens.Spacing.loose)
@@ -60,15 +61,17 @@ struct RowerCard: View {
 
             TargetBar(metres: rower.weekMetres, target: rower.weeklyTargetM, isBehind: rower.isBehindTarget)
 
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) {
-                    pbText
-                    Spacer(minLength: Tokens.Spacing.tight)
-                    predictedText
-                }
-                VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
-                    pbText
-                    predictedText
+            Group {
+                if layoutWidth == .wide {
+                    ViewThatFits(in: .horizontal) {
+                        twoKRow
+                        VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
+                            pbText
+                            predictedText
+                        }
+                    }
+                } else {
+                    twoKRow
                 }
             }
             .padding(.top, Tokens.Spacing.loose)
@@ -93,6 +96,34 @@ struct RowerCard: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var identityRow: some View {
+        HStack(spacing: Tokens.Spacing.loose) {
+            avatar
+            VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
+                nameText.lineLimit(1)
+                subtitleText.lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            attendanceText.lineLimit(1)
+        }
+    }
+
+    private var weekRow: some View {
+        HStack(alignment: .firstTextBaseline) {
+            kmText
+            Spacer(minLength: Tokens.Spacing.tight)
+            sessionsText
+        }
+    }
+
+    private var twoKRow: some View {
+        HStack(alignment: .firstTextBaseline) {
+            pbText
+            Spacer(minLength: Tokens.Spacing.tight)
+            predictedText
+        }
     }
 
     private var avatar: some View {
