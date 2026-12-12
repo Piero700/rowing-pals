@@ -53,8 +53,6 @@ struct ProfileView: View {
     @State private var tab: Tab = .overview
     /// Wide: what the pill beside the figures picks. Kept here, with `tab`, so folding and unfolding keeps both.
     @State private var wideTab: ProfileWideTab = .bests
-    /// The scroll view's visible height, so the wide layout can fill it.
-    @State private var viewportHeight: CGFloat = 0
     @Environment(\.layoutWidth) private var layoutWidth
     /// The post a press-and-hold on the Posts grid asked to delete (decision 63).
     @State private var postToDelete: UUID?
@@ -77,11 +75,8 @@ struct ProfileView: View {
 #endif
 
     var body: some View {
-        ScrollView {
-            content
-        }
+        content
         .scrollIndicators(.hidden)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.top } action: { viewportHeight = $0 }
         .scrollsToTopOnReselect(reselects) { ViewerContext.shared.invalidate(); await viewModel.load() }
         .safeAreaInset(edge: .top, spacing: 0) {
             if viewing == nil {
@@ -152,7 +147,7 @@ struct ProfileView: View {
     private var content: some View {
         if isWide {
             ProfileWideContent(
-                viewModel: viewModel, isOtherRower: isOtherRower, minHeight: viewportHeight, tab: $wideTab,
+                viewModel: viewModel, isOtherRower: isOtherRower, tab: $wideTab,
                 onOpenTest: { expandedTest = $0 },
                 onShowAllPBs: { isShowingAllPBs = true },
                 onExplain: { explainedTarget = $0 },
@@ -165,6 +160,12 @@ struct ProfileView: View {
     }
 
     private var compactContent: some View {
+        ScrollView {
+            compactSections
+        }
+    }
+
+    private var compactSections: some View {
         VStack(alignment: .leading, spacing: 0) {
             ProfileIdentity(viewModel: viewModel, isOtherRower: isOtherRower)
             ProfileSocialRow(viewModel: viewModel, isOtherRower: isOtherRower)

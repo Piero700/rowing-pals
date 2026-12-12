@@ -150,7 +150,7 @@ struct ScreenStackDepthTests {
             for isOther in [false, true] {
                 let viewModel = ProfileViewModel()
                 for tab in ProfileWideTab.allCases {
-                    _ = ProfileWideContent(viewModel: viewModel, isOtherRower: isOther, minHeight: 800, tab: .constant(tab),
+                    _ = ProfileWideContent(viewModel: viewModel, isOtherRower: isOther, tab: .constant(tab),
                                            onOpenTest: { _ in }, onShowAllPBs: {}, onExplain: { _ in }, onDelete: { _ in }).body
                     _ = ProfileWideRightColumn(viewModel: viewModel, isOtherRower: isOther, tab: .constant(tab),
                                                onOpenTest: { _ in }, onShowAllPBs: {}, onExplain: { _ in }, onDelete: { _ in }).body

@@ -20,15 +20,15 @@ struct ProfileWideOtherRower: View {
                 HStack(spacing: Tokens.Spacing.tight) {
                     ForEach(viewModel.pbTiles.filter { ProfileOtherRowerSections.pbKeys.contains($0.test.key) }) { tile in
                         // Decision 21: their all-time best, not a season best.
-                        PBTileView(tile: tile, label: tile.test.longTitle, footnote: "Personal best",
-                                   minHeight: Tokens.Wide.profileOtherBestHeight) { onOpenTest(tile.test) }
+                        PBTileView(tile: tile, label: tile.test.longTitle, footnote: "Personal best") { onOpenTest(tile.test) }
                     }
                 }
                 if viewModel.clubName != nil {
                     ProfileSectionTitle(text: "Club rankings")
-                    ProfileClubRanksCard(viewModel: viewModel)
+                    ProfileClubRanksCard(viewModel: viewModel, fillsHeight: true)
                 }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
         }
     }
 }

@@ -47,12 +47,14 @@ struct ProfileWideRightColumn: View {
             // Four or five across, the last row's tiles sharing the whole row.
             let tiles = viewModel.pbTiles
             let rows = ProfileWideRules.bestsRows(count: tiles.count)
+            // Five across, the full footnote would wrap.
+            let footnote = (rows.first ?? 0) > Tokens.Wide.profileBestsColumns ? "PB history ›" : nil
             VStack(spacing: Tokens.Spacing.tight) {
                 ForEach(rows.indices, id: \.self) { row in
                     let start = rows[..<row].reduce(0, +)
                     HStack(spacing: Tokens.Spacing.tight) {
                         ForEach(tiles[start..<(start + rows[row])]) { tile in
-                            PBTileView(tile: tile) { onOpenTest(tile.test) }
+                            PBTileView(tile: tile, footnote: footnote) { onOpenTest(tile.test) }
                         }
                     }
                 }

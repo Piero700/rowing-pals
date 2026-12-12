@@ -631,8 +631,6 @@ enum Tokens {
         static let profileBestsColumns = 4
         /// The bests go this many across instead when that leaves fewer empty slots in the last row.
         static let profileBestsMaxColumns = 5
-        /// Another rower's two bests are this tall, to use the room their narrower profile leaves.
-        static let profileOtherBestHeight: CGFloat = 170
         static let profilePostsColumns = 5
         static let testTileColumns = 2
         static let coachPostsColumns = 3

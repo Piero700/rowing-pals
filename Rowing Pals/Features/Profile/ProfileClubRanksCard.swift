@@ -9,6 +9,8 @@ import SwiftUI
 /// 5k — each "#n" over its label.
 struct ProfileClubRanksCard: View {
     let viewModel: ProfileViewModel
+    /// The wide Profile's card takes the height it is given, with bigger ranks centred in it.
+    var fillsHeight = false
 
     private static let shape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
@@ -22,7 +24,7 @@ struct ProfileClubRanksCard: View {
             ForEach(ranks.indices, id: \.self) { index in
                 VStack(spacing: 2) {
                     Text(ProfileStatsCard.rankText(ranks[index].0))
-                        .textStyle(Typography.rankValue)
+                        .textStyle(fillsHeight ? Typography.bigResult : Typography.rankValue)
                         .tabularNumerals()
                         .foregroundStyle(Tokens.Ink.primary)
                     Text(ranks[index].1)
@@ -38,6 +40,7 @@ struct ProfileClubRanksCard: View {
             }
         }
         .padding(.vertical, Tokens.Spacing.loose)
+        .frame(maxHeight: fillsHeight ? .infinity : nil)
         .background(Self.shape.fill(Tokens.Surface.card))
         .overlay { Self.shape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
     }

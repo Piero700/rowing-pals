@@ -5,18 +5,18 @@
 
 import SwiftUI
 
-/// The wide Profile's two columns (decision 118): the narrow left column (`Tokens.Wide.profileLeftWidth`)
-/// with the overview and the chart, and the right column with the pill and what it picks. Both are as tall
-/// as the screen at least, so the chart on the left and the recent posts on the right can fill the height;
-/// the foot is kept clear of the floating tab bar.
+/// The wide Profile's two columns (decision 118). The left column (`Tokens.Wide.profileLeftWidth`) is
+/// pinned: as tall as the window and never scrolling, so its chart always fits. The right column scrolls
+/// on its own, and is at least as tall as the window so the recent posts can fill it. Both keep their foot
+/// clear of the floating tab bar.
 struct ProfileWideLayout<Left: View, Right: View>: View {
-    /// The height of the scroll view's visible area.
-    let minHeight: CGFloat
     private let left: Left
     private let right: Right
 
-    init(minHeight: CGFloat, @ViewBuilder left: () -> Left, @ViewBuilder right: () -> Right) {
-        self.minHeight = minHeight
+    /// The right column's visible height.
+    @State private var viewportHeight: CGFloat = 0
+
+    init(@ViewBuilder left: () -> Left, @ViewBuilder right: () -> Right) {
         self.left = left()
         self.right = right()
     }
@@ -26,10 +26,14 @@ struct ProfileWideLayout<Left: View, Right: View>: View {
             left
                 .frame(width: Tokens.Wide.profileLeftWidth)
                 .frame(maxHeight: .infinity, alignment: .top)
-            right
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+            ScrollView {
+                right
+                    .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+                    .frame(minHeight: viewportHeight, alignment: .top)
+            }
+            .scrollIndicators(.hidden)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
         }
-        .padding(.bottom, Tokens.Spacing.tabScrollBottom)
-        .frame(minHeight: minHeight, alignment: .top)
     }
 }

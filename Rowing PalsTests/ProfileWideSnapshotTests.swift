@@ -50,16 +50,13 @@ struct ProfileWideSnapshotTests {
         return model
     }
 
-    /// The folded Profile's scroll view, rebuilt around the wide content for the pill's other options.
+    /// The wide content under the header, for the pill's other options (ProfileView holds the selection).
     private static func wideScroll(tab: ProfileWideTab) -> some View {
-        ScrollView {
-            ProfileWideContent(viewModel: profileModel(other: false), isOtherRower: false, minHeight: size.height - 56,
-                               tab: .constant(tab), onOpenTest: { _ in }, onShowAllPBs: {},
-                               onExplain: { _ in }, onDelete: { _ in })
-                .padding(.horizontal, Tokens.Spacing.screen)
-        }
-        .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) { ProfileHeaderBar {} }
+        ProfileWideContent(viewModel: profileModel(other: false), isOtherRower: false,
+                           tab: .constant(tab), onOpenTest: { _ in }, onShowAllPBs: {},
+                           onExplain: { _ in }, onDelete: { _ in })
+            .padding(.horizontal, Tokens.Spacing.screen)
+            .safeAreaInset(edge: .top, spacing: 0) { ProfileHeaderBar {} }
     }
 
     @Test func rendersWideProfile() throws {
