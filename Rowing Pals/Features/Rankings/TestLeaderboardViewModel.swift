@@ -27,8 +27,6 @@ final class TestLeaderboardViewModel {
         /// `StandardTest.isDurationBased`.
         let primaryValue: String
         let splitValue: String
-        /// Strokes per minute from the result's segment; "—" when it has none or the best is ENTERED.
-        var rateValue = "—"
         let category: RowerCategory
         let dateLabel: String
         let isRecentPB: Bool
@@ -45,8 +43,6 @@ final class TestLeaderboardViewModel {
     }
 
     var rows: [Row] = []
-    /// The signed-in rower, so the wide table can mark their row.
-    var viewerId: UUID?
     /// The viewer's gender, level and club — what the board opens on and Reset returns to.
     var ownGroup: ViewerGroup?
     var isLoading = false
@@ -55,15 +51,8 @@ final class TestLeaderboardViewModel {
     private var reloadTask: Task<Void, Never>?
     private var hasLoadedOnce = false
 
-    init(test: StandardTest, filters: RankingsFilters = .initial) {
+    init(test: StandardTest) {
         self.test = test
-        self.filters = filters
-    }
-
-    /// "24" for a whole rate, "24.5" otherwise; "—" with no segment rate or for an ENTERED best.
-    static func rateValue(rate: Double?, isEntered: Bool) -> String {
-        guard !isEntered, let rate else { return "—" }
-        return rate.formattedRate
     }
 
     @MainActor
@@ -99,7 +88,6 @@ final class TestLeaderboardViewModel {
         let perf = PerfLog.start()
         defer { isLoading = false; if !Task.isCancelled { PerfLog.done("Test board", since: perf) } }
 
-        if viewerId == nil { viewerId = try? await SupabaseService.shared.auth.session.user.id }
         do {
             let scopeIds = try await filters.scope.rankedUserIds()
             guard !Task.isCancelled else { return }
@@ -127,8 +115,6 @@ final class TestLeaderboardViewModel {
                 let categoryAtTime: RowerCategory
                 let setAt: Date
                 let author: Author
-                /// The photographed result's segment, which holds the stroke rate; nil for an entered best.
-                var segment: SegmentRate?
                 /// Typed in on "Your bests", not photographed (user, 2026-12-11): marked "Entered".
                 var isEntered = false
 
@@ -140,18 +126,18 @@ final class TestLeaderboardViewModel {
                     case categoryAtTime = "category_at_time"
                     case setAt = "set_at"
                     case author = "profiles"
-                    case segment = "segments"
                 }
             }
 
-            struct SegmentRate: Decodable { let rate: Double? }
-
             // Photographed results, and the bests rowers typed in (entered_results, user
             // 2026-12-11): the board shows each rower's better of the two.
-            func query(_ table: String, columns: String) -> PostgrestFilterBuilder {
+            func query(_ table: String) -> PostgrestFilterBuilder {
                 var query = SupabaseService.shared
                     .from(table)
-                    .select(columns)
+                    .select("""
+                    user_id, distance_m, time_ms, split_ms, category_at_time, set_at, \
+                    profiles(display_name, clubs(*))
+                    """)
                     .eq("distance_key", value: test.key)
                     .in("user_id", values: scopeIds)
                 if let gender = filters.gender {
@@ -163,13 +149,9 @@ final class TestLeaderboardViewModel {
                 return query
             }
 
-            let columns = """
-                user_id, distance_m, time_ms, split_ms, category_at_time, set_at, \
-                profiles(display_name, clubs(*))
-                """
-            async let photographed: [ResultRow] = query("test_results", columns: columns + ", segments(rate)").execute().value
+            async let photographed: [ResultRow] = query("test_results").execute().value
             // Before the entered-bests migration has run there are none.
-            async let enteredRequest: [ResultRow]? = try? await query("entered_results", columns: columns).execute().value
+            async let enteredRequest: [ResultRow]? = try? await query("entered_results").execute().value
             let entered = (await enteredRequest ?? []).map { row in
                 var row = row
                 row.isEntered = true
@@ -181,9 +163,19 @@ final class TestLeaderboardViewModel {
             // One row per rower — their best result for this distance,
             // "better" meaning faster (distance tests) or farther
             // (duration tests).
-            let sorted = ViewerRankRules.bestFirst(
-                resultRows, isDurationBased: test.isDurationBased,
-                userId: { $0.userId }, distanceM: { $0.distanceM }, timeMs: { $0.timeMs })
+            var bestByUser: [UUID: ResultRow] = [:]
+            for row in resultRows {
+                guard let existing = bestByUser[row.userId] else {
+                    bestByUser[row.userId] = row
+                    continue
+                }
+                let isBetter = test.isDurationBased ? row.distanceM > existing.distanceM : row.timeMs < existing.timeMs
+                if isBetter { bestByUser[row.userId] = row }
+            }
+
+            let sorted = bestByUser.values.sorted {
+                test.isDurationBased ? $0.distanceM > $1.distanceM : $0.timeMs < $1.timeMs
+            }
 
             let formatter = DateFormatter()
             formatter.dateFormat = "d MMM"
@@ -230,7 +222,6 @@ final class TestLeaderboardViewModel {
                     // elapsed time, never watts, so this stays formattedDurationMs.
                     primaryValue: test.isDurationBased ? row.distanceM.formattedMetres : row.timeMs.formattedDurationMs,
                     splitValue: row.splitMs.formattedPace(display: .current),
-                    rateValue: Self.rateValue(rate: row.segment?.rate, isEntered: row.isEntered),
                     category: row.categoryAtTime,
                     dateLabel: formatter.string(from: row.setAt),
                     isRecentPB: !row.isEntered && row.setAt >= sevenDaysAgo,

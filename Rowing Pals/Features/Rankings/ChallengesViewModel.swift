@@ -36,7 +36,22 @@ final class ChallengesViewModel {
 
     private var calendar: Calendar { .current }
 
+#if DEBUG
+    /// Set by `seed`: `load` then leaves what was seeded alone.
+    private var isSeeded = false
+
+    /// For tests: shows these challenges, and does not ask the server.
+    func seed(challenges: [Challenge]) {
+        isSeeded = true
+        self.challenges = challenges
+        hasLoaded = true
+    }
+#endif
+
     func load() async {
+#if DEBUG
+        guard !isSeeded else { return }
+#endif
         do {
             let viewer = try await ViewerContext.shared.current()
             viewerId = viewer.userId

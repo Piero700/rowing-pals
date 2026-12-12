@@ -5,13 +5,12 @@
 
 import SwiftUI
 
-/// The wide Rankings screen's right column: the chosen test's name, the Filters pill (and a club
-/// test's Delete) over its leaderboard table.
+/// The wide Rankings screen's right column: the phone's board for the chosen test (its name, the
+/// Filters pill, a club test's Delete, then the board's rows) at the pane's width.
 struct TestsWideBoardColumn: View {
     /// The tab bar along the bottom or on the right decides the room left below the last row.
     @Environment(\.tabBarPlacement) private var tabBarPlacement
-    @Bindable var viewModel: TestsViewModel
-    let tile: TestsViewModel.Tile
+    @State private var viewModel: TestLeaderboardViewModel
     /// Deletes this club test (decision 28); nil for a standard test, or a rower who can't.
     let onDelete: (() async throws -> Void)?
     let onDeleted: () -> Void
@@ -20,17 +19,22 @@ struct TestsWideBoardColumn: View {
     @State private var isConfirmingDelete = false
     @State private var deleteError: String?
 
+    init(test: StandardTest, onDelete: (() async throws -> Void)?, onDeleted: @escaping () -> Void) {
+        _viewModel = State(initialValue: TestLeaderboardViewModel(test: test))
+        self.onDelete = onDelete
+        self.onDeleted = onDeleted
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.gap) {
                 HStack(spacing: Tokens.Spacing.gap) {
-                    Text(tile.test.label)
+                    Text(viewModel.test.label)
                         .textStyle(Typography.cardTitle)
                         .tabularNumerals()
                         .foregroundStyle(Tokens.Ink.primary)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: Tokens.Spacing.tight)
-                    RankingsFiltersPill(text: viewModel.filters.captionText) { isShowingFilters = true }
                     if onDelete != nil {
                         GlassIconButton(icon: .trash, accessibilityLabel: "Delete test", tint: Tokens.System.error) {
                             isConfirmingDelete = true
@@ -42,8 +46,8 @@ struct TestsWideBoardColumn: View {
                         .textStyle(Typography.meta)
                         .foregroundStyle(Tokens.System.error)
                 }
-                TestLeaderboardTable(test: tile.test, filters: viewModel.filters)
-                    .id(tile.test.key)
+                RankingsFiltersPill(text: viewModel.filters.captionText) { isShowingFilters = true }
+                TestLeaderboardList(viewModel: viewModel)
                 Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.trailing, Tokens.Spacing.screen)
@@ -51,10 +55,16 @@ struct TestsWideBoardColumn: View {
         }
         .scrollIndicators(.hidden)
         .tracksFloatingBar()
+        .task { await viewModel.loadInitial() }
+        .refreshable { await viewModel.reload() }
+        // A club joined or left elsewhere changes who's on the My club board.
+        .onReceive(NotificationCenter.default.publisher(for: .rowerClubChanged)) { _ in
+            Task { await viewModel.reload() }
+        }
         .sheet(isPresented: $isShowingFilters) {
             RankingsFiltersSheet(filters: $viewModel.filters, ownGroup: viewModel.ownGroup)
         }
-        .alert("Delete the \(tile.test.label) test?", isPresented: $isConfirmingDelete) {
+        .alert("Delete the \(viewModel.test.label) test?", isPresented: $isConfirmingDelete) {
             Button("Delete", role: .destructive) { Task { await delete() } }
             Button("Cancel", role: .cancel) {}
         } message: {

@@ -92,7 +92,7 @@ struct MetresLeaderboardView: View {
 
     // MARK: - Wide (decision 118)
 
-    /// The filters and your own total on the left, the board with its extra columns on the right.
+    /// The phone's controls and your own total on the left, the phone's board on the right.
     /// Not private so the stack-depth test can build it (a bare `body` never reaches the wide branch).
     var wideBody: some View {
         HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
@@ -104,7 +104,8 @@ struct MetresLeaderboardView: View {
                     )
                     if viewModel.viewerIsRower { rankHeroCard }
                     VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
-                        RankingsFiltersPill(text: filterSummary) { isShowingFilters = true }
+                        // The column is narrow: a long group wraps onto a second line.
+                        RankingsFiltersPill(text: filterSummary, wraps: true) { isShowingFilters = true }
                         Text(rowerCount)
                             .textStyle(Typography.meta)
                             .tabularNumerals()
@@ -125,11 +126,7 @@ struct MetresLeaderboardView: View {
                     if viewModel.rankedRows.isEmpty {
                         emptyCard
                     } else {
-                        MetresLeaderboardTable(
-                            rows: viewModel.rankedRows,
-                            unit: distanceUnit,
-                            periodLabel: viewModel.period.label.lowercased()
-                        )
+                        leaderboard
                     }
                     Color.clear.frame(height: tabBarPlacement.scrollBottom)
                 }

@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// The coach's Calendar on a wide window (decision 118): the month fills the height on the left,
-/// every day naming its sessions; the chosen day and everything under it (announcements,
+/// The coach's Calendar on a wide window (decision 118): the phone's month, drawn bigger to fill
+/// the height on the left; the chosen day and everything under it (announcements,
 /// challenges, next week's availability, races coming up) scroll in a column on the right.
 /// The chosen day and the month live in the view model, so folding and unfolding keep them.
 struct CoachCalendarWideView: View {
@@ -18,30 +18,14 @@ struct CoachCalendarWideView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
-            VStack(spacing: Tokens.Spacing.tight) {
-                monthHeading
-                MonthFillGridView(viewModel: viewModel)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.bottom, tabBarPlacement.scrollBottom)
+            MonthFillGridView(viewModel: viewModel)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.bottom, tabBarPlacement.scrollBottom)
             dayColumn
                 .frame(width: Tokens.Wide.sidePaneWidth)
         }
         .padding(.horizontal, Tokens.Spacing.screen)
         .padding(.top, Tokens.Spacing.caption)
-    }
-
-    private var monthHeading: some View {
-        HStack(spacing: Tokens.Spacing.tight) {
-            Text(CalendarRules.monthTitle(viewModel.month, calendar: viewModel.calendar))
-                .textStyle(Typography.cardTitle)
-                .foregroundStyle(Tokens.Ink.primary)
-            Spacer(minLength: 0)
-            GlassIconButton(icon: .chevronLeft, accessibilityLabel: "Previous month") { viewModel.moveMonth(by: -1) }
-            Button("Today") { viewModel.goToToday() }
-                .buttonStyle(.rpPill(isOn: false))
-            GlassIconButton(icon: .chevronRight, accessibilityLabel: "Next month") { viewModel.moveMonth(by: 1) }
-        }
     }
 
     private var dayColumn: some View {
@@ -68,6 +52,12 @@ struct CoachCalendarWideView: View {
                 if !viewModel.upcomingEvents.isEmpty {
                     CalendarUpcomingEventsSection(viewModel: viewModel)
                 }
+                Text("Tap a day to see it. Weekly practices fill in by themselves until their end date. Weeks start on \(viewModel.weekStart.label): change it in Settings.")
+                    .textStyle(Typography.meta)
+                    .foregroundStyle(Tokens.Ink.secondary)
+                    .padding(.horizontal, Tokens.Spacing.caption)
+                    .padding(.top, Tokens.Spacing.loose)
+                    .guidance()
                 Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
         }

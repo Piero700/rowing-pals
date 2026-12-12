@@ -643,6 +643,8 @@ enum Tokens {
         static let profileBestsMaxColumns = 5
         static let profilePostsColumns = 5
         static let testTileColumns = 2
+        /// Rankings → Challenges: the phone's cards this many across.
+        static let challengeColumns = 2
         static let coachPostsColumns = 3
         /// A rower's page on a wide window: the effort chart is this many times as wide as the
         /// This week card beside it.
@@ -652,39 +654,17 @@ enum Tokens {
         /// The edge of the selected card in a list beside its detail pane.
         static let selectedEdge: CGFloat = 2
 
-        /// The wide test board's table: the fixed columns either side of the flexible Rower column.
-        static let boardRankWidth: CGFloat = 28
-        static let boardTimeWidth: CGFloat = 84
-        static let boardSplitWidth: CGFloat = 64
-        static let boardRateWidth: CGFloat = 40
-        static let boardDateWidth: CGFloat = 60
-        /// Between the table's columns.
-        static let boardColumnGap: CGFloat = 8
-        /// A rower's picture in a row of the wide test board.
-        static let boardAvatar: CGFloat = 28
-        /// The wide Volume board's fixed columns: place, level, streak, how far behind the leader, and the period's total.
-        static let volumeRankWidth: CGFloat = 28
-        static let volumeLevelWidth: CGFloat = 76
-        static let volumeStreakWidth: CGFloat = 68
-        static let volumeGapWidth: CGFloat = 88
-        static let volumeMetresWidth: CGFloat = 88
-
-        /// A chip on a calendar day: an 11 pt caption.
-        static let calendarChipFont = Typography.Style(size: 11, weight: .medium, trackingEm: 0, uppercase: false)
-        /// Each chip's height and the gap between two, so a day knows how many fit.
-        static let calendarChipHeight: CGFloat = 15
-        static let calendarChipGap: CGFloat = 2
-        static let calendarChipRadius: CGFloat = 4
-        /// How wide a character of the chip font is allowed to be, for deciding when a name needs two lines. Generous, so a wide letter still fits.
-        static let calendarChipCharWidth: CGFloat = 6
-        static let calendarChipInset: CGFloat = 3
-        /// A day's number circle in the wide month, and the room round the cell's contents.
-        static let calendarDayNumber: CGFloat = 20
-        static let calendarCellInset: CGFloat = 3
-        /// The weekday names above the wide month.
-        static let calendarWeekdayRow: CGFloat = 24
-        /// Today's ring round its number, and the heavier stroke the flag icon needs at this small size.
-        static let calendarTodayRing: CGFloat = 1.5
+        /// The wide month draws the phone's day markers bigger: the number's circle, the dots under it
+        /// and a race's flag, with the gap between them.
+        static let calendarDayNumber: CGFloat = 44
+        static let calendarDot: CGFloat = 6
+        static let calendarFlag: CGFloat = 15
+        static let calendarMarkerGap: CGFloat = 4
+        /// The day number in the wide month: 20 pt, semibold on today and the chosen day.
+        static let calendarDayFont = Typography.Style(size: 20, weight: .regular, trackingEm: 0, uppercase: false)
+        static let calendarDayFontStrong = Typography.Style(size: 20, weight: .semibold, trackingEm: 0, uppercase: false)
+        /// Today's ring round its number, and the heavier stroke the flag icon needs (as on the phone).
+        static let calendarTodayRing: CGFloat = 2
         static let calendarFlagWeight: CGFloat = 2.6
     }
 

@@ -33,25 +33,6 @@ final class TestsViewModel {
     var groupCaption: String?
     var isLoading = false
 
-    // MARK: Wide Rankings (decision 118)
-
-    /// Gender, level and scope for the wide screen's board and the "You #N" on each tile; opens on
-    /// the viewer's own group (decision 37).
-    var filters = RankingsFilters.initial {
-        didSet { guard oldValue != filters, ranksHaveLoaded else { return }; Task { await loadViewerRanks() } }
-    }
-    /// The viewer's own group, which the filters open on and the Filters sheet's Reset returns to.
-    private(set) var ownGroup: ViewerGroup?
-    /// The viewer's place on each test's board under `filters`, by test key; a test they are not
-    /// on has no entry.
-    private(set) var viewerRanks: [String: Int] = [:]
-    /// The viewer's best on each test, formatted as on its tile, by test key.
-    private(set) var viewerBests: [String: String] = [:]
-
-    private var ranksHaveLoaded = false
-    private var hasAppliedOwnGroup = false
-    private var ranksTask: Task<Void, Never>?
-
     /// The tests the group cards show, in order.
     static let groupBestKeys = ["2k", "5k"]
 
@@ -123,87 +104,8 @@ final class TestsViewModel {
             }
             return Tile(test: test, clubTest: clubTestsByKey[test.key], displayValue: display)
         }
-        viewerBests = Dictionary(uniqueKeysWithValues: tiles.compactMap { tile in
-            tile.displayValue.map { (tile.test.key, $0) }
-        })
         await loadPredictions()
-        // A club test added or removed changes which boards there are to rank on.
-        if ranksHaveLoaded { await loadViewerRanks() }
         await groups
-    }
-
-    /// The viewer's place on every test board under the current filters: the same queries the
-    /// boards run (photographed results and typed-in bests, scoped and filtered alike), asked for
-    /// every test at once. A newer call cancels an older one still in flight.
-    @MainActor
-    func loadViewerRanks() async {
-        ranksTask?.cancel()
-        let task = Task { await performLoadViewerRanks() }
-        ranksTask = task
-        await task.value
-    }
-
-    @MainActor
-    private func performLoadViewerRanks() async {
-        guard let viewerId = try? await SupabaseService.shared.auth.session.user.id else { return }
-        if !hasAppliedOwnGroup {
-            hasAppliedOwnGroup = true
-            ownGroup = await ViewerGroup.load()
-            // Not yet "loaded", so this assignment doesn't start a second load.
-            if let ownGroup, ownGroup.filters != filters { filters = ownGroup.filters }
-        }
-        ranksHaveLoaded = true
-        guard !Task.isCancelled else { return }
-
-        let tests = tiles.map(\.test)
-        guard let scopeIds = try? await filters.scope.rankedUserIds(), !scopeIds.isEmpty, !tests.isEmpty else {
-            if !Task.isCancelled { viewerRanks = [:] }
-            return
-        }
-
-        nonisolated struct Row: Decodable {
-            let userId: UUID
-            let distanceM: Int
-            let timeMs: Int
-            enum CodingKeys: String, CodingKey {
-                case userId = "user_id"
-                case distanceM = "distance_m"
-                case timeMs = "time_ms"
-            }
-        }
-        let filters = filters
-        // The board's own query for each test (one test, the same scope and filters), so a tile
-        // and its board see the same rows; the tests are asked for at once.
-        func request(_ table: String, key: String) async -> [Row]? {
-            var query = SupabaseService.shared
-                .from(table)
-                .select("user_id, distance_m, time_ms")
-                .eq("distance_key", value: key)
-                .in("user_id", values: scopeIds)
-            if let gender = filters.gender { query = query.eq("gender_at_time", value: gender.rawValue) }
-            if let level = filters.level { query = query.eq("category_at_time", value: level.rawValue) }
-            return try? await query.execute().value
-        }
-        var ranks: [String: Int] = [:]
-        await withTaskGroup(of: (String, Int?).self) { group in
-            for test in tests {
-                group.addTask {
-                    async let photographed = request("test_results", key: test.key)
-                    // Before the entered-bests migration has run there are none.
-                    async let entered = request("entered_results", key: test.key)
-                    guard let photographedRows = await photographed else { return (test.key, nil) }
-                    let rows = photographedRows + (await entered ?? [])
-                    let board = ViewerRankRules.rankedBoard(
-                        results: rows.map { (userId: $0.userId, distanceM: $0.distanceM, timeMs: $0.timeMs) },
-                        isDurationBased: test.isDurationBased)
-                    return (test.key, ViewerRankRules.viewerRank(rows: board, viewer: viewerId))
-                }
-            }
-            for await (key, rank) in group { if let rank { ranks[key] = rank } }
-        }
-        guard !Task.isCancelled else { return }
-        // Built afresh each time, so a test whose request failed shows "—", never an old place.
-        viewerRanks = ranks
     }
 
     @MainActor

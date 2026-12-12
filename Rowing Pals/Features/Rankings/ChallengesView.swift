@@ -7,17 +7,32 @@ import SwiftUI
 
 /// Rankings → Challenges (decision 91): the club's challenges and erg events — On now (with your
 /// progress), Coming up and Finished — each opening its page; the club's coaches, owner, co-owners
-/// and admins also get New challenge and New erg event.
+/// and admins also get New challenge and New erg event. On a wide window the cards sit two across.
 struct ChallengesView: View {
     /// The tab bar along the bottom or on the right decides the room left below the last row.
     @Environment(\.tabBarPlacement) private var tabBarPlacement
     @Binding var mode: RankingsMode
     var reselects = 0
 
-    @State private var viewModel = ChallengesViewModel()
+    @State private var viewModel: ChallengesViewModel
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
+
+    init(mode: Binding<RankingsMode>, reselects: Int = 0) {
+        _mode = mode
+        self.reselects = reselects
+        _viewModel = State(initialValue: ChallengesViewModel())
+    }
+
+#if DEBUG
+    /// For tests, which hand in a view model that already holds challenges.
+    init(viewModel: ChallengesViewModel) {
+        _mode = .constant(.challenges)
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
 
     var body: some View {
         ScrollView {
@@ -86,15 +101,36 @@ struct ChallengesView: View {
         if !items.isEmpty {
             SectionTitle(title)
                 .padding(.top, Tokens.Spacing.group)
-            VStack(spacing: Tokens.Spacing.tight) {
-                ForEach(items) { item in
-                    switch item {
-                    case .challenge(let challenge): challengeCard(challenge)
-                    case .event(let event): eventCard(event)
-                    }
+            if isWide {
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight, alignment: .top),
+                                   count: Tokens.Wide.challengeColumns),
+                    spacing: Tokens.Spacing.tight
+                ) {
+                    cards(items)
+                }
+            } else {
+                VStack(spacing: Tokens.Spacing.tight) {
+                    cards(items)
                 }
             }
         }
+    }
+
+    private var isWide: Bool { layoutWidth == .wide }
+
+    private func cards(_ items: [ChallengesViewModel.Item]) -> some View {
+        ForEach(items) { item in
+            switch item {
+            case .challenge(let challenge): challengeCard(challenge)
+            case .event(let event): eventCard(event)
+            }
+        }
+    }
+
+    /// Wide: the two cards of a row are as tall as each other.
+    private var cardFrame: (maxHeight: CGFloat?, alignment: Alignment) {
+        isWide ? (.infinity, .topLeading) : (nil, .leading)
     }
 
     private func challengeCard(_ challenge: Challenge) -> some View {
@@ -128,7 +164,7 @@ struct ChallengesView: View {
                     ChallengeBar(fraction: progress.fraction, isMine: challenge.kind != .clubTotal, isDone: progress.isDone)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: cardFrame.maxHeight, alignment: cardFrame.alignment)
             .padding(Tokens.Spacing.card)
             .background(Self.cardShape.fill(Tokens.Surface.card))
             .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
@@ -171,7 +207,7 @@ struct ChallengesView: View {
                     .tabularNumerals()
                     .foregroundStyle(Tokens.Ink.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: cardFrame.maxHeight, alignment: cardFrame.alignment)
             .padding(Tokens.Spacing.card)
             .background(Self.cardShape.fill(Tokens.Surface.card))
             .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }

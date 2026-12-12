@@ -5,11 +5,10 @@
 
 import SwiftUI
 
-/// Rankings → Test results on a wide window (decision 118): the tests on the left, each with the
-/// rower's place, and the chosen test's leaderboard table on the right. Filters apply to both, so
-/// changing the group changes every "You #N" as well as the table.
+/// Rankings → Test results on a wide window (decision 118): the phone's tests list on the left and
+/// the chosen test's board, as the phone shows it, on the right.
 struct TestsWideView: View {
-    @Bindable var viewModel: TestsViewModel
+    let viewModel: TestsViewModel
     /// The chosen test's key; nil shows the first. Kept by `RankingsView`, so it survives a fold.
     @Binding var selectedKey: String?
     var reselects = 0
@@ -26,21 +25,21 @@ struct TestsWideView: View {
                 viewModel: viewModel,
                 selectedKey: shownTile?.test.key,
                 reselects: reselects,
-                onSelect: { selectedKey = $0.test.key },
+                onSelect: { selectedKey = $0 },
                 onAddTest: onAddTest
             )
             .frame(width: Tokens.Wide.rankingsListWidth)
             if let tile = shownTile {
                 TestsWideBoardColumn(
-                    viewModel: viewModel,
-                    tile: tile,
+                    test: tile.test,
                     onDelete: deleteAction(tile),
                     onDeleted: { selectedKey = nil }
                 )
+                // A board of its own for each test, opening on the rower's group as on the phone.
+                .id(tile.test.key)
             }
         }
         .background(Tokens.Base.ground)
         .ignoresSafeArea(edges: .bottom)
-        .task { await viewModel.loadViewerRanks() }
     }
 }

@@ -145,14 +145,14 @@ struct ScreenStackDepthTests {
             }
         }
 
-        /// The wide Rankings screens: Test results (tiles, board column and table) and Volume's two panes.
+        /// The wide Rankings screens: Test results (list and board columns) and Volume's two panes.
         @MainActor private static func buildRankingsWide() {
             let viewModel = TestsViewModel()
             _ = TestsWideView(viewModel: viewModel, selectedKey: .constant(nil), onAddTest: {}, deleteAction: { _ in nil }).body
-            if let tile = viewModel.tiles.first {
-                _ = TestsWideBoardColumn(viewModel: viewModel, tile: tile, onDelete: nil, onDeleted: {}).body
-                _ = TestLeaderboardTable(test: tile.test).body
+            if let test = StandardTest.all.first {
+                _ = TestsWideBoardColumn(test: test, onDelete: nil, onDeleted: {}).body
             }
+            _ = TestsWideListColumn(viewModel: viewModel, selectedKey: nil, reselects: 0, onSelect: { _ in }, onAddTest: {}).body
             _ = MetresLeaderboardView(mode: .constant(.volume)).wideBody
         }
 
