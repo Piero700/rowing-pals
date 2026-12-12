@@ -58,7 +58,7 @@ struct RowerPracticeView: View {
                 }
             }
             .padding(.horizontal, Tokens.Spacing.screen)
-            .padding(.bottom, isDetailPane ? Tokens.Spacing.tabScrollBottom : 40)
+            .padding(.bottom, isDetailPane ? Tokens.Wide.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Practice", onBack: { dismiss() }, showsBack: !isDetailPane) { EmptyView() } }

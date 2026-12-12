@@ -586,8 +586,15 @@ enum Tokens {
     enum Wide {
         /// A window at least this wide (pt) is wide.
         static let breakpoint: CGFloat = 700
-        /// The floating tab bar stops growing here and sits centred.
-        static let tabBarMaxWidth: CGFloat = 420
+        /// The tab rail: the floating tab bar stood upright in the window's right-hand safe-area strip
+        /// (the unfolded Duo's unused space, user 2026-12-12). Its glass pill is this wide...
+        static let railWidth: CGFloat = 68
+        /// ...each tab in it this tall...
+        static let railItemHeight: CGFloat = 56
+        /// ...with at least this much room either side of it in the strip.
+        static let railMinMargin: CGFloat = 8
+        /// Below the last row of a scrolling pane when wide: the bar is on the right, not at the bottom.
+        static let scrollBottom: CGFloat = 40
         /// A single-column form or detail screen stops growing here and sits centred.
         static let formMaxWidth: CGFloat = 600
         /// Between two panes.
@@ -619,8 +626,6 @@ enum Tokens {
         static let postSelfieWidth: CGFloat = 86
         static let postSelfieHeight: CGFloat = 116
         static let postStripThumb: CGFloat = 64
-        /// Kept clear under the open post's composer, where the floating tab bar sits.
-        static let postComposerClearance: CGFloat = 56
 
         /// The widest a seat's slot grows in a crew boat.
         static let crewSeatSpacingMax: CGFloat = 112

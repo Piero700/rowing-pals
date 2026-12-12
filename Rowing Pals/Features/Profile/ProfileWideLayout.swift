@@ -28,7 +28,7 @@ struct ProfileWideLayout<Left: View, Right: View>: View {
             // (large Dynamic Type, a long name).
             ScrollView {
                 left
-                    .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+                    .padding(.bottom, Tokens.Wide.scrollBottom)
                     .frame(minHeight: leftViewportHeight, alignment: .top)
             }
             .scrollIndicators(.hidden)
@@ -37,7 +37,7 @@ struct ProfileWideLayout<Left: View, Right: View>: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { leftViewportHeight = $0 }
             ScrollView {
                 right
-                    .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+                    .padding(.bottom, Tokens.Wide.scrollBottom)
                     .frame(minHeight: viewportHeight, alignment: .top)
             }
             .scrollIndicators(.hidden)

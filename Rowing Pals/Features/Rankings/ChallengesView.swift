@@ -14,6 +14,8 @@ struct ChallengesView: View {
 
     @State private var viewModel = ChallengesViewModel()
     @Environment(\.navigate) private var navigate
+    /// Wide, the tab bar stands on the right, so the list needs no room for it at the bottom.
+    @Environment(\.layoutWidth) private var layoutWidth
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
@@ -56,7 +58,7 @@ struct ChallengesView: View {
                     section("Finished", viewModel.finished)
                 }
 
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: layoutWidth.tabScrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
         }

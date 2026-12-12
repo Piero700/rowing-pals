@@ -42,7 +42,7 @@ struct TestsWideBoardColumn: View {
                 }
                 TestLeaderboardTable(test: tile.test, filters: viewModel.filters)
                     .id(tile.test.key)
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: Tokens.Wide.scrollBottom)
             }
             .padding(.trailing, Tokens.Spacing.screen)
             .padding(.top, Tokens.Spacing.caption)

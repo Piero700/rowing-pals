@@ -15,6 +15,8 @@ struct NewWorkoutView: View {
     @State private var editingPiece: EditingPiece?
     @State private var choosing: WorkoutAudience?
     @Environment(\.dismiss) private var dismiss
+    /// Wide, the tab bar stands on the right, so the list needs no room for it at the bottom.
+    @Environment(\.layoutWidth) private var layoutWidth
 
     init() {
         _viewModel = State(initialValue: NewWorkoutViewModel())
@@ -51,7 +53,7 @@ struct NewWorkoutView: View {
                 }
             }
             .padding(.horizontal, Tokens.Spacing.screen)
-            .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+            .padding(.bottom, layoutWidth.tabScrollBottom)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {

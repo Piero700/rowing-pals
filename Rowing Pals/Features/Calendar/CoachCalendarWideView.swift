@@ -21,7 +21,7 @@ struct CoachCalendarWideView: View {
                 MonthFillGridView(viewModel: viewModel)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+            .padding(.bottom, Tokens.Wide.scrollBottom)
             dayColumn
                 .frame(width: Tokens.Wide.sidePaneWidth)
         }
@@ -66,7 +66,7 @@ struct CoachCalendarWideView: View {
                 if !viewModel.upcomingEvents.isEmpty {
                     CalendarUpcomingEventsSection(viewModel: viewModel)
                 }
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: Tokens.Wide.scrollBottom)
             }
         }
         .scrollIndicators(.hidden)

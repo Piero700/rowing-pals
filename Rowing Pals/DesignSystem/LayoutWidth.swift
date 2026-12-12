@@ -15,6 +15,12 @@ enum LayoutWidth: Equatable {
     init(width: CGFloat) {
         self = width >= Tokens.Wide.breakpoint ? .wide : .compact
     }
+
+    /// Room below a tab screen's last row: clear of the phone's bottom bar, or a plain margin when
+    /// wide, where the bar stands in the right-hand strip instead (user 2026-12-12).
+    var tabScrollBottom: CGFloat {
+        self == .wide ? Tokens.Wide.scrollBottom : Tokens.Spacing.tabScrollBottom
+    }
 }
 
 private struct LayoutWidthKey: EnvironmentKey {

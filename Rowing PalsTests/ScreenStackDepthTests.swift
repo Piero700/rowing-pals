@@ -52,6 +52,7 @@ struct ScreenStackDepthTests {
         case event, newEvent, editEvent, waterSession, newWaterSession, sessionBoat, savedBoat, rowerWaterSession
         case newAnnouncement, editAnnouncement, challenge, newChallenge, editChallenge
         case ergEvent, newErgEvent, editErgEvent, seasonWrapped
+        case tabRail
 
         @MainActor func build() {
             let id = UUID()
@@ -131,6 +132,14 @@ struct ScreenStackDepthTests {
             case .newErgEvent: _ = ErgEventEditorView(eventId: nil).body
             case .editErgEvent: _ = ErgEventEditorView(eventId: id).body
             case .seasonWrapped: _ = WrappedView(termId: nil).body
+            case .tabRail:
+                // The wide tab bar, stood upright in the right-hand strip (user 2026-12-12).
+                let items: [FloatingTabBar<Int>.Item] = [
+                    .init(tab: 0, label: "Rowers", icon: .people), .init(tab: 1, label: "Workouts", icon: .stopwatch),
+                    .init(tab: 2, label: "Boats", icon: .boat), .init(tab: 3, label: "Calendar", icon: .calendar)
+                ]
+                _ = FloatingTabRail(items: items, selection: .constant(0), onReselect: { _ in }, showsLog: true,
+                                    logLabel: "Log workout", onTapLog: {}).body
             }
         }
 

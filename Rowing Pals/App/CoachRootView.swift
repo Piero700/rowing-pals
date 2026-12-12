@@ -47,19 +47,18 @@ struct CoachRootView: View {
 
     var body: some View {
         content
+            // Tabs keep clear of the wide rail (inside the measurer, which sets the width below).
+            .reservesTabRail()
             .overlay {
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                        .allowsHitTesting(false)
-                    FloatingTabBar(
-                        items: Self.items,
-                        selection: tabSelection,
-                        onReselect: { tab in reselects[tab, default: 0] += 1 },
-                        logLabel: "New: session or announcement",
-                        onTapLog: { isChoosingNew = true }
-                    )
-                }
-                .ignoresSafeArea(.container, edges: .bottom)
+                // The bar places itself: along the foot of the screen on a phone, upright in the
+                // right-hand strip when wide.
+                FloatingTabBar(
+                    items: Self.items,
+                    selection: tabSelection,
+                    onReselect: { tab in reselects[tab, default: 0] += 1 },
+                    logLabel: "New: session or announcement",
+                    onTapLog: { isChoosingNew = true }
+                )
             }
             .saveChangesAlert(isPresented: $isAskingToLeaveBoats, changedBoats: boatsWorkspace.dirtyKeys.count,
                               onSave: { leaveBoats { await boatsWorkspace.saveAll() } },

@@ -33,7 +33,7 @@ struct TestsWideListColumn: View {
                     }
                 }
                 TestYourBestsCard(tiles: viewModel.tiles, bests: viewModel.viewerBests)
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: Tokens.Wide.scrollBottom)
             }
             .padding(.leading, Tokens.Spacing.screen)
             .padding(.top, Tokens.Spacing.caption)

@@ -48,7 +48,7 @@ struct BoatsListColumn: View {
                                      isSelected: workspace.selected == key)
                     }
                 }
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: Tokens.Wide.scrollBottom)
             }
         }
         .scrollIndicators(.hidden)

@@ -83,7 +83,7 @@ struct NotebookView: View {
                 }
                 .padding(.trailing, Tokens.Spacing.screen)
                 .padding(.top, 4)
-                .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+                .padding(.bottom, Tokens.Wide.scrollBottom)
             }
             .scrollIndicators(.hidden)
             .refreshable { await viewModel.load() }
@@ -149,7 +149,7 @@ struct NotebookView: View {
             }
             .padding(.leading, Tokens.Spacing.screen)
             .padding(.top, 4)
-            .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+            .padding(.bottom, Tokens.Wide.scrollBottom)
         }
         .scrollIndicators(.hidden)
     }

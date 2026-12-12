@@ -20,7 +20,7 @@ struct UnseatedColumn: View {
                 if let key = workspace.selected, let editor = workspace.editor(for: key), editor.isReady {
                     content(editor)
                 }
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: Tokens.Wide.scrollBottom)
             }
         }
         .scrollIndicators(.hidden)

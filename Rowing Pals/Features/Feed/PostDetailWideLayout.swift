@@ -18,7 +18,6 @@ struct PostDetailWideLayout<PhotoControls: View, Header: View, Info: View, Compo
     private let composer: Composer
 
     @State private var viewer: PhotoViewerRequest?
-    @Environment(\.isDetailPane) private var isDetailPane
 
     init(viewModel: PostDetailViewModel, isSelfiePrimary: Binding<Bool>,
          @ViewBuilder photoControls: () -> PhotoControls, @ViewBuilder header: () -> Header,
@@ -59,8 +58,6 @@ struct PostDetailWideLayout<PhotoControls: View, Header: View, Info: View, Compo
             .scrollIndicators(.hidden)
             composer
         }
-        // Beside a feed, the floating tab bar sits over the foot of this pane.
-        .padding(.bottom, isDetailPane ? Tokens.Wide.postComposerClearance : 0)
     }
 }
 

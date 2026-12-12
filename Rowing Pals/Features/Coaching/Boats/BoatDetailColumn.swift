@@ -20,7 +20,7 @@ struct BoatDetailColumn: View {
                 if let key = workspace.selected, let editor = workspace.editor(for: key), editor.isReady {
                     BoatDetailForm(editor: editor, key: key, viewModel: viewModel, workspace: workspace, onChoose: onChoose)
                 }
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: Tokens.Wide.scrollBottom)
             }
         }
         .scrollIndicators(.hidden)

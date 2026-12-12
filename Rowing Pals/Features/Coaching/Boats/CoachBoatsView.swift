@@ -100,7 +100,7 @@ struct CoachBoatsView: View {
                 } else {
                     savedList
                 }
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: layoutWidth.tabScrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)

@@ -40,7 +40,7 @@ struct CoachRowersView: View {
                         .padding(.horizontal, 4)
                         .padding(.top, Tokens.Spacing.loose)
                 }
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: layoutWidth.tabScrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)

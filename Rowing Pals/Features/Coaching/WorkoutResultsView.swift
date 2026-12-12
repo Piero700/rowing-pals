@@ -121,7 +121,7 @@ struct WorkoutResultsView: View {
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
             // Wide, the floating tab bar sits over the pane's foot.
-            .padding(.bottom, isWide ? Tokens.Spacing.tabScrollBottom : 40)
+            .padding(.bottom, isWide ? Tokens.Wide.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {

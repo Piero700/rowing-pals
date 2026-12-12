@@ -63,7 +63,7 @@ struct NotepadView: View {
                 .padding(.horizontal, Tokens.Spacing.screen)
                 .padding(.top, 4)
                 // In the detail pane the floating tab bar sits over the pane's foot.
-                .padding(.bottom, isDetailPane ? Tokens.Spacing.tabScrollBottom : Tokens.Spacing.group)
+                .padding(.bottom, isDetailPane ? Tokens.Wide.scrollBottom : Tokens.Spacing.group)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)

@@ -75,22 +75,18 @@ struct RootView: View {
 
     var body: some View {
         content
+            // Tabs keep clear of the wide rail (inside the measurer, which sets the width below).
+            .reservesTabRail()
             .overlay {
-                // A full-height stack that runs under the bottom safe area, so the bar's own
-                // 6 pt bottom inset is measured from the screen edge, as in v3. Only the bar
-                // itself takes touches; the Spacer passes them through.
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                        .allowsHitTesting(false)
-                    FloatingTabBar(
-                        items: Self.items,
-                        selection: $selection,
-                        onReselect: { tab in reselects[tab, default: 0] += 1 },
-                        showsLog: isRower,
-                        onTapLog: { isShowingPostSheet = true }
-                    )
-                }
-                .ignoresSafeArea(.container, edges: .bottom)
+                // The bar places itself: along the foot of the screen on a phone, upright in the
+                // right-hand strip when wide.
+                FloatingTabBar(
+                    items: Self.items,
+                    selection: $selection,
+                    onReselect: { tab in reselects[tab, default: 0] += 1 },
+                    showsLog: isRower,
+                    onTapLog: { isShowingPostSheet = true }
+                )
             }
             // After the overlay, so the tab bar in it sees the width too.
             .measuresLayoutWidth()

@@ -49,7 +49,7 @@ struct CoachWorkoutsView: View {
                 section("Today", workouts.today, isToday: true, isFirst: true)
                 section("Upcoming", workouts.upcoming, isToday: false, isFirst: workouts.today.isEmpty)
                 section("Past", workouts.past, isToday: false, isFirst: workouts.today.isEmpty && workouts.upcoming.isEmpty)
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: layoutWidth.tabScrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
