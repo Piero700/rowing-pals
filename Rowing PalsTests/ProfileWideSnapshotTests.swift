@@ -64,6 +64,8 @@ struct ProfileWideSnapshotTests {
         try Self.render(ProfileView(viewing: UUID(), viewModel: Self.profileModel(other: true)), name: "other")
         try Self.render(Self.wideScroll(tab: .posts), name: "own-posts")
         try Self.render(Self.wideScroll(tab: .more), name: "own-more")
+        try Self.render(ProfileView(viewModel: Self.profileModel(other: false))
+            .dynamicTypeSize(.xxxLarge), name: "own-bests-xl")
     }
 
     // MARK: - Rower Calendar

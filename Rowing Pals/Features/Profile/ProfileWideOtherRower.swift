@@ -25,10 +25,9 @@ struct ProfileWideOtherRower: View {
                 }
                 if viewModel.clubName != nil {
                     ProfileSectionTitle(text: "Club rankings")
-                    ProfileClubRanksCard(viewModel: viewModel, fillsHeight: true)
+                    ProfileClubRanksCard(viewModel: viewModel)
                 }
             }
-            .frame(maxHeight: .infinity, alignment: .top)
         }
     }
 }

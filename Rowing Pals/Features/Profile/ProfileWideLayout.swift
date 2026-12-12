@@ -15,6 +15,7 @@ struct ProfileWideLayout<Left: View, Right: View>: View {
 
     /// The right column's visible height.
     @State private var viewportHeight: CGFloat = 0
+    @State private var leftViewportHeight: CGFloat = 0
 
     init(@ViewBuilder left: () -> Left, @ViewBuilder right: () -> Right) {
         self.left = left()
@@ -23,10 +24,17 @@ struct ProfileWideLayout<Left: View, Right: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
-            left
-                .frame(width: Tokens.Wide.profileLeftWidth)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+            // Pinned at normal sizes; scrolls only when its content is taller than the window
+            // (large Dynamic Type, a long name).
+            ScrollView {
+                left
+                    .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+                    .frame(minHeight: leftViewportHeight, alignment: .top)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: Tokens.Wide.profileLeftWidth)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { leftViewportHeight = $0 }
             ScrollView {
                 right
                     .padding(.bottom, Tokens.Spacing.tabScrollBottom)
