@@ -13,7 +13,7 @@ struct ProfileOtherRowerSections: View {
     let onOpenTest: (StandardTest) -> Void
 
     /// v3 §08's two PB tiles.
-    static let pbKeys = ["2k", "30min"]
+    private static let pbKeys = ["2k", "30min"]
 
     var body: some View {
         if viewModel.isLocked {
@@ -21,7 +21,12 @@ struct ProfileOtherRowerSections: View {
                 .padding(.top, Tokens.Spacing.loose)
         } else {
             ProfileSectionTitle(text: "Volume · This week")
-            ProfileStatsCard(stats: Self.stats(viewModel))
+            ProfileStatsCard(stats: [
+                .init(value: ProfileStatsCard.compactMetres(currentWeekVolumeM), label: "metres"),
+                .init(value: ProfileStatsCard.rankText(viewModel.clubRanks?.weeklyVolume), label: "volume ranking"),
+                .init(value: "\(viewModel.weekSessionCount)", label: "sessions"),
+                .init(value: "\(viewModel.streakDays)", label: "streak days")
+            ])
 
             ProfileSectionTitle(text: "Personal bests")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Spacing.tight), count: 2),
@@ -40,14 +45,7 @@ struct ProfileOtherRowerSections: View {
         }
     }
 
-    /// This week's metres, their volume ranking, this week's sessions and streak days.
-    static func stats(_ viewModel: ProfileViewModel) -> [ProfileStatsCard.Stat] {
-        let week = viewModel.weeklyVolumes.first(where: \.isCurrentWeek)?.distanceM ?? 0
-        return [
-            .init(value: ProfileStatsCard.compactMetres(week), label: "metres"),
-            .init(value: ProfileStatsCard.rankText(viewModel.clubRanks?.weeklyVolume), label: "volume ranking"),
-            .init(value: "\(viewModel.weekSessionCount)", label: "sessions"),
-            .init(value: "\(viewModel.streakDays)", label: "streak days")
-        ]
+    private var currentWeekVolumeM: Int {
+        viewModel.weeklyVolumes.first(where: \.isCurrentWeek)?.distanceM ?? 0
     }
 }

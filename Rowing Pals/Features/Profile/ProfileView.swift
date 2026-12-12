@@ -51,8 +51,6 @@ struct ProfileView: View {
     @State private var isShowingSettings = false
     @State private var isShowingAllPBs = false
     @State private var tab: Tab = .overview
-    /// Wide: what the pill beside the figures picks. Kept here, with `tab`, so folding and unfolding keeps both.
-    @State private var wideTab: ProfileWideTab = .bests
     @Environment(\.layoutWidth) private var layoutWidth
     /// The tab bar along the bottom or on the right decides the room left below the last row.
     @Environment(\.tabBarPlacement) private var tabBarPlacement
@@ -148,22 +146,33 @@ struct ProfileView: View {
     @ViewBuilder
     private var content: some View {
         if isWide {
-            ProfileWideContent(
-                viewModel: viewModel, isOtherRower: isOtherRower, tab: $wideTab,
-                onOpenTest: { expandedTest = $0 },
-                onShowAllPBs: { isShowingAllPBs = true },
-                onExplain: { explainedTarget = $0 },
-                onDelete: { postToDelete = $0 }
-            )
+            // The phone's pieces in the phone's order, across two columns (decision 118, revised
+            // 2026-12-12): who it is, the followers and the figures left; the rest right.
+            ProfileWideColumns {
+                VStack(alignment: .leading, spacing: 0) {
+                    ProfileIdentity(viewModel: viewModel, isOtherRower: isOtherRower)
+                    ProfileSocialRow(viewModel: viewModel, isOtherRower: isOtherRower)
+                    if !isOtherRower && !viewModel.isLocked {
+                        ProfileStatsCard(stats: ownStats)
+                    }
+                }
+            } right: {
+                VStack(alignment: .leading, spacing: 0) {
+                    if isOtherRower {
+                        ProfileOtherRowerSections(viewModel: viewModel) { expandedTest = $0 }
+                    } else if viewModel.isLocked {
+                        ProfilePrivateCard()
+                            .padding(.top, Tokens.Spacing.loose)
+                    } else {
+                        ownTabs
+                    }
+                }
+            }
             .padding(.horizontal, Tokens.Spacing.screen)
         } else {
-            compactContent
-        }
-    }
-
-    private var compactContent: some View {
-        ScrollView {
-            compactSections
+            ScrollView {
+                compactSections
+            }
         }
     }
 
@@ -178,26 +187,8 @@ struct ProfileView: View {
                 ProfilePrivateCard()
                     .padding(.top, Tokens.Spacing.loose)
             } else {
-                ProfileStatsCard(stats: ProfileStatsCard.own(viewModel))
-                PillSegmentedControl(
-                    options: Tab.allCases.map(\.label),
-                    selection: Binding(get: { tab.rawValue }, set: { tab = Tab(rawValue: $0) ?? .overview })
-                )
-                .padding(.top, Tokens.Spacing.loose)
-
-                switch tab {
-                case .overview:
-                    ProfileOverview(
-                        viewModel: viewModel,
-                        onOpenTest: { expandedTest = $0 },
-                        onShowAllPBs: { isShowingAllPBs = true },
-                        onExplain: { explainedTarget = $0 }
-                    )
-                case .pbs:
-                    ProfilePBGrid(tiles: viewModel.pbTiles) { expandedTest = $0 }
-                case .posts:
-                    ProfilePostsGrid(viewModel: viewModel) { postToDelete = $0 }
-                }
+                ProfileStatsCard(stats: ownStats)
+                ownTabs
             }
 
             Color.clear.frame(height: tabBarPlacement.scrollBottom)
@@ -205,11 +196,52 @@ struct ProfileView: View {
         .padding(.horizontal, Tokens.Spacing.screen)
     }
 
+    /// Overview / PBs / Posts and the chosen one's content, as on the phone.
+    @ViewBuilder
+    private var ownTabs: some View {
+        PillSegmentedControl(
+            options: Tab.allCases.map(\.label),
+            selection: Binding(get: { tab.rawValue }, set: { tab = Tab(rawValue: $0) ?? .overview })
+        )
+        .padding(.top, Tokens.Spacing.loose)
+
+        switch tab {
+        case .overview:
+            ProfileOverview(
+                viewModel: viewModel,
+                onOpenTest: { expandedTest = $0 },
+                onShowAllPBs: { isShowingAllPBs = true },
+                onExplain: { explainedTarget = $0 }
+            )
+        case .pbs:
+            ProfilePBGrid(tiles: viewModel.pbTiles) { expandedTest = $0 }
+        case .posts:
+            ProfilePostsGrid(viewModel: viewModel) { postToDelete = $0 }
+        }
+    }
+
+    private var ownStats: [ProfileStatsCard.Stat] {
+        [
+            .init(value: ProfileStatsCard.compactMetres(currentWeekVolumeM), label: "weekly volume"),
+            .init(value: "\(viewModel.seasonSessionCount)", label: "sessions"),
+            .init(value: "\(pbCount)", label: "PBs"),
+            .init(value: "\(viewModel.streakDays)", label: "streak days")
+        ]
+    }
+
     // MARK: - Figures
 
     /// Someone else's profile, reached from a post, a list or a search.
     private var isOtherRower: Bool {
         viewing != nil && !viewModel.isOwnProfile
+    }
+
+    private var currentWeekVolumeM: Int {
+        viewModel.weeklyVolumes.first(where: \.isCurrentWeek)?.distanceM ?? 0
+    }
+
+    private var pbCount: Int {
+        viewModel.pbTiles.filter(\.hasResult).count
     }
 }
 

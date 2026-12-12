@@ -53,9 +53,12 @@ struct AdaptiveSplit<List: View>: View {
                 .onPreferenceChange(DefaultDetailKey.self) { defaultRoute = $0 }
                 .onPreferenceChange(LiveDetailRoutesKey.self) { liveRoutes = $0 }
             if isWide {
-                SplitDetailPane(route: shown, opening: paneOpenings, sharesBoat: kind == .coachBoats) { closePane() }
+                SplitDetailPane(route: shown, opening: paneOpenings, sharesBoat: kind == .coachBoats,
+                                empty: kind.emptyDetail) { closePane() }
             }
         }
+        // The screen's ground behind both panes and the gap between them, never black.
+        .background(Tokens.Base.ground)
         .onChange(of: isWide) { _, wide in handOverBoat(toWide: wide) }
     }
 
@@ -106,6 +109,8 @@ private struct SplitDetailPane: View {
     let opening: Int
     /// The Boats pane: its boat page uses the shell's open boat, so a fold keeps the edits.
     let sharesBoat: Bool
+    /// What the pane says when nothing is chosen.
+    let empty: (fact: String, hint: String)
     let onClose: () -> Void
 
     /// A profile scrolling in here must not move the tab bar, as in `RouteHost`.
@@ -120,16 +125,20 @@ private struct SplitDetailPane: View {
                         RouteDestination(route: pushed)
                     }
             } else {
-                Text("Choose one from the list.")
+                GuidedText(empty.fact, hint: empty.hint)
                     .textStyle(Typography.meta)
                     .foregroundStyle(Tokens.Ink.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, Tokens.Spacing.screen)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Tokens.Base.ground)
                     .toolbar(.hidden, for: .navigationBar)
             }
         }
         // A new choice starts a fresh stack rather than pushing onto the last one.
         .id(route)
         .id(opening)
+        .background(Tokens.Base.ground)
         .tint(Tokens.Accent.brand)
         .environment(barVisibility)
         .environment(\.isDetailPane, true)

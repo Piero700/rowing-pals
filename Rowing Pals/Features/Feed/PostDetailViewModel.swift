@@ -130,8 +130,19 @@ final class PostDetailViewModel {
         self.thread = CommentThread(sessionId: sessionId)
     }
 
+#if DEBUG
+    /// Set by tests that fill the post in themselves, so `load` leaves it alone.
+    private var isSeeded = false
+
+    /// For tests: the post's fields are set directly, and the server isn't asked.
+    func seed() { isSeeded = true }
+#endif
+
     @MainActor
     func load() async {
+#if DEBUG
+        guard !isSeeded else { return }
+#endif
         isLoading = true
         let perf = PerfLog.start()
         defer { isLoading = false; PerfLog.done("Workout", since: perf) }

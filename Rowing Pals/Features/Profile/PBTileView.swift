@@ -14,8 +14,6 @@ struct PBTileView: View {
     var label: String?
     /// Defaults to "View PB history ›".
     var footnote: String?
-    /// The shortest the tile is.
-    var minHeight: CGFloat = 90
     let onOpen: () -> Void
 
     var body: some View {
@@ -39,7 +37,7 @@ struct PBTileView: View {
         .padding(.vertical, Tokens.Spacing.loose)
         .padding(.leading, Tokens.Spacing.loose)
         .padding(.trailing, 24)
-        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 90, alignment: .topLeading)
         .overlay(alignment: .topTrailing) {
             if tile.hasResult {
                 Text("›")

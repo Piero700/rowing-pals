@@ -9,7 +9,6 @@ import SwiftUI
 struct ProfileCountButton: View {
     let value: Int
     let label: String
-    var horizontalPadding: CGFloat = 14
     let action: () -> Void
 
     var body: some View {
@@ -23,7 +22,7 @@ struct ProfileCountButton: View {
                     .textStyle(Typography.meta)
                     .foregroundStyle(Tokens.Ink.secondary)
             }
-            .padding(.horizontal, horizontalPadding)
+            .padding(.horizontal, 14)
             .padding(.vertical, 6)
             .frame(minHeight: 48)
             .contentShape(Capsule())

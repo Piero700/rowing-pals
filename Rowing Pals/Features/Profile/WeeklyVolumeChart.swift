@@ -11,8 +11,6 @@ import SwiftUI
 /// week's total in the header ("Tap a bar for the total"). Always metres (decision 3).
 struct WeeklyVolumeChart: View {
     let weeks: [ProfileViewModel.WeeklyVolume]
-    /// The wide Profile's chart grows to fill the column it sits in; the bars are never shorter than `chartHeight`.
-    var fillsHeight = false
 
     @State private var selectedWeek: Date?
 
@@ -37,60 +35,40 @@ struct WeeklyVolumeChart: View {
                 yAxis
                 bars
             }
-            .frame(minHeight: fillsHeight ? Tokens.Wide.profileChartBarsMin : Self.chartHeight,
-                    maxHeight: fillsHeight ? .infinity : Self.chartHeight)
+            .frame(height: Self.chartHeight)
             .padding(.top, 22)
             xAxis
                 .padding(.top, Tokens.Spacing.tight)
                 .padding(.leading, 41)
-            if !fillsHeight {
-                Text("Monday–Sunday · Tap a bar for the total")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Tokens.Ink.secondary)
-                    .padding(.top, 16)
-            }
+            Text("Monday–Sunday · Tap a bar for the total")
+                .font(.system(size: 11))
+                .foregroundStyle(Tokens.Ink.secondary)
+                .padding(.top, 16)
         }
-        .frame(maxHeight: fillsHeight ? .infinity : nil, alignment: .top)
     }
 
-    /// The total beside its date, or the date under it when a narrow column can't fit both.
     private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top) {
-                headerTotal
-                Spacer(minLength: 8)
-                headerDate
-            }
+        let week = shownWeek
+        return HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
-                headerTotal
-                headerDate
+                Text(week.map { $0.isCurrentWeek ? "This week · In progress" : "Week of \(Self.dayMonth($0.weekStart))" } ?? "This week")
+                    .textStyle(Typography.overline)
+                    .tabularNumerals()
+                    .foregroundStyle(Tokens.Ink.secondary)
+                (Text((week?.distanceM ?? 0).formattedWithGrouping)
+                    + Text(" m").font(.system(size: 15, weight: .medium)).foregroundColor(Tokens.Ink.secondary))
+                    .textStyle(Typography.bigResult)
+                    .tabularNumerals()
+                    .foregroundStyle(Tokens.Ink.primary)
+            }
+            Spacer(minLength: 8)
+            if let week {
+                Text(Self.dayMonth(week.weekStart))
+                    .textStyle(Typography.meta)
+                    .foregroundStyle(Tokens.Ink.secondary)
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private var headerTotal: some View {
-        let week = shownWeek
-        return VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
-            Text(week.map { $0.isCurrentWeek ? "This week · In progress" : "Week of \(Self.dayMonth($0.weekStart))" } ?? "This week")
-                .textStyle(Typography.overline)
-                .tabularNumerals()
-                .foregroundStyle(Tokens.Ink.secondary)
-            (Text((week?.distanceM ?? 0).formattedWithGrouping)
-                + Text(" m").font(.system(size: 15, weight: .medium)).foregroundColor(Tokens.Ink.secondary))
-                .textStyle(Typography.bigResult)
-                .tabularNumerals()
-                .foregroundStyle(Tokens.Ink.primary)
-        }
-    }
-
-    @ViewBuilder
-    private var headerDate: some View {
-        if let week = shownWeek {
-            Text(Self.dayMonth(week.weekStart))
-                .textStyle(Typography.meta)
-                .foregroundStyle(Tokens.Ink.secondary)
-        }
     }
 
     private var yAxis: some View {

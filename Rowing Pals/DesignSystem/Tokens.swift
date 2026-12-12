@@ -186,8 +186,6 @@ enum Tokens {
         static let line: CGFloat = 2
         /// Between chips in a row.
         static let chip: CGFloat = 6
-        /// Between photos in a grid of posts.
-        static let photoGap: CGFloat = 4
     }
 
     /// v3 component sizes.
@@ -608,24 +606,25 @@ enum Tokens {
         static let narrowPaneWidth: CGFloat = 220
         /// The Workouts list: narrow enough that the results and notepad fit beside it on the unfolded Duo.
         static let workoutsListWidth: CGFloat = 200
-        static let feedListWidth: CGFloat = 235
+        /// The Feed's list: the phone's own card fits whole at this width (an iPhone mini's, measured with
+        /// a long name, a six-figure distance and a three-figure comment count).
+        static let feedListWidth: CGFloat = 375
         static let rankingsListWidth: CGFloat = 200
         /// The Volume / Test results / Challenges control, beside the Rankings title: three labels do not fit the 200 pt list.
         static let rankingsModeWidth: CGFloat = 340
-        static let profileLeftWidth: CGFloat = 240
-        /// The wide Profile's stats tiles sit this many across, two rows of two.
-        static let profileStatColumns = 2
-        /// Another rower's wide profile puts their four figures in one row of four, under the club ranks.
-        static let profileOtherStatColumns = 4
-        /// The wide Profile's picture beside the name (76 pt when folded), and the weekly chart's shortest bars,
-        /// so the whole left column fits the unfolded window.
-        static let profileAvatar: CGFloat = 56
-        static let profileChartBarsMin: CGFloat = 72
+        /// The wide Profile's left column (identity, followers and the figures card): a phone's width,
+        /// so the phone's own pieces sit in it unchanged.
+        static let profileLeftWidth: CGFloat = 370
 
         /// The open post: the selfie inset on the photo, and the sideways strip's thumbnails.
         static let postSelfieWidth: CGFloat = 86
         static let postSelfieHeight: CGFloat = 116
         static let postStripThumb: CGFloat = 64
+        /// The open post puts its photos beside the numbers from this width (pt) up; narrower (the Feed's
+        /// detail pane), it is the phone's page.
+        static let postSideBySideMin: CGFloat = 640
+        /// How much of the open post's width the photos take; the session's numbers and comments have the rest.
+        static let postPhotoShare: CGFloat = 0.45
         /// Kept clear under the open post's composer when the tab bar is along the bottom.
         static let postComposerClearance: CGFloat = 56
 
@@ -637,10 +636,6 @@ enum Tokens {
         static let notepadShare: CGFloat = 0.57
 
         // Column counts.
-        static let profileBestsColumns = 4
-        /// The bests go this many across instead when that leaves fewer empty slots in the last row.
-        static let profileBestsMaxColumns = 5
-        static let profilePostsColumns = 5
         static let testTileColumns = 2
         /// Rankings → Challenges: the phone's cards this many across.
         static let challengeColumns = 2

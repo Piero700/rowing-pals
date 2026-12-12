@@ -12,8 +12,10 @@ struct SettingsView: View {
     @State private var viewModel = SettingsViewModel()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.layoutWidth) private var measuredLayoutWidth
+#if DEBUG
     /// Set by the stack-depth test to build the two-column layout; nil everywhere else.
     var layoutWidthOverride: LayoutWidth?
+#endif
     @State private var isShowingTerms = false
     @State private var isShowingDeleteConfirmation = false
     @State private var isShowingPrivacyPolicy = false
@@ -67,8 +69,11 @@ struct SettingsView: View {
                 if isWide {
                     // Two columns side by side, the sections in order, split half-way (decision 118).
                     HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
+                        // Each column takes half and lets its rows grow down, so no row is cut short.
                         VStack(alignment: .leading, spacing: 0) { firstColumn }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
                         VStack(alignment: .leading, spacing: 0) { secondColumn }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
                     }
                     .padding(.horizontal, Tokens.Spacing.screen)
                     .padding(.top, 4)
@@ -135,7 +140,13 @@ struct SettingsView: View {
 
     // MARK: - Columns
 
-    private var isWide: Bool { (layoutWidthOverride ?? measuredLayoutWidth) == .wide }
+    private var isWide: Bool {
+#if DEBUG
+        (layoutWidthOverride ?? measuredLayoutWidth) == .wide
+#else
+        measuredLayoutWidth == .wide
+#endif
+    }
 
     /// The sections down to Logging: the left column when wide.
     @ViewBuilder private var firstColumn: some View {

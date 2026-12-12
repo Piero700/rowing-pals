@@ -50,22 +50,17 @@ struct ProfileWideSnapshotTests {
         return model
     }
 
-    /// The wide content under the header, for the pill's other options (ProfileView holds the selection).
-    private static func wideScroll(tab: ProfileWideTab) -> some View {
-        ProfileWideContent(viewModel: profileModel(other: false), isOtherRower: false,
-                           tab: .constant(tab), onOpenTest: { _ in }, onShowAllPBs: {},
-                           onExplain: { _ in }, onDelete: { _ in })
-            .padding(.horizontal, Tokens.Spacing.screen)
-            .safeAreaInset(edge: .top, spacing: 0) { ProfileHeaderBar {} }
+    @Test func rendersWideProfile() throws {
+        try Self.render(ProfileView(viewModel: Self.profileModel(other: false)), name: "own")
+        try Self.render(ProfileView(viewing: UUID(), viewModel: Self.profileModel(other: true)), name: "other")
+        try Self.render(ProfileView(viewModel: Self.profileModel(other: false))
+            .dynamicTypeSize(.xxxLarge), name: "own-xl")
     }
 
-    @Test func rendersWideProfile() throws {
-        try Self.render(ProfileView(viewModel: Self.profileModel(other: false)), name: "own-bests")
-        try Self.render(ProfileView(viewing: UUID(), viewModel: Self.profileModel(other: true)), name: "other")
-        try Self.render(Self.wideScroll(tab: .posts), name: "own-posts")
-        try Self.render(Self.wideScroll(tab: .more), name: "own-more")
-        try Self.render(ProfileView(viewModel: Self.profileModel(other: false))
-            .dynamicTypeSize(.xxxLarge), name: "own-bests-xl")
+    /// Folded: the phone's Profile, for comparing with the pre-branch screen.
+    @Test func rendersFoldedProfile() throws {
+        try Self.render(ProfileView(viewModel: Self.profileModel(other: false)), name: "own-folded",
+                        size: CGSize(width: 402, height: 874), width: .compact)
     }
 
     // MARK: - Rower Calendar
@@ -127,13 +122,15 @@ struct ProfileWideSnapshotTests {
 
     // MARK: - Rendering
 
-    private static func render(_ content: some View, name: String) throws {
+    private static func render(_ content: some View, name: String, size: CGSize = Self.size,
+                               width: LayoutWidth = .wide) throws {
         for scheme in [ColorScheme.dark, .light] {
             let view = content
                 .frame(width: size.width, height: size.height)
                 .background(Tokens.Base.ground)
                 .environment(\.colorScheme, scheme)
-                .environment(\.layoutWidth, .wide)
+                .environment(\.layoutWidth, width)
+                .environment(\.tabBarPlacement, width == .wide ? .rail : .bottom)
                 .environment(FloatingBarVisibility())
             let host = UIHostingController(rootView: view)
             host.safeAreaRegions = []

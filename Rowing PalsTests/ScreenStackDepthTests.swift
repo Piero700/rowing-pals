@@ -156,19 +156,18 @@ struct ScreenStackDepthTests {
             _ = MetresLeaderboardView(mode: .constant(.volume)).wideBody
         }
 
-        /// The wide Profile for your own profile (every pill option) and another rower's.
+        /// The wide Profile's two columns holding the phone's own pieces, for your own profile and another rower's.
         @MainActor private static func buildProfileWide() {
             for isOther in [false, true] {
                 let viewModel = ProfileViewModel()
-                for tab in ProfileWideTab.allCases {
-                    _ = ProfileWideContent(viewModel: viewModel, isOtherRower: isOther, tab: .constant(tab),
-                                           onOpenTest: { _ in }, onShowAllPBs: {}, onExplain: { _ in }, onDelete: { _ in }).body
-                    _ = ProfileWideRightColumn(viewModel: viewModel, isOtherRower: isOther, tab: .constant(tab),
-                                               onOpenTest: { _ in }, onShowAllPBs: {}, onExplain: { _ in }, onDelete: { _ in }).body
-                }
-                _ = ProfileWideLeftColumn(viewModel: viewModel, isOtherRower: isOther).body
+                _ = ProfileWideColumns {
+                    ProfileIdentity(viewModel: viewModel, isOtherRower: isOther)
+                    ProfileSocialRow(viewModel: viewModel, isOtherRower: isOther)
+                } right: {
+                    ProfileOtherRowerSections(viewModel: viewModel) { _ in }
+                    ProfileOverview(viewModel: viewModel, onOpenTest: { _ in }, onShowAllPBs: {}, onExplain: { _ in })
+                }.body
             }
-            _ = ProfileWideRecentPosts(viewModel: ProfileViewModel(), onDelete: { _ in }).body
         }
 
         /// The wide page with a full rower behind it, so every card is built, not an empty page.

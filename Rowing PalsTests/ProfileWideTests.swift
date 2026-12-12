@@ -7,51 +7,8 @@ import Foundation
 import Testing
 @testable import Rowing_Pals
 
-/// The wide Profile's recent-posts strip and the wide rower Calendar's default detail (decision 118).
+/// The wide rower Calendar's default detail (decision 118).
 struct ProfileWideTests {
-    // MARK: - Recent posts fill the height
-
-    @Test func tileSideSharesTheWidthAcrossTheColumns() {
-        // 5 columns, 4 gaps of 4: (580 - 16) / 5.
-        #expect(ProfileWideRules.tileSide(width: 580, columns: 5, spacing: 4) == 112.8)
-    }
-
-    @Test func rowsFillTheHeightWithoutOverflowing() {
-        // 112.8 tall rows 4 apart: three rows take 346.4, four take 463.2.
-        #expect(ProfileWideRules.rows(height: 346.4, side: 112.8, spacing: 4) == 3)
-        #expect(ProfileWideRules.rows(height: 346, side: 112.8, spacing: 4) == 2)
-        #expect(ProfileWideRules.rows(height: 500, side: 112.8, spacing: 4) == 4)
-    }
-
-    @Test func thereIsAlwaysAtLeastOneRow() {
-        #expect(ProfileWideRules.rows(height: 0, side: 112.8, spacing: 4) == 1)
-        #expect(ProfileWideRules.rows(height: 40, side: 112.8, spacing: 4) == 1)
-        #expect(ProfileWideRules.rows(height: 300, side: 0, spacing: 4) == 1)
-    }
-
-    @Test func recentPostsAreRowsTimesColumns() {
-        #expect(ProfileWideRules.recentPostCount(height: 500, width: 580, columns: 5, spacing: 4) == 20)
-    }
-
-    // MARK: - The bests fill their rows
-
-    @Test func bestsUseFourOrFiveAcrossWhicheverLeavesFewerGaps() {
-        #expect(ProfileWideRules.bestsRows(count: 9) == [5, 4])
-        #expect(ProfileWideRules.bestsRows(count: 8) == [4, 4])
-        #expect(ProfileWideRules.bestsRows(count: 10) == [5, 5])
-        #expect(ProfileWideRules.bestsRows(count: 4) == [4])
-        #expect(ProfileWideRules.bestsRows(count: 12) == [4, 4, 4])
-    }
-
-    @Test func aTieGoesToFourAndAShortRowFills() {
-        // 2: both leave gaps (2 or 3), four wins and the two tiles share the row.
-        #expect(ProfileWideRules.bestsRows(count: 2) == [2])
-        // 1 tile alone; 6: four leaves 2 gaps, five leaves 4, so 4+2.
-        #expect(ProfileWideRules.bestsRows(count: 1) == [1])
-        #expect(ProfileWideRules.bestsRows(count: 6) == [4, 2])
-        #expect(ProfileWideRules.bestsRows(count: 0) == [])
-    }
-
     // MARK: - The rower Calendar's default detail
 
     private static var calendar: Calendar {

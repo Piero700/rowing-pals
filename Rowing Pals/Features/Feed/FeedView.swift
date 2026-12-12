@@ -41,6 +41,19 @@ struct FeedView: View {
     @State private var readyWrapped: WrappedPeriod?
     @Environment(\.navigate) private var navigate
     @Environment(\.scenePhase) private var scenePhase
+    /// Wide: the post open beside the list, edged in brand blue (nil when folded).
+    @Environment(\.selectedDetailRoute) private var selectedDetail
+
+    init(reselects: Int = 0) {
+        self.reselects = reselects
+    }
+
+#if DEBUG
+    /// For tests, which hand in a feed that already holds posts.
+    init(viewModel: FeedViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
 
     /// Pull to refresh and tapping Feed again. Runs in its own task so the pull can't cancel it half
     /// way (a cancelled load used to empty the boat cards, user 2026-10-18).
@@ -298,6 +311,12 @@ struct FeedView: View {
                     },
                     canInteract: !viewModel.readOnlyPostIds.contains(post.id)
                 )
+                .overlay {
+                    if selectedDetail == .post(post.id) {
+                        RoundedRectangle(cornerRadius: Tokens.Feed.card, style: .continuous)
+                            .strokeBorder(Tokens.Accent.brand, lineWidth: Tokens.Wide.selectedEdge)
+                    }
+                }
                 .padding(.bottom, Tokens.Spacing.loose)
                 .task { await viewModel.loadMoreIfNeeded(currentPost: post) }
             }

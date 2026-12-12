@@ -34,6 +34,9 @@ struct PostDetailView: View {
     @Environment(\.navigate) private var navigate
     @Environment(\.layoutWidth) private var layoutWidth
     @Environment(\.isDetailPane) private var isDetailPane
+    /// This screen's own width: the photos go beside the numbers only when there is room for both
+    /// (a post over the whole unfolded window), not in the Feed's detail pane, which is a phone's width.
+    @State private var width: CGFloat = 0
     /// Redesign phase B — per-device display preferences, not synced to
     /// the profile. See DesignSystem/PaceDisplay.swift.
     @AppStorage(PaceDisplay.storageKey) private var paceDisplay: PaceDisplay = .split
@@ -55,12 +58,21 @@ struct PostDetailView: View {
         self.onCommentCountChange = onCommentCountChange
     }
 
+#if DEBUG
+    /// For tests, which hand in a post already filled in.
+    init(viewModel: PostDetailViewModel) {
+        _viewModel = State(initialValue: viewModel)
+        self.onCommentCountChange = { _ in }
+    }
+#endif
+
     var body: some View {
         // Both layouts read this view's state, so folding or unfolding keeps the draft, the
         // photo shown and the open dialogs.
         Group {
-            if layoutWidth == .wide { wideLayout } else { compactLayout }
+            if isSideBySide { wideLayout } else { compactLayout }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(Tokens.Base.ground)
         .dismissesKeyboardOnTap()
         .edgeSwipeToDismiss()
@@ -140,6 +152,11 @@ struct PostDetailView: View {
         } message: {
             Text("You won't see their posts, and they won't see yours.")
         }
+    }
+
+    /// Wide and with room for the photos beside the numbers.
+    private var isSideBySide: Bool {
+        layoutWidth == .wide && width >= Tokens.Wide.postSideBySideMin
     }
 
     private var compactLayout: some View {
@@ -230,9 +247,12 @@ struct PostDetailView: View {
             .padding(.top, 70)
             }
 
+            // The Feed's detail pane has nothing to go back to.
+            if !isDetailPane {
             backButton
                 .padding(.leading, 14)
                 .padding(.top, 54)
+            }
 
             // Report and block for someone else's post; Delete post for your own (decision 63).
             Group {
@@ -414,7 +434,7 @@ struct PostDetailView: View {
             captionText
             trainedWith
             // The wide layout's photo strip already shows every photo.
-            if layoutWidth == .compact { extraPhotoGallery }
+            if !isSideBySide { extraPhotoGallery }
             commentThread
         }
     }

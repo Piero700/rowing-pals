@@ -27,10 +27,12 @@ struct CoachRowerView: View {
         _viewModel = State(initialValue: CoachRowerViewModel(userId: userId))
     }
 
+#if DEBUG
     /// For tests, which hand in a view model that already holds a rower.
     init(viewModel: CoachRowerViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
+#endif
 
     private var isWide: Bool { layoutWidth == .wide }
 

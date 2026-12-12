@@ -16,11 +16,13 @@ struct CoachTabHeader<Trailing: View>: View {
     @Environment(\.navigate) private var navigate
     @Environment(\.layoutWidth) private var layoutWidth
 
+    /// Wide, the title keeps to one line (the buttons drop below it instead); compact, it is the
+    /// folded header exactly as before the wide layouts.
     private var titleText: some View {
         Text(title)
             .textStyle(Typography.largeTitle)
             .foregroundStyle(Tokens.Ink.primary)
-            .lineLimit(1)
+            .lineLimit(layoutWidth == .wide ? 1 : nil)
             .accessibilityAddTraits(.isHeader)
     }
 
