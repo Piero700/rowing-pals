@@ -67,7 +67,9 @@ struct TestsGroupBestSection: View {
                     Text(best.leaderIsViewer ? "You" : leader.name)
                         .textStyle(Typography.name)
                         .foregroundStyle(Tokens.Ink.primary)
-                        .lineLimit(1)
+                        // Stacked, the card is wider than the phone's: a long name takes a second line.
+                        .lineLimit(isStacked ? 2 : 1)
+                        .minimumScaleFactor(isStacked ? Tokens.Wide.groupBestNameMinScale : 1)
                 } else {
                     Text("No one yet")
                         .textStyle(Typography.name)

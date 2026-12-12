@@ -7,8 +7,8 @@ import SwiftUI
 import Testing
 @testable import Rowing_Pals
 
-/// Renders the wide Rankings screens with sample data to PNGs — Test results' list beside the
-/// phone's board, Volume's controls with the Filters pill wrapping, Challenges two across — to check
+/// Renders the real wide Rankings screens with seeded view models to PNGs — Test results' list
+/// beside the phone's board, Volume with its rank card and wrapping Filters pill, Challenges two across — to check
 /// they fit the unfolded Duo without a club's data. Writes to $TMPDIR/rankings-wide-*.png.
 @MainActor
 struct RankingsWideSnapshotTests {
@@ -27,28 +27,16 @@ struct RankingsWideSnapshotTests {
             isEntered: entered, streakDays: rank * 3)
     }
 
-    /// The board column's contents as `TestsWideBoardColumn` lays them out, with sample rows.
-    private var testBoard: some View {
+    /// The real wide Test results screen: the tests list beside the 2k board, seeded.
+    private var tests: some View {
         let board = TestLeaderboardViewModel(test: StandardTest.all[2])
-        board.rows = [
+        board.seed(rows: [
             Self.testRow(1, "Ravi Chakraborty-Wellington", time: "6:18.0", split: "1:34.6", date: "2 Dec", pb: true),
-            Self.testRow(2, "Ben", time: "6:22.9", split: "1:35.7", date: "28 Nov"),
+            Self.testRow(2, "Benedict Fotheringham-Smythe", time: "6:22.9", split: "1:35.7", date: "28 Nov"),
             Self.testRow(3, "Lucy", club: "Durham University Boat Club", time: "6:29.0", split: "1:37.3", date: "22 Dec", category: .novice),
             Self.testRow(4, "Piero", time: "6:35.2", split: "1:38.8", date: "14 Nov", entered: true),
             Self.testRow(5, "Jack", club: nil, time: "6:40.3", split: "1:40.1", date: "5 Dec"),
-        ]
-        return VStack(alignment: .leading, spacing: Tokens.Spacing.gap) {
-            Text("2k").textStyle(Typography.cardTitle).foregroundStyle(Tokens.Ink.primary)
-            RankingsFiltersPill(text: "Senior men · My club") {}
-            TestLeaderboardList(viewModel: board)
-            Spacer(minLength: 0)
-        }
-        .padding(.trailing, Tokens.Spacing.screen)
-        .padding(.top, Tokens.Spacing.caption)
-        .frame(maxWidth: .infinity)
-    }
-
-    private var testList: some View {
+        ])
         let viewModel = TestsViewModel()
         let values = ["1:38.5", "3:35.4", "6:35.2", nil, "21:30.1", nil, "8,104 m", nil, "15,230 m"]
         viewModel.tiles = StandardTest.all.enumerated().map {
@@ -57,27 +45,31 @@ struct RankingsWideSnapshotTests {
         }
         viewModel.groupCaption = "Senior men · My club"
         viewModel.groupBests = [
-            GroupBest(test: StandardTest.all[2], leader: .init(userId: UUID(), name: "Ravi", timeMs: 378_000),
+            GroupBest(test: StandardTest.all[2], leader: .init(userId: UUID(), name: "Ravi Chakraborty-Wellington", timeMs: 378_000),
                       leaderIsViewer: false, standing: "You're 17.2s behind"),
             GroupBest(test: StandardTest.all[3], leader: nil, leaderIsViewer: false, standing: "No results in your group yet"),
         ]
-        return TestsWideListColumn(viewModel: viewModel, selectedKey: "2k", reselects: 0, onSelect: { _ in }, onAddTest: {})
-            .frame(width: Tokens.Wide.rankingsListWidth)
+        return TestsWideView(viewModel: viewModel, selectedKey: .constant("2k"), onAddTest: {}, deleteAction: { _ in nil },
+                             seededBoard: board)
     }
 
-    /// Volume's left column: the period, then the Filters pill (a long group wraps) and the count.
-    private var volumeControls: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
-            PillSegmentedControl(options: MetresLeaderboardViewModel.Period.allCases.map(\.label), selection: .constant(0))
-            VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
-                RankingsFiltersPill(text: "Novice women · Following", wraps: true) {}
-                RankingsFiltersPill(text: "All · My club", wraps: true) {}
-                Text("12 rowers").textStyle(Typography.meta).tabularNumerals().foregroundStyle(Tokens.Ink.secondary)
-            }
-            Spacer(minLength: 0)
+    /// The real wide Volume screen: period, your total in the rank card, the Filters pill and the
+    /// board, seeded with a six-digit total and long names.
+    private var volume: some View {
+        func row(_ rank: Int, _ name: String, _ metres: Int, level: RowerCategory?, streak: Int, you: Bool = false)
+            -> MetresLeaderboardViewModel.Row {
+            MetresLeaderboardViewModel.Row(userId: UUID(), rank: rank, name: name, club: "Durham University Boat Club",
+                                           clubIsVerified: true, level: level, metres: metres, isCurrentUser: you,
+                                           streakDays: streak)
         }
-        .padding(.leading, Tokens.Spacing.screen)
-        .frame(width: Tokens.Wide.rankingsListWidth)
+        let viewModel = MetresLeaderboardViewModel()
+        viewModel.seed(rows: [
+            row(1, "Ravi Chakraborty-Wellington", 223_456, level: .senior, streak: 120),
+            row(2, "Benedict Fotheringham-Smythe", 198_210, level: .senior, streak: 14),
+            row(3, "Piero", 123_456, level: .novice, streak: 1, you: true),
+            row(4, "Jack", 12_340, level: nil, streak: 0),
+        ], filters: RankingsFilters(gender: .female, level: .novice, scope: .following))
+        return MetresLeaderboardView(viewModel: viewModel)
     }
 
     private var challenges: some View {
@@ -105,10 +97,8 @@ struct RankingsWideSnapshotTests {
     }
 
     @Test func rendersWideRankings() throws {
-        try Self.render(HStack(alignment: .top, spacing: Tokens.Wide.paneGap) { testList; testBoard }, name: "tests")
-        try Self.render(HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
-            volumeControls; Color.clear
-        }, name: "volume")
+        try Self.render(tests, name: "tests")
+        try Self.render(volume, name: "volume")
         try Self.render(challenges, name: "challenges")
     }
 

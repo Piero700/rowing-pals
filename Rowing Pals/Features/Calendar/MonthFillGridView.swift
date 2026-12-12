@@ -16,7 +16,7 @@ struct MonthFillGridView: View {
     var body: some View {
         let calendar = viewModel.calendar
         let days = viewModel.grid
-        let rows = max(days.count / 7, 1)
+        let rows = days.count / 7
         VStack(spacing: Tokens.Spacing.tight) {
             HStack {
                 GlassIconButton(icon: .chevronLeft, accessibilityLabel: "Previous month") { viewModel.moveMonth(by: -1) }

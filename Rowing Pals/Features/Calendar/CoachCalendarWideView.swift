@@ -31,7 +31,14 @@ struct CoachCalendarWideView: View {
     private var dayColumn: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                CalendarDaySection(day: viewModel.calendar.startOfDay(for: viewModel.selectedDay), viewModel: viewModel, onAdd: onAdd, topPadding: 0)
+                // The chosen day, and tomorrow too when today is chosen, as on the phone.
+                ForEach(Array(viewModel.shownDays.enumerated()), id: \.element) { index, day in
+                    if index == 0 {
+                        CalendarDaySection(day: day, viewModel: viewModel, onAdd: onAdd, topPadding: 0)
+                    } else {
+                        CalendarDaySection(day: day, viewModel: viewModel, onAdd: onAdd)
+                    }
+                }
 
                 if let error = viewModel.errorMessage {
                     Text(error)

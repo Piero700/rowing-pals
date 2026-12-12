@@ -14,6 +14,10 @@ struct TestsWideView: View {
     var reselects = 0
     let onAddTest: () -> Void
     let deleteAction: (TestsViewModel.Tile) -> (() async throws -> Void)?
+#if DEBUG
+    /// For tests: the board shown for the chosen test, already holding rows.
+    var seededBoard: TestLeaderboardViewModel?
+#endif
 
     private var shownTile: TestsViewModel.Tile? {
         viewModel.tiles.first { $0.test.key == selectedKey } ?? viewModel.tiles.first
@@ -30,16 +34,21 @@ struct TestsWideView: View {
             )
             .frame(width: Tokens.Wide.rankingsListWidth)
             if let tile = shownTile {
-                TestsWideBoardColumn(
-                    test: tile.test,
-                    onDelete: deleteAction(tile),
-                    onDeleted: { selectedKey = nil }
-                )
-                // A board of its own for each test, opening on the rower's group as on the phone.
-                .id(tile.test.key)
+                board(for: tile)
+                    // A board of its own for each test, opening on the rower's group as on the phone.
+                    .id(tile.test.key)
             }
         }
         .background(Tokens.Base.ground)
         .ignoresSafeArea(edges: .bottom)
+    }
+
+    private func board(for tile: TestsViewModel.Tile) -> TestsWideBoardColumn {
+#if DEBUG
+        if let seededBoard {
+            return TestsWideBoardColumn(viewModel: seededBoard, onDelete: deleteAction(tile), onDeleted: { selectedKey = nil })
+        }
+#endif
+        return TestsWideBoardColumn(test: tile.test, onDelete: deleteAction(tile), onDeleted: { selectedKey = nil })
     }
 }

@@ -645,6 +645,10 @@ enum Tokens {
         static let testTileColumns = 2
         /// Rankings → Challenges: the phone's cards this many across.
         static let challengeColumns = 2
+        /// Volume's rank card in the narrow wide column: its total may shrink this far to stay on one line.
+        static let heroNumberMinScale: CGFloat = 0.6
+        /// A long leader's name on a stacked Best in your group card may shrink this far before it is cut.
+        static let groupBestNameMinScale: CGFloat = 0.75
         static let coachPostsColumns = 3
         /// A rower's page on a wide window: the effort chart is this many times as wide as the
         /// This week card beside it.

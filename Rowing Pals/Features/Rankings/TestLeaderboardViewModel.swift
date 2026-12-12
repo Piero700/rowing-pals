@@ -55,6 +55,14 @@ final class TestLeaderboardViewModel {
         self.test = test
     }
 
+#if DEBUG
+    /// For tests: shows these rows; `loadInitial` then leaves them alone.
+    func seed(rows: [Row]) {
+        hasLoadedOnce = true
+        self.rows = rows
+    }
+#endif
+
     @MainActor
     func loadInitial() async {
         guard !hasLoadedOnce else { return }

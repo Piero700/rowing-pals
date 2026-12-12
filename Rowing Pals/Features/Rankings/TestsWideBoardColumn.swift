@@ -25,6 +25,15 @@ struct TestsWideBoardColumn: View {
         self.onDeleted = onDeleted
     }
 
+#if DEBUG
+    /// For tests, which hand in a board that already holds rows.
+    init(viewModel: TestLeaderboardViewModel, onDelete: (() async throws -> Void)?, onDeleted: @escaping () -> Void) {
+        _viewModel = State(initialValue: viewModel)
+        self.onDelete = onDelete
+        self.onDeleted = onDeleted
+    }
+#endif
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.gap) {
