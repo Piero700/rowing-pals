@@ -26,8 +26,6 @@ struct BoatTile: View {
     var colour: String?
     /// The viewer's own seat, filled in brand blue (the read-only session page).
     var highlightedSeat: Int?
-    /// "Not saved": the coach changed the boat on the unfolded screen and hasn't saved (decision 118).
-    var isNotSaved = false
 
     private static let shape = RoundedRectangle(cornerRadius: Tokens.Boat.cardRadius, style: .continuous)
 
@@ -40,11 +38,6 @@ struct BoatTile: View {
                     .lineLimit(1)
                 BrandChip(text: setup.type.label)
                 Spacer(minLength: Tokens.Spacing.tight)
-                if isNotSaved {
-                    Text("Not saved")
-                        .textStyle(Typography.chip)
-                        .foregroundStyle(Tokens.Ink.primary)
-                }
                 footerView
             }
             Text(BoatRules.riggingLine(setup))

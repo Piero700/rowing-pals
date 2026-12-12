@@ -36,6 +36,14 @@ struct AdaptiveSplitRulesTests {
         #expect(!AdaptiveSplitRules.capturesInDetail(.profile(id), kind: .coachRowers))
     }
 
+    @Test func coachBoatsCapturesExistingBoatsOnly() {
+        #expect(AdaptiveSplitRules.capturesInDetail(.sessionBoat(session: id, boat: UUID()), kind: .coachBoats))
+        #expect(AdaptiveSplitRules.capturesInDetail(.savedBoat(id), kind: .coachBoats))
+        #expect(!AdaptiveSplitRules.capturesInDetail(.sessionBoat(session: id, boat: nil), kind: .coachBoats))
+        #expect(!AdaptiveSplitRules.capturesInDetail(.savedBoat(nil), kind: .coachBoats))
+        #expect(!AdaptiveSplitRules.capturesInDetail(.waterSession(id), kind: .coachBoats))
+    }
+
     @Test func staleSelectionFallsBack() {
         let gone = AppRoute.post(UUID()), fallback = AppRoute.post(id)
         #expect(AdaptiveSplitRules.shownDetail(selected: gone, fallback: fallback, stillExists: { $0 == fallback }) == fallback)

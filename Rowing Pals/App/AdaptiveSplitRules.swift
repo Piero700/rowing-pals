@@ -19,6 +19,9 @@ enum AdaptiveSplitRules {
             true
         case (.coachWorkouts, .workoutResults), (.coachWorkouts, .notepad), (.coachWorkouts, .notebook):
             true
+        // An existing boat opens beside the boats list; a new one opens over the window, as on the phone.
+        case (.coachBoats, .sessionBoat(_, .some)), (.coachBoats, .savedBoat(.some)):
+            true
         default:
             false
         }

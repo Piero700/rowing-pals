@@ -70,7 +70,7 @@ struct RouteHost: View {
     /// a single column that stays a readable width.
     static func hasWideLayout(_ route: AppRoute) -> Bool {
         switch route {
-        case .post, .coachRower, .workoutResults, .notepad, .notebook, .sessionBoat, .savedBoat, .profile: true
+        case .post, .coachRower, .workoutResults, .notepad, .notebook, .profile: true
         default: false
         }
     }

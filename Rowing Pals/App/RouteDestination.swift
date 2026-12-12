@@ -84,9 +84,9 @@ struct RouteDestination: View {
         case .newWaterSession(let seed):
             WaterSessionView(sessionId: nil, seed: seed)
         case .sessionBoat(let sessionId, let boatId):
-            CrewBoatRoute(mode: .session(sessionId, boat: boatId))
+            CrewBoatView(mode: .session(sessionId, boat: boatId))
         case .savedBoat(let id):
-            CrewBoatRoute(mode: .saved(id))
+            CrewBoatView(mode: .saved(id))
         case .rowerWaterSession(let sessionId):
             RowerWaterSessionView(sessionId: sessionId)
         case .newAnnouncement:

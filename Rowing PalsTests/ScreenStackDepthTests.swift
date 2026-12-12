@@ -74,7 +74,9 @@ struct ScreenStackDepthTests {
             case .coachRowers: _ = CoachRowersView().body
             case .coachWorkouts: _ = CoachWorkoutsView().body
             case .coachBoats: _ = CoachBoatsView().body
-            case .coachBoatsWide: Self.buildCoachBoatsWide()
+            case .coachBoatsWide:
+                // The Boats list in its split, beside the boat's page (built by sessionBoat / savedBoat).
+                _ = AdaptiveSplit(kind: .coachBoats, listWidth: Tokens.Wide.listPaneWidth) { CoachBoatsView() }.body
             case .coachCalendar: _ = CoachCalendarView().body
             case .signIn: _ = SignInView().body
             case .chooseUsername: _ = ChooseUsernameView(name: "Test", onDone: {}).body
@@ -167,22 +169,6 @@ struct ScreenStackDepthTests {
                 _ = ProfileWideLeftColumn(viewModel: viewModel, isOtherRower: isOther).body
             }
             _ = ProfileWideRecentPosts(viewModel: ProfileViewModel(), onDelete: { _ in }).body
-        }
-
-        /// The wide Boats screen with a boat chosen and loaded, so the band, the boat's page and Not
-        /// seated are all built, not just their empty states.
-        @MainActor private static func buildCoachBoatsWide() {
-            let workspace = BoatsWorkspace()
-            workspace.loader = { _ in true }
-            let key = BoatKey.session(session: UUID(), boat: UUID())
-            let rower = ClubMember(id: UUID(), displayName: "Test Rower", side: .stroke)
-            workspace.prepare(key).seed(members: [rower], predictions: [rower.id: 420], cant: [:], otherBoats: [:])
-            workspace.selected = key
-            let view = CoachBoatsWideView(viewModel: CoachBoatsViewModel(), workspace: workspace)
-            _ = view.body
-            _ = BoatBand(viewModel: CoachBoatsViewModel(), workspace: workspace).body
-            _ = BoatDetailColumn(viewModel: CoachBoatsViewModel(), workspace: workspace, onChoose: { _ in }).body
-            _ = UnseatedColumn(workspace: workspace).body
         }
 
         /// The wide page with a full rower behind it, so every card is built, not an empty page.

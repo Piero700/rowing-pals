@@ -29,12 +29,6 @@ struct CoachRootView: View {
     @State private var refreshes = 0
     @State private var push = PushNotificationService.shared
     @State private var membershipMonitor = MembershipMonitor()
-    /// The Boats tab's drafts and selected boat (decision 118), kept here so they outlive a fold or
-    /// unfold and a switch between tabs.
-    @State private var boatsWorkspace = BoatsWorkspace()
-    /// The tab the coach chose while boats had unsaved changes, waiting on "Save changes?".
-    @State private var pendingTab: CoachTab?
-    @State private var isAskingToLeaveBoats = false
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Appearance.storageKey) private var appearance: Appearance = .dark
 
@@ -52,18 +46,13 @@ struct CoachRootView: View {
                 // right-hand strip where there is one (the iPhone Duo, open and folded).
                 FloatingTabBar(
                     items: Self.items,
-                    selection: tabSelection,
+                    selection: $selection,
                     onReselect: { tab in reselects[tab, default: 0] += 1 },
                     logLabel: "New: session or announcement",
                     onTapLog: { isChoosingNew = true }
                 )
             }
-            .saveChangesAlert(isPresented: $isAskingToLeaveBoats, changedBoats: boatsWorkspace.dirtyKeys.count,
-                              onSave: { leaveBoats { await boatsWorkspace.saveAll() } },
-                              onDiscard: { leaveBoats { await boatsWorkspace.discardAll() } },
-                              onCancel: { pendingTab = nil })
             .environment(barVisibility)
-            .environment(boatsWorkspace)
             // The first-run tour (decision 109), over the tabs and the bar.
             .modifier(FirstRunTour(mode: .coaching, steps: TourRules.coachSteps,
                                    barVisibility: barVisibility,
@@ -97,8 +86,6 @@ struct CoachRootView: View {
             }
             .fullScreenCover(item: $presentedRoute, onDismiss: { refreshes += 1 }) { route in
                 RouteHost(root: route)
-                    // A boat opened folded edits the Boats tab's draft of it (decision 118).
-                    .environment(boatsWorkspace)
             }
             .task { await push.start() }
             .task { await membershipMonitor.run() }
@@ -109,28 +96,6 @@ struct CoachRootView: View {
                 // Next run loop: on a launch from an alert, the window is still being set up.
                 Task { openPendingRoute() }
             }
-    }
-
-    /// The tab bar's choice: leaving Boats with unsaved boats asks "Save changes?" first (decision 118).
-    private var tabSelection: Binding<CoachTab> {
-        Binding(get: { selection }, set: { tab in
-            if selection == .boats && tab != .boats && boatsWorkspace.hasUnsavedChanges {
-                pendingTab = tab
-                isAskingToLeaveBoats = true
-            } else {
-                selection = tab
-            }
-        })
-    }
-
-    /// Saves or discards, then goes to the waiting tab; on a failure it stays on Boats, which shows why.
-    private func leaveBoats(_ action: @escaping () async -> BoatsWorkspace.SaveReport) {
-        let tab = pendingTab
-        pendingTab = nil
-        Task {
-            let report = await action()
-            if report.succeeded, let tab { selection = tab }
-        }
     }
 
     /// Opens a tapped alert's post over whatever is showing (see `AlertRoutePresenter`).
@@ -152,7 +117,11 @@ struct CoachRootView: View {
                     CoachWorkoutsView(reselects: reselects[.workouts, default: 0], refreshes: refreshes)
                 }
             }
-            tab(.boats) { CoachBoatsView(reselects: reselects[.boats, default: 0], refreshes: refreshes) }
+            tab(.boats) {
+                AdaptiveSplit(kind: .coachBoats, listWidth: Tokens.Wide.listPaneWidth) {
+                    CoachBoatsView(reselects: reselects[.boats, default: 0], refreshes: refreshes)
+                }
+            }
             tab(.calendar) { CoachCalendarView(reselects: reselects[.calendar, default: 0], refreshes: refreshes) }
         }
         .ignoresSafeArea(.container, edges: .bottom)

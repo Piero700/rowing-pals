@@ -622,8 +622,6 @@ enum Tokens {
         /// so the whole left column fits the unfolded window.
         static let profileAvatar: CGFloat = 56
         static let profileChartBarsMin: CGFloat = 72
-        static let boatsListWidth: CGFloat = 190
-        static let unseatedWidth: CGFloat = 170
 
         /// The open post: the selfie inset on the photo, and the sideways strip's thumbnails.
         static let postSelfieWidth: CGFloat = 86
@@ -632,7 +630,7 @@ enum Tokens {
         /// Kept clear under the open post's composer when the tab bar is along the bottom.
         static let postComposerClearance: CGFloat = 56
 
-        /// The widest a seat's slot grows in a crew boat.
+        /// The widest a seat's slot grows when the crewing page draws the boat bigger.
         static let crewSeatSpacingMax: CGFloat = 112
         /// The notepad sits beside the results from this width (pt) up.
         static let notepadBesideResultsMin: CGFloat = 640
@@ -651,8 +649,6 @@ enum Tokens {
         static let coachChartWeight: Double = 1.4
         /// A workout's results with room to spare show up to this many reps across a row.
         static let resultsRepColumns = 6
-        /// A rower who can't make it, listed but never seated (the wide Boats screen's Not seated).
-        static let unavailableOpacity: Double = 0.55
         /// The edge of the selected card in a list beside its detail pane.
         static let selectedEdge: CGFloat = 2
 
@@ -721,11 +717,6 @@ enum Typography {
 
         var font: Font { .system(size: size, weight: weight, design: .default) }
         var tracking: CGFloat { size * trackingEm }
-
-        /// The same style grown or shrunk by `factor`: the wide crew band's seats grow with their spacing.
-        func scaled(_ factor: CGFloat) -> Style {
-            Style(size: size * factor, weight: weight, trackingEm: trackingEm, uppercase: uppercase)
-        }
     }
 
     // v4 type scale (docs/design/v4, 2026-10-05): Apple's iOS sizes (11, 12, 13, 15, 17, 20, 22,

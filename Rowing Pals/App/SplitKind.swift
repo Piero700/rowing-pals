@@ -12,4 +12,5 @@ enum SplitKind {
     case rowerCalendar
     case coachRowers
     case coachWorkouts
+    case coachBoats
 }
