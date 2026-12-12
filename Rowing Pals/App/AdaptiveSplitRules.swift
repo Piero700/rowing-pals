@@ -39,6 +39,17 @@ enum AdaptiveSplitRules {
         handsToPhone(coverRoute, kind: kind)
     }
 
+    /// Closing the Boats pane's boat (saved or deleted) drops its draft, so it reloads when reopened.
+    static func closingPaneDropsDraft(kind: SplitKind) -> Bool {
+        kind == .coachBoats
+    }
+
+    /// The pane's choice on unfolding: a boat the coach closed with Back on the phone is let go.
+    static func selection(_ selected: AppRoute?, afterPhoneClosed closed: AppRoute?) -> AppRoute? {
+        guard let closed, selected == closed else { return selected }
+        return nil
+    }
+
     /// What the detail pane shows: the chosen route while it still exists, otherwise the
     /// screen's default detail (nil when there is none, which shows the empty pane).
     static func shownDetail(selected: AppRoute?, fallback: AppRoute?, stillExists: (AppRoute) -> Bool) -> AppRoute? {

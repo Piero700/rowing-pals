@@ -23,6 +23,8 @@ struct AdaptiveSplit<List: View>: View {
     @State private var selected: AppRoute?
     @State private var defaultRoute: AppRoute?
     @State private var liveRoutes: Set<AppRoute>?
+    /// Bumped when the Boats pane closes its boat, so the page is built again from a fresh draft.
+    @State private var paneOpenings = 0
 
     init(kind: SplitKind, listWidth: CGFloat, @ViewBuilder list: () -> List) {
         self.kind = kind
@@ -51,7 +53,7 @@ struct AdaptiveSplit<List: View>: View {
                 .onPreferenceChange(DefaultDetailKey.self) { defaultRoute = $0 }
                 .onPreferenceChange(LiveDetailRoutesKey.self) { liveRoutes = $0 }
             if isWide {
-                SplitDetailPane(route: shown, sharesBoat: kind == .coachBoats) { selected = nil }
+                SplitDetailPane(route: shown, opening: paneOpenings, sharesBoat: kind == .coachBoats) { closePane() }
             }
         }
         .onChange(of: isWide) { _, wide in handOverBoat(toWide: wide) }
@@ -62,12 +64,25 @@ struct AdaptiveSplit<List: View>: View {
     private func handOverBoat(toWide wide: Bool) {
         guard let openBoat else { return }
         if wide {
+            // A boat closed with Back on the phone isn't shown again beside the list.
+            selected = AdaptiveSplitRules.selection(selected, afterPhoneClosed: openBoat.closedOnPhone)
+            openBoat.closedOnPhone = nil
             if let route = AdaptiveSplitRules.takesFromPhone(openBoat.coverRoute, kind: kind) {
                 selected = route
                 openBoat.handToPane()
             }
         } else if let route = AdaptiveSplitRules.handsToPhone(shown, kind: kind) {
             openBoat.handToPhone(route)
+        }
+    }
+
+    /// The pane's screen closed itself (a boat saved or deleted). In Boats the open boat's draft goes
+    /// too, and the page is built again, so reopening it loads the boat afresh.
+    private func closePane() {
+        selected = nil
+        if AdaptiveSplitRules.closingPaneDropsDraft(kind: kind) {
+            openBoat?.clear()
+            paneOpenings += 1
         }
     }
 
@@ -87,6 +102,8 @@ struct AdaptiveSplit<List: View>: View {
 /// It sees the shell's `navigate`, so anything opened from inside it goes over the window.
 private struct SplitDetailPane: View {
     let route: AppRoute?
+    /// Changes when the pane must start again on the same route.
+    let opening: Int
     /// The Boats pane: its boat page uses the shell's open boat, so a fold keeps the edits.
     let sharesBoat: Bool
     let onClose: () -> Void
@@ -112,6 +129,7 @@ private struct SplitDetailPane: View {
         }
         // A new choice starts a fresh stack rather than pushing onto the last one.
         .id(route)
+        .id(opening)
         .tint(Tokens.Accent.brand)
         .environment(barVisibility)
         .environment(\.isDetailPane, true)

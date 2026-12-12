@@ -118,7 +118,10 @@ struct CoachRootView: View {
     private func closedRoute() {
         refreshes += 1
         if openBoat.coverRoute != nil {
-            if !isHandingBoatToPane { openBoat.clear() }
+            if !isHandingBoatToPane {
+                openBoat.closedOnPhone = openBoat.coverRoute
+                openBoat.clear()
+            }
             openBoat.coverRoute = nil
         }
         isHandingBoatToPane = false

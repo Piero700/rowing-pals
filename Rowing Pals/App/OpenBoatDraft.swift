@@ -15,6 +15,8 @@ final class OpenBoatDraft {
     private var model: CrewBoatViewModel?
     /// The boat open over the Boats tab on the phone (the full-screen cover) when it shares this draft.
     var coverRoute: AppRoute?
+    /// The boat last closed with Back on the phone, so an unfold doesn't show it beside the list again.
+    var closedOnPhone: AppRoute?
     /// Set by the shell: open this boat over the tabs (on folding), and close that cover so the pane
     /// beside the list takes the boat (on unfolding).
     var handToPhone: (AppRoute) -> Void = { _ in }

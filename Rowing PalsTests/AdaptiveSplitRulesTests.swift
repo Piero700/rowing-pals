@@ -71,6 +71,27 @@ struct AdaptiveSplitRulesTests {
         #expect(draft.route == nil)
     }
 
+    @MainActor @Test func closingTheBoatsPaneReopensAFreshUnloadedModel() {
+        #expect(AdaptiveSplitRules.closingPaneDropsDraft(kind: .coachBoats))
+        #expect(!AdaptiveSplitRules.closingPaneDropsDraft(kind: .coachRowers))
+        let draft = OpenBoatDraft()
+        let boat = AppRoute.savedBoat(id)
+        let before = draft.model(for: boat)
+        // The pane closes (a save or delete went through): the draft goes with it.
+        draft.clear()
+        let after = draft.model(for: boat)
+        #expect(after !== before)
+        #expect(after?.hasLoaded == false)
+    }
+
+    @Test func aBoatClosedOnThePhoneIsNotShownAgainOnUnfolding() {
+        let boat = AppRoute.savedBoat(id), other = AppRoute.savedBoat(UUID())
+        #expect(AdaptiveSplitRules.selection(boat, afterPhoneClosed: boat) == nil)
+        #expect(AdaptiveSplitRules.selection(other, afterPhoneClosed: boat) == other)
+        #expect(AdaptiveSplitRules.selection(boat, afterPhoneClosed: nil) == boat)
+        #expect(AdaptiveSplitRules.selection(nil, afterPhoneClosed: boat) == nil)
+    }
+
     @Test func staleSelectionFallsBack() {
         let gone = AppRoute.post(UUID()), fallback = AppRoute.post(id)
         #expect(AdaptiveSplitRules.shownDetail(selected: gone, fallback: fallback, stillExists: { $0 == fallback }) == fallback)
