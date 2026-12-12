@@ -9,8 +9,13 @@ import SwiftUI
 /// today's and upcoming water sessions, each with its boats on their side (decision 88) and whether
 /// they've been sent, then who's going to the next one but isn't in a boat yet — and Saved boats, the crews
 /// the club puts out again and again. Swipe a boat left to delete it (user, 2026-11-03). A water
-/// session is new from + → Water session.
+/// session is new from + → Water session. On the unfolded iPhone Duo this is the list beside the
+/// chosen boat's page (decision 118): the boat shown there has a brand edge.
 struct CoachBoatsView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.selectedDetailRoute) private var selectedDetail
     var reselects = 0
     var refreshes = 0
 
@@ -18,6 +23,7 @@ struct CoachBoatsView: View {
     @Environment(\.navigate) private var navigate
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
+    private static let tileShape = RoundedRectangle(cornerRadius: Tokens.Boat.cardRadius, style: .continuous)
 
     var body: some View {
         ScrollView {
@@ -45,7 +51,7 @@ struct CoachBoatsView: View {
                 } else {
                     savedList
                 }
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
@@ -56,6 +62,10 @@ struct CoachBoatsView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
+        // Wide: today's first boat beside the list, else the first saved boat; a chosen boat that
+        // has gone gives way to it.
+        .defaultDetail(viewModel.defaultBoatRoute)
+        .liveDetailRoutes(viewModel.boatRoutes)
         .task { await viewModel.load() }
         .onChange(of: refreshes) { Task { await viewModel.load() } }
         .refreshable { await viewModel.load() }
@@ -171,6 +181,7 @@ struct CoachBoatsView: View {
                         } label: {
                             BoatTile(name: boat.name, setup: boat.setup, seats: boat.seats,
                                      names: viewModel.names, footer: .sent(boat.isSent), colour: boat.colour)
+                                .overlay { selectedEdge(.sessionBoat(session: session.id, boat: boat.id)) }
                         }
                         .buttonStyle(IconPressStyle())
                         .swipeToDelete(cornerRadius: Tokens.Boat.cardRadius) { await viewModel.deleteBoat(boat) }
@@ -211,6 +222,7 @@ struct CoachBoatsView: View {
                     } label: {
                         BoatTile(name: boat.name, setup: boat.setup, seats: boat.seats,
                                  names: viewModel.names, footer: .uses(boat.uses), colour: boat.colour)
+                            .overlay { selectedEdge(.savedBoat(boat.id)) }
                     }
                     .buttonStyle(IconPressStyle())
                     .swipeToDelete(cornerRadius: Tokens.Boat.cardRadius) { await viewModel.deleteSavedBoat(boat.id) }
@@ -233,6 +245,14 @@ struct CoachBoatsView: View {
     }
 
     // MARK: - Pieces
+
+    /// The brand edge on the boat shown beside the list (wide only).
+    @ViewBuilder
+    private func selectedEdge(_ route: AppRoute) -> some View {
+        if layoutWidth == .wide && selectedDetail == route {
+            Self.tileShape.strokeBorder(Tokens.Accent.brand, lineWidth: Tokens.Wide.selectedEdge)
+        }
+    }
 
     private func sectionHeader(_ title: String, trailing: String?, isFirst: Bool) -> some View {
         HStack(alignment: .firstTextBaseline) {

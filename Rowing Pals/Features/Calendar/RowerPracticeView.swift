@@ -9,8 +9,12 @@ import SwiftUI
 /// Available · Can't with a reason only coaches see, Check in on the day, and the coach's mark,
 /// which always counts.
 struct RowerPracticeView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel: RowerPracticeViewModel
     @Environment(\.dismiss) private var dismiss
+    /// Wide: this is the pane beside the Calendar's list, with nothing to go back to, under the floating tab bar.
+    @Environment(\.isDetailPane) private var isDetailPane
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
     private static let field = RoundedRectangle(cornerRadius: Tokens.Radius.input, style: .continuous)
@@ -18,6 +22,13 @@ struct RowerPracticeView: View {
     init(practiceId: UUID) {
         _viewModel = State(initialValue: RowerPracticeViewModel(practiceId: practiceId))
     }
+
+#if DEBUG
+    /// For tests, which hand in a view model that already holds a practice.
+    init(viewModel: RowerPracticeViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
 
     var body: some View {
         ScrollView {
@@ -53,10 +64,10 @@ struct RowerPracticeView: View {
                 }
             }
             .padding(.horizontal, Tokens.Spacing.screen)
-            .padding(.bottom, 40)
+            .padding(.bottom, isDetailPane ? tabBarPlacement.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Practice") { dismiss() } }
+        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Practice", onBack: { dismiss() }, showsBack: !isDetailPane) { EmptyView() } }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .dismissesKeyboardOnTap()
@@ -82,6 +93,8 @@ struct RowerPracticeView: View {
             if let setBy = viewModel.setByName { detail(.people, "Set by \(setBy)") }
         }
         .padding(Tokens.Spacing.card)
+        // In the wide pane the card spans the pane, as the rows under it do.
+        .frame(maxWidth: isDetailPane ? .infinity : nil, alignment: .leading)
         .background(Self.cardShape.fill(Tokens.Surface.card))
         .overlay { Self.cardShape.strokeBorder(Tokens.Surface.cardEdge, lineWidth: Tokens.Grouped.hairline) }
         .padding(.top, Tokens.Spacing.tight)

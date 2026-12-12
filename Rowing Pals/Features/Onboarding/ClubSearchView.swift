@@ -562,7 +562,7 @@ struct ClubSearchView: View {
 
                 BestsEditor(rows: $bestRows)
 
-                Text("They count for 30 days, fading as your own all-out pieces come in. Never shown as PBs or on a leaderboard.")
+                Text("For your predictions they count for 30 days, fading as your own all-out pieces come in. A standard test, like a 2k, also goes on its leaderboard, marked Entered; it never counts as a PB.")
                     .textStyle(Typography.meta)
                     .foregroundStyle(Tokens.Ink.secondary)
                     .padding(.horizontal, 4)

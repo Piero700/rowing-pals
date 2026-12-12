@@ -143,6 +143,8 @@ final class PushNotificationService {
             pendingRoute = .event(id)
             return
         }
+        // Everything else opens its post, a turns post too ("Sam posted your erg session. Check your
+        // splits.", decision 112): its banner opens Check your splits.
         guard let sessionId, let id = UUID(uuidString: sessionId) else { return }
         pendingRoute = .post(id)
     }

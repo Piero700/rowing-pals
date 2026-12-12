@@ -32,15 +32,17 @@ final class ReviewSheetViewModel {
 
     /// Most environment photos one session can carry — keeps upload size and
     /// storage cost bounded.
+    /// How many photos one pick from the photo library may hold.
+    static let maxLibraryPhotos = 10
     static let maxGalleryPhotos = 6
 
     /// The selfie (front camera). Nil for a manual entry or a library photo, and for a live
     /// capture with the selfie switched off (decision 98).
     let selfieJPEG: Data?
-    /// True when Log's shutter took the first monitor photo live — with or without a selfie. Only
-    /// a live photo can be checked, so only it can go on leaderboards or set a test result.
+    /// True when Log's shutter took the first monitor photo live — with or without a selfie. A
+    /// live session's pieces all come from photos; a library or typed one can add typed pieces.
     let isLiveCapture: Bool
-    var segments: [DraftSegment] = []
+    var segments: [DraftSegment] = [] { didSet { refreshTurns() } }
     var galleryPhotos: [GalleryPhoto] = []
     var caption = ""
     /// Erg events a post made now can count for (decision 91), and whether this one does: on unless
@@ -49,7 +51,7 @@ final class ReviewSheetViewModel {
     var countsForEvent = true
 
     /// The open event the main piece matches; manual entries never count (the numbers can't be
-    /// checked against a monitor photo), as for tests.
+    /// checked against a monitor photo), as for tests. A library monitor photo counts.
     var matchingEvent: ErgEvent? {
         guard !isManual, let main = mainSegment else { return nil }
         return openEvents.first { $0.accepts(distanceM: main.distanceM, timeMs: main.timeMs) }
@@ -95,9 +97,14 @@ final class ReviewSheetViewModel {
     var isPosting = false
     var postError: String?
 
-    /// Typed in, or started from a library photo: nothing was photographed live (decision 98 — a
-    /// live monitor photo without a selfie is not manual).
-    var isManual: Bool { !isLiveCapture }
+    /// Nothing backs the numbers: a typed entry, or a session with any typed piece. A monitor photo
+    /// from the library counts like a live one (user, 2026-12-11): it can set a test result and go
+    /// on the leaderboards. A live capture is never manual, even before its photo is read
+    /// (decision 98 — a live monitor photo without a selfie is not manual).
+    var isManual: Bool {
+        guard !isLiveCapture else { return false }
+        return segments.isEmpty || segments.contains(where: \.isManual)
+    }
 
     var totalDistanceM: Int { segments.reduce(0) { $0 + $1.distanceM } }
     var totalTimeMs: Int { segments.reduce(0) { $0 + $1.timeMs } }
@@ -121,7 +128,8 @@ final class ReviewSheetViewModel {
     var mainSegment: DraftSegment? { segments.first(where: { $0.label == .main }) }
 
     /// What the "Session type" dropdown offers: Training, the standard tests, then the rower's
-    /// club tests. A manual entry can only be Training: there is no photo to prove a test.
+    /// club tests. A manual entry can only be Training: there is no photo to prove a test. A
+    /// monitor photo from the library can be a test like a live one.
     var availableKinds: [SessionKind] {
         isManual ? [.training] : SessionKind.allCases + clubTests.map { .test($0.asTest) }
     }
@@ -155,6 +163,7 @@ final class ReviewSheetViewModel {
         if segments.contains(where: { $0.rate <= 0 }) {
             return "Enter the stroke rate for every piece."
         }
+        if rowsInTurns, showsTurns, let turnsProblem { return turnsProblem }
         return sessionKindProblem
     }
 
@@ -251,7 +260,20 @@ final class ReviewSheetViewModel {
         }
     }
 
-    /// Runs OCR on a freshly captured monitor photo and appends it as a new
+    /// Reads the numbers off a photo. Vision OCR by default; tests replace it.
+    @ObservationIgnored
+    var fieldReader: (Data) async -> ParsedMonitorFields = { await ReviewSheetViewModel.extractFields(from: $0) }
+
+    /// The photos a session starts with (Log's library button can pass several). The first becomes
+    /// a piece even if it doesn't look like a monitor; the rest are read like any added photo.
+    @MainActor
+    func addInitialPhotos(_ jpegs: [Data]) async {
+        guard let first = jpegs.first else { return }
+        await addSegment(from: first)
+        for jpeg in jpegs.dropFirst() { await addPhoto(jpeg) }
+    }
+
+    /// Runs OCR on a monitor photo (just taken, or picked from the library) and appends it as a new
     /// segment. The first segment defaults to Main (the common case — one
     /// photo, one piece); anything added after defaults to Extra rather than
     /// guessing which of warmup/main/cooldown it is.
@@ -260,26 +282,56 @@ final class ReviewSheetViewModel {
         isProcessingPhoto = true
         defer { isProcessingPhoto = false }
 
-        let fields = await Self.extractFields(from: jpeg)
-        if joinNextScreen(fields) { return }
+        let fields = await fieldReader(jpeg)
+        if joinNextScreen(fields, photo: jpeg) { return }
         let label: SegmentLabel = segments.isEmpty ? .main : .extra
         segments.append(DraftSegment(label: label, photoJPEG: jpeg, fields: fields))
     }
 
-    /// A photo of the next screen of an interval workout already on Review (the same total at the
-    /// top) adds its reps to that piece instead of becoming a new one, so every rep counts on the
-    /// leaderboards (decision 104). Reps on both screens are kept once (`NotepadRules.join`). The
-    /// extra photo isn't kept: only its reps are.
+    /// A photo of the next screen of a workout already on Review (the same total at the top, for an
+    /// interval workout or a continuous piece) adds its rows to that piece instead of becoming a new
+    /// one, so every rep counts on the leaderboards (decision 104). Rows on both screens are kept
+    /// once (`NotepadRules.join`), whatever order the screens were taken in. The photo is kept on
+    /// the piece too, after the ones already there, so every screen can be looked at.
     @discardableResult
-    func joinNextScreen(_ fields: ParsedMonitorFields) -> Bool {
-        guard fields.isInterval, let time = fields.elapsedTimeMs.value, let distance = fields.distanceM.value,
-              let reps = fields.repRows, !reps.isEmpty,
+    func joinNextScreen(_ fields: ParsedMonitorFields, photo: Data) -> Bool {
+        guard let time = fields.elapsedTimeMs.value, let distance = fields.distanceM.value else { return false }
+        if fields.isInterval {
+            guard let reps = fields.repRows, !reps.isEmpty,
+                  let index = segments.firstIndex(where: {
+                      $0.isInterval && !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
+                  })
+            else { return false }
+            segments[index].repRows = NotepadRules.join(segments[index].repRows, reps).rows
+            segments[index].photos.append(photo)
+            return true
+        }
+        guard let rows = fields.splitRows, !rows.isEmpty,
               let index = segments.firstIndex(where: {
-                  $0.isInterval && !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
+                  !$0.isInterval && !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
               })
         else { return false }
-        segments[index].repRows = NotepadRules.join(segments[index].repRows, reps).rows
+        segments[index].splitRows = NotepadRules.join(segments[index].splitRows, rows).rows
+        segments[index].photos.append(photo)
         return true
+    }
+
+    /// Joins a piece onto the one above it by hand, for screens the reader didn't match: this
+    /// piece's photos go after the earlier piece's and its rows are joined onto the earlier piece's
+    /// (`NotepadRules.join`), then this piece is removed. A no-op for the first piece or a manual one.
+    /// If one is an interval workout and the other a continuous piece their rows can't be joined:
+    /// only the photos move, and the rows of the removed piece are dropped.
+    func joinWithPrevious(_ id: DraftSegment.ID) {
+        guard let index = segments.firstIndex(where: { $0.id == id }), !segments[index].isManual,
+              let previous = segments[..<index].lastIndex(where: { !$0.isManual })
+        else { return }
+        let removed = segments.remove(at: index)
+        segments[previous].photos += removed.photos
+        if segments[previous].isInterval && removed.isInterval {
+            segments[previous].repRows = NotepadRules.join(segments[previous].repRows, removed.repRows).rows
+        } else if !segments[previous].isInterval && !removed.isInterval {
+            segments[previous].splitRows = NotepadRules.join(segments[previous].splitRows, removed.splitRows).rows
+        }
     }
 
     /// Adds a blank piece to a manual entry, e.g. a warm-up before the main
@@ -301,9 +353,9 @@ final class ReviewSheetViewModel {
         isProcessingPhoto = true
         defer { isProcessingPhoto = false }
 
-        let fields = await Self.extractFields(from: jpeg)
+        let fields = await fieldReader(jpeg)
         if fields.looksLikeMonitor {
-            if joinNextScreen(fields) { return }
+            if joinNextScreen(fields, photo: jpeg) { return }
             let label: SegmentLabel = segments.isEmpty ? .main : .extra
             segments.append(DraftSegment(label: label, photoJPEG: jpeg, fields: fields))
         } else if galleryPhotos.count < Self.maxGalleryPhotos {
@@ -311,22 +363,38 @@ final class ReviewSheetViewModel {
         }
     }
 
+    /// Whether "Not a monitor photo" is offered: more than one piece, and every photo of this one
+    /// fits in the gallery, so the action never silently does nothing.
+    func canMoveToGallery(_ segment: DraftSegment) -> Bool {
+        !segment.isManual && segments.count > 1
+            && galleryPhotos.count + segment.photos.count <= Self.maxGalleryPhotos
+    }
+
+    /// Whether "Same workout as the piece above" is offered: this piece has a photo and an
+    /// earlier photographed piece sits above it.
+    func canJoinWithPrevious(_ segment: DraftSegment) -> Bool {
+        guard !segment.isManual, let index = segments.firstIndex(where: { $0.id == segment.id }) else { return false }
+        return segments[..<index].contains { !$0.isManual }
+    }
+
     /// Correction when a piece's photo isn't really a monitor: it moves to
     /// the environment photos and its numbers leave the total.
     func moveSegmentToGallery(_ id: DraftSegment.ID) {
         guard let index = segments.firstIndex(where: { $0.id == id }),
-              let jpeg = segments[index].photoJPEG,
-              galleryPhotos.count < Self.maxGalleryPhotos
+              let first = segments[index].photos.first,
+              galleryPhotos.count + segments[index].photos.count <= Self.maxGalleryPhotos
         else { return }
         let segment = segments.remove(at: index)
-        // Keep the piece's numbers so moving it back is lossless.
+        // Keep the piece's numbers on its first photo so moving it back is lossless; the next
+        // screens' photos go too, so none is dropped.
         let kept = ParsedMonitorFields(
             elapsedTimeMs: MonitorField(value: segment.timeMs > 0 ? segment.timeMs : nil, confidence: 1),
             distanceM: MonitorField(value: segment.distanceM > 0 ? segment.distanceM : nil, confidence: 1),
             splitMs: MonitorField(value: segment.splitMs > 0 ? segment.splitMs : nil, confidence: 1),
             rate: MonitorField(value: segment.rate > 0 ? segment.rate : nil, confidence: 1)
         )
-        galleryPhotos.append(GalleryPhoto(jpeg: jpeg, fields: kept))
+        galleryPhotos.append(GalleryPhoto(jpeg: first, fields: kept))
+        for jpeg in segment.photos.dropFirst() { galleryPhotos.append(GalleryPhoto(jpeg: jpeg, fields: nil)) }
     }
 
     /// Correction the other way: an environment photo that is a monitor
@@ -363,6 +431,7 @@ final class ReviewSheetViewModel {
             } else {
                 // A continuous piece's 500m rows, for the coach's test notepad (NP3).
                 fields.splitRowsMs = MonitorParser.splitRows(table)
+                if fields.splitRowsMs != nil { fields.splitRows = table.filter { !$0.isSummary } }
             }
             return fields
         } catch {
@@ -449,9 +518,16 @@ final class ReviewSheetViewModel {
         let isInterval: Bool?
         let repTimesMs: [Int]?
         let repDistancesM: [Int]?
+        /// The photos of the next screens joined onto this piece (screen 2 onwards); omitted when
+        /// there are none, so posting works before the erg-photos migration has run.
+        let screenPhotoPaths: [String]?
+        /// Each posted rep's rate, `0` where unread, in the order of `repTimesMs`; omitted like it.
+        let repRates: [Int]?
 
         enum CodingKeys: String, CodingKey {
             case id
+            case screenPhotoPaths = "screen_photo_paths"
+            case repRates = "rep_rates"
             case isLead = "is_lead"
             case repDistanceM = "rep_distance_m"
             case splits500Ms = "splits_500_ms"
@@ -518,26 +594,15 @@ final class ReviewSheetViewModel {
     @MainActor
     func post() async -> Bool {
         guard canPost else { return false }
+        // Rowed in turns: one upload posts for every rower (decision 112).
+        if rowsInTurns && showsTurns { return await postInTurns() }
         isPosting = true
         postError = nil
         defer { isPosting = false }
 
-        // Filtering, task 17: every caption and photo is checked *before*
-        // anything is uploaded or written — a rejected post never reaches
-        // Storage or the database at all.
-        if TextFilterService.isBlocked(caption) {
-            postError = "That caption isn't allowed. Please rephrase it."
+        if let problem = await moderationProblem() {
+            postError = problem
             return false
-        }
-        let allPhotos = [selfieJPEG].compactMap { $0 }
-            + segments.compactMap(\.photoJPEG)
-            + galleryPhotos.map(\.jpeg)
-        for jpeg in allPhotos {
-            guard let image = UIImage(data: jpeg) else { continue }
-            if await ImageModerationService.check(image) == .blocked {
-                postError = "One of your photos couldn't be posted."
-                return false
-            }
         }
 
         do {
@@ -549,14 +614,23 @@ final class ReviewSheetViewModel {
             }
 
             var monitorPaths: [String?] = []
+            var screenPaths: [[String]] = []
             for (index, segment) in segments.enumerated() {
-                if let jpeg = segment.photoJPEG {
+                if let jpeg = segment.photos.first {
                     monitorPaths.append(try await StorageService.uploadSegmentPhoto(
                         jpeg, userId: userId, sessionId: sessionId, position: index
                     ))
                 } else {
                     monitorPaths.append(nil)
                 }
+                // The next screens joined onto this piece, kept as screen 1, 2, ….
+                var extraPaths: [String] = []
+                for (offset, jpeg) in segment.photos.dropFirst().enumerated() {
+                    extraPaths.append(try await StorageService.uploadSegmentScreen(
+                        jpeg, userId: userId, sessionId: sessionId, position: index, screen: offset + 1
+                    ))
+                }
+                screenPaths.append(extraPaths)
             }
 
             var galleryPaths: [String] = []
@@ -566,11 +640,7 @@ final class ReviewSheetViewModel {
                 ))
             }
 
-            let formatter = DateFormatter()
-            formatter.calendar = Calendar.current
-            formatter.timeZone = .current
-            formatter.dateFormat = "yyyy-MM-dd"
-            let sessionDate = formatter.string(from: Date())
+            let sessionDate = Self.localDay(Date())
 
             // Every photographed Main or Extra piece, and every rep, at a test's distance or time
             // goes on that test's leaderboard, whatever the Session type says (decision 104). A
@@ -647,7 +717,9 @@ final class ReviewSheetViewModel {
                     splits500Ms: segment.postedSplitRowsMs,
                     isInterval: segment.isInterval ? true : nil,
                     repTimesMs: segment.isInterval && !segment.postedReps.isEmpty ? segment.postedReps.map(\.timeMs) : nil,
-                    repDistancesM: segment.isInterval && !segment.postedReps.isEmpty ? segment.postedReps.map(\.distanceM) : nil
+                    repDistancesM: segment.isInterval && !segment.postedReps.isEmpty ? segment.postedReps.map(\.distanceM) : nil,
+                    screenPhotoPaths: screenPaths[index].isEmpty ? nil : screenPaths[index],
+                    repRates: segment.isInterval && !segment.postedReps.isEmpty ? segment.postedRepRates : nil
                 )
             }
             try await SupabaseService.shared.from("segments").insert(newSegments).execute()
@@ -706,6 +778,166 @@ final class ReviewSheetViewModel {
         } catch {
             postError = error.localizedDescription
             return false
+        }
+    }
+
+    /// Filtering, task 17: every caption and photo is checked *before* anything is uploaded or
+    /// written, so a rejected post never reaches Storage or the database at all. The reason it
+    /// can't be posted, or nil.
+    @MainActor
+    func moderationProblem() async -> String? {
+        if TextFilterService.isBlocked(caption) {
+            return "That caption isn't allowed. Please rephrase it."
+        }
+        let allPhotos = [selfieJPEG].compactMap { $0 }
+            + segments.flatMap(\.photos)
+            + galleryPhotos.map(\.jpeg)
+        for jpeg in allPhotos {
+            guard let image = UIImage(data: jpeg) else { continue }
+            if await ImageModerationService.check(image) == .blocked {
+                return "One of your photos couldn't be posted."
+            }
+        }
+        return nil
+    }
+
+    /// The rower's local calendar day, `yyyy-MM-dd` — what streaks and charts key off.
+    static func localDay(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar.current
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    // MARK: - Rowed in turns
+
+    /// The signed-in rower, who is "You" in the turns list. Set from `ViewerContext` by
+    /// `loadPoster()`; tests set it directly.
+    var posterId: UUID? { didSet { if rowsInTurns { seedTurnRowers() } } }
+    /// Several rowers took turns on this one erg.
+    var rowsInTurns = false {
+        didSet {
+            if rowsInTurns { seedTurnRowers() }
+            refreshTurns()
+        }
+    }
+    /// Who rowed, in turn order. Always holds the poster once switched on.
+    var turnRowers: [UUID] = [] { didSet { refreshTurns() } }
+    /// Pieces moved to someone other than the rotation's pick, by `TurnPiece.key`, so a move stays
+    /// with its piece when a segment before it is joined or removed.
+    private(set) var turnOverrides: [TurnPieceKey: UUID] = [:]
+    /// The tagged people from before turns took over the list, given back when turns go off.
+    private var taggedIdsBeforeTurns: [UUID]?
+    /// The owner of every piece, in workout order.
+    private(set) var turnOwners: [UUID] = []
+    /// People who can be added to the turns, loaded when the section appears.
+    var turnPartners: [TurnPartner] = []
+    /// Set once a load succeeded, whether it found anyone or not.
+    private(set) var hasLoadedTurnPartners = false
+    private var isLoadingTurnPartners = false
+
+    /// The pieces of the workout, as handed out in turns.
+    var turnPieces: [TurnPiece] { TurnRules.pieces(in: segments) }
+
+    /// The section shows when two or more pieces were read off photos, live or from the library
+    /// (decision 112: a library upload posts in turns too, unranked).
+    var showsTurns: Bool {
+        let photographed = Set(segments.filter { !$0.isManual }.map(\.id))
+        return turnPieces.filter { photographed.contains($0.segmentId) }.count >= 2
+    }
+
+    /// The segments whose photos a turns post uploads: those that gave at least one piece.
+    var turnsPhotoSegmentIds: Set<DraftSegment.ID> { Set(turnPieces.map(\.segmentId)) }
+
+    /// Why the turns can't be posted yet, if they can't.
+    /// Every post needs its rower to have rowed something, and the poster's own post goes up too:
+    /// so the poster and at least one other rower must each own a piece.
+    var turnsProblem: String? {
+        guard rowsInTurns, showsTurns else { return nil }
+        if segments.contains(where: TurnRules.isWarmupOrCooldown) {
+            return "Rowed in turns can't include a warm-up or cool-down. Remove it, or label it Main or Extra."
+        }
+        if turnRowers.count < 2 { return "Pick at least one person you rowed with." }
+        if let posterId, !turnOwners.contains(posterId) { return "Give yourself at least one piece." }
+        if !turnOwners.contains(where: { $0 != posterId }) { return "Give a piece to someone you rowed with." }
+        return nil
+    }
+
+    /// Sets who rowed and in what order. The poster is always kept in.
+    func setTurnRowers(_ ids: [UUID]) {
+        var rowers: [UUID] = []
+        for id in ids where !rowers.contains(id) { rowers.append(id) }
+        if let posterId, !rowers.contains(posterId) { rowers.insert(posterId, at: 0) }
+        turnRowers = rowers
+    }
+
+    /// Hands one piece to a rower other than the rotation's pick; handing it back to that pick
+    /// returns it to the rotation.
+    func moveTurnPiece(_ pieceId: Int, to rower: UUID) {
+        let pieces = turnPieces
+        guard turnRowers.contains(rower), pieces.indices.contains(pieceId) else { return }
+        let base = TurnRules.rotation(pieceCount: pieces.count, rowers: turnRowers)
+        let key = pieces[pieceId].key
+        if base[pieceId] == rower {
+            turnOverrides[key] = nil
+        } else {
+            turnOverrides[key] = rower
+        }
+        refreshTurns()
+    }
+
+    /// What to call a rower in the turns list.
+    func turnName(for id: UUID) -> String {
+        if id == posterId { return "You" }
+        return turnPartners.first { $0.id == id }?.displayName ?? "Rower"
+    }
+
+    /// Where the turns list gets its people and the poster's id; tests swap them.
+    @ObservationIgnored var partnerLoader: () async throws -> [TurnPartner] = { try await TagService.turnPartners() }
+    @ObservationIgnored var posterLoader: () async throws -> UUID = { try await ViewerContext.shared.current().userId }
+
+    /// Loads who can share the erg, and the poster's id. A failed load is retried on the next
+    /// call; only a successful one (even with nobody in it) is remembered.
+    @MainActor
+    func loadTurnPartners() async {
+        if posterId == nil, let id = try? await posterLoader() { posterId = id }
+        guard !hasLoadedTurnPartners, !isLoadingTurnPartners else { return }
+        isLoadingTurnPartners = true
+        defer { isLoadingTurnPartners = false }
+        do {
+            turnPartners = try await partnerLoader()
+            hasLoadedTurnPartners = true
+        } catch {
+            // Leave the flag false: the next appearance or sheet open tries again.
+        }
+    }
+
+    private func seedTurnRowers() {
+        guard turnRowers.isEmpty, let posterId else { return }
+        turnRowers = [posterId]
+    }
+
+    /// Recomputes who owns each piece after the rowers or the pieces change, dropping moves whose
+    /// piece or rower is gone, and keeps the tagged list to the other rowers while turns are on.
+    /// When turns go off (or the section hides) the tagged list goes back to what it was.
+    private func refreshTurns() {
+        let pieces = turnPieces
+        let keys = Set(pieces.map(\.key))
+        let valid = turnOverrides.filter { keys.contains($0.key) && turnRowers.contains($0.value) }
+        if valid != turnOverrides { turnOverrides = valid }
+        var owners = TurnRules.rotation(pieceCount: pieces.count, rowers: turnRowers)
+        for (index, piece) in pieces.enumerated() where index < owners.count {
+            if let rower = turnOverrides[piece.key] { owners[index] = rower }
+        }
+        if owners != turnOwners { turnOwners = owners }
+        if rowsInTurns && showsTurns {
+            if taggedIdsBeforeTurns == nil { taggedIdsBeforeTurns = taggedIds }
+            let others = turnRowers.filter { $0 != posterId }
+            if others != taggedIds { taggedIds = others }
+        } else if let before = taggedIdsBeforeTurns {
+            taggedIdsBeforeTurns = nil
+            if before != taggedIds { taggedIds = before }
         }
     }
 

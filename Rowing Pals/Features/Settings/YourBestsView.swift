@@ -7,7 +7,8 @@ import SwiftUI
 
 /// Settings → Your bests (decision 64): the bests you typed in at sign-up, to change or add to
 /// — your 2k and 5k, and any other distance or time. They give your predictions a starting
-/// point; they're never a PB or on a leaderboard.
+/// point. One that is a standard test (a 2k, a 30min…) also goes on that test's leaderboard,
+/// marked "Entered" (user, 2026-12-11); it is never a PB.
 struct YourBestsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var rows: [BestRow] = BestRow.rows(from: [])
@@ -64,7 +65,7 @@ struct YourBestsView: View {
     }
 
     /// What these are for, on sign-up and here.
-    static let explanation = "Your current bests give your 2k and 5k predictions a starting point before you've logged an all-out piece. Each counts for 30 days from when you enter it, fading as your own pieces come in. They're never shown as PBs or on a leaderboard."
+    static let explanation = "Your current bests give your 2k and 5k predictions a starting point before you've logged an all-out piece. Each counts for 30 days from when you enter it, fading as your own pieces come in. A best that is a standard test, like a 2k or a 30 minutes, also goes on that test's leaderboard, marked Entered. Changing it here changes that entry; it never counts as a PB, which needs a monitor photo."
 
     private func load() async {
         defer { isLoading = false }

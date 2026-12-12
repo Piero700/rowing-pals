@@ -18,6 +18,9 @@ extension Notification.Name {
     /// The signed-in rower made one of their posts private or visible again (decision 106);
     /// `object` is its id.
     static let sessionPrivacyChanged = Notification.Name("sessionPrivacyChanged")
+    /// The signed-in rower corrected the reps on a post someone else made for them (Check your
+    /// splits, decision 112); `object` is its id. The post, the feed and the profile reload.
+    static let sessionCorrected = Notification.Name("sessionCorrected")
     /// The signed-in rower answered a practice or a race away from the Calendar (its page, the
     /// Feed's card); the Calendar and Feed reload (decision 68).
     static let practiceAnswered = Notification.Name("practiceAnswered")
@@ -31,6 +34,9 @@ extension Notification.Name {
     static let announcementsChanged = Notification.Name("announcementsChanged")
     /// Who a post's author trained with changed (decision 90); `object` is the post's id.
     static let tagsChanged = Notification.Name("tagsChanged")
+    /// An opened post's comment total changed; `object` is the post's id and `userInfo["count"]`
+    /// the new total, so the feed card underneath updates.
+    static let commentCountChanged = Notification.Name("commentCountChanged")
     /// A challenge or an erg event was set, changed or deleted (decision 91): Rankings' Challenges,
     /// the Feed's card and the coach's Calendar reload.
     static let challengesChanged = Notification.Name("challengesChanged")

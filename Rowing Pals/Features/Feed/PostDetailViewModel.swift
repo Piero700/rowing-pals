@@ -30,6 +30,8 @@ final class PostDetailViewModel {
         let splitMs: Int?
         let rate: Double?
         let monitorPhotoPath: String?
+        /// An interval piece's reps; empty for a continuous one.
+        var reps: [FeedRep] = []
     }
 
     struct TestBanner {
@@ -76,6 +78,16 @@ final class PostDetailViewModel {
     /// dual-camera shots and any other pieces' monitor photos.
     var galleryPaths: [String] = []
     var postedAt = Date()
+
+    /// "Posted Thu 3 Dec 2026 at 18:42", in the viewer's own calendar and time zone: when the post
+    /// went up, shown on the post only, never on the feed (user, 2026-12-11).
+    var postedLabel: String { Self.postedLabel(postedAt) }
+
+    nonisolated static func postedLabel(_ date: Date, calendar: Calendar = .current, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatterCache.formatter("EEE d MMM yyyy 'at' HH:mm", calendar: calendar,
+                                                     timeZone: timeZone, locale: "en_GB")
+        return "Posted \(formatter.string(from: date))"
+    }
     var segments: [DetailSegment] = []
     var monitorURLs: [String: URL] = [:]
     var selfieURL: URL?
@@ -118,8 +130,19 @@ final class PostDetailViewModel {
         self.thread = CommentThread(sessionId: sessionId)
     }
 
+#if DEBUG
+    /// Set by tests that fill the post in themselves, so `load` leaves it alone.
+    private var isSeeded = false
+
+    /// For tests: the post's fields are set directly, and the server isn't asked.
+    func seed() { isSeeded = true }
+#endif
+
     @MainActor
     func load() async {
+#if DEBUG
+        guard !isSeeded else { return }
+#endif
         isLoading = true
         let perf = PerfLog.start()
         defer { isLoading = false; PerfLog.done("Workout", since: perf) }
@@ -152,8 +175,16 @@ final class PostDetailViewModel {
                     let splitMs: Int?
                     let rate: Double?
                     let monitorPhotoPath: String?
+                    let isInterval: Bool?
+                    let repTimesMs: [Int]?
+                    let repDistancesM: [Int]?
+                    let repRates: [Int]?
                     enum CodingKeys: String, CodingKey {
                         case id, label, position
+                        case isInterval = "is_interval"
+                        case repTimesMs = "rep_times_ms"
+                        case repDistancesM = "rep_distances_m"
+                        case repRates = "rep_rates"
                         case distanceM = "distance_m"
                         case timeMs = "time_ms"
                         case splitMs = "split_ms"
@@ -207,7 +238,7 @@ final class PostDetailViewModel {
                 user_id, type, caption, workout_label, total_distance_m, total_time_ms, avg_split_ms, avg_rate, \
                 photo_verified, logged_late, is_private, posted_at, \
                 profiles!sessions_user_id_fkey(id, display_name, category, gender, clubs(*)), \
-                segments(id, label, position, distance_m, time_ms, split_ms, rate, monitor_photo_path), \
+                segments(id, label, position, distance_m, time_ms, split_ms, rate, monitor_photo_path, is_interval, rep_times_ms, rep_distances_m, rep_rates), \
                 session_photos(position, path)
                 """)
                 .eq("id", value: sessionId)
@@ -227,7 +258,7 @@ final class PostDetailViewModel {
             postedAt = row.postedAt
             segments = row.segments
                 .sorted { $0.position < $1.position }
-                .map { DetailSegment(id: $0.id, label: $0.label, position: $0.position, distanceM: $0.distanceM, timeMs: $0.timeMs, splitMs: $0.splitMs, rate: $0.rate, monitorPhotoPath: $0.monitorPhotoPath) }
+                .map { DetailSegment(id: $0.id, label: $0.label, position: $0.position, distanceM: $0.distanceM, timeMs: $0.timeMs, splitMs: $0.splitMs, rate: $0.rate, monitorPhotoPath: $0.monitorPhotoPath, reps: FeedRep.make(isInterval: $0.isInterval, timesMs: $0.repTimesMs, distancesM: $0.repDistancesM, rates: $0.repRates, pieceDistanceM: $0.distanceM)) }
             isOwnPost = row.userId == userId
             isPrivate = row.isPrivate
             workoutLabel = row.workoutLabel
@@ -252,6 +283,7 @@ final class PostDetailViewModel {
             canInteract = await readOnly.isEmpty
             // Best-effort: without the tags table yet, the post simply has no "with …" line.
             tags = ((try? await TagService.tags(of: [sessionId])) ?? [:])[sessionId] ?? []
+            if isOwnPost { await loadPoster(viewerId: userId) }
 
             subscribeRealtime()
             errorMessage = nil
@@ -563,6 +595,43 @@ final class PostDetailViewModel {
         } catch {
             privacyError = error.localizedDescription
         }
+    }
+
+    // MARK: - Rowing in turns (decision 112)
+
+    /// Who posted this for you, when someone else did (rowing in turns): your own post, made from
+    /// their upload. Nil on a post you made yourself.
+    var postedForYouBy: String?
+    var isPostedForYou: Bool { isOwnPost && postedForYouBy != nil }
+
+    /// Best-effort, apart from the post itself: before the rowing-in-turns migration there's no
+    /// `posted_by`, and the post simply shows no banner.
+    @MainActor
+    private func loadPoster(viewerId: UUID) async {
+        struct Row: Decodable {
+            struct Poster: Decodable {
+                let displayName: String
+                enum CodingKeys: String, CodingKey { case displayName = "display_name" }
+            }
+            let postedBy: UUID?
+            let poster: Poster?
+            enum CodingKeys: String, CodingKey {
+                case postedBy = "posted_by"
+                case poster
+            }
+        }
+        let row: Row? = try? await SupabaseService.shared
+            .from("sessions")
+            .select("posted_by, poster:profiles!sessions_posted_by_fkey(display_name)")
+            .eq("id", value: sessionId)
+            .single()
+            .execute()
+            .value
+        guard let row, let postedBy = row.postedBy, postedBy != viewerId else {
+            postedForYouBy = nil
+            return
+        }
+        postedForYouBy = row.poster?.displayName ?? "a rower you rowed with"
     }
 
     // MARK: - Crew tags (decision 90)

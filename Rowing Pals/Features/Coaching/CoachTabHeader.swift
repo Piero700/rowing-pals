@@ -14,14 +14,20 @@ struct CoachTabHeader<Trailing: View>: View {
 
     @State private var me: ViewerContext.Snapshot?
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
 
-    var body: some View {
+    /// Wide, the title keeps to one line (the buttons drop below it instead); compact, it is the
+    /// folded header exactly as before the wide layouts.
+    private var titleText: some View {
+        Text(title)
+            .textStyle(Typography.largeTitle)
+            .foregroundStyle(Tokens.Ink.primary)
+            .lineLimit(layoutWidth == .wide ? 1 : nil)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var buttons: some View {
         HStack(spacing: Tokens.Spacing.gap) {
-            Text(title)
-                .textStyle(Typography.largeTitle)
-                .foregroundStyle(Tokens.Ink.primary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
             trailing()
             Button {
                 navigate(.coachProfile)
@@ -32,6 +38,33 @@ struct CoachTabHeader<Trailing: View>: View {
             }
             .buttonStyle(IconPressStyle())
             .accessibilityLabel("Your profile and settings")
+        }
+    }
+
+    private var singleLine: some View {
+        HStack(spacing: Tokens.Spacing.gap) {
+            titleText
+            Spacer(minLength: 0)
+            buttons
+        }
+    }
+
+    var body: some View {
+        // Wide, the list is a narrow pane: when the title and buttons don't fit on one line, the
+        // title takes a line to itself and the buttons the next.
+        Group {
+            if layoutWidth == .wide {
+                ViewThatFits(in: .horizontal) {
+                    singleLine
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
+                        titleText
+                        buttons
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                singleLine
+            }
         }
         .padding(.top, Tokens.Spacing.tight)
         .padding(.horizontal, Tokens.Spacing.headerHorizontal)

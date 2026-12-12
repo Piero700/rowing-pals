@@ -58,7 +58,7 @@ struct SecondPhotoCaptureView: View {
         .navigationDestination(item: $review) { start in
             // Live whether or not there's a second photo: the monitor photo was taken just now,
             // and that's what counts for leaderboards (decisions 98, 103).
-            ReviewSheetView(selfieJPEG: start.secondJPEG, isLiveCapture: true, initialMonitorPhoto: monitorJPEG,
+            ReviewSheetView(selfieJPEG: start.secondJPEG, isLiveCapture: true, initialMonitorPhotos: [monitorJPEG],
                             linkedWorkout: linkedWorkout, onPosted: onPosted)
         }
     }

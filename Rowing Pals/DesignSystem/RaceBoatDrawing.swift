@@ -14,7 +14,10 @@ import SwiftUI
 /// rower is in brand blue with a ring, and your tag is blue. A single with you in it has no tag.
 /// At least `minWidth` wide, with the boat in the middle; `SidewaysBoatStrip` scrolls it.
 /// When crewing it's drawn larger (`crewPointsPerMetre`) with no tags — the seat buttons go under
-/// it — a white ring round the seat being chosen for and a dashed one on each empty seat.
+/// it — a white ring round the seat being chosen for and a dashed one on each empty seat. With
+/// `times` each seat button carries the rower's predicted 2k under the name (decision 118), so its row
+/// is one line taller; on the unfolded iPhone Duo the crewing screen passes a larger `pointsPerMetre`
+/// so the boat fills the pane.
 struct RaceBoatDrawing: View {
     let setup: BoatSetup
     /// First names by seat (0 is the cox).
@@ -26,10 +29,15 @@ struct RaceBoatDrawing: View {
     /// The crewing screen's version: larger, no tags, the chosen and empty seats ringed.
     var crewing = false
     var selectedSeat: Int?
+    /// Crewing: each seated rower's predicted 2k ("7:01") by seat, read with the seat by VoiceOver.
+    var times: [Int: String] = [:]
+    /// Overrides the scale (the crewing screen's, fitted to the wide pane).
+    var pointsPerMetre: CGFloat?
 
     var geometry: RaceBoatGeometry {
         RaceBoatGeometry(type: setup.type,
-                         pointsPerMetre: crewing ? Tokens.Boat.Race.crewPointsPerMetre : Tokens.Boat.Race.pointsPerMetre)
+                         pointsPerMetre: pointsPerMetre
+                            ?? (crewing ? Tokens.Boat.Race.crewPointsPerMetre : Tokens.Boat.Race.pointsPerMetre))
     }
 
     /// Tags under the boat, except for a single that's yours (in a single it's just you) and when
@@ -56,9 +64,14 @@ struct RaceBoatDrawing: View {
     /// Two staggered rows of buttons (one for a single), so each can be wider than a seat.
     var crewButtonRows: Int { setup.type.crewSize >= 2 ? 2 : 1 }
 
+    /// One row of seat buttons: a name and a two-line note, and a line more for the 2k when shown.
+    var crewButtonRow: CGFloat {
+        Tokens.Boat.Race.crewButtonRow + (times.isEmpty ? 0 : Tokens.Boat.Race.crewTimeRow)
+    }
+
     /// The buttons' rows and the gap above them, under the drawing.
     var crewButtonsHeight: CGFloat {
-        Tokens.Boat.Race.crewButtonGap + CGFloat(crewButtonRows) * Tokens.Boat.Race.crewButtonRow
+        Tokens.Boat.Race.crewButtonGap + CGFloat(crewButtonRows) * crewButtonRow
     }
 
     /// Seats from stern to bow, in the order their buttons alternate between the rows.
@@ -70,7 +83,7 @@ struct RaceBoatDrawing: View {
     /// The top of a seat's button, measured from the top of the drawing.
     func crewButtonTop(ofSeat seat: Int) -> CGFloat {
         let row = (seatsSternToBow.firstIndex(of: seat) ?? 0) % crewButtonRows
-        return height + Tokens.Boat.Race.crewButtonGap + CGFloat(row) * Tokens.Boat.Race.crewButtonRow
+        return height + Tokens.Boat.Race.crewButtonGap + CGFloat(row) * crewButtonRow
     }
 
     /// Every button's width: as wide as the closest two seats sharing a row allow.
@@ -210,7 +223,8 @@ struct RaceBoatDrawing: View {
         let g = geometry
         let order = g.seats.keys.sorted { (g.seats[$0] ?? 0) < (g.seats[$1] ?? 0) }
         let crew = order.map { seat in
-            "\(BoatRules.seatName(seat, type: setup.type).lowercased()) \(names[seat] ?? "empty")"
+            let time = times[seat].map { ", 2k \($0)" } ?? ""
+            return "\(BoatRules.seatName(seat, type: setup.type).lowercased()) \(names[seat] ?? "empty")\(time)"
         }
         let painted = BoatPalette.name(colour).map { "\($0) \(setup.type.label) boat. " } ?? ""
         let mine = highlightedSeat.map { " \(BoatRules.seatPhrase($0, type: setup.type)) this boat." } ?? ""

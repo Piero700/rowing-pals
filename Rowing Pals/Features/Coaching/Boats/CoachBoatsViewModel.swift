@@ -40,6 +40,22 @@ final class CoachBoatsViewModel {
         "\(CalendarRules.dayLabel(session.startsAt, calendar: calendar)) · \(CalendarRules.time(session.startsAt, calendar: calendar))"
     }
 
+    /// Every boat on the tab as a route: the wide screen's detail pane drops a boat that has gone.
+    var boatRoutes: Set<AppRoute> {
+        let sessionBoats = boats.values.joined().map { AppRoute.sessionBoat(session: $0.sessionId, boat: $0.id) }
+        return Set(sessionBoats + savedBoats.map { AppRoute.savedBoat($0.id) })
+    }
+
+    /// The boat shown beside the list before one is chosen: today's first boat, else the first saved boat.
+    var defaultBoatRoute: AppRoute? {
+        for session in today {
+            if let boat = boats[session.id]?.first {
+                return .sessionBoat(session: session.id, boat: boat.id)
+            }
+        }
+        return savedBoats.first.map { .savedBoat($0.id) }
+    }
+
     func load() async {
         do {
             let start = calendar.startOfDay(for: Date())

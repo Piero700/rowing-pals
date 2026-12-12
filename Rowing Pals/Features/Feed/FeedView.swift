@@ -3,6 +3,7 @@
 //  Rowing Pals
 //
 
+import Combine
 import SwiftUI
 
 /// Screen 02 — Activity feed, "Your crew" (docs/design/rowing-pals-v3-spec.md; exact values
@@ -10,14 +11,15 @@ import SwiftUI
 /// button, the Following / Club control with a caption naming the scope, and v3 post cards.
 /// Tapping Feed in the tab bar while the feed is showing scrolls to the top and refreshes.
 struct FeedView: View {
-    /// What opens over the feed: a workout, or a post's comments thread.
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
+    /// What opens over the feed: a post's comments thread. A workout opens through
+    /// `navigate(.post)`, so it sits in a RouteHost and Check your splits can push inside it.
     private enum Cover: Identifiable {
-        case post(UUID)
         case comments(UUID, subtitle: String, canComment: Bool)
 
         var id: String {
             switch self {
-            case .post(let id): "post-\(id)"
             case .comments(let id, _, _): "comments-\(id)"
             }
         }
@@ -39,6 +41,19 @@ struct FeedView: View {
     @State private var readyWrapped: WrappedPeriod?
     @Environment(\.navigate) private var navigate
     @Environment(\.scenePhase) private var scenePhase
+    /// Wide: the post open beside the list, edged in brand blue (nil when folded).
+    @Environment(\.selectedDetailRoute) private var selectedDetail
+
+    init(reselects: Int = 0) {
+        self.reselects = reselects
+    }
+
+#if DEBUG
+    /// For tests, which hand in a feed that already holds posts.
+    init(viewModel: FeedViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
 
     /// Pull to refresh and tapping Feed again. Runs in its own task so the pull can't cancel it half
     /// way (a cancelled load used to empty the boat cards, user 2026-10-18).
@@ -136,7 +151,7 @@ struct FeedView: View {
                         .padding(.vertical, 20)
                 }
 
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
         }
@@ -148,6 +163,9 @@ struct FeedView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
+        // Wide: the post beside the list is the newest until one is tapped, and goes when deleted.
+        .defaultDetail(viewModel.posts.first.map { .post($0.id) })
+        .liveDetailRoutes(Set(viewModel.posts.map { AppRoute.post($0.id) }))
         .task { await viewModel.loadInitial() }
         .task { await feedBoats.load() }
         .task { await announcements.load() }
@@ -178,10 +196,16 @@ struct FeedView: View {
             guard let id = note.object as? UUID else { return }
             withAnimation { viewModel.posts.removeAll { $0.id == id } }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .sessionPosted)) { _ in
+        // A post you corrected (Check your splits) reloads the same way: its metres moved.
+        .onReceive(NotificationCenter.default.publisher(for: .sessionPosted)
+            .merge(with: NotificationCenter.default.publisher(for: .sessionCorrected))) { _ in
             Task { await viewModel.reload() }
             // New metres move challenge progress (decision 91).
             Task { await challenges.load() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .commentCountChanged)) { note in
+            guard let id = note.object as? UUID, let count = note.userInfo?["count"] as? Int else { return }
+            viewModel.setCommentCount(count, on: id)
         }
         .onReceive(NotificationCenter.default.publisher(for: .tagsChanged)) { note in
             guard let id = note.object as? UUID else { return }
@@ -197,10 +221,6 @@ struct FeedView: View {
         }
         .fullScreenCover(item: $cover) { cover in
             switch cover {
-            case .post(let id):
-                PostDetailView(sessionId: id) { count in
-                    viewModel.setCommentCount(count, on: id)
-                }
             case .comments(let id, let subtitle, let canComment):
                 CommentsView(sessionId: id, subtitle: subtitle, canComment: canComment) { count in
                     viewModel.setCommentCount(count, on: id)
@@ -278,7 +298,7 @@ struct FeedView: View {
                     streakDays: viewModel.streakDays(forAuthor: post.userId),
                     reactions: viewModel.reactionSummaries(for: post),
                     tags: viewModel.tags[post.id] ?? [],
-                    onOpen: { cover = .post(post.id) },
+                    onOpen: { navigate(.post(post.id)) },
                     onOpenComments: {
                         cover = .comments(
                             post.id,
@@ -291,6 +311,12 @@ struct FeedView: View {
                     },
                     canInteract: !viewModel.readOnlyPostIds.contains(post.id)
                 )
+                .overlay {
+                    if selectedDetail == .post(post.id) {
+                        RoundedRectangle(cornerRadius: Tokens.Feed.card, style: .continuous)
+                            .strokeBorder(Tokens.Accent.brand, lineWidth: Tokens.Wide.selectedEdge)
+                    }
+                }
                 .padding(.bottom, Tokens.Spacing.loose)
                 .task { await viewModel.loadMoreIfNeeded(currentPost: post) }
             }

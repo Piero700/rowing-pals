@@ -66,7 +66,16 @@ enum ClubRankService {
             .in("distance_key", values: ["2k", "5k"])
             .execute()
             .value
-        let (volumes, results) = try await (volumeRows, resultRows)
+        // Typed-in bests rank as on the leaderboards (user, 2026-12-11); none before the migration.
+        async let enteredRows: [ResultRow]? = try? await SupabaseService.shared
+            .from("entered_results")
+            .select("user_id, distance_key, distance_m, time_ms")
+            .in("user_id", values: ids)
+            .in("distance_key", values: ["2k", "5k"])
+            .execute()
+            .value
+        let (volumes, photographed, entered) = try await (volumeRows, resultRows, enteredRows)
+        let results = photographed + (entered ?? [])
 
         var metres: [UUID: Int] = [:]
         for row in volumes { metres[row.userId, default: 0] += row.rankedDistanceM }

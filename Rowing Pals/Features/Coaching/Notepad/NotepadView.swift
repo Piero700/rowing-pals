@@ -11,12 +11,15 @@ import SwiftUI
 /// sees and edits the same page; nothing on it counts for anyone's volume, pieces or PBs. Erg
 /// order sits top right.
 struct NotepadView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel: NotepadViewModel
     @State private var isOrdering = false
     /// Many pieces: Summary (0) or Every piece (1), as on CoachNotepadPieces.
     @State private var piecesView = 0
     @FocusState private var focus: NotepadField?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isDetailPane) private var isDetailPane
 
     init(workoutId: UUID) {
         _viewModel = State(initialValue: NotepadViewModel(workoutId: workoutId))
@@ -61,7 +64,8 @@ struct NotepadView: View {
                 }
                 .padding(.horizontal, Tokens.Spacing.screen)
                 .padding(.top, 4)
-                .padding(.bottom, Tokens.Spacing.group)
+                // In the detail pane the floating tab bar sits over the pane's foot.
+                .padding(.bottom, isDetailPane ? tabBarPlacement.scrollBottom : Tokens.Spacing.group)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
@@ -77,7 +81,7 @@ struct NotepadView: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            ScreenHeader(title: "Notepad", onBack: leave) {
+            ScreenHeader(title: "Notepad", onBack: leave, showsBack: !isDetailPane) {
                 if !viewModel.rowers.isEmpty {
                     GlassIconButton(icon: .sort, accessibilityLabel: "Erg order") { isOrdering = true }
                 }

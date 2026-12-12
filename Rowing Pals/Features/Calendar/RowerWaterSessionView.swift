@@ -10,8 +10,12 @@ import SwiftUI
 /// blue and "You’re at bow in M1 four" — and, for a coach, owner, co-owner or admin who sees the whole
 /// club's, the **Other boats**. Nothing here can be changed; coaches crew boats in the coach version.
 struct RowerWaterSessionView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel: RowerWaterSessionViewModel
     @Environment(\.dismiss) private var dismiss
+    /// Wide: this is the pane beside the Calendar's list, with nothing to go back to, under the floating tab bar.
+    @Environment(\.isDetailPane) private var isDetailPane
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
@@ -39,10 +43,10 @@ struct RowerWaterSessionView: View {
                 }
             }
             .padding(.horizontal, Tokens.Spacing.screen)
-            .padding(.bottom, 40)
+            .padding(.bottom, isDetailPane ? tabBarPlacement.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Water session") { dismiss() } }
+        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Water session", onBack: { dismiss() }, showsBack: !isDetailPane) { EmptyView() } }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }

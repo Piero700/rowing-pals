@@ -14,6 +14,9 @@ struct RowerSessionRow: View {
     let viewModel: RowerCalendarViewModel
 
     @Environment(\.navigate) private var navigate
+    /// Wide (decision 118): the session, water session or race open beside the Calendar gets a brand edge.
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.selectedDetailRoute) private var selectedDetail
 
     var body: some View {
         let calendar = viewModel.calendar
@@ -62,6 +65,7 @@ struct RowerSessionRow: View {
                     Task { await viewModel.answer(practice, answer) }
                 }
             }
+            .calendarSelectionEdge(layoutWidth == .wide && selectedDetail == .practice(practice.id))
             if viewModel.answers[practice.id] == .cant, let reason = viewModel.reasons[practice.id] {
                 Text("“\(reason)” · only your coaches see this")
                     .textStyle(Typography.statLabel)

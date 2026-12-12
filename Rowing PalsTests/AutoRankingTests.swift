@@ -115,6 +115,18 @@ struct AutoRankingTests {
         MonitorRow(timeMs: timeMs, distanceM: 500, splitMs: timeMs, rate: 30, number: number)
     }
 
+    /// User, 2026-12-11: a 10 × 500m once posted 15 reps. Only reps of the title's distance count,
+    /// repeats go, and never more than the total allows.
+    @MainActor @Test func aPieceNeverPostsMoreRepsThanItsTotalAllows() {
+        var rows = (1...8).map { Self.rep($0, 95_000 + $0) } + (4...10).map { Self.rep($0, 95_000 + $0) }
+        rows.append(MonitorRow(timeMs: 40_000, distanceM: 186, splitMs: 107_000, rate: nil, number: nil))
+        let segment = DraftSegment(label: .main, photoJPEG: Data([0]),
+                                   fields: Self.intervalFields(total: (5000, 942_900), reps: rows))
+        #expect(segment.postedReps.count == 10)
+        #expect(segment.postedReps.map(\.timeMs) == (1...10).map { 95_000 + $0 })
+        #expect(segment.postedRepRates.count == 10)
+    }
+
     @MainActor @Test func theNextScreenOfTheSameWorkoutJoinsItsReps() {
         let vm = ReviewSheetViewModel(selfieJPEG: nil, isLiveCapture: true, startsBlank: false)
         let first = Self.intervalFields(total: (5000, 942_900), reps: (1...5).map { Self.rep($0, 95_000) })
@@ -124,7 +136,7 @@ struct AutoRankingTests {
         // Reps 5 to 10: rep 5 is on both screens and kept once; rep 9 is the best.
         var second = (5...10).map { Self.rep($0, 95_000) }
         second[4] = Self.rep(9, 92_800)
-        #expect(vm.joinNextScreen(Self.intervalFields(total: (5000, 942_900), reps: second)))
+        #expect(vm.joinNextScreen(Self.intervalFields(total: (5000, 942_900), reps: second), photo: Data([1])))
         #expect(vm.segments.count == 1)
         #expect(vm.segments[0].postedReps.count == 10)
         #expect(vm.autoRankedResults.map(\.key) == ["500m"])
@@ -135,7 +147,7 @@ struct AutoRankingTests {
         let vm = ReviewSheetViewModel(selfieJPEG: nil, isLiveCapture: true, startsBlank: false)
         vm.segments.append(DraftSegment(label: .main, photoJPEG: Data([0]),
                                         fields: Self.intervalFields(total: (5000, 942_900), reps: [Self.rep(1, 95_000)])))
-        #expect(!vm.joinNextScreen(Self.intervalFields(total: (4000, 760_000), reps: [Self.rep(1, 95_000)])))
+        #expect(!vm.joinNextScreen(Self.intervalFields(total: (4000, 760_000), reps: [Self.rep(1, 95_000)]), photo: Data([1])))
         #expect(vm.segments[0].postedReps.count == 1)
     }
 }

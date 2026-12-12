@@ -39,6 +39,8 @@ struct SegmentRowView: View {
     /// Shown when this piece's photo might not really be a monitor: moves it
     /// to the environment photos (docs/design/v2-decisions.md #9).
     var onNotMonitor: (() -> Void)?
+    /// Shown when an earlier piece sits above: joins this piece's photos to it, as one workout.
+    var onJoinPrevious: (() -> Void)?
 
     @State private var distanceText: String
     @State private var timeText: String
@@ -68,13 +70,15 @@ struct SegmentRowView: View {
         focusedField: FocusState<ReviewField?>.Binding,
         isLead: Bool = false,
         onRemove: (() -> Void)? = nil,
-        onNotMonitor: (() -> Void)? = nil
+        onNotMonitor: (() -> Void)? = nil,
+        onJoinPrevious: (() -> Void)? = nil
     ) {
         self._segment = segment
         self.focusedField = focusedField
         self.isLead = isLead
         self.onRemove = onRemove
         self.onNotMonitor = onNotMonitor
+        self.onJoinPrevious = onJoinPrevious
         let value = segment.wrappedValue
         // A manual piece starts blank — "0" and "0:00.0" would have to be
         // deleted before typing.
@@ -143,6 +147,16 @@ struct SegmentRowView: View {
                     .textStyle(Typography.fieldLabel)
                     .foregroundStyle(Tokens.Ink.secondary)
             }
+            if let onJoinPrevious {
+                Button(action: onJoinPrevious) {
+                    Text("Same workout as the piece above")
+                        .textStyle(Typography.pill)
+                        .foregroundStyle(Tokens.Accent.brand)
+                        .frame(minHeight: Tokens.Size.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
             if onRemove != nil || onNotMonitor != nil {
                 HStack(spacing: 16) {
                     if let onNotMonitor {
@@ -186,25 +200,8 @@ struct SegmentRowView: View {
     @ViewBuilder
     private var thumbnail: some View {
         // A manual piece has no photo, so no strip at all.
-        if segment.photoJPEG != nil {
-        Group {
-            if let data = segment.photoJPEG, let uiImage = UIImage(data: data) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Rectangle()
-                    .fill(Tokens.Ink.primary.opacity(0.08))
-                    .overlay {
-                        RPIconView(icon: .pencil, size: Tokens.Icon.small)
-                            .textStyle(Typography.rowTitle)
-                            .foregroundStyle(Tokens.Ink.secondary)
-                    }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 64)
-        .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.select, style: .continuous))
+        if !segment.photos.isEmpty {
+            SegmentPhotoStrip(photos: segment.photos)
         }
     }
 

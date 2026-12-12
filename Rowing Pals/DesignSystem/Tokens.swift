@@ -161,6 +161,8 @@ enum Tokens {
         static let headerHorizontal: CGFloat = 16
         static let card: CGFloat = 14
         static let tight: CGFloat = 8
+        /// Between a strip of photos and its caption.
+        static let caption: CGFloat = 4
         /// Room either side of a segment's label, so a long one ("Stroke side") shrinks a little
         /// rather than touching the capsule.
         static let segmentInset: CGFloat = 8
@@ -174,10 +176,32 @@ enum Tokens {
         static let tabScrollBottom: CGFloat = 98
         /// Between a club's name and its verified tag.
         static let verifiedGap: CGFloat = 4
+        /// Between a turns piece's rower name and its up-down chevron.
+        static let turnOwnerGap: CGFloat = 4
+        /// Between a turns piece's "distance · time" line and its split under it.
+        static let turnLineGap: CGFloat = 1
+        /// Between two lines of one label (a name and the line under it).
+        static let line: CGFloat = 2
+        /// Between chips in a row.
+        static let chip: CGFloat = 6
     }
 
     /// v3 component sizes.
     enum Size {
+        /// Height of a photo thumbnail on a Review piece; several sit side by side at 3:4 width.
+        static let segmentThumb: CGFloat = 64
+        /// Width over height of a thumbnail when a piece has several photos.
+        static let segmentThumbRatio: CGFloat = 0.75
+        /// A thumbnail in the environment photos on Review.
+        static let galleryThumb: CGFloat = 84
+        /// Thumbnails are decoded at this many pixels per point, so they stay sharp on any screen.
+        static let thumbPixelScale: CGFloat = 3
+        /// A full-width thumbnail is up to about twice as wide as it is tall, so it is decoded larger.
+        static let fullWidthThumbFactor: CGFloat = 2
+        /// How far the full-screen photo viewer lets a pinch zoom in.
+        static let photoMaxZoom: CGFloat = 4
+        /// What a double tap zooms the full-screen photo viewer to.
+        static let photoDoubleTapZoom: CGFloat = 2
         /// Nothing tappable is smaller than this, in either direction.
         static let minTap: CGFloat = 44
         /// The red Delete revealed by a short swipe on a card (decision 60), as wide as iOS's.
@@ -376,6 +400,8 @@ enum Tokens {
             /// two-line note, and the gap above them and between buttons.
             static let crewButtonRow: CGFloat = 66
             static let crewButtonGap: CGFloat = 8
+            /// Crewing: the line added to each seat button's row for the rower's predicted 2k (decision 118).
+            static let crewTimeRow: CGFloat = 16
             /// Crewing: the ⇄ this far sternwards of its seat's rigger pin.
             static let flipButtonBack: CGFloat = 0.55
             /// Hulls are drawn this much wider than true so a crew fits inside them.
@@ -505,6 +531,8 @@ enum Tokens {
         /// The Following | Club switch: its track and the chosen segment.
         static let segmentTrack: CGFloat = 15
         static let segment: CGFloat = 12
+        /// The rep table's "#" column; the other four share the rest.
+        static let repNumberColumn: CGFloat = 28
     }
 
     enum Grouped {
@@ -520,6 +548,8 @@ enum Tokens {
         static let valueWidth: CGFloat = 88
         /// A short typed value ("28"), as in a rate range.
         static let shortValueWidth: CGFloat = 36
+        /// The piece number at the left of a turns row ("12").
+        static let pieceNumberWidth: CGFloat = 22
     }
 
     enum Notepad {
@@ -536,6 +566,8 @@ enum Tokens {
         static let cellWidth: CGFloat = 56
         static let cellHeight: CGFloat = 44
         static let rowHeight: CGFloat = 50
+        /// A row's content under its 1 pt line, so a row with its line is `rowHeight` tall.
+        static let rowContentHeight: CGFloat = rowHeight - 1
         static let cellRadius: CGFloat = 12
         static let selectedBorder: CGFloat = 2
         /// The dot on a score that came from the rower's own post.
@@ -600,6 +632,15 @@ enum Tokens {
         static let blur: CGFloat = 14
     }
 
+    /// The full-screen photo viewer: photos sit on solid black in both modes.
+    enum PhotoViewer {
+        static let ground = Color(hex: 0x000000)
+        /// The ✕ and the page count, on the black ground.
+        static let foreground = Color(hex: 0xFFFFFF)
+        /// Behind the ✕, so it reads on a bright photo.
+        static let closeFill = Color(hex: 0x000000, opacity: 0.6)
+    }
+
     /// The first-run tour (decision 109): the dimmed screen around the control a card points at.
     enum Tour {
         /// Solid black at part opacity over the whole screen, a hole left round the control.
@@ -608,6 +649,88 @@ enum Tokens {
         static let cutoutInset: CGFloat = 4
         /// Between the card and the control it points at.
         static let cardGap: CGFloat = 12
+        /// The card's widest beside the tab rail, where it stands to the rail's left.
+        static let railCardMaxWidth: CGFloat = 320
+    }
+
+    /// Wide layouts for the unfolded iPhone Duo (decision 118): the breakpoint, pane widths and
+    /// column counts every two-pane screen uses.
+    enum Wide {
+        /// A window at least this wide (pt) is wide.
+        static let breakpoint: CGFloat = 700
+        /// The tab rail: the floating tab bar stood upright in the window's right-hand safe-area strip
+        /// (the unfolded Duo's unused space, user 2026-12-12). Its glass pill is this wide...
+        static let railWidth: CGFloat = 68
+        /// ...each tab in it this tall...
+        static let railItemHeight: CGFloat = 56
+        /// The rail stands in the right-hand strip only when the strip is at least this wide; the
+        /// iPhone Duo's strip is 84 pt open and folded, a portrait iPhone has none (user 2026-12-12).
+        static let railMinStrip: CGFloat = 76
+        /// Below the last row of a scrolling screen when the bar is on the right, not at the bottom.
+        static let scrollBottom: CGFloat = 40
+        /// A single-column form or detail screen stops growing here and sits centred.
+        static let formMaxWidth: CGFloat = 600
+        /// Between two panes.
+        static let paneGap: CGFloat = 12
+
+        // Pane widths.
+        static let listPaneWidth: CGFloat = 300
+        static let narrowPaneWidth: CGFloat = 220
+        /// The Workouts list: wide enough for the phone's workout card (its date on one line).
+        static let workoutsListWidth: CGFloat = 300
+        /// The Feed's list: the phone's own card fits whole at this width (an iPhone mini's, measured with
+        /// a long name, a six-figure distance and a three-figure comment count).
+        static let feedListWidth: CGFloat = 375
+        /// The rower Calendar's list: a phone's width, so the phone's session row (times, title and
+        /// Available · Can't beside them) fits as it is.
+        static let rowerCalendarListWidth: CGFloat = 375
+        /// Rankings' left column: wide enough for the phone's Volume / Test results / Challenges control.
+        static let rankingsListWidth: CGFloat = 340
+        /// The wide Profile's left column (identity, followers and the figures card): a phone's width,
+        /// so the phone's own pieces sit in it unchanged.
+        static let profileLeftWidth: CGFloat = 370
+
+        /// The open post: the selfie inset on the photo, and the sideways strip's thumbnails.
+        static let postSelfieWidth: CGFloat = 86
+        static let postSelfieHeight: CGFloat = 116
+        static let postStripThumb: CGFloat = 64
+        /// The open post puts its photos beside the numbers from this width (pt) up; narrower (the Feed's
+        /// detail pane), it is the phone's page.
+        static let postSideBySideMin: CGFloat = 640
+        /// How much of the open post's width the photos take; the session's numbers and comments have the rest.
+        static let postPhotoShare: CGFloat = 0.45
+
+        /// The largest scale (points per metre) the crewing page draws the boat at when it fills the
+        /// wide pane (the phone's is `Tokens.Boat.Race.crewPointsPerMetre`).
+        static let crewPointsPerMetreMax: CGFloat = 45
+
+        // Column counts.
+        static let testTileColumns = 2
+        /// Rankings → Challenges: the phone's cards this many across.
+        static let challengeColumns = 2
+        /// Volume's rank card in the narrow wide column: its total may shrink this far to stay on one line.
+        static let heroNumberMinScale: CGFloat = 0.6
+        /// A long leader's name on a stacked Best in your group card may shrink this far before it is cut.
+        static let groupBestNameMinScale: CGFloat = 0.75
+        /// The edge of the selected card in a list beside its detail pane.
+        static let selectedEdge: CGFloat = 2
+
+        /// The wide month draws the phone's day markers bigger: the number's circle, the dots under it
+        /// and a race's flag, with the gap between them.
+        static let calendarDayNumber: CGFloat = 44
+        static let calendarDot: CGFloat = 6
+        static let calendarFlag: CGFloat = 15
+        static let calendarMarkerGap: CGFloat = 4
+        /// The day number in the wide month: 20 pt, semibold on today and the chosen day.
+        static let calendarDayFont = Typography.Style(size: 20, weight: .regular, trackingEm: 0, uppercase: false)
+        static let calendarDayFontStrong = Typography.Style(size: 20, weight: .semibold, trackingEm: 0, uppercase: false)
+        /// Today's ring round its number, and the heavier stroke the flag icon needs (as on the phone).
+        static let calendarTodayRing: CGFloat = 2
+        static let calendarFlagWeight: CGFloat = 2.6
+        /// The chosen day's column beside the wide month: wide enough for "TOMORROW · WED 30 SEP", a gap and Add.
+        static let calendarDayColumnWidth: CGFloat = 300
+        /// The day's heading there shrinks this far, never cut off, if a longer one still doesn't fit.
+        static let calendarHeadingMinScale: CGFloat = 0.8
     }
 
     /// v3 motion. Callers skip animation when Reduce Motion is on.
@@ -617,8 +740,12 @@ enum Tokens {
         /// The segmented thumb's slide — 0.32 s with a slight overshoot, like the design's
         /// cubic-bezier(.3, 1.4, .5, 1).
         static let thumb = Animation.spring(response: 0.32, dampingFraction: 0.72)
+        /// A double tap zooming the photo viewer in or out.
+        static let photoZoom = Animation.easeOut(duration: 0.2)
         /// Tapping the selected tab: its list glides back to the top.
         static let scrollToTop = Animation.easeOut(duration: 0.3)
+        /// A rep card leaving Check your splits after Remove rep.
+        static let removeRep = Animation.snappy
     }
 }
 

@@ -10,6 +10,8 @@ import SwiftUI
 /// left deletes it; today's have **Open notepad** under them (decision 96). New workout is the +
 /// beside the tab bar.
 struct CoachWorkoutsView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     /// Taps on the tab while it's showing: scroll to the top and refresh (decision 27).
     var reselects = 0
     /// Bumped by the coach app when a screen it opened closes (a new or deleted workout).
@@ -17,6 +19,14 @@ struct CoachWorkoutsView: View {
 
     @State private var workouts = WorkoutsViewModel()
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.selectedDetailRoute) private var selectedDetail
+
+    /// Wide: the workout whose results (or notepad) are open beside the list.
+    private func isSelected(_ item: WorkoutsViewModel.Item) -> Bool {
+        guard layoutWidth == .wide else { return false }
+        return selectedDetail == .workoutResults(item.workout.id) || selectedDetail == .notepad(item.workout.id)
+    }
 
     var body: some View {
         ScrollView {
@@ -41,7 +51,7 @@ struct CoachWorkoutsView: View {
                 section("Today", workouts.today, isToday: true, isFirst: true)
                 section("Upcoming", workouts.upcoming, isToday: false, isFirst: workouts.today.isEmpty)
                 section("Past", workouts.past, isToday: false, isFirst: workouts.today.isEmpty && workouts.upcoming.isEmpty)
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
@@ -52,6 +62,12 @@ struct CoachWorkoutsView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
+        // Wide: today's first workout (or the first there is) shows beside the list, and a chosen
+        // workout that has been deleted gives way to it.
+        .defaultDetail((workouts.today + workouts.upcoming + workouts.past).first.map { .workoutResults($0.workout.id) })
+        .liveDetailRoutes(Set((workouts.today + workouts.upcoming + workouts.past).flatMap {
+            [AppRoute.workoutResults($0.workout.id), AppRoute.notepad($0.workout.id)]
+        } + [AppRoute.notebook]))
         .task { await workouts.load() }
         .onChange(of: refreshes) { Task { await workouts.load() } }
         .refreshable { await workouts.load() }
@@ -115,10 +131,12 @@ struct CoachWorkoutsView: View {
                             .buttonStyle(IconPressStyle())
                         }
                         .background { WorkoutCard.card }
+                        .overlay { WorkoutCard.selectionEdge(isSelected(item)) }
                         // As well as Delete workout on its page (decision 60).
                         .swipeToDelete { await workouts.delete(item.workout.id) }
                     } else {
                         WorkoutCard(item: item, isToday: false)
+                            .overlay { WorkoutCard.selectionEdge(isSelected(item)) }
                             .asButton { navigate(.workoutResults(item.workout.id)) }
                             .swipeToDelete { await workouts.delete(item.workout.id) }
                     }

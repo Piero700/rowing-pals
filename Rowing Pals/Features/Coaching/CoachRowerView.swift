@@ -13,9 +13,13 @@ import SwiftUI
 /// comment on a post they see only because they coach the rower (decision 40). Attendance shows
 /// this term's register marks, once any are taken.
 struct CoachRowerView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel: CoachRowerViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.isDetailPane) private var isDetailPane
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
@@ -23,11 +27,20 @@ struct CoachRowerView: View {
         _viewModel = State(initialValue: CoachRowerViewModel(userId: userId))
     }
 
+#if DEBUG
+    /// For tests, which hand in a view model that already holds a rower.
+    init(viewModel: CoachRowerViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
+
+    private var isWide: Bool { layoutWidth == .wide }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let detail = viewModel.detail {
-                    content(detail)
+                    if isWide { wideLayout(detail) } else { content(detail) }
                 } else if viewModel.isLoading {
                     ProgressView()
                         .frame(maxWidth: .infinity)
@@ -42,10 +55,14 @@ struct CoachRowerView: View {
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
-            .padding(.bottom, 40)
+            // Wide, the floating tab bar sits over the pane's foot.
+            .padding(.bottom, isWide ? tabBarPlacement.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Rower") { dismiss() } }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // The phone's header; the detail pane beside the Rowers list has nothing to go back to.
+            if !isDetailPane { ScreenHeader(title: "Rower") { dismiss() } }
+        }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
@@ -65,6 +82,16 @@ struct CoachRowerView: View {
         weekStats(detail)
             .padding(.top, Tokens.Spacing.loose)
 
+        volumeSection(detail)
+
+        section("Effort trend")
+        effortCard(detail)
+
+        testsAttendancePosts(detail)
+    }
+
+    @ViewBuilder
+    private func volumeSection(_ detail: CoachingService.RowerDetail) -> some View {
         section("Weekly volume · 8 weeks")
         VolumeBars(weeks: detail.weeklyMetres, weekStarts: detail.weekStarts)
             .padding(Tokens.Spacing.card)
@@ -74,10 +101,10 @@ struct CoachRowerView: View {
         ZoneMixBar(shares: detail.zoneMix)
             .padding(Tokens.Spacing.card)
             .background(card)
+    }
 
-        section("Effort trend")
-        effortCard(detail)
-
+    @ViewBuilder
+    private func testsAttendancePosts(_ detail: CoachingService.RowerDetail) -> some View {
         section("Tests")
         testsCard(detail)
 
@@ -89,6 +116,34 @@ struct CoachRowerView: View {
 
         section("Posts")
         postsGrid(detail.posts)
+    }
+
+    // MARK: - Wide
+
+    /// The phone's page laid across two columns (decision 118): the phone's own sections, titles and
+    /// order, nothing added — identity, flags, this week, volume and zone mix down the left, then
+    /// effort, tests, attendance and posts down the right. Not private so the stack-depth test can
+    /// build it.
+    func wideLayout(_ detail: CoachingService.RowerDetail) -> some View {
+        HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
+            VStack(alignment: .leading, spacing: 0) {
+                identity(detail)
+                ForEach(detail.rower.flags, id: \.self) { flag in
+                    flagCard(flag)
+                        .padding(.top, Tokens.Spacing.loose)
+                }
+                weekStats(detail)
+                    .padding(.top, Tokens.Spacing.loose)
+                volumeSection(detail)
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            VStack(alignment: .leading, spacing: 0) {
+                section("Effort trend")
+                effortCard(detail)
+                testsAttendancePosts(detail)
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
     }
 
     // MARK: - Identity

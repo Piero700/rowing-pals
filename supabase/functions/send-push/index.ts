@@ -17,7 +17,7 @@ import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-
 type Kind =
   | "comment" | "reply" | "pb" | "club_post" | "club_invite" | "new_workout"
   | "new_practice" | "practice_changed" | "practice_cancelled" | "practice_reminder" | "new_event"
-  | "boat_seat" | "announcement" | "rank_change"
+  | "boat_seat" | "announcement" | "rank_change" | "turns_post"
 
 interface NotificationRow {
   id: string
@@ -262,6 +262,11 @@ async function composeAlert(admin: SupabaseClient, row: NotificationRow) {
         return { title: "New personal best", body: `Your ${test} is now ${result}.` }
       }
       return { title: actor, body: `New ${test} PB: ${result}` }
+    }
+    case "turns_post": {
+      // Rowing in turns (docs/migrations/2026-11-26-rowing-in-turns.sql, decision 112): the actor
+      // posted the recipient's erg session from their own upload. Tapping opens the post.
+      return { title: "Rowed in turns", body: `${actor} posted your erg session. Check your splits.` }
     }
     case "club_post": {
       const { data: author } = await admin

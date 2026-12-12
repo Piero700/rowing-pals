@@ -27,11 +27,32 @@ enum StorageService {
     /// `sessionID.jpg` path. Returns the path to store on the segment's
     /// `monitor_photo_path` column.
     static func uploadSegmentPhoto(_ data: Data, userId: UUID, sessionId: UUID, position: Int) async throws -> String {
-        let path = "\(userId.uuidString.lowercased())/\(sessionId.uuidString.lowercased())/\(position).jpg"
+        let path = segmentPhotoPath(userId: userId, sessionId: sessionId, position: position)
         try await SupabaseService.shared.storage
             .from("monitors")
             .upload(path, data: data, options: FileOptions(contentType: "image/jpeg"))
         return path
+    }
+
+    /// Uploads a next screen of a segment's workout (screen 1 onwards; the first photo is
+    /// `uploadSegmentPhoto`'s) as `<position>-<screen>.jpg` beside it. Returns the path to store in
+    /// `segments.screen_photo_paths`.
+    static func uploadSegmentScreen(_ data: Data, userId: UUID, sessionId: UUID, position: Int, screen: Int) async throws -> String {
+        let path = segmentScreenPath(userId: userId, sessionId: sessionId, position: position, screen: screen)
+        try await SupabaseService.shared.storage
+            .from("monitors")
+            .upload(path, data: data, options: FileOptions(contentType: "image/jpeg"))
+        return path
+    }
+
+    /// Where `uploadSegmentPhoto` puts a segment's first photo: `<user>/<session>/<position>.jpg`.
+    static func segmentPhotoPath(userId: UUID, sessionId: UUID, position: Int) -> String {
+        "\(userId.uuidString.lowercased())/\(sessionId.uuidString.lowercased())/\(position).jpg"
+    }
+
+    /// Where `uploadSegmentScreen` puts a next screen: `<user>/<session>/<position>-<screen>.jpg`.
+    static func segmentScreenPath(userId: UUID, sessionId: UUID, position: Int, screen: Int) -> String {
+        "\(userId.uuidString.lowercased())/\(sessionId.uuidString.lowercased())/\(position)-\(screen).jpg"
     }
 
     /// Uploads one extra gallery photo (the review screen's photo strip) to

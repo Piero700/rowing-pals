@@ -84,6 +84,19 @@ final class MetresLeaderboardViewModel {
     /// makes only the most recent request able to commit its results.
     private var reloadTask: Task<Void, Never>?
 
+#if DEBUG
+    /// Set by `seed`: nothing then asks the server.
+    private var isSeeded = false
+
+    /// For tests: shows these rows under these filters, and does not ask the server.
+    func seed(rows: [Row], filters: RankingsFilters = .initial) {
+        isSeeded = true
+        hasLoadedOnce = true
+        self.filters = filters
+        rankedRows = rows
+    }
+#endif
+
     @MainActor
     func loadInitial() async {
         guard !hasLoadedOnce else { return }
@@ -104,6 +117,9 @@ final class MetresLeaderboardViewModel {
     /// and know it reflects the current filters, not a superseded one.
     @MainActor
     func reload() async {
+#if DEBUG
+        guard !isSeeded else { return }
+#endif
         reloadTask?.cancel()
         let task = Task { await performReload() }
         reloadTask = task

@@ -13,9 +13,23 @@ struct RowerCalendarView: View {
     /// Taps on the tab while it's showing: scroll to the top and refresh (decision 27).
     var reselects = 0
 
-    @State private var viewModel = RowerCalendarViewModel()
+    @State private var viewModel: RowerCalendarViewModel
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     /// Mine or the whole club's water sessions (Settings → Boats, decision 79).
     @AppStorage(WaterCalendarScope.storageKey) private var waterScope: WaterCalendarScope = .club
+
+    init(reselects: Int = 0) {
+        self.reselects = reselects
+        _viewModel = State(initialValue: RowerCalendarViewModel())
+    }
+
+#if DEBUG
+    /// For tests, which hand in a view model that already holds a month.
+    init(viewModel: RowerCalendarViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
 
     var body: some View {
         ScrollView {
@@ -34,7 +48,7 @@ struct RowerCalendarView: View {
                 } else {
                     RowerCalendarContent(viewModel: viewModel)
                 }
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
@@ -45,6 +59,12 @@ struct RowerCalendarView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
+        // Wide: the next practice (else race, else water session) opens beside the list until the
+        // rower picks one, and a pick the loaded month no longer holds gives way to it.
+        .defaultDetail(RowerCalendarRules.defaultDetail(
+            practices: viewModel.practices, water: viewModel.water.map(\.session), events: viewModel.events,
+            now: Date(), calendar: viewModel.calendar))
+        .liveDetailRoutes(liveRoutes)
         // Runs at first and again whenever the month changes.
         .task(id: viewModel.month) { await viewModel.load() }
         .refreshable { await viewModel.load() }
@@ -76,5 +96,12 @@ struct RowerCalendarView: View {
         .padding(.bottom, 14)
         .frame(minHeight: Tokens.Size.headerMinHeight)
         .background(Tokens.Base.ground)
+    }
+
+    /// Every session, water session and race the month shows.
+    private var liveRoutes: Set<AppRoute> {
+        Set(viewModel.practices.map { AppRoute.practice($0.id) })
+            .union(viewModel.water.map { AppRoute.rowerWaterSession($0.session.id) })
+            .union(viewModel.events.map { AppRoute.event($0.id) })
     }
 }

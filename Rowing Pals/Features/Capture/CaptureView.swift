@@ -44,7 +44,7 @@ struct CaptureView: View {
     @State private var isShowingHelp = false
     /// "Flip camera": which camera fills the frame. The rear photo is always the monitor.
     @State private var isFrontPrimary = false
-    @State private var libraryItem: PhotosPickerItem?
+    @State private var libraryItems: [PhotosPickerItem] = []
     /// The workouts the rower's coaches set for today that they haven't posted for, and which one
     /// this session is for (RowerLogCoaching, decisions 39, 57) — just the one chosen on the Feed,
     /// if Log was opened from its card. Linking is on by default.
@@ -84,7 +84,7 @@ struct CaptureView: View {
 
     private struct LibraryStart: Hashable {
         let id = UUID()
-        let jpeg: Data
+        let jpegs: [Data]
     }
 
     var body: some View {
@@ -131,18 +131,18 @@ struct CaptureView: View {
         }
         .onDisappear { viewModel.stop() }
         .navigationDestination(item: $initialCapture) { capture in
-            ReviewSheetView(selfieJPEG: capture.frontJPEG, isLiveCapture: true, initialMonitorPhoto: capture.rearJPEG,
+            ReviewSheetView(selfieJPEG: capture.frontJPEG, isLiveCapture: true, initialMonitorPhotos: [capture.rearJPEG],
                             linkedWorkout: linkedWorkout, onPosted: onPosted)
         }
         .navigationDestination(item: $secondPhotoStart) { start in
             SecondPhotoCaptureView(monitorJPEG: start.monitorJPEG, linkedWorkout: linkedWorkout, onPosted: onPosted)
         }
         .navigationDestination(item: $libraryStart) { start in
-            ReviewSheetView(selfieJPEG: nil, isLiveCapture: false, initialMonitorPhoto: start.jpeg,
+            ReviewSheetView(selfieJPEG: nil, isLiveCapture: false, initialMonitorPhotos: start.jpegs,
                             linkedWorkout: linkedWorkout, onPosted: onPosted)
         }
         .navigationDestination(isPresented: $isManualEntry) {
-            ReviewSheetView(selfieJPEG: nil, isLiveCapture: false, initialMonitorPhoto: nil,
+            ReviewSheetView(selfieJPEG: nil, isLiveCapture: false, initialMonitorPhotos: [],
                             linkedWorkout: linkedWorkout, onPosted: onPosted)
         }
         .sheet(isPresented: $isShowingCornerPicker) {
@@ -153,9 +153,9 @@ struct CaptureView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .onChange(of: libraryItem) { _, item in
-            guard let item else { return }
-            Task { await startFromLibrary(item) }
+        .onChange(of: libraryItems) { _, items in
+            guard !items.isEmpty else { return }
+            Task { await startFromLibrary(items) }
         }
     }
 
@@ -392,7 +392,7 @@ struct CaptureView: View {
             shutterSlot
                 .frame(maxWidth: .infinity)
 
-            PhotosPicker(selection: $libraryItem, matching: .images) {
+            PhotosPicker(selection: $libraryItems, maxSelectionCount: ReviewSheetViewModel.maxLibraryPhotos, matching: .images) {
                 RPIconView(icon: .photo)
                     .textStyle(Typography.cardTitle)
                     .foregroundStyle(Tokens.Ink.primary)
@@ -445,14 +445,19 @@ struct CaptureView: View {
     // MARK: - Library
 
     @MainActor
-    private func startFromLibrary(_ item: PhotosPickerItem) async {
-        defer { libraryItem = nil }
-        guard
-            let data = try? await item.loadTransferable(type: Data.self),
-            let jpeg = await PhotoDownscaler.jpeg(from: data, maxPixelSide: 1600, quality: 0.8, screenFormat: true)
-        else { return }
+    private func startFromLibrary(_ items: [PhotosPickerItem]) async {
+        defer { libraryItems = [] }
+        var jpegs: [Data] = []
+        for item in items {
+            guard
+                let data = try? await item.loadTransferable(type: Data.self),
+                let jpeg = await PhotoDownscaler.jpeg(from: data, maxPixelSide: 1600, quality: 0.8, screenFormat: true)
+            else { continue }
+            jpegs.append(jpeg)
+        }
+        guard !jpegs.isEmpty else { return }
         viewModel.stop()
-        libraryStart = LibraryStart(jpeg: jpeg)
+        libraryStart = LibraryStart(jpegs: jpegs)
     }
 
     // MARK: - Help
@@ -468,8 +473,9 @@ struct CaptureView: View {
                 helpItem("No selfie", "Turn Selfie off under the camera to take just the monitor photo this time. Settings › Logging sets whether it starts on or off. The session still counts on leaderboards.")
                 helpItem("Photograph the right screen", "On a Concept2 PM5, open Menu › Memory › View Detail for the piece. The app reads the table on that screen: time, metres, /500m and rate.")
                 helpItem("Keep it sharp", "Fill the frame with the screen, hold still, and avoid glare from lights above.")
-                helpItem("Several pieces", "On the next screen, Add photo takes or chooses more monitor photos — each becomes a piece and its metres are added to the total.")
-                helpItem("No photo?", "Enter session manually, or choose a monitor photo from your library. Without a live photo the session counts for your own totals and streak but not on leaderboards.")
+                helpItem("Several pieces", "Choose several photos from your library at once, or use Add photo on the next screen. Each monitor photo becomes a piece, and the next screens of one workout join into it. If two photos belong together, tap Same workout as the piece above. Tap any photo to enlarge it.")
+                helpItem("Rowed in turns", "Sharing an erg? On the next screen switch on Rowed in turns, choose who rowed and in what order, and the pieces go round. Move any piece to someone else, then post once. Everyone gets their own post and can check their splits.")
+                helpItem("No photo?", "Enter session manually, or choose a monitor photo from your library. A library photo of the monitor counts like a live one, tests and leaderboards included; a typed-in session counts for your own totals and streak only.")
                 helpItem("Move the selfie preview", "Press and hold the small preview to put it in another corner.")
             }
             .padding(20)

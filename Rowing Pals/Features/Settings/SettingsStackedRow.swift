@@ -17,10 +17,12 @@ struct SettingsStackedRow<Control: View>: View {
                 Text(title)
                     .textStyle(Typography.rowTitle)
                     .foregroundStyle(Tokens.Ink.primary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
                     .textStyle(Typography.meta)
                     .tabularNumerals()
                     .foregroundStyle(Tokens.Ink.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             control()
         }

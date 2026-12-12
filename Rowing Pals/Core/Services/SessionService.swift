@@ -26,6 +26,12 @@ enum SessionService {
         NotificationCenter.default.post(name: .sessionPrivacyChanged, object: sessionId)
     }
 
+    /// The paths inside `<userId>/`, the only ones the signed-in rower may remove.
+    static func ownPhotoPaths(_ paths: [String], userId: UUID) -> [String] {
+        let prefix = "\(userId.uuidString.lowercased())/"
+        return paths.filter { $0.hasPrefix(prefix) && !$0.split(separator: "/").contains("..") }
+    }
+
     static func delete(_ sessionId: UUID) async throws {
         struct Params: Encodable { let p_session: UUID }
         let monitorPaths: [String] = try await SupabaseService.shared
@@ -36,8 +42,12 @@ enum SessionService {
         // The post is gone either way; a file left behind is invisible and harmless, so this is
         // best-effort.
         let userId = try? await SupabaseService.shared.auth.session.user.id
-        if !monitorPaths.isEmpty {
-            _ = try? await SupabaseService.shared.storage.from("monitors").remove(paths: monitorPaths)
+        // Only files in your own folder can be removed. A post made for you by someone you rowed in
+        // turns with uses their photos, in their folder: when yours was the last post using one,
+        // it stays until they delete their account, which clears their whole folder.
+        let ownPaths = userId.map { id in Self.ownPhotoPaths(monitorPaths, userId: id) } ?? []
+        if !ownPaths.isEmpty {
+            _ = try? await SupabaseService.shared.storage.from("monitors").remove(paths: ownPaths)
         }
         if let userId {
             let selfie = "\(userId.uuidString.lowercased())/\(sessionId.uuidString.lowercased()).jpg"

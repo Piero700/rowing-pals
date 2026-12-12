@@ -30,16 +30,16 @@ struct ReviewSheetView: View {
     @State private var pickedItems: [PhotosPickerItem] = []
     @FocusState private var focusedField: ReviewField?
 
-    private let initialMonitorPhoto: Data?
+    private let initialMonitorPhotos: [Data]
 
-    /// A photographed session passes both photos; a manual entry passes nil
+    /// A photographed session passes both photos; a manual entry passes none
     /// for both.
-    init(selfieJPEG: Data?, isLiveCapture: Bool, initialMonitorPhoto: Data?, linkedWorkout: CoachWorkout? = nil,
+    init(selfieJPEG: Data?, isLiveCapture: Bool, initialMonitorPhotos: [Data], linkedWorkout: CoachWorkout? = nil,
          onPosted: @escaping () -> Void) {
-        self.initialMonitorPhoto = initialMonitorPhoto
+        self.initialMonitorPhotos = initialMonitorPhotos
         self.onPosted = onPosted
         _viewModel = State(initialValue: ReviewSheetViewModel(
-            selfieJPEG: selfieJPEG, isLiveCapture: isLiveCapture, startsBlank: initialMonitorPhoto == nil, linkedWorkout: linkedWorkout
+            selfieJPEG: selfieJPEG, isLiveCapture: isLiveCapture, startsBlank: initialMonitorPhotos.isEmpty, linkedWorkout: linkedWorkout
         ))
     }
 
@@ -59,8 +59,10 @@ struct ReviewSheetView: View {
                             focusedField: $focusedField,
                             isLead: viewModel.segments.count > 1 && segment.id == viewModel.leadSegmentID,
                             onRemove: viewModel.segments.count > 1 ? { viewModel.removeSegment(segment.id) } : nil,
-                            onNotMonitor: segment.photoJPEG != nil && viewModel.segments.count > 1
-                                ? { viewModel.moveSegmentToGallery(segment.id) } : nil
+                            onNotMonitor: viewModel.canMoveToGallery(segment)
+                                ? { viewModel.moveSegmentToGallery(segment.id) } : nil,
+                            onJoinPrevious: viewModel.canJoinWithPrevious(segment)
+                                ? { viewModel.joinWithPrevious(segment.id) } : nil
                         )
                     }
                 }
@@ -76,8 +78,9 @@ struct ReviewSheetView: View {
                     .padding(.vertical, Tokens.Spacing.loose)
                 }
 
-                if viewModel.isManual {
-                    // A manual entry adds a blank piece to type into.
+                if !viewModel.isLiveCapture {
+                    // A typed or library session can add a blank piece to type into (which makes
+                    // it manual: a typed piece can't be checked).
                     Button {
                         viewModel.addManualSegment()
                     } label: {
@@ -99,6 +102,11 @@ struct ReviewSheetView: View {
                 ReviewSectionTitle(text: "Trained with")
                 ReviewTrainedWithRow(viewModel: viewModel)
 
+                if viewModel.showsTurns {
+                    ReviewTurnsSection(viewModel: viewModel)
+                        .padding(.top, Tokens.Spacing.sectionTop)
+                }
+
                 ReviewSectionTitle(text: "Photos")
                 ReviewPhotoStrip(viewModel: viewModel)
                 // One way to add any photo — camera or library. Each is read: a monitor becomes a
@@ -115,7 +123,7 @@ struct ReviewSheetView: View {
                     .padding(.vertical, Tokens.Spacing.loose)
 
                 if viewModel.isManual {
-                    Text("Manual sessions count toward your own totals and streak, but never appear on leaderboards or set test results — the numbers can't be checked against a monitor photo.")
+                    Text("Typed-in sessions count toward your own totals and streak, but never appear on leaderboards or set test results — the numbers can't be checked against a monitor photo. A monitor photo, live or from your library, can.")
                         .textStyle(Typography.meta)
                         .foregroundStyle(Tokens.Ink.secondary)
                         .guidance()
@@ -136,14 +144,16 @@ struct ReviewSheetView: View {
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Review session") { dismissScreen() } }
         .safeAreaInset(edge: .bottom, spacing: 0) { ReviewPostBar(viewModel: viewModel, onPosted: onPosted) }
+        // The form (with its header and Post bar) stays a readable column when wide; the camera is not capped.
+        .readableColumn()
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .dismissesKeyboardOnTap()
         .task { await viewModel.loadClubTests() }
         .task { await viewModel.loadOpenEvents() }
         .task {
-            guard viewModel.segments.isEmpty, let initialMonitorPhoto else { return }
-            await viewModel.addSegment(from: initialMonitorPhoto)
+            guard viewModel.segments.isEmpty, !initialMonitorPhotos.isEmpty else { return }
+            await viewModel.addInitialPhotos(initialMonitorPhotos)
             focusFirstLowConfidenceField()
         }
         .confirmationDialog("Add photo", isPresented: $isShowingAddPhotoChoice) {
@@ -160,7 +170,7 @@ struct ReviewSheetView: View {
                 }
             }
         }
-        .photosPicker(isPresented: $isShowingLibrary, selection: $pickedItems, maxSelectionCount: 10, matching: .images)
+        .photosPicker(isPresented: $isShowingLibrary, selection: $pickedItems, maxSelectionCount: ReviewSheetViewModel.maxLibraryPhotos, matching: .images)
         .onChange(of: pickedItems) { _, items in
             guard !items.isEmpty else { return }
             Task { await loadPickedPhotos(items) }
@@ -205,6 +215,6 @@ struct ReviewSheetView: View {
 
 #Preview {
     NavigationStack {
-        ReviewSheetView(selfieJPEG: Data(), isLiveCapture: true, initialMonitorPhoto: Data(), onPosted: {})
+        ReviewSheetView(selfieJPEG: Data(), isLiveCapture: true, initialMonitorPhotos: [Data()], onPosted: {})
     }
 }

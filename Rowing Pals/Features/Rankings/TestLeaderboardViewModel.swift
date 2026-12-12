@@ -30,6 +30,8 @@ final class TestLeaderboardViewModel {
         let category: RowerCategory
         let dateLabel: String
         let isRecentPB: Bool
+        /// The rower's best here is one they typed in, not a photographed result.
+        var isEntered = false
         /// From a batched `daily_totals` fetch computed client-side via
         /// `StreakCalculator`, not a `current_streak(...)` RPC call per row.
         let streakDays: Int
@@ -52,6 +54,14 @@ final class TestLeaderboardViewModel {
     init(test: StandardTest) {
         self.test = test
     }
+
+#if DEBUG
+    /// For tests: shows these rows; `loadInitial` then leaves them alone.
+    func seed(rows: [Row]) {
+        hasLoadedOnce = true
+        self.rows = rows
+    }
+#endif
 
     @MainActor
     func loadInitial() async {
@@ -113,6 +123,8 @@ final class TestLeaderboardViewModel {
                 let categoryAtTime: RowerCategory
                 let setAt: Date
                 let author: Author
+                /// Typed in on "Your bests", not photographed (user, 2026-12-11): marked "Entered".
+                var isEntered = false
 
                 enum CodingKeys: String, CodingKey {
                     case userId = "user_id"
@@ -125,22 +137,35 @@ final class TestLeaderboardViewModel {
                 }
             }
 
-            var query = SupabaseService.shared
-                .from("test_results")
-                .select("""
-                user_id, distance_m, time_ms, split_ms, category_at_time, set_at, \
-                profiles(display_name, clubs(*))
-                """)
-                .eq("distance_key", value: test.key)
-                .in("user_id", values: scopeIds)
-            if let gender = filters.gender {
-                query = query.eq("gender_at_time", value: gender.rawValue)
-            }
-            if let level = filters.level {
-                query = query.eq("category_at_time", value: level.rawValue)
+            // Photographed results, and the bests rowers typed in (entered_results, user
+            // 2026-12-11): the board shows each rower's better of the two.
+            func query(_ table: String) -> PostgrestFilterBuilder {
+                var query = SupabaseService.shared
+                    .from(table)
+                    .select("""
+                    user_id, distance_m, time_ms, split_ms, category_at_time, set_at, \
+                    profiles(display_name, clubs(*))
+                    """)
+                    .eq("distance_key", value: test.key)
+                    .in("user_id", values: scopeIds)
+                if let gender = filters.gender {
+                    query = query.eq("gender_at_time", value: gender.rawValue)
+                }
+                if let level = filters.level {
+                    query = query.eq("category_at_time", value: level.rawValue)
+                }
+                return query
             }
 
-            let resultRows: [ResultRow] = try await query.execute().value
+            async let photographed: [ResultRow] = query("test_results").execute().value
+            // Before the entered-bests migration has run there are none.
+            async let enteredRequest: [ResultRow]? = try? await query("entered_results").execute().value
+            let entered = (await enteredRequest ?? []).map { row in
+                var row = row
+                row.isEntered = true
+                return row
+            }
+            let resultRows: [ResultRow] = try await photographed + entered
             guard !Task.isCancelled else { return }
 
             // One row per rower — their best result for this distance,
@@ -207,7 +232,8 @@ final class TestLeaderboardViewModel {
                     splitValue: row.splitMs.formattedPace(display: .current),
                     category: row.categoryAtTime,
                     dateLabel: formatter.string(from: row.setAt),
-                    isRecentPB: row.setAt >= sevenDaysAgo,
+                    isRecentPB: !row.isEntered && row.setAt >= sevenDaysAgo,
+                    isEntered: row.isEntered,
                     streakDays: StreakCalculator.streak(activeDays: activeDaysByUser[row.userId] ?? [])
                 )
             }

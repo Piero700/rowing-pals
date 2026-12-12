@@ -29,6 +29,9 @@ struct RankingsView: View {
     var reselects = 0
 
     @State private var mode: RankingsMode = .volume
+    /// The test chosen on the wide Test results screen: here rather than in `TestsView`, so it
+    /// survives a fold and the mode toggle.
+    @State private var selectedTestKey: String?
 
     var body: some View {
         Group {
@@ -37,7 +40,7 @@ struct RankingsView: View {
                 MetresLeaderboardView(mode: $mode, reselects: reselects)
                     .transition(.identity)
             case .tests:
-                TestsView(showsOwnTitle: false, mode: $mode, reselects: reselects)
+                TestsView(showsOwnTitle: false, mode: $mode, reselects: reselects, selectedKey: $selectedTestKey)
                     .transition(.identity)
             case .challenges:
                 ChallengesView(mode: $mode, reselects: reselects)

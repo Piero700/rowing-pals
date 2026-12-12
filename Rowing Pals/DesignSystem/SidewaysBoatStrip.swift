@@ -20,6 +20,10 @@ struct SidewaysBoatStrip<Overlay: View>: View {
     var colour: String?
     var crewing = false
     var selectedSeat: Int?
+    /// Crewing: each seated rower's predicted 2k, shown under their name on the seat buttons, and a
+    /// scale that overrides the crewing one so the unfolded iPhone Duo draws the boat bigger (decision 118).
+    var times: [Int: String] = [:]
+    var pointsPerMetre: CGFloat?
     /// Drawn over the boat and the space under it, in the drawing's own coordinates (the crewing
     /// screen's buttons).
     @ViewBuilder var overlay: (RaceBoatDrawing) -> Overlay
@@ -39,7 +43,8 @@ struct SidewaysBoatStrip<Overlay: View>: View {
 
     var body: some View {
         let drawing = RaceBoatDrawing(setup: setup, names: names, highlightedSeat: mySeat, colour: colour,
-                                      minWidth: geometry.container, crewing: crewing, selectedSeat: selectedSeat)
+                                      minWidth: geometry.container, crewing: crewing, selectedSeat: selectedSeat,
+                                      times: times, pointsPerMetre: pointsPerMetre)
         let below = crewing ? drawing.crewButtonsHeight : 0
         return VStack(spacing: Tokens.Spacing.tight / 2) {
             ScrollView(.horizontal) {

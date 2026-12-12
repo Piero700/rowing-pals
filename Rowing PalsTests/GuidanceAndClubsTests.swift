@@ -123,8 +123,26 @@ struct GuidanceAndClubsTests {
         #expect(vm.availableKinds.count > 1)
     }
 
-    @Test func aLibraryPhotoStaysManual() {
+    @Test func aLibrarySessionIsManualUntilAMonitorPhotoIsRead() {
         let vm = ReviewSheetViewModel(selfieJPEG: nil, isLiveCapture: false, startsBlank: false)
+        #expect(vm.isManual)
+        #expect(vm.availableKinds == [.training])
+    }
+
+    /// User, 2026-12-11: a library photo of the monitor counts like a live one.
+    @Test func aLibraryMonitorPhotoCanBeATestAndRank() {
+        let vm = ReviewSheetViewModel(selfieJPEG: nil, isLiveCapture: false, startsBlank: false)
+        vm.segments = [DraftSegment(label: .main, photoJPEG: Data([1]), fields: ParsedMonitorFields(
+            elapsedTimeMs: MonitorField(value: 400_000, confidence: 1),
+            distanceM: MonitorField(value: 2000, confidence: 1),
+            splitMs: MonitorField(value: 100_000, confidence: 1),
+            rate: MonitorField(value: 30, confidence: 1)))]
+        #expect(!vm.isManual)
+        #expect(vm.availableKinds.count > 1)
+        #expect(vm.detectedTest?.key == "2k")
+
+        // A typed piece beside it can't be checked, so the session is manual again.
+        vm.addManualSegment()
         #expect(vm.isManual)
         #expect(vm.availableKinds == [.training])
     }

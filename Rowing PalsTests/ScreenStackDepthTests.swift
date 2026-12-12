@@ -41,17 +41,18 @@ struct ScreenStackDepthTests {
     }
 
     enum Screen: String, CaseIterable, Sendable {
-        case feed, rankings, rowerCalendar, profile, otherProfile, postSheet, reviewSheet, capture
-        case coachRowers, coachWorkouts, coachBoats, coachCalendar
+        case feed, rankings, rankingsWide, rowerCalendar, rowerCalendarWide, profile, profileWide, otherProfile, postSheet, reviewSheet, capture
+        case coachRowers, coachWorkouts, coachBoats, coachBoatsWide, coachCalendar
         case signIn, chooseUsername, clubSearch, clubSearchLater
-        case peopleFollowers, peopleFind, followRequests, post, editProfile
+        case peopleFollowers, peopleFind, followRequests, post, postWide, checkSplits, editProfile
         case clubHub, createClub, editClub, manageClub, coachProfile
-        case coachRower, squads, squadEdit, newSquad, newWorkout, workoutResults, editWorkout, notepad, scanMonitor
+        case coachRower, coachRowerWide, squads, squadEdit, newSquad, newWorkout, workoutResults, editWorkout, notepad, scanMonitor
         case notebook, notebookRower, pbHistory, newWorkoutOn
         case practice, newPractice, newWeights, newMixed, editPractice, register, attendanceTotals, availability
         case event, newEvent, editEvent, waterSession, newWaterSession, sessionBoat, savedBoat, rowerWaterSession
         case newAnnouncement, editAnnouncement, challenge, newChallenge, editChallenge
         case ergEvent, newErgEvent, editErgEvent, seasonWrapped
+        case tabRail
 
         @MainActor func build() {
             let id = UUID()
@@ -59,16 +60,23 @@ struct ScreenStackDepthTests {
             switch self {
             case .feed: _ = FeedView().body
             case .rankings: _ = RankingsView().body
+            case .rankingsWide: Self.buildRankingsWide()
             case .rowerCalendar: _ = RowerCalendarView().body
+            case .rowerCalendarWide:
+                _ = AdaptiveSplit(kind: .rowerCalendar, listWidth: Tokens.Wide.listPaneWidth) { RowerCalendarView() }.body
             case .profile: _ = ProfileView().body
+            case .profileWide: Self.buildProfileWide()
             case .otherProfile: _ = ProfileView(viewing: id).body
             case .postSheet: _ = PostSheetView().body
             case .reviewSheet:
-                _ = ReviewSheetView(selfieJPEG: nil, isLiveCapture: true, initialMonitorPhoto: nil, onPosted: {}).body
+                _ = ReviewSheetView(selfieJPEG: nil, isLiveCapture: true, initialMonitorPhotos: [], onPosted: {}).body
             case .capture: _ = CaptureView(onPosted: {}, onClose: {}).body
             case .coachRowers: _ = CoachRowersView().body
             case .coachWorkouts: _ = CoachWorkoutsView().body
             case .coachBoats: _ = CoachBoatsView().body
+            case .coachBoatsWide:
+                // The Boats list in its split, beside the boat's page (built by sessionBoat / savedBoat).
+                _ = AdaptiveSplit(kind: .coachBoats, listWidth: Tokens.Wide.listPaneWidth) { CoachBoatsView() }.body
             case .coachCalendar: _ = CoachCalendarView().body
             case .signIn: _ = SignInView().body
             case .chooseUsername: _ = ChooseUsernameView(name: "Test", onDone: {}).body
@@ -78,6 +86,8 @@ struct ScreenStackDepthTests {
             case .peopleFind: _ = PeopleListView(kind: .find).body
             case .followRequests: _ = FollowRequestsView().body
             case .post: _ = PostDetailView(sessionId: id).body
+            case .postWide: _ = WideBodyProbe(content: PostDetailView(sessionId: id).wideLayout).body
+            case .checkSplits: _ = CheckSplitsView(sessionId: id).body
             case .editProfile: _ = EditProfileView(viewModel: SettingsViewModel()).body
             case .clubHub: _ = ClubHubView().body
             case .createClub: _ = ClubFormView(mode: .create).body
@@ -85,6 +95,7 @@ struct ScreenStackDepthTests {
             case .manageClub: _ = ManageClubView().body
             case .coachProfile: _ = CoachProfileView().body
             case .coachRower: _ = CoachRowerView(userId: id).body
+            case .coachRowerWide: Self.buildCoachRowerWide(id)
             case .squads: _ = SquadsView().body
             case .squadEdit: _ = SquadEditView(squadId: id).body
             case .newSquad: _ = SquadEditView(squadId: nil).body
@@ -123,7 +134,64 @@ struct ScreenStackDepthTests {
             case .newErgEvent: _ = ErgEventEditorView(eventId: nil).body
             case .editErgEvent: _ = ErgEventEditorView(eventId: id).body
             case .seasonWrapped: _ = WrappedView(termId: nil).body
+            case .tabRail:
+                // The wide tab bar, stood upright in the right-hand strip (user 2026-12-12).
+                let items: [FloatingTabBar<Int>.Item] = [
+                    .init(tab: 0, label: "Rowers", icon: .people), .init(tab: 1, label: "Workouts", icon: .stopwatch),
+                    .init(tab: 2, label: "Boats", icon: .boat), .init(tab: 3, label: "Calendar", icon: .calendar)
+                ]
+                _ = FloatingTabRail(items: items, selection: .constant(0), onReselect: { _ in }, showsLog: true,
+                                    logLabel: "Log workout", onTapLog: {}).body
             }
+        }
+
+        /// The wide Rankings screens: Test results (list and board columns) and Volume's two panes.
+        @MainActor private static func buildRankingsWide() {
+            let viewModel = TestsViewModel()
+            _ = TestsWideView(viewModel: viewModel, selectedKey: .constant(nil), onAddTest: {}, deleteAction: { _ in nil }).body
+            if let test = StandardTest.all.first {
+                _ = TestsWideBoardColumn(test: test, onDelete: nil, onDeleted: {}).body
+            }
+            _ = TestsWideListColumn(viewModel: viewModel, selectedKey: nil, reselects: 0, onSelect: { _ in }, onAddTest: {}).body
+            _ = MetresLeaderboardView(mode: .constant(.volume)).wideBody
+        }
+
+        /// The wide Profile's two columns holding the phone's own pieces, for your own profile and another rower's.
+        @MainActor private static func buildProfileWide() {
+            for isOther in [false, true] {
+                let viewModel = ProfileViewModel()
+                _ = ProfileWideColumns(reselects: 0, refresh: {}) {
+                    ProfileIdentity(viewModel: viewModel, isOtherRower: isOther)
+                    ProfileSocialRow(viewModel: viewModel, isOtherRower: isOther)
+                } right: {
+                    ProfileOtherRowerSections(viewModel: viewModel) { _ in }
+                    ProfileOverview(viewModel: viewModel, onOpenTest: { _ in }, onShowAllPBs: {}, onExplain: { _ in })
+                }.body
+            }
+        }
+
+        /// The wide page with a full rower behind it, so every card is built, not an empty page.
+        @MainActor private static func buildCoachRowerWide(_ id: UUID) {
+            let rower = CoachRower(
+                id: id, displayName: "Test Rower", avatarPath: nil, category: .novice, gender: nil,
+                isPrivate: false, isCoach: false, squadNames: ["Novices"], squadIds: [],
+                weekMetres: 22_000, weekSessions: 3, weeklyTargetM: 45_000, daysSinceSession: 1,
+                twoKBestMs: 440_000, prediction: nil,
+                flags: [.noRecentSession(days: 11), .elevatedEffort(percentAbove: 20)], shortfallM: 5_000)
+            let tests = (0..<5).map { index in
+                CoachingService.TestLine(key: "t\(index)", label: "Test \(index)", setAt: Date(), distanceM: 2000,
+                                         timeMs: 440_000, splitMs: 110_000, isDurationBased: false, isBest: index == 0)
+            }
+            let posts = (0..<6).map { _ in CoachingService.PostTile(sessionId: UUID(), photoURL: nil) }
+            let detail = CoachingService.RowerDetail(
+                rower: rower, age: 19, weightKg: 75, weeklyMetres: Array(repeating: 20_000, count: 8),
+                weekStarts: Array(repeating: Date(), count: 8), zoneMix: [],
+                weeklyEffort: Array(repeating: 6.5, count: 8), monthEffort: 6.5, recentEffort: 7,
+                tests: tests, posts: posts)
+            let viewModel = CoachRowerViewModel(userId: id)
+            viewModel.detail = detail
+            viewModel.marks = [.present, .late, .absent, .excused]
+            _ = WideBodyProbe(content: CoachRowerView(viewModel: viewModel).wideLayout(detail)).body
         }
     }
 }

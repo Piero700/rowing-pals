@@ -13,6 +13,9 @@ struct RowerWaterRow: View {
     let calendar: Calendar
 
     @Environment(\.navigate) private var navigate
+    /// Wide (decision 118): the session, water session or race open beside the Calendar gets a brand edge.
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.selectedDetailRoute) private var selectedDetail
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -44,6 +47,7 @@ struct RowerWaterRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(IconPressStyle())
+            .calendarSelectionEdge(layoutWidth == .wide && selectedDetail == .rowerWaterSession(row.session.id))
             .accessibilityHint("Opens the water session")
         }
         .padding(.top, Tokens.Spacing.loose)

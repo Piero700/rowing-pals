@@ -13,6 +13,9 @@ struct RowerEventRow: View {
     let viewModel: RowerCalendarViewModel
 
     @Environment(\.navigate) private var navigate
+    /// Wide (decision 118): the session, water session or race open beside the Calendar gets a brand edge.
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.selectedDetailRoute) private var selectedDetail
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.gap) {
@@ -60,5 +63,6 @@ struct RowerEventRow: View {
                 }
             }
         }
+        .calendarSelectionEdge(layoutWidth == .wide && selectedDetail == .event(event.id))
     }
 }

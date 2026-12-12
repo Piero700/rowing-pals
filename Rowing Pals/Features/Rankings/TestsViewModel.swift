@@ -67,7 +67,15 @@ final class TestsViewModel {
             .eq("user_id", value: userId)
             .execute()
             .value
-        let (myClubTests, resultRows) = await (clubTestsRequest, resultsRequest)
+        // Your typed-in bests count here too, as on the leaderboards (user, 2026-12-11).
+        async let enteredRequest: [ResultRow]? = try? await SupabaseService.shared
+            .from("entered_results")
+            .select("distance_key, distance_m, time_ms")
+            .eq("user_id", value: userId)
+            .execute()
+            .value
+        let (myClubTests, photographedRows, enteredRows) = await (clubTestsRequest, resultsRequest, enteredRequest)
+        let resultRows = photographedRows.map { $0 + (enteredRows ?? []) }
         clubTests = myClubTests ?? .none
         let tests = StandardTest.all + clubTests.tests.map(\.asTest)
         guard let rows = resultRows else {
@@ -127,20 +135,26 @@ final class TestsViewModel {
                 case author = "profiles"
             }
         }
-        guard let rows: [Row] = try? await SupabaseService.shared
-            .from("test_results")
-            .select("user_id, distance_key, time_ms, profiles(display_name)")
-            .in("user_id", values: memberIds)
-            .in("distance_key", values: Self.groupBestKeys)
-            .eq("gender_at_time", value: gender.rawValue)
-            .eq("category_at_time", value: group.level.rawValue)
-            .execute()
-            .value
-        else {
+        func request(_ table: String) async -> [Row]? {
+            try? await SupabaseService.shared
+                .from(table)
+                .select("user_id, distance_key, time_ms, profiles(display_name)")
+                .in("user_id", values: memberIds)
+                .in("distance_key", values: Self.groupBestKeys)
+                .eq("gender_at_time", value: gender.rawValue)
+                .eq("category_at_time", value: group.level.rawValue)
+                .execute()
+                .value
+        }
+        // Typed-in bests count as on the leaderboards (user, 2026-12-11); none before the migration.
+        async let photographed = request("test_results")
+        async let entered = request("entered_results")
+        guard let photographedRows = await photographed else {
             // No numbers to show: hide the section rather than leave placeholders.
             groupCaption = nil
             return
         }
+        let rows = photographedRows + (await entered ?? [])
 
         groupBests = Self.groupBestKeys.compactMap { key in
             guard let test = StandardTest.all.first(where: { $0.key == key }) else { return nil }

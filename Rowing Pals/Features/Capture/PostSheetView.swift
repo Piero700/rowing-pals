@@ -23,6 +23,8 @@ struct PostSheetView: View {
                 // Swipe from the left edge to close Log, like going back (decision 61).
                 .edgeSwipeToDismiss()
         }
+        // A full-screen cover doesn't inherit the shell's width, so measure it again here.
+        .measuresLayoutWidth()
     }
 }
 
