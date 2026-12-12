@@ -62,6 +62,8 @@ struct WorkoutResultsView: View {
             NotepadView(workoutId: viewModel.workoutId)
                 .frame(width: notepadWidth)
         }
+        // The screen's ground in the gap between the two, never black.
+        .background(Tokens.Base.ground)
     }
 
     var resultsPane: some View {
