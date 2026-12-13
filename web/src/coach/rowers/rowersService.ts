@@ -313,11 +313,16 @@ export interface DeclaredBestRow {
 }
 
 /** The scores coaches typed in for one rower, newest first. A coach can read all of a rower's bests (`coach_read`); only
- *  the ones with `entered_by` are listed, the rower's own are theirs to manage. Needs the coach-entered-bests migration. */
+ *  the ones with `entered_by` are listed, the rower's own are theirs to manage. Before the coach-entered-bests migration (no `entered_by` column) there is nothing: an empty list. */
 export async function coachEnteredBests(client: SupabaseClient, userId: string): Promise<DeclaredBestRow[]> {
   const { data, error } = await client.from("declared_bests").select("id, distance_m, time_ms, set_on, entered_by")
     .eq("user_id", userId).not("entered_by", "is", null).order("set_on", { ascending: false }).order("id");
-  if (error) throw failure(error);
+  if (error) {
+    // Only "the migration hasn't run" is tolerated (no such column: nothing was ever entered); anything else is shown.
+    const { code, message } = error as { code?: string; message?: string };
+    if (code === "42703" || /entered_by/.test(message ?? "") && /does not exist|could not find/i.test(message ?? "")) return [];
+    throw failure(error);
+  }
   return ((data ?? []) as { id: string; distance_m: number; time_ms: number; set_on: string; entered_by: string }[])
     .map((r) => ({ id: r.id, distanceM: r.distance_m, timeMs: r.time_ms, setOn: r.set_on, enteredBy: r.entered_by }));
 }

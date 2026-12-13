@@ -2,23 +2,35 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
 import { parseDay } from "../rules/calendarRules";
-import { bestLabel, bestValue } from "./declaredBests";
+import { bestLabel, bestValue, enteredTestKey } from "./declaredBests";
 import { dayMonth } from "./dayMonth";
 import { coachDeleteDeclaredBest, type DeclaredBestRow } from "./rowersService";
 
+/** "14 Sep", with the year when it isn't this year ("14 Sep 2025"). */
+function dayText(setOn: string, today: Date): string {
+  const when = parseDay(setOn);
+  if (!when) return setOn;
+  return when.getFullYear() === today.getFullYear() ? dayMonth(when) : `${dayMonth(when)} ${when.getFullYear()}`;
+}
+
 export function EnteredScores(
-  { bests, rowerName, client, onChanged }: { bests: readonly DeclaredBestRow[]; rowerName: string; client: SupabaseClient; onChanged: () => void },
+  { bests, rowerName, today, client, onChanged }:
+  { bests: readonly DeclaredBestRow[]; rowerName: string; today: Date; client: SupabaseClient; onChanged: () => void },
 ) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function remove(best: DeclaredBestRow) {
     const what = `${bestLabel(best.distanceM, best.timeMs)} ${bestValue(best.distanceM, best.timeMs)}`;
-    if (!window.confirm(`Delete ${rowerName}’s ${what}? It comes off the test board and their prediction.`)) return;
+    const effect = enteredTestKey(best.distanceM, best.timeMs) !== null
+      ? "It comes off the test board and their prediction."
+      : "It comes out of their bests and their prediction.";
+    if (!window.confirm(`Delete ${rowerName}’s ${what}? ${effect}`)) return;
     setBusy(best.id);
     setError(null);
     try {
       await coachDeleteDeclaredBest(client, best.id);
+      setBusy(null);
       onChanged();
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Couldn’t delete the score.");
@@ -31,16 +43,16 @@ export function EnteredScores(
       <ul className="rp-card rp-tests">
         {bests.map((best) => {
           const label = bestLabel(best.distanceM, best.timeMs);
-          const when = parseDay(best.setOn);
+          const when = dayText(best.setOn, today);
           return (
             <li key={best.id} className="rp-entered">
               <div>
                 <div className="rp-test-label num">{label}</div>
-                <div className="rc-meta num">{when ? dayMonth(when) : best.setOn} · Entered by a coach</div>
+                <div className="rc-meta num">{when} · Entered by a coach</div>
               </div>
               <span className="rp-test-value num">{bestValue(best.distanceM, best.timeMs)}</span>
               <button type="button" className="pe-text-button rp-entered-delete" disabled={busy !== null}
-                aria-label={`Delete ${label} score`} onClick={() => remove(best)}>Delete</button>
+                aria-label={`Delete ${label} score from ${when}`} onClick={() => remove(best)}>Delete</button>
             </li>
           );
         })}

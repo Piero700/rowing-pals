@@ -56,8 +56,8 @@ export function RowerPage(
           clubTests(supabase, clubId),
           // Attendance is extra: if it can't be read, the page still shows.
           termMarks(supabase, clubId, rower.id, asOf),
-          // Before the coach-entered-bests migration there is nothing to list.
-          coachEnteredBests(supabase, rower.id).catch((): DeclaredBestRow[] => []),
+          // Empty before the coach-entered-bests migration; any other failure shows the page's error with Try again.
+          coachEnteredBests(supabase, rower.id),
         ]);
         if (current) setExtras({ details: details[rower.id] ?? null, tests: testLines(rows, catalogue(club)), posts, marks: marked.marks, span: marked.span, entered });
       } catch (e) {
@@ -103,7 +103,7 @@ export function RowerPage(
               </Section>
               {extras.entered.length > 0 && (
                 <Section title="Scores entered by coaches">
-                  <EnteredScores bests={extras.entered} rowerName={rower.displayName} client={client ?? getSupabase()}
+                  <EnteredScores bests={extras.entered} rowerName={rower.displayName} today={asOf} client={client ?? getSupabase()}
                     onChanged={() => (onScoresChanged ? void onScoresChanged() : setTries((n) => n + 1))} />
                 </Section>
               )}

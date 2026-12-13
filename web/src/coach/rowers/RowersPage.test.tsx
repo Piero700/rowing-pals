@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { SquadPredictions } from "../predictions/computePredictions";
 import type { RosterData } from "../predictions/rosterData";
@@ -36,14 +36,12 @@ function Where() {
 
 function open(path = "/rowers", data: RosterData = rosterData()) {
   loadRosterData.mockResolvedValue(data);
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Where />
-      <Routes>
-        <Route path="/rowers/*" element={<RowersPage clubId="c-1" clubName="Riverside BC" now={ASOF} runner={runner} />} />
-      </Routes>
-    </MemoryRouter>,
+  // A data router, as the app's: the Add a test score form guards leaving with changes.
+  const router = createMemoryRouter(
+    [{ path: "/rowers/*", element: <><Where /><RowersPage clubId="c-1" clubName="Riverside BC" now={ASOF} runner={runner} /></> }],
+    { initialEntries: [path] },
   );
+  return render(<RouterProvider router={router} />);
 }
 
 const cards = () => screen.getAllByRole("listitem").filter((li) => li.querySelector(".rr-card"));

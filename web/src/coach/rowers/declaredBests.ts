@@ -35,3 +35,24 @@ export function bestValue(distanceM: number, timeMs: number): string {
   if (DISTANCES[distanceM] === undefined && DURATIONS[timeMs] !== undefined) return `${distanceM.toLocaleString("en-GB")}m`;
   return durationMsText(timeMs);
 }
+
+/** Port of the SQL `entered_test_key(distance, time)` (2026-12-11-entered-bests.sql): the standard test a best is, if any:
+ *  an exact distance first, then an exact time. A club test that matches neither has no key, so no test board. */
+export function enteredTestKey(distanceM: number, timeMs: number): string | null {
+  const byDistance: Record<number, string> = { 500: "500m", 1000: "1k", 2000: "2k", 5000: "5k", 6000: "6k", 10000: "10k" };
+  const byTime: Record<number, string> = { 240_000: "4min", 1_800_000: "30min", 3_600_000: "60min" };
+  return byDistance[distanceM] ?? byTime[timeMs] ?? null;
+}
+
+/** The standard distance a typed number of metres is (5000 -> "5k"), for the warning on a timed club test. */
+export function standardDistanceName(distanceM: number): string | null {
+  return DISTANCES[distanceM] ?? null;
+}
+
+/** The database's own limits (coach_set_declared_best), said before Save instead of after. */
+export function limitMessage(distanceM: number | null, durationMs: number | null, day: string, earliest: string, latest: string): string | null {
+  if (distanceM !== null && (distanceM < 100 || distanceM > 100_000)) return "The distance must be between 100 and 100,000 metres.";
+  if (durationMs !== null && (durationMs < 10_000 || durationMs > 36_000_000)) return "The time must be between 10 seconds and 10 hours.";
+  if (day < earliest || day > latest) return "The date must be between 1 January 2000 and today.";
+  return null;
+}

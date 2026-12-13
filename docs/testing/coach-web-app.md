@@ -1006,23 +1006,32 @@ club test (Club → Challenges and tests → New test) to try a club test.
    - [ ] The score is **not** marked **PB** in Tests (a typed-in score is never a PB).
 4. **A timed test.** Add a test score again and pick **30′**.
    - [ ] **Time** is replaced by **Metres**. Type `7500`: it reads 7,500. Save: the list shows 30′ and 7,500m.
-5. **A club test.** Add a test score and pick a club test. A distance test asks for a time; a timed test asks for metres.
-   Save one.
-   - [ ] It appears in **Scores entered by coaches** under the test's distance or time.
-6. **Same test again replaces the old score.** Add a 2k again with a different time.
-   - [ ] There is still only one 2k in the list, with the new time. A 30′ score is untouched.
+5. **A club test.** Add a test score and pick a club test (make one in Club first with a distance such as 3,000 m, and
+   another that is a time such as 20 minutes). A distance test asks for a time; a timed test asks for metres. Under the
+   heading the form says what will happen.
+   - [ ] For the 3,000 m test it says **Added to <first name>’s bests and counted in their prediction. Not on a test
+     board. To replace it, delete the old score first.** Save one: it appears in **Scores entered by coaches**.
+   - [ ] For the 20 minute test, type 5000 metres: **This will count as their 5k.** appears under Metres, and the
+     heading says the score goes on the test board and replaces their best for the test. Type 4800: the warning goes.
+6. **Same test again.**
+   - [ ] Add a 2k again with a different time: there is still only one 2k in the list, with the new time. A 30′ score is
+     untouched.
+   - [ ] Add the 3,000 m club test again with another time: you now have two 3,000 m scores (a club test with no
+     standard test is added, never replaced). Delete the old one first if you want one.
 7. **Leaving with changes.** Open the form, type a time, then press **Escape**.
-   - [ ] A box asks **Leave without saving?**. Cancel keeps the form and the time; OK closes it. With nothing typed,
-     Escape and **Cancel** close it straight away. Closing the browser tab with a time typed shows the browser's own
-     warning.
+   - [ ] A box asks **Leave without saving?**. Cancel keeps the form and the time; OK closes it. With nothing typed
+     (even if you changed the test or date), Escape and **Cancel** close it straight away. The browser's Back button with
+     a time typed asks too, and so does closing the browser tab (the browser's own warning). Click the page behind the
+     form, then press Escape: it still closes; Tab never leaves the form. After Save it closes without asking.
 8. **An error.** Turn the network off in the developer tools, type a time and click Save.
    - [ ] The message appears under Save, the form stays with what you typed. Turn the network on and Save again: it works.
 9. **From Compare.** Compare → the row of a rower with no erg posts → **Add a test score**.
    - [ ] The same form opens over that rower's page. After Save, go back to Compare: their 2k now shows the typed time
      with **Test** beside it.
 10. **Delete.** On the rower's page click **Delete** beside a coach-entered score.
-    - [ ] It asks first (**Delete … It comes off the test board and their prediction.**). Cancel does nothing. OK removes
-      it and the prediction is worked out again.
+    - [ ] It asks first. A score on a test board says **It comes off the test board and their prediction.**; the 3,000 m
+      club score says **It comes out of their bests and their prediction.** Cancel does nothing. OK removes it and the
+      prediction is worked out again. A score from another year shows the year (for example 14 Sep 2025).
 11. **A rower you don't coach.** Not testable in the browser; the database refuses with **You can only add scores for
     rowers you coach.** (covered by the migration's own checks).
 12. **On the iPhone.** Add a 2k for a rower who has the app and a gender set. On their phone open Settings → Your bests.

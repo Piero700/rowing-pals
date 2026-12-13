@@ -167,4 +167,20 @@ describe("coach-entered test scores", () => {
     expect(calls).toContain("eq(user_id,dan)");
     expect(calls).toContain("not(entered_by,is,)");
   });
+
+  it("noEnteredByColumnMeansNothingEntered", async () => {
+    for (const error of [{ code: "42703", message: "column declared_bests.entered_by does not exist" }, { message: "column declared_bests.entered_by does not exist" }]) {
+      const { q } = query([], error);
+      const client = { from: vi.fn(() => q) } as unknown as SupabaseClient;
+      expect(await coachEnteredBests(client, "dan")).toEqual([]);
+    }
+  });
+
+  it("anyOtherReadErrorIsThrown", async () => {
+    for (const error of [{ code: "42501", message: "permission denied for table declared_bests" }, { message: "Failed to fetch" }]) {
+      const { q } = query([], error);
+      const client = { from: vi.fn(() => q) } as unknown as SupabaseClient;
+      await expect(coachEnteredBests(client, "dan")).rejects.toThrow(error.message);
+    }
+  });
 });

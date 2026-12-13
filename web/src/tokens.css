@@ -5251,3 +5251,10 @@ a {
 .ats .grouped-input {
   min-height: var(--row-height);
 }
+
+.ats-note {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
