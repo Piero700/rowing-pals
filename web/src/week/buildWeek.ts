@@ -1,4 +1,6 @@
 import { canCheckIn, dayHeading, groupByLocalDay, timeText } from "../rules/calendar";
+import { dayText as dayKey, dayDate as parseDay } from "../coach/rules/calendarRules";
+import { sessions as boatsFor, standalone, startsInside } from "../coach/rules/practiceFold";
 
 export type PracticeAnswer = "going" | "cant";
 export type EventAnswer = "yes" | "no";
@@ -82,13 +84,6 @@ export type WeekItem =
   | { kind: "workout"; workout: WeekWorkout }
   | { kind: "water"; water: WeekWater };
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const parseDay = (s: string) => {
-  const [y, m, d] = s.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
-
 /** One entry per day that has something on, in date order; events (all day) first, then practices,
  * workouts set on their own and water sessions by time. A workout timed inside a practice belongs to
  * it and isn't listed again, as in the app; so does a water session planned for an open practice
@@ -109,7 +104,6 @@ export function buildWeek(data: WeekData, now: Date): { day: string; heading: st
   }
 
   const allWater = data.water ?? [];
-  const ownerOpen = (w: WeekWater) => w.practiceId !== null && data.practices.some((p) => p.id === w.practiceId && !p.cancelled);
   const practices = [...data.practices]
     .filter((p) => p.startsAt >= data.from && p.startsAt < data.to)
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
@@ -122,21 +116,19 @@ export function buildWeek(data: WeekData, now: Date): { day: string; heading: st
         reason: mine?.reason ?? null,
         checkInOpen: canCheckIn(practice, now) && !mine?.checkedInAt,
         checkedInText: mine?.checkedInAt ? `Checked in ${timeText(mine.checkedInAt)}` : null,
-        boats: practice.cancelled
-          ? []
-          : allWater.filter((w) => w.practiceId === practice.id).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()),
+        boats: boatsFor(practice, allWater),
       };
       return { item, start: practice.startsAt };
     });
 
   const inPractice = (start: Date) =>
-    data.practices.some((p) => !p.cancelled && start >= p.startsAt && start < p.endsAt);
+    data.practices.some((p) => !p.cancelled && startsInside(p, start));
   const workouts = (data.workouts ?? [])
     .filter((w) => w.day >= fromKey && w.day <= lastKey)
     .filter((w) => !(w.startsAt && inPractice(w.startsAt)))
     .map((workout) => ({ item: { kind: "workout", workout } as WeekItem, start: workout.startsAt ?? parseDay(workout.day) }));
-  const water = allWater
-    .filter((w) => w.startsAt >= data.from && w.startsAt < data.to && !ownerOpen(w))
+  const water = standalone(allWater, data.practices)
+    .filter((w) => w.startsAt >= data.from && w.startsAt < data.to)
     .map((session) => ({ item: { kind: "water", water: session } as WeekItem, start: session.startsAt }));
   const timed = [...practices, ...workouts, ...water].sort((a, b) => a.start.getTime() - b.start.getTime());
 
