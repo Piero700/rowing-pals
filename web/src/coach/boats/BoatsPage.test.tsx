@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, water } from "../rules/testFixtures";
 import { BoatsPage } from "./BoatsPage";
@@ -8,7 +8,7 @@ import { boat, member, savedBoat } from "./boatFixtures";
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const svc = vi.hoisted(() => ({
   sessionsFrom: vi.fn(), savedBoats: vi.fn(), boatsOfSessions: vi.fn(), availabilityOf: vi.fn(), deleteSessionBoat: vi.fn(), deleteSavedBoat: vi.fn(),
-  sessionById: vi.fn(),
+  sessionById: vi.fn(), saveWaterSession: vi.fn(), addSavedBoat: vi.fn(),
 }));
 vi.mock("./boatService", async (importActual) => ({ ...(await importActual<typeof import("./boatService")>()), ...svc }));
 const cal = vi.hoisted(() => ({ loadMembers: vi.fn() }));
@@ -21,10 +21,14 @@ const today = water(at(2026, 12, 14, 7), { id: "ws-1", title: "Morning row", mee
 const later = water(at(2026, 12, 19, 8), { id: "ws-2", title: "Saturday long", practiceId: "pr-2" });
 let boatsOf: Record<string, ReturnType<typeof boat>[]> = {};
 
+function Where() {
+  const l = useLocation();
+  return <div data-testid="where">{l.pathname + l.search}</div>;
+}
 function open(path = "/boats") {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes><Route path="/boats/*" element={<BoatsPage clubId="c-1" now={NOW} />} /></Routes>
+      <Routes><Route path="/boats/*" element={<><BoatsPage clubId="c-1" now={NOW} /><Where /></>} /></Routes>
     </MemoryRouter>,
   );
 }
@@ -141,5 +145,84 @@ describe("Boats", () => {
     open();
     expect(await screen.findByText(/^No water sessions coming up\./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New water session" })).toHaveAttribute("href", "/boats/new");
+  });
+});
+
+describe("making a new session from the Boats page", () => {
+  let added = false;
+  let release: (() => void) | null = null;
+  beforeEach(() => {
+    added = false;
+    release = null;
+    svc.sessionsFrom.mockResolvedValue([]);
+    svc.availabilityOf.mockResolvedValue(null);
+    svc.boatsOfSessions.mockImplementation(async (_c: unknown, ids: string[]) =>
+      ids.includes("ws-new") && added ? [boat("b9", "ws-new", ["m0", "m1"], { name: "Novice four" })] : []);
+    svc.saveWaterSession.mockImplementation(async (_c: unknown, id: string | null, d: { title: string; startsAt: Date; endsAt: Date }) => {
+      if (release === null && id === null && gate) await new Promise<void>((r) => { release = r; });
+      return water(d.startsAt, { id: id ?? "ws-new", title: d.title, endsAt: d.endsAt });
+    });
+    svc.addSavedBoat.mockImplementation(async () => {
+      added = true;
+      return "b9";
+    });
+    svc.sessionById.mockResolvedValue(water(at(2026, 12, 14, 7), { id: "ws-new", title: "Long row" }));
+    gate = false;
+  });
+  let gate = false;
+
+  async function startNew() {
+    open("/boats/new");
+    const title = (await screen.findByLabelText("Title")) as HTMLInputElement;
+    fireEvent.change(title, { target: { value: "Long row" } });
+  }
+
+  it("addingASavedBoatKeepsThePageAndShowsTheBoat", async () => {
+    await startNew();
+    fireEvent.click(screen.getByRole("button", { name: "Add boat" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add Novice four" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-new"));
+    // The boat shows (in the session's tiles and in the list), and the page was not read again over its edits.
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Novice four, 4−" }).length).toBeGreaterThan(0));
+    expect(svc.sessionById).not.toHaveBeenCalled();
+    expect(svc.saveWaterSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("anAddErrorAfterTheFirstSaveIsShown", async () => {
+    svc.addSavedBoat.mockRejectedValue(new Error("Ann is already in M1 four."));
+    await startNew();
+    fireEvent.click(screen.getByRole("button", { name: "Add boat" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add Novice four" }));
+    expect(await screen.findByText("Couldn’t add the boat. Ann is already in M1 four.")).toBeInTheDocument();
+    expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-new");
+  });
+
+  it("editsTypedDuringTheFirstSaveStayOnScreen", async () => {
+    gate = true;
+    await startNew();
+    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
+    await waitFor(() => expect(release).not.toBeNull());
+    fireEvent.change(screen.getByLabelText("Meet at"), { target: { value: "Slipway" } });
+    await act(async () => release!());
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-new"));
+    expect((screen.getByLabelText("Meet at") as HTMLInputElement).value).toBe("Slipway");
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
+    expect(svc.sessionById).not.toHaveBeenCalled();
+  });
+});
+
+describe("the address", () => {
+  it("theTabFollowsTheAddress", async () => {
+    open("/boats/saved/s1");
+    expect(await screen.findByRole("radio", { name: "Saved boats" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("deletingTheOpenBoatGoesBackToItsSession", async () => {
+    open("/boats/session/ws-1/boat/b1");
+    await screen.findByText("Morning row");
+    fireEvent.click(screen.getByRole("button", { name: "Delete M1 four" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-1"));
+    expect(screen.getByTestId("where")).not.toHaveTextContent("boat/b1");
   });
 });

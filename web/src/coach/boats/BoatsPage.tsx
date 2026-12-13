@@ -3,7 +3,7 @@
 // isn't in a boat yet. Saved boats: the crews the club puts out again and again. On a laptop the list is on the left and
 // the open session or boat on the right (the Duo's layout, decision 118); on a narrow window the open one takes over.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, matchPath, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
@@ -95,6 +95,15 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     // The list reads again when the open page changes (a boat crewed, a session saved), and when it says so.
   }, [clubId, client, now, location.pathname, reloads]);
 
+  // The tab follows the address on back and forward.
+  const foundKind = found?.kind;
+  useEffect(() => {
+    if (foundKind === "saved") setTab("saved");
+    else if (foundKind === "session" || foundKind === "new" || foundKind === "boat") setTab("sessions");
+  }, [foundKind]);
+  // A session made from the new form keeps the same page when the address moves to it.
+  const made = useRef<{ key: string; id: string } | null>(null);
+
   const onChanged = useMemo(() => () => setReloads((n) => n + 1), []);
   if (found === null) return <Navigate to={links.boats} replace />;
   const open: Open = found;
@@ -107,6 +116,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   async function removeSessionBoat(boat: SessionBoat) {
     try {
       await deleteSessionBoat(client ?? getSupabase(), boat.id);
+      if (openBoatId === boat.id) navigate(links.waterSession(boat.sessionId));
       onChanged();
       setError(null);
     } catch (e) {
@@ -117,6 +127,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   async function removeSavedBoat(id: string) {
     try {
       await deleteSavedBoat(client ?? getSupabase(), id);
+      if (openSavedId === id) navigate(links.boats);
       onChanged();
       setError(null);
     } catch (e) {
@@ -236,14 +247,18 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     eventId: query.get("event"),
   };
   const withIds = (query.get("with") ?? "").split(",").filter((id) => id !== "");
-  const created = (id: string) => navigate(`${links.waterSession(id)}${withIds.length > 0 ? `?with=${withIds.join(",")}` : ""}`, { replace: true });
+  const newKey = `new-${location.search}`;
+  const created = (id: string) => {
+    made.current = { key: newKey, id };
+    navigate(`${links.waterSession(id)}${withIds.length > 0 ? `?with=${withIds.join(",")}` : ""}`, { replace: true });
+  };
 
   let detail: ReactNode = null;
   if (open.kind === "session") {
-    detail = <WaterSessionPage key={open.id} clubId={clubId} client={client} sessionId={open.id} withIds={withIds} onChanged={onChanged} />;
+    detail = <WaterSessionPage key={made.current?.id === open.id ? made.current.key : open.id} clubId={clubId} client={client} sessionId={open.id} withIds={withIds} onChanged={onChanged} />;
   } else if (open.kind === "new") {
     detail = (
-      <WaterSessionPage key={`new-${location.search}`} clubId={clubId} client={client} sessionId={null} seed={seed} withIds={withIds}
+      <WaterSessionPage key={newKey} clubId={clubId} client={client} sessionId={null} seed={seed} withIds={withIds}
         onChanged={onChanged} onCreated={created} onExisting={(id) => navigate(links.waterSession(id), { replace: true })} />
     );
   } else if (open.kind === "boat") {

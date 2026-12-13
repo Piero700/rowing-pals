@@ -66,6 +66,8 @@ export function useWaterSession(args: UseWaterSessionArgs) {
   const deleted = useRef(false);
   const inFlight = useRef<Promise<unknown> | null>(null);
   const [tries, setTries] = useState(0);
+  const loadedRef = useRef(false);
+  loadedRef.current = loaded;
 
   const setForm = useCallback((next: SessionForm) => {
     formRef.current = next;
@@ -76,13 +78,15 @@ export function useWaterSession(args: UseWaterSessionArgs) {
     setSavedDetails(details);
   }, []);
 
-  const applyAvailability = useCallback(async (link: { practiceId: string | null; eventId: string | null }, strict: boolean) => {
+  const applyAvailability = useCallback(async (link: { practiceId: string | null; eventId: string | null }, strict: boolean, isCurrent: () => boolean = () => true) => {
     try {
       const result = await availabilityOf(db(), link);
+      if (!isCurrent()) return;
       setAvailable(result ? result.available : null);
       setCant(result ? new Set(result.cant.keys()) : new Set());
     } catch (e) {
       if (strict) throw e;
+      if (!isCurrent()) return;
       setAvailable(null);
       setCant(new Set());
     }
@@ -90,6 +94,8 @@ export function useWaterSession(args: UseWaterSessionArgs) {
 
   // Load. Only the load for this session applies: a slower answer after the screen has moved on is dropped.
   useEffect(() => {
+    // The address moving to the session this screen just made is not a new screen: keep what is on it.
+    if (args.sessionId !== null && args.sessionId === idRef.current && loadedRef.current) return;
     let current = true;
     setLoaded(false);
     setLoadError(null);
@@ -108,7 +114,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
           linkRef.current = { practiceId: session.practiceId, eventId: session.eventId };
           setPracticeId(session.practiceId);
           setEventId(session.eventId);
-          await applyAvailability(linkRef.current, false);
+          await applyAvailability(linkRef.current, false, () => current);
           existing = true;
         } else if (seed.practiceId) {
           // "Plan boats" opens the session already planned from this practice rather than making a second.
@@ -118,7 +124,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
             return;
           }
           nextForm = formFromPractice(await loadPractice(supabase, seed.practiceId));
-          await applyAvailability({ practiceId: seed.practiceId, eventId: null }, true);
+          await applyAvailability({ practiceId: seed.practiceId, eventId: null }, true, () => current);
         } else if (seed.eventId) {
           const already = await sessionForEvent(supabase, seed.eventId);
           if (already) {
@@ -127,7 +133,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
           }
           const event = await loadEvent(supabase, seed.eventId);
           nextForm = formFromEvent(event, parseDay(event.firstDay) ?? new Date());
-          await applyAvailability({ practiceId: null, eventId: seed.eventId }, true);
+          await applyAvailability({ practiceId: null, eventId: seed.eventId }, true, () => current);
         }
         if (!current) return;
         setNames(new Map(members.map((m) => [m.id, m.displayName])));
@@ -145,7 +151,10 @@ export function useWaterSession(args: UseWaterSessionArgs) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clubId, args.sessionId, seed.practiceId, seed.eventId, tries]);
 
-  const reload = useCallback(() => setTries((n) => n + 1), []);
+  const reload = useCallback(() => {
+    setLoaded(false);
+    setTries((n) => n + 1);
+  }, []);
 
   /** Saves the details if they changed (or the session doesn't exist yet) and returns its id; null with the reason shown. */
   const ensureSaved = useCallback(async (): Promise<string | null> => {
@@ -168,7 +177,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
         linkRef.current = { practiceId: result.practiceId, eventId: result.eventId };
         setPracticeId(result.practiceId);
         setEventId(result.eventId);
-        void applyAvailability(linkRef.current, false);
+        void applyAvailability(linkRef.current, false, () => mounted.current);
         callbacks.current.onChanged?.();
         setError(null);
         if (isNew && mounted.current) callbacks.current.onCreated?.(result.id);
@@ -187,8 +196,6 @@ export function useWaterSession(args: UseWaterSessionArgs) {
   }, [db, markSaved, applyAvailability]);
 
   // Leaving the screen keeps what was typed, as long as it has a title. Not before it has loaded (StrictMode's first cleanup).
-  const loadedRef = useRef(false);
-  loadedRef.current = loaded;
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -196,7 +203,9 @@ export function useWaterSession(args: UseWaterSessionArgs) {
       const f = formRef.current;
       if (!loadedRef.current || deleted.current || !hasTitle(f)) return;
       if (idRef.current && savedRef.current === detailsOf(f)) return;
-      void ensureSaved();
+      void ensureSaved().then((id) => {
+        if (id === null) console.warn(`Couldn’t save the water session “${f.title}” when leaving it.`);
+      });
     };
   }, [ensureSaved]);
 
