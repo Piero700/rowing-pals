@@ -3,6 +3,8 @@ import { ensureProfileExists } from "../auth/authService";
 import { normalised } from "../rules/username";
 import type { ClubStatus, SetupState } from "./nextStep";
 
+export type ClubRole = "member" | "admin" | "co_owner" | "owner";
+
 export type JoinOutcome = "joined" | "requested" | "invite_only";
 
 export interface ClubResult {
@@ -89,16 +91,16 @@ export async function searchClubs(client: SupabaseClient, text: string): Promise
 }
 
 /** A signed-in rower's own setup state: username, birth date, club status and coach role. */
-export async function loadSetupState(client: SupabaseClient): Promise<SetupState & { requestClub: ClubSummary | null; requestDeclined: boolean }> {
+export async function loadSetupState(client: SupabaseClient): Promise<SetupState & { clubRole: ClubRole | null; requestClub: ClubSummary | null; requestDeclined: boolean }> {
   const id = await userId(client);
   if (!id) {
-    return { signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, requestClub: null, requestDeclined: false };
+    return { signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false };
   }
   // A first Google sign-in comes back here (/go/) without passing through sign in, so make the profile now.
   await ensureProfileExists(client);
-  const profile = await client.from("profiles").select("username, club_id, is_coach").eq("id", id).maybeSingle();
+  const profile = await client.from("profiles").select("username, club_id, is_coach, club_role").eq("id", id).maybeSingle();
   if (profile.error) throw profile.error;
-  const row = (profile.data ?? {}) as { username?: string | null; club_id?: string | null; is_coach?: boolean | null };
+  const row = (profile.data ?? {}) as { username?: string | null; club_id?: string | null; is_coach?: boolean | null; club_role?: ClubRole | null };
   const priv = await client.from("athlete_private").select("birth_date").eq("user_id", id);
   if (priv.error) throw priv.error;
 
@@ -121,6 +123,7 @@ export async function loadSetupState(client: SupabaseClient): Promise<SetupState
     birthDate: ((priv.data?.[0]?.birth_date as string | null | undefined) ?? null),
     clubStatus,
     isCoach: row.is_coach === true,
+    clubRole: row.club_id ? (row.club_role ?? "member") : null,
     requestClub,
     requestDeclined,
   };
