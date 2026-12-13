@@ -147,3 +147,22 @@ export const EFFORT_CHART = {
   averageLabelBelowAbove: 7,
   averageLabelGap: 6,
 } as const;
+
+/** The PB history chart's units (PBHistoryView: a 3 pt line, 10 pt dots and 14 pt for the chosen one, five dashed lines). */
+export const PB_CHART = {
+  width: 600,
+  height: 260,
+  left: 64,
+  right: 586,
+  top: 12,
+  bottom: 224,
+  line: 3,
+  dot: 5,
+  dotLatest: 7,
+  hitScale: 2.2,
+  gridLine: 1,
+  gridDash: [3, 5],
+  chosenDash: [3, 4],
+  labelOffset: 8,
+  axisLabelDrop: 20,
+} as const;

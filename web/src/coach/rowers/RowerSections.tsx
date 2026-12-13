@@ -107,18 +107,20 @@ export function EffortCard({ rower, detail }: { rower: CoachRower; detail: Rower
 }
 
 /** Their latest result at each test with its power and W/kg (W/kg only here, decision 35). */
-export function TestsCard({ lines, weightKg }: { lines: readonly TestLine[]; weightKg: number | null }) {
+export function TestsCard({ lines, weightKg, rowerId }: { lines: readonly TestLine[]; weightKg: number | null; rowerId: string }) {
   if (lines.length === 0) return <p className="rp-card rc-empty">No test results yet.</p>;
   return (
     <ul className="rp-card rp-tests">
       {lines.map((line) => (
-        <li key={line.key} className="rp-test">
-          <div>
-            <div className="rp-test-label num">{line.label}</div>
-            <div className="rc-meta num">{testDetail(line, weightKg)}</div>
-          </div>
-          {line.isBest && <span className="rp-pb">PB</span>}
-          <span className="rp-test-value num">{testValue(line)}</span>
+        <li key={line.key}>
+          <Link className="rp-test" to={links.pbHistory(rowerId, line.key)} aria-label={`${line.label}, PB history`}>
+            <div>
+              <div className="rp-test-label num">{line.label}</div>
+              <div className="rc-meta num">{testDetail(line, weightKg)}</div>
+            </div>
+            {line.isBest && <span className="rp-pb">PB</span>}
+            <span className="rp-test-value num">{testValue(line)}</span>
+          </Link>
         </li>
       ))}
     </ul>
@@ -150,15 +152,17 @@ export const marksTrailing = (marks: readonly RegisterMark[]): string => {
 
 /** The latest posts' monitor photos in a grid. Private posts never come back from the database (decision 106), and
  *  a post with no photo shows an empty tile. */
-export function PostsGrid({ posts }: { posts: readonly PostTile[] }) {
+export function PostsGrid({ posts, rowerId }: { posts: readonly PostTile[]; rowerId: string }) {
   if (posts.length === 0) return <p className="rp-card rc-empty">No posts yet.</p>;
   return (
     <ul className="rp-posts">
       {posts.map((post) => (
         <li key={post.sessionId} className="rp-post">
-          {post.photoUrl
-            ? <img src={post.photoUrl} alt="Monitor photo from a post" loading="lazy" />
-            : <span className="rp-post-empty" role="img" aria-label="Post without a photo" />}
+          <Link className="rp-post-link" to={links.post(rowerId, post.sessionId)} aria-label="Open post">
+            {post.photoUrl
+              ? <img src={post.photoUrl} alt="Monitor photo from a post" loading="lazy" />
+              : <span className="rp-post-empty" role="img" aria-label="Post without a photo" />}
+          </Link>
         </li>
       ))}
     </ul>

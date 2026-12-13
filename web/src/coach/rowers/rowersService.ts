@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPages } from "../../lib/fetchAllPages";
 import { audiences as audiencesOf, loadClubPractices, loadMarksFor, loadTerms, pagedIn, paged, str } from "../calendar/calendarService";
+import type { ResultRow } from "./pbHistory";
 import { dayText, parseDay, term } from "../rules/calendarRules";
 import type { AttendanceMark, RegisterMark, WorkoutAttendance } from "../rules/calendarTypes";
 import { addingPractices, attendance } from "../rules/coachingRules";
@@ -53,13 +54,13 @@ export interface PostTile {
   photoUrl: string | null;
 }
 
-/** Signed links for `paths` in one request: path to link. A path that can't be signed, or a failed request, is just
+/** Signed links for `paths` in one request (monitor photos unless a `bucket` is named, as the selfies' are): path to link. A path that can't be signed, or a failed request, is just
  *  left out (the tile shows no photo), as on the iPhone. */
-export async function photoUrls(client: SupabaseClient, paths: readonly string[]): Promise<Map<string, string>> {
+export async function photoUrls(client: SupabaseClient, paths: readonly string[], bucket: string = monitorsBucket): Promise<Map<string, string>> {
   const signed = new Map<string, string>();
   if (paths.length === 0) return signed;
   try {
-    const { data, error } = await client.storage.from(monitorsBucket).createSignedUrls([...paths], photoUrlSeconds);
+    const { data, error } = await client.storage.from(bucket).createSignedUrls([...paths], photoUrlSeconds);
     if (error || !data) return signed;
     for (const item of data) {
       if (!item.error && item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
@@ -205,5 +206,32 @@ export async function clubTests(client: SupabaseClient, clubId: string): Promise
     });
   } catch {
     return [];
+  }
+}
+
+// MARK: - PB history
+
+/** A rower's display name for the header under "PB history", or null when it can't be read (PBHistoryViewModel's
+ *  `try?`). */
+export async function rowerName(client: SupabaseClient, userId: string): Promise<string | null> {
+  try {
+    const { data, error } = await client.from("profiles").select("display_name").eq("id", userId).maybeSingle();
+    if (error) return null;
+    return (data as { display_name?: string } | null)?.display_name ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Every result one rower has at one test, oldest first, exactly the iPhone's read: nothing filtered but the rower and
+ *  the test. */
+export async function testResults(client: SupabaseClient, userId: string, distanceKey: string): Promise<ResultRow[]> {
+  try {
+    return await fetchAllPages<ResultRow>((from, to) =>
+      client.from("test_results").select("id, distance_m, time_ms, set_at")
+        .eq("user_id", userId).eq("distance_key", distanceKey).order("set_at").order("id").range(from, to),
+    );
+  } catch (error) {
+    throw failure(error);
   }
 }

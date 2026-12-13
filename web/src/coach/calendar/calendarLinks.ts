@@ -22,6 +22,10 @@ export const links = {
   planBoats: (practiceId: string) => `/boats/new?practice=${practiceId}`,
   rowers: "/rowers",
   rower: (id: string) => `/rowers/${id}`,
+  /** A rower's PB history at one test (the test's `distance_key`). */
+  pbHistory: (id: string, test: string) => `/rowers/${id}/pb/${encodeURIComponent(test)}`,
+  /** One of a rower's posts. */
+  post: (id: string, sessionId: string) => `/rowers/${id}/post/${sessionId}`,
   /** Compare with this rower ticked (Compare, Task 3.6). */
   compareWith: (id: string) => `/compare?with=${id}`,
   boats: "/boats",

@@ -167,4 +167,23 @@ describe("RowerPage", () => {
     expect(panel).toHaveTextContent("5.0 / 10");
     expect(within(panel).getByText("Average effort per session")).toBeInTheDocument();
   });
+
+  test("aFailedDetailsReadStillShowsThePageWithoutAgeOrWeight", async () => {
+    athleteDetails.mockRejectedValue(new Error("no details"));
+    open();
+    expect(await screen.findByText("Posts")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Age /)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ kg$/)).not.toBeInTheDocument();
+    expect(screen.getByText("2k", { selector: ".rp-test-label" })).toBeInTheDocument();
+  });
+
+  test("aTestRowOpensItsPBHistoryAndAPostTileOpensThePost", async () => {
+    open();
+    const row = (await screen.findByText("2k", { selector: ".rp-test-label" })).closest("a") as HTMLElement;
+    expect(row).toHaveAttribute("href", `/rowers/${ann}/pb/2k`);
+    expect(screen.getByText("30min", { selector: ".rp-test-label" }).closest("a")).toHaveAttribute("href", `/rowers/${ann}/pb/30min`);
+    const tiles = screen.getAllByRole("link", { name: "Open post" });
+    expect(tiles.map((t) => t.getAttribute("href"))).toEqual([`/rowers/${ann}/post/p1`, `/rowers/${ann}/post/p2`]);
+  });
 });

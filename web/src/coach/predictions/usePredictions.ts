@@ -39,6 +39,9 @@ export interface PredictionsState {
   error: string | null;
   /** True while a run is in flight. */
   pending: boolean;
+  /** The roster the predictions (or the error) above were worked out for: null until a run has answered, so a page can hold
+   *  its cards back from the first render with data until the first answer, not only while a run is in flight. */
+  settledFor: RosterData | null;
 }
 
 /** Predictions for the roster on each day. At most one run is live: a newer one (or unmounting) aborts the older. */
@@ -50,6 +53,7 @@ export function usePredictions(
   const [predictions, setPredictions] = useState<SquadPredictions>(() => new Map());
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [settledFor, setSettledFor] = useState<RosterData | null>(null);
   const key = asOfs.map(isoDay).join(",");
   // Days, not Date identities, decide when to run again.
   const days = useMemo(() => asOfs, [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,6 +63,7 @@ export function usePredictions(
     if (data === null) {
       setPredictions(new Map());
       setPending(false);
+      setSettledFor(null);
       return;
     }
     const controller = new AbortController();
@@ -67,16 +72,18 @@ export function usePredictions(
       (result) => {
         if (controller.signal.aborted) return;
         setPredictions(result);
+        setSettledFor(data);
         setPending(false);
       },
       (e: unknown) => {
         if (controller.signal.aborted) return;
         setError(e instanceof Error ? e.message : String(e));
+        setSettledFor(data);
         setPending(false);
       },
     );
     return () => controller.abort();
   }, [data, days, runner]);
 
-  return { predictions, error, pending };
+  return { predictions, error, pending, settledFor };
 }

@@ -220,4 +220,70 @@ describe("RowersPage", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Predictions couldn’t be worked out. engine fell over"));
     expect(screen.getByText("Ann Archer", { selector: ".rr-name" })).toBeInTheDocument();
   });
+
+  test("theListWaitsForThePredictionsAndNoRowerFlipsWhenTheyArrive", async () => {
+    let finish: (p: SquadPredictions) => void = () => undefined;
+    const deferred = () => new Promise<SquadPredictions>((resolve) => { finish = resolve; });
+    loadRosterData.mockResolvedValue(rosterData());
+    render(
+      <MemoryRouter initialEntries={["/rowers"]}>
+        <Routes><Route path="/rowers/*" element={<RowersPage clubId="c-1" now={ASOF} runner={deferred} />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Working out predictions…")).toBeInTheDocument();
+    // The roster has loaded and the run has started, but no card, no tile and no rower's page shows yet.
+    await waitFor(() => expect(loadRosterData).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText("Ann Archer", { selector: ".rr-name" })).not.toBeInTheDocument();
+    expect(screen.queryByText("behind target")).not.toBeInTheDocument();
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    finish(answers);
+    // Ben is the first in the order and is the one shown from the first card on.
+    expect(await screen.findByRole("article", { name: "Ben Brook" })).toBeInTheDocument();
+    expect(screen.queryByText("Working out predictions…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: "Ann Archer" })).not.toBeInTheDocument();
+  });
+
+  test("wideAnUnknownRowerSaysSoInsteadOfShowingTheFirst", async () => {
+    open("/rowers/nobody");
+    expect(await screen.findByRole("alert")).toHaveTextContent("That rower isn’t in your club.");
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  });
+
+  test("theDayMovesOnWhenTheTabIsShownOnALaterDay", async () => {
+    const days: Date[] = [];
+    loadRosterData.mockImplementation(async (_c: unknown, _id: unknown, asOf: Date) => { days.push(asOf); return rosterData(); });
+    const page = (now: Date) => (
+      <MemoryRouter initialEntries={["/rowers"]}>
+        <Routes><Route path="/rowers/*" element={<RowersPage clubId="c-1" now={now} runner={runner} />} /></Routes>
+      </MemoryRouter>
+    );
+    const view = render(page(ASOF));
+    await rowOf("Ann Archer");
+    expect(days).toHaveLength(1);
+    // The same day shown again: nothing reloads.
+    document.dispatchEvent(new Event("visibilitychange"));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(days).toHaveLength(1);
+    // The next morning, the tab shown again: the whole page is worked out as of the new day.
+    const morning = new Date(2026, 9, 8, 9);
+    view.rerender(page(morning));
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(days).toHaveLength(2));
+    expect(days[1]).toEqual(morning);
+  });
+
+  test("tryAgainWorksOutTheDayAgain", async () => {
+    const days: Date[] = [];
+    loadRosterData.mockImplementationOnce(async () => { throw new Error("offline"); });
+    loadRosterData.mockImplementation(async (_c: unknown, _id: unknown, asOf: Date) => { days.push(asOf); return rosterData(); });
+    render(
+      <MemoryRouter initialEntries={["/rowers"]}>
+        <Routes><Route path="/rowers/*" element={<RowersPage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await rowOf("Ann Archer");
+    expect(days).toEqual([ASOF]);
+  });
 });

@@ -826,5 +826,58 @@ behind this week's target, and one with a 2k test. Compare each line with the **
 10. **Dark and light:** switch the computer between dark and light mode. Text, red flags, the bars and the chart stay
     readable in both.
 
-**Not on the web (the iPhone has them):** the Squads button beside the title, tapping a test to open its history and
-tapping a post to open it. Say if you want any of them added.
+11. **A test opens its PB history.** On a rower's page click the **2k** line under **Tests** (a rower with at least two 2k
+    results, ideally one set more than 3 months ago).
+    - [ ] The address becomes `/coach/rowers/<id>/pb/2k` and the page beside the list (on a narrow window the whole page,
+      with **Back**) shows **PB history · 2K** and the rower's name under it. **Back to rower** returns to the rower.
+    - [ ] A card **Current personal best** with the time in purple, its day (for example **14 Sep 2026**) and on the right
+      **0:24.8 faster** (a timed test says **500m further**). With only one result there is no such tag.
+    - [ ] **3 months · 6 months · All time**, with **All time** chosen. Choose **3 months**: only the personal bests in
+      those months stay; with none it says **No personal bests in this period.** and the current best card stays.
+    - [ ] **PB progression** with **Lower is faster** (a timed test: **Higher is further**) and **Time · min:sec** under
+      it. A line with a dot for every personal best, five dashed grid lines with times at the side, the first and last
+      month under the ends (for example **Jan 26**), the chosen dot purple with a dashed line through it.
+    - [ ] Under the chart: the chosen result's day, **Latest personal best** (or **Personal best**) and its time. Click
+      another dot, or the chart, move the slider, or click **Previous** / **Next** (or a row below): all of them move the
+      same choice. Press Tab to reach the dots and Enter to pick one.
+    - [ ] **Personal best history**: newest first, each row a day, **Current PB** (blue) on the latest and **Personal
+      best** on the others, and the time on the right.
+    - [ ] A test with no results says **No 2k results yet.** Switch the network off and reload: **Couldn’t load this
+      history.** with **Try again**.
+    - [ ] Compare with the same test on the iPhone (tap the 2k line): same current best, same gain, same list.
+12. **A post tile opens the post.** On a rower's page click a photo square under **Posts**.
+    - [ ] The address becomes `/coach/rowers/<id>/post/<session id>`. The page shows the workout's name (or **Training**),
+      the day, the rower's name and initials, then the photos with dots under them when there are several.
+    - [ ] Swipe sideways with the trackpad, or use the arrows, to move between photos: every screen of every piece in
+      workout order, then any extra photos. A small selfie sits on the photo when there is one; click it to swap it with
+      the first photo.
+    - [ ] Click a photo: it opens larger. Left and right arrow keys move between photos, click the picture to zoom in and out,
+      **Close** or Escape leaves.
+    - [ ] A test post starts with a purple card: **2k test**, the time, **Personal best** if it is one, and a line like
+      **3rd overall, 1st novice women**.
+    - [ ] **SESSION TOTAL** with the metres, the time, the average split with **/500m**, an **EDITED** tag when a number
+      was changed after the photos were read (or **Logged later** for a post without photos), and **Posted Thu 3 Dec 2026
+      at 18:42**.
+    - [ ] **SPLIT BREAKDOWN** with the number of pieces: each piece's photo, its name (**WARMUP**, the workout's name for the
+      main piece, **COOLDOWN**), metres, time, split and rate (**r18**; a dash when there is none). An interval piece has
+      its reps underneath (#, Time, Metres, /500m, Rate) with the fastest split in purple, and only when every rep is
+      there. Click the heading to fold it.
+    - [ ] Reactions as emoji with counts when there are any (nothing to add one). The caption, **with Ben and Cat** when
+      they trained with others, then **COMMENTS**: **No comments yet.**, or the last three with **View all N**. There is no
+      box to write a comment, and a line says **You can see this as their coach. Only people they share it with can comment
+      or react.**
+    - [ ] Click a private rower's post in a club you coach (or paste another club's post id after `/post/`): **This post
+      isn’t available.** when the database hides it.
+    - [ ] Compare with the same post on the iPhone: same photos, totals, pieces, reps, reactions and comments.
+13. **The list waits for the predictions.** Reload the Rowers page.
+    - [ ] Under the title you see **Working out predictions…** and no cards (and no page beside) until the predictions are in;
+      then the first rower appears at once with its predicted time, with no card changing afterwards. If the predictions
+      fail, the list shows with a red line saying so.
+14. **The day moves on.** Leave the Rowers page open overnight (or change the computer's clock past midnight), then click
+    back to its browser tab.
+    - [ ] The list reloads and **This week** is the new day's week. Also, **Try again** after a failed load works out the
+      day as of that moment.
+15. **Without details.** If the rower's age and weight can't be read (the iPhone shows none either), the page shows with no
+    **Age** or kg chips and no red message.
+
+**Not on the web (the iPhone has it):** the Squads button beside the title (it comes with Squads in Task 5.2).

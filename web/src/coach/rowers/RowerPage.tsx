@@ -45,7 +45,8 @@ export function RowerPage(
       try {
         const supabase = client ?? getSupabase();
         const [details, posts, rows, club, marked] = await Promise.all([
-          athleteDetails(supabase, [rower.id]),
+          // Age and weight are extra, as on the iPhone (`try?`): without them the page shows no age or weight chips.
+          athleteDetails(supabase, [rower.id]).catch((): Record<string, AthleteDetail> => ({})),
           rowerPosts(supabase, rower.id),
           rowerTests(supabase, rower.id),
           clubTests(supabase, clubId),
@@ -90,13 +91,13 @@ export function RowerPage(
           {!extras && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
           {extras && (
             <>
-              <Section title="Tests"><TestsCard lines={extras.tests} weightKg={weightKg} /></Section>
+              <Section title="Tests"><TestsCard lines={extras.tests} weightKg={weightKg} rowerId={rower.id} /></Section>
               {extras.marks.length > 0 && (
                 <Section title={`Attendance · ${extras.span}`} trailing={marksTrailing(extras.marks)}>
                   <AttendanceStrip marks={extras.marks} />
                 </Section>
               )}
-              <Section title="Posts"><PostsGrid posts={extras.posts} /></Section>
+              <Section title="Posts"><PostsGrid posts={extras.posts} rowerId={rower.id} /></Section>
             </>
           )}
         </div>
