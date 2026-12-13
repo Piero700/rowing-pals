@@ -9,7 +9,8 @@ import { clubForCode, joinClub, joinWithCode, searchClubs, type ClubResult } fro
 const policyNote = (c: ClubResult) =>
   c.joinPolicy === "invite_only" ? "Invitation only: use a code" : c.joinPolicy === "approval" ? "Approval needed" : "Open";
 
-export function JoinClubScreen({ onDone }: { onDone: () => void }) {
+/** `onCreateClub` shows a Create a club button; only /coach passes it. */
+export function JoinClubScreen({ onDone, onCreateClub }: { onDone: () => void; onCreateClub?: () => void }) {
   const [text, setText] = useState("");
   const [results, setResults] = useState<ClubResult[]>([]);
   const [code, setCode] = useState("");
@@ -95,6 +96,11 @@ export function JoinClubScreen({ onDone }: { onDone: () => void }) {
           Join with code
         </button>
       </form>
+      {onCreateClub && (
+        <button className="form-link" type="button" onClick={onCreateClub}>
+          Create a club
+        </button>
+      )}
     </main>
   );
 }

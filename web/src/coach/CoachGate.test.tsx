@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import { CoachApp } from "./CoachApp";
 
@@ -11,7 +11,7 @@ vi.mock("../lib/supabase", () => ({
     from: (table: string) => ({
       select: () => ({
         eq: () => {
-          const rows = table === "athlete_private" ? [{ birth_date: "2000-01-01" }] : [profile];
+          const rows = table === "athlete_private" ? [{ birth_date: "2000-01-01" }] : table === "club_join_requests" ? [] : [profile];
           return Object.assign(Promise.resolve({ data: rows, error: null }), {
             maybeSingle: () => Promise.resolve({ data: profile, error: null }),
           });
@@ -55,4 +55,13 @@ test("aCoachGetsPastTheGate", async () => {
   open();
   expect(await screen.findByRole("main")).toBeInTheDocument();
   expect(screen.queryByText(/coach pages are for/)).not.toBeInTheDocument();
+});
+
+test("noClubOffersCreateAClubAndGoBack", async () => {
+  profile = { username: "jo", club_id: null, is_coach: false, club_role: null };
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Create a club" }));
+  expect(await screen.findByRole("heading", { name: "Create a club" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(await screen.findByRole("heading", { name: "Find your club" })).toBeInTheDocument();
 });

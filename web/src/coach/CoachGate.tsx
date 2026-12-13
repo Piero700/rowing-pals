@@ -8,6 +8,7 @@ import { loadSetupState } from "../setup/setupService";
 import { UsernameScreen } from "../setup/UsernameScreen";
 import { WaitingScreen } from "../setup/WaitingScreen";
 import { coachGate } from "./gate/coachGate";
+import { CreateClubScreen } from "./club/CreateClubScreen";
 import { NotCoachScreen } from "./gate/NotCoachScreen";
 
 type Loaded = Awaited<ReturnType<typeof loadSetupState>>;
@@ -20,6 +21,7 @@ const SIGNED_OUT: Loaded = {
 export function CoachGate() {
   const [state, setState] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
+  const [creatingClub, setCreatingClub] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -61,7 +63,17 @@ export function CoachGate() {
     case "birthDate":
       return <BirthDateScreen onDone={load} onDeleted={() => setState((s) => (s ? { ...s, signedIn: false } : s))} />;
     case "club":
-      return <JoinClubScreen onDone={load} />;
+      return creatingClub ? (
+        <CreateClubScreen
+          onDone={() => {
+            setCreatingClub(false);
+            void load();
+          }}
+          onCancel={() => setCreatingClub(false)}
+        />
+      ) : (
+        <JoinClubScreen onDone={load} onCreateClub={() => setCreatingClub(true)} />
+      );
     case "waiting":
       return <WaitingScreen clubName={state.requestClub?.name ?? null} onDone={load} />;
     case "makeMeCoach":
