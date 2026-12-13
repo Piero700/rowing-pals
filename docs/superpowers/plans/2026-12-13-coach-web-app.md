@@ -17,6 +17,9 @@ Predictions come from the Pace Engine rewritten in TypeScript, run in a Web Work
 numbers below, such as §2.8, are Part 2's). Visual reference: canvas **Coach web app · 5 versions**, board V1
 (https://claude.ai/artifact/UPHt6zJ7EbkGJzeaXrZh33). Every task's implementer reads the spec section it names.
 
+**Status:** approved by the user, 13 Dec 2026, to be built task by task (superpowers:subagent-driven-development:
+a fresh implementer per task and a reviewer before the next).
+
 ## Global Constraints
 
 - Same words as the iPhone app wherever the spec quotes them; UK English ("metres", "colour").
