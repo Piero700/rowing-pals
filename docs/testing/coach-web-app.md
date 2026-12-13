@@ -728,16 +728,40 @@ existing data. It is safe to run twice.
 5. Click **Run** a second time.
    - [ ] It says **Success. No rows returned** again (running it twice does no harm).
 
-**Check it afterwards.** Do not paste anything yet. Send me a screenshot of the rower's profile in the app (or of their
-row in Supabase → Table Editor → `profiles`) and of the coach's account (Table Editor → `profiles`, the coach's row), so
-I can fill in the two ids and give you the exact query. It will look like this, with the ids left for me to fill in:
+**Check it afterwards, no ids needed.** Paste this in a new query and Run. It only reads.
 
 ```sql
--- Run as the coach's session in the web page, not here; this only reads the result.
+select
+  (select count(*) from information_schema.columns
+    where table_name = 'declared_bests' and column_name = 'entered_by') as entered_by_column,
+  (select count(*) from pg_proc
+    where proname in ('coach_set_declared_best', 'coach_delete_declared_best')) as functions,
+  (select count(*) from pg_trigger
+    where tgname in ('declared_bests_guard_entered_by', 'declared_bests_stash_entered_by')) as triggers;
+```
+
+- [ ] It shows `entered_by_column` **1**, `functions` **2** and `triggers` **2**.
+
+**Checking a saved score later.** When you have added a score on the web page, tell me and send a screenshot of
+Supabase → **Table Editor** → `profiles` showing the rower's row and the coach's row (the `id` column), so I can fill in
+the ids. The query will look like this, ids left for me:
+
+```sql
 select id, user_id, distance_m, time_ms, set_on, entered_by
 from declared_bests
 where user_id = '<ROWER_ID>' and entered_by = '<COACH_ID>';
 ```
 
-After you add a score on the web page (3.x checks, added with the screen), this should show one row with the distance,
-time and day you typed, and `entered_by` set to the coach's id.
+It should show one row with the distance, time and day you typed and `entered_by` the coach's id.
+
+**What to know before testing a score**
+
+- The coach's score **replaces the rower's own best for that test** (a 2k score replaces their 2k; a 30 minute score
+  replaces their 30 minute best and never a distance best such as 7,500 m). Other bests are untouched. A time that is not
+  one of the standard tests only replaces a best with the same distance and the same time.
+- To appear on a test leaderboard the rower needs a **gender** set on their profile (and the score must be one of the
+  standard tests).
+- The leaderboard date comes from when the best was **first saved**, not the day you typed as the rowing date. That is
+  how entered bests already work; the typed day is what the Pace Engine uses.
+- The rower's own app keeps the "entered by coach" mark while they leave that best unchanged; changing it in Your bests
+  makes it theirs.
