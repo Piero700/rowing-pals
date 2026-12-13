@@ -36,12 +36,12 @@ describe("authService", () => {
       options: { redirectTo: `${location.origin}/coach/` },
     });
   });
-  it("googleReturnsToTheBasePathByDefault", async () => {
+  it("googleReturnsToTheBuildBasePathByDefault", async () => {
     const m = mockClient();
     await signInWithGoogle(m.client);
     expect(m.auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: "google",
-      options: { redirectTo: `${location.origin}/go/` },
+      options: { redirectTo: `${location.origin}${import.meta.env.BASE_URL}` },
     });
   });
   it("signs in a username through username-auth and sets the session", async () => {
