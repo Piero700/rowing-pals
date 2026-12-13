@@ -33,6 +33,21 @@ enum Tokens {
 
     /// Four accent roles, each with exactly one job. Never use one of these outside the role
     /// named here — see the handoff doc if a new use case doesn't obviously fit one of them.
+    /// Who's available by group (decision 123): the week grid and the COX pill.
+    enum Availability {
+        /// The rower's name column in the week grid.
+        static let nameColumn: CGFloat = 96
+        /// A practice heading ("Mon" over "AM"), a rower's row and the "Can come" row.
+        static let headingHeight: CGFloat = 36
+        static let rowHeight: CGFloat = 40
+        static let footHeight: CGFloat = 32
+        /// Past this many practices the ticks scroll sideways, each column this wide.
+        static let maxFittedColumns = 9
+        static let scrolledColumn: CGFloat = 30
+        static let groupDot: CGFloat = 12
+        static let coxPillHeight: CGFloat = 20
+    }
+
     /// Who's available groups (decision 123): one colour each, used only to mark the group.
     enum Group {
         static let seniorMen = Color(light: Color(hex: 0xA85413), dark: Color(hex: 0xF59E5B))

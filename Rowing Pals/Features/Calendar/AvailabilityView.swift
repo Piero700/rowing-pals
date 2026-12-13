@@ -5,9 +5,10 @@
 
 import SwiftUI
 
-/// Who's available (CoachAvailability; decision 68), from the Calendar's header: This week · Next
-/// week, every session at a glance (a bar of who can and can't), the chosen session's Available,
-/// Can't make it and No answer yet, and the races coming up.
+/// Who's available (CoachAvailability; decision 68, by group since decision 123), from the
+/// Calendar's header: This week · Next week, the week's ticks for each rower in four groups (open
+/// and close each), every session at a glance, the chosen session's Available list by group, and
+/// the races coming up.
 struct AvailabilityView: View {
     @State private var viewModel = AvailabilityViewModel()
     @Environment(\.dismiss) private var dismiss
@@ -49,6 +50,7 @@ struct AvailabilityView: View {
                         .padding(.horizontal, 4)
                         .padding(.top, Tokens.Spacing.loose)
                 } else {
+                    weekGroups
                     glance
                     if let practice = viewModel.selected {
                         selectedSession(practice)
@@ -66,6 +68,29 @@ struct AvailabilityView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
+    }
+
+    // MARK: - The week by group (decision 123)
+
+    private var weekGroups: some View {
+        let practices = viewModel.practices
+        let labels = practices.map(viewModel.columnLabel)
+        let spoken = practices.map(viewModel.glanceLabel)
+        return ForEach(viewModel.weekGroups) { group in
+            VStack(alignment: .leading, spacing: 0) {
+                AvailabilityGroupHeader(group: group.group,
+                                        trailing: "\(group.rows.count) rower\(group.rows.count == 1 ? "" : "s")",
+                                        isOpen: !viewModel.closedWeekGroups.contains(group.group)) {
+                    viewModel.toggleWeek(group.group)
+                }
+                AvailabilityWeekGroupCard(group: group, practices: practices, labels: labels, spoken: spoken,
+                                          selectedId: viewModel.selected?.id,
+                                          isOpen: !viewModel.closedWeekGroups.contains(group.group)) {
+                    viewModel.selectedId = $0
+                }
+            }
+            .padding(.top, Tokens.Spacing.loose)
+        }
     }
 
     // MARK: - At a glance
@@ -152,7 +177,7 @@ struct AvailabilityView: View {
 
     @ViewBuilder
     private func selectedSession(_ practice: Practice) -> some View {
-        let lists = viewModel.lists(for: practice)
+        let groups = viewModel.availableGroups(for: practice)
         let calendar = viewModel.calendar
         VStack(alignment: .leading, spacing: 2) {
             Text("\(CalendarRules.dayLabel(practice.startsAt, calendar: calendar)) · \(CalendarRules.time(practice.startsAt, calendar: calendar)) \(practice.displayTitle.lowercased())")
@@ -167,9 +192,30 @@ struct AvailabilityView: View {
         }
         .padding(.horizontal, 4)
         .padding(.top, Tokens.Spacing.group)
-        AnswerListCard(title: "Available", people: lists.available) { navigate(.coachRower($0)) }
-        AnswerListCard(title: "Can’t make it", people: lists.cant) { navigate(.coachRower($0)) }
-        AnswerListCard(title: "No answer yet", people: lists.none) { navigate(.coachRower($0)) }
+        HStack(alignment: .firstTextBaseline) {
+            Text("Available")
+                .textStyle(Typography.sectionTitle)
+                .foregroundStyle(Tokens.Ink.secondary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            Text("\(viewModel.counts(for: practice).available)")
+                .textStyle(Typography.statLabel)
+                .tabularNumerals()
+                .foregroundStyle(Tokens.Ink.secondary)
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, Tokens.Spacing.sectionTop)
+        if groups.isEmpty {
+            Text("Nobody yet.")
+                .textStyle(Typography.meta)
+                .foregroundStyle(Tokens.Ink.secondary)
+                .padding(.horizontal, 4)
+        }
+        ForEach(groups) { group in
+            AvailabilityGroupList(group: group, isOpen: !viewModel.closedListGroups.contains(group.group),
+                                  onToggle: { viewModel.toggleList(group.group) },
+                                  onOpen: { navigate(.coachRower($0)) })
+        }
         Button {
             Task { await planBoats(for: practice) }
         } label: {
@@ -177,7 +223,7 @@ struct AvailabilityView: View {
         }
         .buttonStyle(.rpGlass)
         .padding(.top, Tokens.Spacing.group)
-        FormFootnote("Only available rowers are offered when you crew the boats.")
+        FormFootnote("Only available rowers are offered when you crew the boats. The boats are saved into this practice, so nothing new is added to the calendar.")
             .guidance()
     }
 

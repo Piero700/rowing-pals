@@ -5,9 +5,9 @@
 
 import Foundation
 
-/// Who's available (CoachAvailability; decision 68): this week's or next week's practices with how
-/// many can and can't make each, then one session's Available (with side), Can't (with reasons)
-/// and No answer lists, and the races coming up.
+/// Who's available (CoachAvailability; decision 68, by group since decision 123): this week's or
+/// next week's practices for every rower in four groups, how many can and can't make each, then
+/// the picked session's Available list by group, and the races coming up.
 @MainActor
 @Observable
 final class AvailabilityViewModel {
@@ -17,6 +17,15 @@ final class AvailabilityViewModel {
         didSet { if week != oldValue { selectedId = nil; Task { await load() } } }
     }
     var selectedId: UUID?
+    /// Groups closed in the week grid and in the Available list; kept while the screen is up.
+    private(set) var closedWeekGroups: Set<RowerGroup> = []
+    private(set) var closedListGroups: Set<RowerGroup> = []
+
+    /// A practice's column heading in the week grid: "Mon" over "AM".
+    struct ColumnLabel: Equatable {
+        let day: String
+        let part: String
+    }
 
     private(set) var weekStart: WeekStart = .monday
     private(set) var practices: [Practice] = []
@@ -68,21 +77,25 @@ final class AvailabilityViewModel {
         "\(CalendarRules.dayLabel(practice.startsAt, calendar: calendar).split(separator: " ").first ?? "") \(CalendarRules.time(practice.startsAt, calendar: calendar))"
     }
 
-    /// The selected session's three lists.
-    func lists(for practice: Practice) -> (available: [AnswerListCard.Person], cant: [AnswerListCard.Person], none: [AnswerListCard.Person]) {
-        let byUser = Dictionary((responses[practice.id] ?? []).map { ($0.userId, $0) }, uniquingKeysWith: { first, _ in first })
-        let audience = audiences[practice.id] ?? []
-        var available: [AnswerListCard.Person] = []
-        var cant: [AnswerListCard.Person] = []
-        var none: [AnswerListCard.Person] = []
-        for member in members where audience.contains(member.id) {
-            switch byUser[member.id]?.answer {
-            case .going: available.append(.init(member: member, detail: member.side?.label))
-            case .cant: cant.append(.init(member: member, detail: byUser[member.id]?.reason.map { "“\($0)”" }))
-            case nil: none.append(.init(member: member, detail: nil))
-            }
-        }
-        return (available, cant, none)
+    /// The week's rowers by group, a tick per practice.
+    var weekGroups: [AvailabilityRules.WeekGroup] {
+        AvailabilityRules.weekGroups(members: members, practices: practices, audiences: audiences, responses: responses)
+    }
+
+    /// Only those who can make `practice`, by group.
+    func availableGroups(for practice: Practice) -> [AvailabilityRules.ListGroup] {
+        AvailabilityRules.availableGroups(for: practice, members: members, audience: audiences[practice.id] ?? [],
+                                          responses: responses[practice.id] ?? [])
+    }
+
+    func toggleWeek(_ group: RowerGroup) { closedWeekGroups.formSymmetricDifference([group]) }
+
+    func toggleList(_ group: RowerGroup) { closedListGroups.formSymmetricDifference([group]) }
+
+    func columnLabel(_ practice: Practice) -> ColumnLabel {
+        let day = CalendarRules.dayLabel(practice.startsAt, calendar: calendar).split(separator: " ").first.map(String.init) ?? ""
+        let hour = calendar.component(.hour, from: practice.startsAt)
+        return ColumnLabel(day: day, part: hour < 12 ? "AM" : "PM")
     }
 
     func counts(for event: ClubEvent) -> CalendarRules.Counts {
