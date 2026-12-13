@@ -111,3 +111,452 @@ There is no sign-out button until the Profile phase, so between each one use a p
    - [ ] You are still signed in and still on **Boats**.
 2. Click **Calendar**, then the browser's **Back** button.
    - [ ] You return to **Boats**.
+
+## 1. Phase 1: the week (Needs you, Calendar, editors, Who's available, register, Attendance, Season, races and events, Share week)
+
+**Before you start**
+
+- Sign in at https://rowingpals.com/coach/ as the **coach** (section 0.3). Have the **rower** signed in on an iPhone
+  (the app, the rower's own Calendar) so each change can be checked there. Without an iPhone, do every web step and
+  skip the lines marked **iPhone**; say which you skipped.
+- Use a club that has at least: four or more rowers across two groups (for example senior men and novice women), one
+  rower who is a cox, a week of practices this week and next week, and some saved registers from the last four weeks.
+  If the club is empty, make some with 1.4 and 1.7 first, then come back to 1.1 and 1.3.
+- **Links to later phases.** Buttons such as **Plan boats for this session**, **Crew boats for this race**, **Open
+  rower**, a rower's name in a list, **Water session**, **Land session** and the Notepad pencil open pages that are
+  built in Phase 2, 3 or 4. Today they show the plain "Needs you" or an empty page. Don't test them here.
+- Where this section says **laptop**, use a window at least 1,024 pixels wide. **Narrow** means a window dragged under
+  1,024 pixels, or the iPad upright.
+
+### 1.1 Needs you (the home)
+
+1. Click **Needs you** in the side bar.
+   - [ ] The title is **Needs you**. Under it, one line with today's date and `planning` the dates of next week
+     (Monday to Sunday, or Sunday to Saturday if the club's week starts on Sunday).
+   - [ ] Top right: **Share week** and **Add**.
+   - [ ] Two totals across the top: **Answered next week** (for example `12 of 20`, small line **Tap to see who hasn’t**)
+     and **Attendance · 4 wks** (a percentage, small line like `3 rowers under 70%`). If nobody has a next-week
+     practice, the first shows a dash and **No practices next week**.
+   - [ ] The side bar's **Needs you** has a number badge. It equals the count under **All** below.
+2. Click the **Answered next week** total.
+   - [ ] It turns picked (outlined) and the list shows only **Not answered** lines. Click it again: back to **All**.
+3. Click the **Attendance · 4 wks** total.
+   - [ ] Only **Coming less** lines show.
+4. Under **Show** click each chip in turn: **All · N**, **Not answered · N**, **Coming less · N**.
+   - [ ] The number on each chip is how many lines it shows. There is no **Not improving** or **Empty seats** chip yet
+     (they come in Phases 2 and 3).
+5. On the **Not answered** chip look at one line.
+   - [ ] It has a round avatar with initials, the rower's name in bold, a coloured group tag (**Senior men**,
+     **Novice women** and so on), and the reason: **Hasn’t said if they can come next week**.
+   - [ ] It has a **Remind** button and a ✓ at the right.
+6. Click the middle of that line (the name or the reason).
+   - [ ] It opens a short list of facts: **Practices next week** (a number) and, if they have been to enough practices,
+     **Attendance · 4 wks** with a percentage. Click again: it closes.
+7. On a **Coming less** line:
+   - [ ] The reason reads **Came to 50% of practices in the last 4 weeks** (the real percentage).
+   - [ ] The fix button is **Open rower** (opens a later phase's page: skip).
+   - [ ] Its facts show **Attendance · 4 wks** in amber and **Practices counted**.
+   - [ ] A rower with fewer than 4 counted practices, or 70% or more, is not listed.
+8. **Remind.** On the **Not answered** chip click **Remind** on one rower (Ben Carter, say).
+   - [ ] A new tab opens at WhatsApp (web.whatsapp.com or the WhatsApp app asks which chat) with the message already
+     written: `Hi Ben, can you say which practices you can make next week? rowingpals.com/go`. Nothing is sent until
+     you choose a chat and press send. Close the tab without sending.
+   - [ ] **Remind all** appears above the list only while **Not answered** is picked. Click it: WhatsApp opens with
+     `Hi Ben, Tom and Sam, can you say …` (first names of every line shown, joined with commas and "and"). Close
+     without sending.
+   - [ ] **iPhone:** Remind does not make an app alert, only the WhatsApp message. The rower's phone shows nothing from
+     this button. (The app's own alerts are checked in 1.4 and 1.10.)
+9. **✓ Done today.** Click the ✓ at the right of one line.
+   - [ ] The line goes. The counts on the chips, the side bar badge and the total's numbers drop by one.
+   - [ ] Under the list: **Done today: 1** and **Undo**.
+10. Clear a second line, then click **Undo**.
+    - [ ] The second line (the one cleared last) comes back, **Done today: 1** remains. Click **Undo** again: the first
+      comes back and **Done today** disappears.
+11. Clear one line and reload the page.
+    - [ ] It is still cleared (this browser remembers it for today).
+    - [ ] It comes back **tomorrow** if it is still true. (To check without waiting: your computer's clock cannot be
+      moved safely, so tick this one tomorrow morning and write the date you ticked it.)
+    - [ ] A line that is cleared and then stops being true (the rower answers) is not counted.
+12. When every line is cleared:
+    - [ ] The card says **Nothing left here. Nice work.**
+13. **Next week** column (on the right on a laptop, under the list when narrow).
+    - [ ] The heading **Next week** with **can come, of N** (N is how many rowers are asked about any practice next
+      week).
+    - [ ] Seven days from the club's first day of the week, each with its practices: time, title, a bar and a number
+      (how many can come). A day with nothing says **Rest day**. Cancelled practices are not shown.
+    - [ ] A practice where **fewer than half** of the rowers it's for can come has an **amber** bar and number. Check
+      one with exactly half (it is not amber) and one below half (amber). A screen reader reads the number as `3 of 8 can come, fewer than
+      half`.
+14. **Reload while the list is open, then change something elsewhere:** have the rower answer **Available** on the
+    iPhone for next week's practice, then on the web click **Calendar** and back to **Needs you**.
+    - [ ] The rower's **Not answered** line is gone. (The page asks for fresh answers when you come back to it if its
+      last load is over 30 seconds old, so wait half a minute between going to **Calendar** and coming back.) **iPhone:** the rower's answer shows on the practice.
+
+### 1.2 Calendar: the month with the week opened
+
+1. Click **Calendar**.
+   - [ ] The title is **Calendar**, with **Share week**, **Who’s available** and **Attendance** at the top right.
+   - [ ] On a laptop: the month card on the left (month name and year, **Previous month** and **Next month** arrows,
+     weekday letters, the weeks, and a key: **Session**, **Race**, **Available**) and today and tomorrow's sections on
+     the right, headed `Today · Sun 13 Dec` and `Tomorrow · Mon 14 Dec`, each with **Add**.
+   - [ ] The week that holds today is opened: each day in it shows chips (a time, an icon and a green tick with how many
+     said **Available**) instead of dots. A day with nothing in an opened week says **Rest**.
+   - [ ] Other weeks show a small dot per session (blue for a session, gold for a race).
+   - [ ] Today's number is marked. Past days are quieter.
+   - [ ] A line under the key says `Weeks start on Monday: change it in Club → Season. Tap a day to open its week.`
+     (or Sunday).
+2. **The week grid fits.** Make the browser window exactly **1,440 pixels** wide (or the nearest your screen allows;
+   write the width down).
+   - [ ] The month card and the day sections both show in full: **no sideways scroll bar** anywhere on the page, and no
+     chip is cut off at the card's edge.
+3. Click another day in a different week.
+   - [ ] That week opens into chips and the previous one closes to dots. The right column now shows that day (headed
+     with just its name and date, like `Fri 4 Dec`, not `Today ·`), and the address bar ends in `/calendar/2026-…` (the day).
+   - [ ] Copy the address, open it in a new tab: you land on the same day.
+4. Click **Next month**, then **Previous month**.
+   - [ ] The month changes. Going to a month that holds today selects today. Going to any other month selects its
+     first day.
+   - [ ] **Today** appears next to the arrows whenever the chosen day is outside today's week. Click it: back to today.
+5. Look at a day with a practice.
+   - [ ] The card shows the start time over the end time, the title and place (`Water · UEA boathouse`), a line under
+     it (the plan summary, who it's for, **every week** if it repeats), and three pills: **N available**, **N can’t**,
+     **N no answer**. The numbers match who answered.
+   - [ ] A practice with a plan (a weights or mixed session) has a small dumbbell in front of its title.
+6. Look at a cancelled practice (cancel one in 1.4 first if there is none).
+   - [ ] Its title is struck through and its pill is **Cancelled**, with no counts and no **Take register**.
+7. A practice that has boats or a land session planned inside it:
+   - [ ] They show as a row inside that practice's card (**Boats** with a line of how many boats, **Land session ·**
+     the title with its time and zone), not as a second item on the day. (The links open Phase 2/4 pages: skip them.)
+8. **Take register** (the row at the bottom of a practice's card).
+   - [ ] It shows on practices today and earlier that aren't cancelled.
+   - [ ] It does **not** show on a practice tomorrow or later.
+9. On a day with a race or event:
+   - [ ] A card with a flag (race) or calendar icon, the name, its days and place, and `N can race · N can’t · N no
+     answer` (**can come** for an event). A race or event that does not ask has no counts.
+10. A day with nothing:
+    - [ ] It says **Nothing on. Use Add to set a practice, a land or water session, a race or an event.**
+11. Under the month (laptop: under the month card; narrow: at the foot):
+    - [ ] **Announcements** and **Challenges** each have a one-line note (**Announcements will show here.**,
+      **Challenges will show here.**: they come in Phase 5).
+    - [ ] A card **Next week’s availability** with a summary, which opens Who's available.
+    - [ ] **Races and events coming up** lists the next ones.
+    - [ ] The last line: **Weekly practices fill in by themselves until their end date.**
+12. **Narrow window:** drag the window under 1,024 pixels.
+    - [ ] The month card sits above the day sections, and Announcements and the rest sit last. Nothing is cut off.
+
+### 1.3 Add menu: seven kinds
+
+1. Click **Add** on a day's section (on **Needs you** it's top right).
+   - [ ] A menu **Add to Fri 4 Dec** (the day's name) opens with seven rows, each with an icon, a bold name, a line
+     under it and a chevron: **Practice**, **Weights session**, **Mixed session**, **Land session**, **Water session**,
+     **Race or regatta**, **Other event**.
+   - [ ] **Escape** or clicking outside closes it.
+2. Click **Practice**.
+   - [ ] The editor opens (1.4) for that day. For **Weights session** and **Mixed session** the editor starts as a
+     weights or mixed session (1.5). **Race or regatta** and **Other event** open the race editor (1.9).
+   - [ ] **Land session** and **Water session** go to Phase 4 and 2's pages: skip them here.
+
+### 1.4 Practice editor: a practice, new and edit
+
+On a **laptop**:
+
+1. Calendar → **Add** → **Practice**.
+   - [ ] The editor opens in the **right column**, beside the month card (which stays). The title is **New practice**,
+     with **‹ Calendar** at the left and **Save** at the right.
+   - [ ] **What** is empty with the placeholder `Water, Erg, Circuits…`, and three quick picks below: **Water**,
+     **Erg**, **Land training**. **Place** has the placeholder `UEA boathouse`.
+   - [ ] **Date** is the day you chose, **Starts** is 06:30, **Ends** is 08:30. **Every week** is off.
+   - [ ] **Squads** shows **Whole club** picked, then each squad as a chip.
+   - [ ] **Remind rowers** is on, with `2 hours before. Rowers can turn this off in Settings.`
+   - [ ] A line says how many rowers are notified: `N rowers are notified. Editing or cancelling this practice or
+     its series notifies them again.`
+   - [ ] **Save** is greyed out (nothing in **What** yet), and a red line says what is missing.
+2. Click **Water**, type a place, set **Starts** 07:00 and look at **Ends**.
+   - [ ] **Ends** moves to 09:00 (two hours after) while you haven't changed it yourself.
+   - [ ] Set **Ends** earlier than **Starts**: a red line says **It has to end after it starts.** and **Save** greys out.
+3. Pick **Novice women** (a squad) in **Squads**.
+   - [ ] **Whole club** unpicks; the notified count changes. Click **Whole club**: the squads unpick.
+4. Turn **Every week** on.
+   - [ ] **Every week** shows the weekday name (`Fridays`) and **Until** appears, eight weeks on. Set **Until** before
+     the first day: a red line **Repeat until a day on or after the first practice.**
+5. Click **Save**.
+   - [ ] You go back to the day. The practice is there, and each following week has one until **Until**.
+   - [ ] The week the clocks change (25 Oct 2026 in London): make a weekly 06:30 practice starting Mon 19 Oct 2026 with
+     **Until** 9 Nov 2026 (the editor lets you pick past days), then go to October and November on the Calendar. It
+     starts at **06:30** on 19 Oct, 26 Oct and 2 Nov, and the week of 25 Oct shows seven separate days. Cancel the
+     series afterwards (step 8).
+   - [ ] **iPhone (rower):** an alert **New practice** arrives, once, naming the coach and the practice (a series says
+     it repeats every week). Tapping it opens the practice; **Available** and **Can’t** answer it. A rower outside the
+     chosen squads gets no alert and no practice.
+6. Click the practice, change **Place**, click **Save**.
+   - [ ] Because it's in a series, a question **Save the change for** asks **This practice only** or **This and the
+     rest of the series**, with **Cancel**. Choose **This practice only**: the other weeks keep their place.
+   - [ ] Change the place again and choose **This and the rest of the series**: this and every later week change.
+   - [ ] **Date** can't be changed on a series practice (greyed). **Every week** and **Until** are greyed too.
+   - [ ] **iPhone (rower):** an alert **Practice changed** arrives for each save; the practice shows the new place.
+7. Open a practice and click **Cancel this practice**.
+   - [ ] A question **Cancel this practice?** says it comes off the calendar and everyone it's for is notified, with
+     **Cancel practice** (red) and **Keep it**. **Keep it** closes the question and changes nothing.
+   - [ ] **Cancel practice**: back on the Calendar the practice is struck through with **Cancelled**.
+   - [ ] **iPhone (rower):** an alert **Practice cancelled**. The practice shows that the coach cancelled it.
+8. Open another series practice and click **Cancel the whole series**.
+   - [ ] **Cancel the whole series?** says this and every later one come off. **Cancel series**: this and every later
+     practice are cancelled; earlier ones stay.
+9. A practice that is not in a series shows only **Cancel this practice**. An already cancelled practice shows neither.
+10. **Leaving with unsaved changes.** Open a practice, type something in **What**, then click **Boats** (or any other
+    side bar item).
+    - [ ] The browser asks **Leave without saving?**. **Cancel** keeps you here with your typing; **OK** leaves.
+    - [ ] With changes made, press the browser's reload or close the tab: the browser's own leave warning appears.
+      (On the iPad, closing the tab does the same.)
+    - [ ] After **Save**, leaving asks nothing.
+11. **A failed save.** Turn the Wi‑Fi off, click **Save**.
+    - [ ] A red line under the buttons starts `Couldn’t save the practice.` and your typing is still there. Turn
+      Wi‑Fi back on and click **Save** again: it saves once, not twice.
+
+On a **narrow window** (under 1,024 pixels, or the iPad upright):
+
+12. Calendar → **Add** → **Practice**.
+    - [ ] The editor is a **page of its own** (the month is not beside it). **‹ Calendar** goes back to the day.
+    - [ ] After **Save**, you are back on the Calendar at that day.
+
+### 1.5 Weights and mixed sessions
+
+1. **Add** → **Weights session**.
+   - [ ] The title is **New weights session**. **What** starts as `Weights`. There is no **Water / Erg / Land
+     training** row of picks.
+   - [ ] A **Plan** card says **No exercises yet**, with **Add exercise**. **Save** is off and the red line says
+     **Add at least one exercise.**
+2. Click **Add exercise**.
+   - [ ] **Add exercise** opens with **Cancel** and **Done**: **Name** (and quick picks), **Sets**, **Measured in**
+     (**Reps** or **Seconds**), **Reps** (or **Seconds**), **Load** (**kg**, **% of max**, **Bodyweight**, **None**)
+     and an optional **Note**.
+   - [ ] **Done** stays off until the name is filled. Use `Back squat`, 4 sets, 6 reps, **kg**, **Weight** 80, Done.
+   - [ ] The exercise shows in the Plan with a detail line like `4 × 6 · 80 kg`. Add a second one.
+   - [ ] **Move up** / **Move down** (↑ and ↓) reorder the rows (the top one's **↑** is greyed, the last one's **↓**
+     too). You can also drag a row by holding it.
+   - [ ] Click an exercise: **Edit exercise** opens with **Remove exercise** in red at the bottom; it takes the item
+     out.
+   - [ ] A weight that isn't a number or is outside 0.5 to 500 kg, or a **% of max** outside 1 to 150, shows a red
+     line and keeps **Done** off.
+3. **Add** → **Mixed session**.
+   - [ ] The title is **New mixed session**, **What** starts as `Circuits`.
+   - [ ] The Plan card has **Add exercise** and **Add erg piece**. The red line says **Add at least one exercise or
+     erg piece.**
+   - [ ] **Add erg piece**: **Measured by** **Time** or **Distance**, the **Time** (typed as digits, the colon goes in
+     as you type) or **Distance** in metres, **Rate · optional**, **Note · optional**. **Remove erg piece** appears
+     when editing.
+   - [ ] A **Rounds** row with **Fewer rounds** (−) and **More rounds** (+), between 1 and 20, with the line `The whole
+     plan, start to finish, this many times.`
+4. Save the weights session, then the mixed session.
+   - [ ] On the Calendar each has a dumbbell in front of its title, and the line under it summarises the plan.
+   - [ ] **iPhone (rower):** the practice shows the plan: exercises with sets, reps and load, and for the mixed one
+     the erg pieces and the number of rounds, in order.
+5. Open the saved weights session, change an exercise, **Save**.
+   - [ ] Weights and mixed sessions in a series ask **This practice only** or **This and the rest of the series**.
+   - [ ] If the practice saves but its plan doesn't (rare: Wi‑Fi off at the wrong moment) a red message says **The
+     practice is saved but its plan isn't. Try again.** with **Retry**. Retry saves only the plan.
+
+### 1.6 Who's available
+
+1. Calendar → **Who’s available**.
+   - [ ] The title is **Who’s available**, with **Share week** and **Calendar** at the top right. **This week** and
+     **Next week** are two chips, with **Next week** picked.
+   - [ ] A line under them: `Mon 14 Dec – Sun 20 Dec · 12 of 20 rowers have answered · All squads`.
+2. For each of the four groups (**Senior men**, **Senior women**, **Novice men**, **Novice women**; a rower without
+   one is in **Not set**):
+   - [ ] A card with the group's name and `N rowers`, a column per practice of the week (`Mon` over `AM` or `PM`),
+     a row of marks per rower (name as `Tom A.`), and at the foot **Can come** with a number per practice.
+   - [ ] Marks: **✓** green is available, **✗** is can't, **–** is no answer, and a **blank cell** is a rower the
+     practice is **not for** (outside its squads).
+   - [ ] **The "no answer" dash is readable in light mode.** Switch your computer to light appearance (or the
+     browser's Settings → Appearance → Light) and look at the **–** marks: each dash is clearly visible against its
+     card, not a faint line you have to hunt for. Then dark mode: also visible. If it is hard to see in either,
+     write which and send a screenshot.
+   - [ ] **The week grid fits.** At 1,440 pixels wide, with a full week of practices (seven or more columns), no card
+     has a sideways scroll bar; every column shares the width.
+3. Click a group's name.
+   - [ ] The rows close (only the header, the columns and **Can come** stay). Click again: they open.
+4. Click a practice's column heading (`Mon` over `AM`) in any card.
+   - [ ] That column is tinted in every group, and **At a glance** below picks the same practice.
+5. **At a glance:**
+   - [ ] One row per practice: `Mon 06:30` and its title, a bar (green for available, grey for can't) and
+     `7 ✓ · 2 ✗`. Click a row: it becomes the picked practice.
+6. **The picked practice** (to the right on a laptop, below At a glance when narrow):
+   - [ ] A heading like `Mon 14 Dec · 06:30 water`, the place under it, then **Available** with a number.
+   - [ ] **Only rowers who said Available** are listed, grouped (**Senior men**, …) with `N of M` on each group header.
+     Rowers who said can't, or haven't answered, aren't listed.
+   - [ ] A cox has a **COX** pill. A rower with a side shows it in grey (**Stroke side**, **Bow side** or their usual).
+   - [ ] **Nobody yet.** shows when nobody has said Available.
+   - [ ] Click a group header: that group's list closes.
+   - [ ] **Plan boats for this session** (a Phase 2 page: skip) and the note about only available rowers being offered.
+7. **This week** / **Next week**: click **This week**.
+   - [ ] The cards change to this week's practices and answers. The one you had picked clears.
+8. **Races** lists races (and events that ask) in that week with `N can race · N can’t · N no answer`; each opens
+   its page (1.10).
+9. A week with no practice says **No practices this week yet. Add them from the Calendar.**
+10. **iPhone (rower):** answer **Can’t** to a practice, then on the web click **This week** / **Next week** to
+    reload it: the rower's mark becomes **✗**.
+
+### 1.7 Take the register (iPad held sideways)
+
+Do this on an **iPad held sideways** (1,180 × 820), or, without one, a laptop browser window dragged to **1,180 by 820**
+pixels. On a narrow window it is one column; check that too.
+
+1. Calendar → today's (or an earlier) practice → **Take register**.
+   - [ ] The title is **Register**, with **Calendar** at the left. There is no **Save** at the top.
+   - [ ] A card with the practice's title, who it's for (**Whole club** or the squads) as a small tag, a line `Mon 14
+     Dec · 06:30–08:30 · UEA boathouse`, and four counts: **present**, **late**, **absent**, **excused**.
+   - [ ] A note: **“Suggested” ticks come from sessions posted today: check them before saving. Your mark always counts
+     over the rower’s own answer.**
+   - [ ] A heading `Whole club · 20` and the rowers below in **two columns** (sideways), one on a narrow window.
+2. Look at one rower.
+   - [ ] Their initial, their name, a line of what they said and did (`Said available · checked in 06:28`, `Can’t make
+     it · “Exam tomorrow”`, `No reply · posted a session today`, `No reply`), and four buttons: **Present**,
+     **Late**, **Absent**, **Excused** (one picked).
+   - [ ] Starting marks: checked in → **Present**. Posted a session today (not checked in) → **Present** with a
+     **Suggested** tag. Said Can't → **Excused**. Said Available but didn't check in → **Absent**. No reply and no
+     session → nothing picked.
+   - [ ] Every button is at least a finger wide (easy to hit on the iPad).
+3. Tap **Late** on one rower, **Absent** on another.
+   - [ ] The four counts at the top change straight away.
+   - [ ] A **Suggested** tag shows only while that rower's mark is **Present**: tap another mark and it hides; tap
+     **Present** again and it comes back. It goes for good once you save.
+4. Scroll the list.
+   - [ ] **Save register** stays at the **bottom** of the window as you scroll, not at the end of the list.
+5. Tap **Save register**.
+   - [ ] It says **Saving…** and you go back to the Calendar at that practice's day.
+6. Reopen the register.
+   - [ ] Your marks are kept, with **Suggested** gone. Change one rower from **Present** to **Late**, save and reopen:
+     their row says `You changed Present → Late at 17:45` (the time you made the change; your name instead of
+     **You** if another coach does it).
+7. Change a mark and, without saving, click **Boats** in the side bar.
+   - [ ] **Leave without saving?** appears. After saving, it doesn't.
+8. A practice with nobody in it says **Nobody is in the squads this practice is for.** and **Save register** is off.
+9. A failed save: Wi‑Fi off, **Save register**:
+   - [ ] A red line **Couldn’t save the register.** and your marks are still there.
+10. **iPhone (coach):** the same practice's register shows the same marks.
+11. Rotate the iPad upright:
+    - [ ] One column; the page stays on the same register; **Save register** is still at the foot.
+
+### 1.8 Attendance
+
+1. Calendar → **Attendance**.
+   - [ ] The title is **Attendance** with **‹ Calendar**. A card: **Current term** with its name and dates, and
+     **Edit dates** (which opens **Club**, 1.9). With no term holding today it says **No term set for today**.
+   - [ ] Three choices: **This term**, **4 weeks**, **Custom**. **This term** is picked.
+2. Look at the lists (side by side on a laptop, stacked when narrow):
+   - [ ] **By squad**: each squad with `N of M practices` and a percentage, highest first. **No squads yet.** if none.
+   - [ ] **By rower**, with **Lowest first**: each rower who has something counted, with their squad and `N of M`,
+     lowest percentage first. Rowers with nothing counted aren't listed. **No registers taken in these dates yet.** if
+     none.
+   - [ ] Under them: **Present and Late count as attended. Excused practices are left out of the total.**
+   - [ ] Cancelled practices and practices that haven't started aren't counted.
+3. Pick **4 weeks**.
+   - [ ] The lists reload for the last 28 days to today.
+4. Pick **Custom**.
+   - [ ] **From** and **To** date boxes appear (28 days ago, and today). Change them: the lists reload. Put **From**
+     after **To**: it still works (the two swap).
+5. With no term set, **This term** says **Set this term’s dates with Edit dates, or choose 4 weeks or Custom.**
+6. Add up one rower by hand from the registers (for example 3 present, 1 late, 1 absent, 1 excused):
+   - [ ] They show `4 of 5` (80%).
+7. **iPhone (coach):** Calendar → Attendance for the same dates shows the same percentages.
+8. Click a rower's name in **By rower**: it opens a rower's page, built in Phase 3. Skip.
+
+### 1.9 Club → Season: terms and Week starts on
+
+1. Click **Club** in the side bar.
+   - [ ] The title is **Club**. A section **Season** has **Term dates** with **Save** (greyed), the note **Attendance’s
+     This term counts from the first day of the term holding today.**, one card per term and **Add a term**. Below,
+     **Week starts on** with **Monday** and **Sunday**.
+2. Click **Add a term**.
+   - [ ] A new card: **Term** (placeholder `Autumn`), **First day** (the day after the last term, or today), **Last
+     day** (ten weeks on), **Delete term** in red. **Save** stays off until **Term** has a name.
+   - [ ] Give it no name: red **Give every term a name.** Set **Last day** before **First day**: red **A term has to
+     end on or after its first day.**
+3. Name it `Spring`, click **Save**.
+   - [ ] **Saved.** appears under the cards. Reload: the term is still there.
+4. Change a term's **Last day** and save; delete one with **Delete term** then **Save**.
+   - [ ] Only what changed is sent. The deleted term is gone after reload.
+   - [ ] Edit something without saving, then click **Calendar**: **Leave without saving?** appears.
+5. Go to **Attendance**.
+   - [ ] **Current term** shows the term holding today with its dates.
+6. **Week starts on:** click **Sunday**.
+   - [ ] The choice changes at once, with no Save button. Go to the Calendar: the weekday letters start with **S**,
+     the opened week runs Sunday to Saturday, and the note under the month says **Weeks start on Sunday**.
+   - [ ] Who's available's weeks and **Next week** on **Needs you** also run Sunday to Saturday.
+   - [ ] **iPhone (coach and rower):** their Calendar's weeks start on Sunday too (a reload or reopening the app may
+     be needed).
+   - [ ] Click **Monday** to put it back.
+7. If the change can't be made (Wi‑Fi off), the choice jumps back and a red line says `Couldn’t change the week
+   start.`
+
+### 1.10 Races and events
+
+1. Calendar → **Add** → **Race or regatta**.
+   - [ ] The title is **New race or event**, with **Race or regatta** and **Other event** (the first picked), **Name**
+     (placeholder `Norwich Autumn Head`), **Place**, **First day**, **More than one day** (off), **Squads**, **Ask who
+     can race**, **Note** and a line saying how many rowers are told. The button is **Add** (greyed until it has a name).
+2. Fill it in, turn **More than one day** on (**Last day** appears, not before **First day**), click **Add**.
+   - [ ] You are back on the Calendar at its first day; the race is on its days with a flag and `0 can race · 0 can’t ·
+     N no answer`. **Races and events coming up** lists it.
+   - [ ] **iPhone (rower):** an alert for the new race or event arrives, naming the coach, the race and its days,
+     and the rower can answer **Available** / **Can’t** under it in the Calendar.
+3. Click the race.
+   - [ ] **Race** page: a card with **Race**, the name, the days, place and squads, the note and three counts (**can
+     race**, **can’t**, **no answer**). Lists **Can race**, **Can’t race**, **No answer yet** (each with a number;
+     **Nobody.** when empty). Rowers show their side or, for can't, their reason in quotes.
+   - [ ] A list over eight shows **and N more**; click it for the rest.
+   - [ ] Buttons **Crew boats for this race** (opens Phase 2: skip) and **Edit race**.
+4. **iPhone (rower):** answer **Can’t** with a reason "Exam", then reload the web race page.
+   - [ ] The rower moves to **Can’t race** with `“Exam”`.
+5. **Edit race**: change the **Name**, click **Save**.
+   - [ ] The name changes everywhere. Choose **Other event** and save: it becomes an event (**Ask who can come**,
+     **can come**, **Can come** lists).
+   - [ ] **iPhone (rower):** the event shows the new name. **No new alert arrives for an edit or a delete: only a new
+     race or event sends one.** (That is how the app works on the iPhone too.)
+6. Turn **Ask who can race** off and save.
+   - [ ] The race page says **Rowers aren’t asked who can come to this one.** and a hint to turn it on in Edit.
+7. **Delete race** (or **Delete event**): click it.
+   - [ ] **Delete Norwich Autumn Head?** says it comes off everyone's calendar with every answer, with **Delete** (red)
+     and **Cancel**. **Delete** takes it off; **iPhone:** gone from the rower's Calendar.
+8. Leaving the editor with a changed **Name** asks **Leave without saving?** (as 1.4, step 10).
+
+### 1.11 Share week: laptop, iPad and the iPhone's picture
+
+1. On the **laptop**: Calendar → **Share week** (or **Needs you** → **Share week**).
+   - [ ] A box **Share week** opens over the Calendar, with **Close**, **Which week** (**This week**, **Next week**),
+     **Who for** (**Whole club** and each squad), a preview picture and the buttons.
+   - [ ] On a laptop the buttons are **Copy picture** (Chrome, Edge, Safari) and **Download picture**; there is no
+     **Share** button (the browser can't share a file there).
+2. Switch **Next week**.
+   - [ ] The preview heading says **Next week** and the dates move on by seven days. They start on the club's chosen
+     first day of the week.
+3. Pick a squad in **Who for**.
+   - [ ] The squad name appears under the heading with the dates. Only that squad's items and the whole-club items show.
+4. A week with nothing: **Nothing planned yet** shows and can still be shared.
+5. Click **Download picture**.
+   - [ ] A file `rowing-pals-week-2026-12-14.png` (the week's first day) is saved to Downloads. Open it: the picture
+     is a dark card with the title, a card per session (day and time in blue), the footer **Attendance can be done at
+     rowingpals.com/go** and the **ROWING PALS** name.
+6. Click **Copy picture**, then paste into a chat or a document (⌘V).
+   - [ ] **Picture copied.** appears and the paste shows the same picture.
+7. **Compare with the iPhone.** Make the same picture on the iPhone: Calendar → the share icon → same **Which week**
+   and **Who for** → **Save Image** (or send it to yourself). Put the iPhone's picture and the downloaded one side by
+   side on the laptop.
+   - **What counts as a pass:** the same title, dates, who-it's-for line, the same rows in the same order with the
+     same days and times, no rower names, no cancelled practices, the same footer and name; the same colours (dark
+     ground, blue times) and the same proportions. **Line breaks inside a long title may differ**, because the web
+     picture is drawn with the browser's fonts and the iPhone's with Apple's; a title that wraps onto two lines on
+     one and not the other, or slightly different letter shapes, is fine. A missing row, wrong time, a light ground or
+     text cut off at the edge is a fail: send both pictures.
+8. On the **iPad**: Calendar → **Share week** (tap, not hover).
+   - [ ] The buttons include **Share** (and **Download picture**; **Copy picture** if Safari offers it).
+   - [ ] Tap **Share**: the iPad's share sheet opens with the picture and the text **https://rowingpals.com/go**. Choose
+     **WhatsApp** (or **Notes**): the picture goes with the link. Closing the sheet without sharing shows no red error.
+9. Press **Escape** or **Close**: the box closes and you are on the Calendar.
+10. Wi‑Fi off before opening: the box says `Couldn’t load it.` with **Try again**.
+
+### 1.12 What to send back
+
+If anything above didn't match, send a screenshot with the step number. Say which **iPhone** lines you skipped, and the
+window width you used for the 1,440-pixel checks.
