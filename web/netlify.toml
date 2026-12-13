@@ -11,3 +11,8 @@
   from = "/go/*"
   to = "/go/index.html"
   status = 200
+
+[[redirects]]
+  from = "/coach/*"
+  to = "/coach/index.html"
+  status = 200
