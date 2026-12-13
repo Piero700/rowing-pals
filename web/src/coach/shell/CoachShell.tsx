@@ -1,0 +1,35 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { Placeholder } from "./Placeholder";
+import { SideBar } from "./SideBar";
+import { useWide } from "./useWide";
+
+const SCREENS: { path: string; title: string }[] = [
+  { path: "/", title: "Needs you" },
+  { path: "/calendar", title: "Calendar" },
+  { path: "/boats", title: "Boats" },
+  { path: "/workouts", title: "Workouts" },
+  { path: "/rowers", title: "Rowers" },
+  { path: "/compare", title: "Compare" },
+  { path: "/announcements", title: "Announcements" },
+  { path: "/notepad", title: "Notepad" },
+  { path: "/club", title: "Club" },
+  { path: "/profile", title: "Profile" },
+];
+
+/** The signed-in coach's frame: side bar on the left, the chosen screen in the main area. */
+export function CoachShell({ name }: { name: string }) {
+  const wide = useWide();
+  return (
+    <div className="coach-shell">
+      <SideBar name={name} wide={wide} />
+      <main className="coach-main">
+        <Routes>
+          {SCREENS.map((s) => (
+            <Route key={s.path} path={s.path} element={<Placeholder title={s.title} />} />
+          ))}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}

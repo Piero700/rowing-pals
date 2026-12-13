@@ -53,7 +53,7 @@ test("anOwnerWhoIsNotACoachMayMakeThemselvesOne", async () => {
 test("aCoachGetsPastTheGate", async () => {
   profile = { ...profile, is_coach: true };
   open();
-  expect(await screen.findByRole("main")).toBeInTheDocument();
+  expect(await screen.findByRole("navigation", { name: "Coach" })).toBeInTheDocument();
   expect(screen.queryByText(/coach pages are for/)).not.toBeInTheDocument();
 });
 

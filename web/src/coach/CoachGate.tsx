@@ -10,6 +10,7 @@ import { WaitingScreen } from "../setup/WaitingScreen";
 import { coachGate } from "./gate/coachGate";
 import { CreateClubScreen } from "./club/CreateClubScreen";
 import { NotCoachScreen } from "./gate/NotCoachScreen";
+import { CoachShell } from "./shell/CoachShell";
 
 type Loaded = Awaited<ReturnType<typeof loadSetupState>>;
 
@@ -82,7 +83,6 @@ export function CoachGate() {
       return <NotCoachScreen canMakeMeCoach={false} onDone={load} />;
     case "ready":
     case "week":
-      // The shell arrives in Task 0.5.
-      return <main className="form-page" />;
+      return <CoachShell name={state.username ?? "Coach"} />;
   }
 }

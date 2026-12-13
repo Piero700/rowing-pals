@@ -36,6 +36,16 @@
   --hairline: 1px;
   --content-max-width: 480px;
   --weight-title: 700;
+
+  /* Coach web app */
+  --coach-sidebar-width: 232px;
+  --coach-sidebar-icons-width: 72px;
+  --coach-list-width: 380px;
+  --coach-content-max: 1280px;
+  --group-senior-men: #f59e5b;
+  --group-senior-women: #a6e06a;
+  --group-novice-men: #4fc8d6;
+  --group-novice-women: #f38bb8;
 }
 
 @media (prefers-color-scheme: light) {
@@ -189,6 +199,7 @@ a {
   color: var(--accent-brand);
   font: inherit;
   font-size: var(--font-subhead);
+  min-height: var(--row-height);
 }
 
 .setup-field {
@@ -410,4 +421,121 @@ a {
   border-radius: var(--radius-card);
   color: var(--accent-brand);
   font-size: var(--font-footnote);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.coach-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  flex: 0 0 var(--coach-sidebar-width);
+  width: var(--coach-sidebar-width);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-1);
+  background: var(--surface-card);
+  border-right: var(--hairline) solid var(--surface-line);
+  overflow-y: auto;
+}
+
+.coach-sidebar-icons {
+  flex-basis: var(--coach-sidebar-icons-width);
+  width: var(--coach-sidebar-icons-width);
+}
+
+.coach-sidebar-brand {
+  padding: 0 var(--space-1) var(--space-2);
+  font-size: var(--font-body);
+  font-weight: var(--weight-title);
+}
+
+.coach-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--row-height);
+  padding: 0 var(--space-1);
+  border-radius: var(--space-1);
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.coach-nav.active {
+  background: var(--surface-raised);
+  color: var(--accent-brand);
+}
+
+.coach-nav-icon {
+  flex: 0 0 var(--space-3);
+  text-align: center;
+  font-weight: var(--weight-title);
+}
+
+.coach-sidebar-icons .coach-nav {
+  justify-content: center;
+}
+
+.coach-nav-foot {
+  margin-top: auto;
+}
+
+.coach-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.coach-main {
+  flex: 1;
+  min-width: 0;
+  max-width: var(--coach-content-max);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+}
+
+.coach-page h1 {
+  margin-bottom: var(--space-2);
+}
+
+.coach-split {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.coach-split-list {
+  flex: 0 0 var(--coach-list-width);
+  width: var(--coach-list-width);
+}
+
+.coach-split-detail {
+  flex: 1;
+  min-width: 0;
+}
+
+.coach-back {
+  min-height: var(--row-height);
+  margin-bottom: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  color: var(--accent-brand);
+  font: inherit;
 }

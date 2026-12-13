@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthRoutes } from "../auth/AuthRoutes";
 import { CoachGate } from "./CoachGate";
 
@@ -8,8 +8,7 @@ export function CoachApp() {
     <BrowserRouter basename="/coach">
       <Routes>
         {AuthRoutes()}
-        <Route path="/" element={<CoachGate />} />
-        <Route path="*" element={<Navigate to="/sign-in" replace />} />
+        <Route path="/*" element={<CoachGate />} />
       </Routes>
     </BrowserRouter>
   );
