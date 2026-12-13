@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { resetWithCode, sendReset, signIn, signUp } from "./authService";
+import { resetWithCode, sendReset, signIn, signInWithGoogle, signUp } from "./authService";
 
 function mockClient() {
   const session = { user: { id: "u1", email: "j@x.com", user_metadata: { display_name: "Joe", birth_date: "2000-01-02" } } };
@@ -19,6 +19,7 @@ function mockClient() {
     resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
     verifyOtp: vi.fn().mockResolvedValue({ error: null }),
     updateUser: vi.fn().mockResolvedValue({ error: null }),
+    signInWithOAuth: vi.fn().mockResolvedValue({ error: null }),
   };
   const functions = {
     invoke: vi.fn().mockResolvedValue({ data: { access_token: "a", refresh_token: "r", ok: true }, error: null }),
@@ -27,6 +28,22 @@ function mockClient() {
 }
 
 describe("authService", () => {
+  it("googleReturnsToTheGivenPage", async () => {
+    const m = mockClient();
+    await signInWithGoogle(m.client, "/coach/");
+    expect(m.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: `${location.origin}/coach/` },
+    });
+  });
+  it("googleReturnsToTheBasePathByDefault", async () => {
+    const m = mockClient();
+    await signInWithGoogle(m.client);
+    expect(m.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: `${location.origin}/go/` },
+    });
+  });
   it("signs in a username through username-auth and sets the session", async () => {
     const m = mockClient();
     await signIn(m.client, "@Joe.Bloggs", "pw1234");

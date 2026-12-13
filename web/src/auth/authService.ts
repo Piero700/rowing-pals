@@ -145,10 +145,11 @@ export async function resetWithCode(
   await ensureProfileExists(client);
 }
 
-export async function signInWithGoogle(client: SupabaseClient): Promise<void> {
+/** Google sends the person back to `returnTo` (the page they started on): /go/ by default, /coach/ from the coach app. */
+export async function signInWithGoogle(client: SupabaseClient, returnTo: string = import.meta.env.BASE_URL): Promise<void> {
   const { error } = await client.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${location.origin}/go/` },
+    options: { redirectTo: `${location.origin}${returnTo}` },
   });
   if (error) throw error;
 }
