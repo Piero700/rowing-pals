@@ -5,8 +5,9 @@
 
 import SwiftUI
 
-/// One day on the coach's Calendar: its heading with Add, then its practices (with who's available and
-/// Take register), land sessions, water sessions and races.
+/// One day on the coach's Calendar: its heading with Add, then its practices (with who's available,
+/// the boats and land sessions planned inside them, and Take register), land sessions and water
+/// sessions on their own, and races.
 struct CalendarDaySection: View {
     let day: Date
     let viewModel: CoachCalendarViewModel
@@ -56,7 +57,7 @@ struct CalendarDaySection: View {
         .padding(.bottom, Tokens.Spacing.tight)
 
         let practices = viewModel.practices(on: day)
-        let workouts = viewModel.workouts(on: day)
+        let workouts = viewModel.otherWorkouts(on: day)
         let events = viewModel.events(on: day)
         let water = viewModel.waterSessions(on: day)
         if practices.isEmpty && workouts.isEmpty && events.isEmpty && water.isEmpty {
@@ -124,9 +125,11 @@ struct CalendarDaySection: View {
                     chip("\(counts.noAnswer) no answer")
                 }
             }
+            PracticeCardLinks(practice: practice, viewModel: viewModel)
+                // The last row's own height is the room under it.
+                .padding(.bottom, canRegister || !viewModel.hasInside(practice) ? 0 : -Tokens.Spacing.card)
             if canRegister {
                 CardLinkRow(icon: .check, title: "Take register") { navigate(.register(practice.id)) }
-                    // The row's own height is the room under it.
                     .padding(.bottom, -Tokens.Spacing.card)
             }
         }

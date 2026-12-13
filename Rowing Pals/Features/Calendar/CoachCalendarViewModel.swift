@@ -43,10 +43,11 @@ final class CoachCalendarViewModel: MonthWithWeekOpen {
 
     /// For tests: shows these, and does not ask the server. Each practice and event is for
     /// `audiences`, and `responses` holds who answered.
-    func seed(practices: [Practice], events: [ClubEvent] = [], waterSessions: [WaterSession] = [],
-              audiences: [UUID: Set<UUID>] = [:], responses: [PracticeResponse] = []) {
+    func seed(practices: [Practice], events: [ClubEvent] = [], workouts: [CoachWorkout] = [],
+              waterSessions: [WaterSession] = [], audiences: [UUID: Set<UUID>] = [:], responses: [PracticeResponse] = []) {
         isSeeded = true
         self.practices = practices
+        self.workouts = workouts
         self.events = events
         self.waterSessions = waterSessions
         practiceAudiences = audiences
@@ -105,9 +106,8 @@ final class CoachCalendarViewModel: MonthWithWeekOpen {
                                                   kind: .session(RowerCalendarRules.icon(for: practice)),
                                                   mark: .availableCount(counts(for: practice).available)))
         }
-        timed += workouts(on: day).compactMap { workout in
+        timed += otherWorkouts(on: day).map { workout in
             let start = WorkoutRules.startDate(workout, calendar: calendar)
-            if let start, open.contains(where: { start >= $0.startsAt && start < $0.endsAt }) { return nil }
             return (start ?? day, RowerDayChipModel(time: start.map { CalendarRules.time($0, calendar: calendar) },
                                                     kind: .session(.stopwatch), mark: .none))
         }
@@ -147,8 +147,32 @@ final class CoachCalendarViewModel: MonthWithWeekOpen {
         return workouts.filter { $0.workoutDate == text }
     }
 
+    /// The day's water sessions that stand on their own: those planned for an open practice are
+    /// drawn inside it (decision 123).
     func waterSessions(on day: Date) -> [WaterSession] {
-        waterSessions.filter { calendar.isDate($0.startsAt, inSameDayAs: day) }
+        PracticeFold.standalone(waterSessions, practices: practices).filter { calendar.isDate($0.startsAt, inSameDayAs: day) }
+    }
+
+    /// The boats planned for `practice`, shown inside its card.
+    func water(in practice: Practice) -> [WaterSession] {
+        PracticeFold.sessions(in: practice, from: waterSessions)
+    }
+
+    /// Land sessions set inside `practice`'s time, shown inside its card.
+    func workouts(in practice: Practice) -> [CoachWorkout] {
+        guard !practice.cancelled else { return [] }
+        return PracticeFold.workoutsInside(practice, from: workouts, calendar: calendar)
+    }
+
+    /// Whether `practice`'s card holds boats or land sessions.
+    func hasInside(_ practice: Practice) -> Bool {
+        !water(in: practice).isEmpty || !workouts(in: practice).isEmpty
+    }
+
+    /// The day's land sessions that aren't inside one of its open practices.
+    func otherWorkouts(on day: Date) -> [CoachWorkout] {
+        let inside = Set(practices(on: day).flatMap { workouts(in: $0) }.map(\.id))
+        return workouts(on: day).filter { !inside.contains($0.id) }
     }
 
     /// "4 boats crewed · 12 rowers · sent", "· 1 of 4 sent", "· not sent", or "No boats yet".

@@ -49,6 +49,54 @@ struct CoachCalendarMonthTests {
         return (model, [morning, cancelled, wednesday])
     }
 
+    // MARK: Boats and workouts inside their practice (decision 123)
+
+    private static func water(_ practice: Practice?, _ day: Int, _ hour: Int) -> WaterSession {
+        WaterSession(id: UUID(), clubId: UUID(), practiceId: practice?.id, eventId: nil, title: "Water",
+                     startsAt: at(day, hour), meetAt: nil, plan: nil, createdBy: nil)
+    }
+
+    private static func folded(standalone: Bool = false) -> (CoachCalendarViewModel, Practice, WaterSession, CoachWorkout) {
+        let practice = practice(1, 6, title: "Water")
+        let session = water(standalone ? nil : practice, 1, standalone ? 15 : 6)
+        let workout = CoachWorkout(id: UUID(), clubId: UUID(), createdBy: nil, title: "Steady",
+                                   workoutDate: WorkoutRules.dayText(at(1, 0), calendar: calendar), startTime: "06:30:00",
+                                   description: nil, zone: nil, testKey: nil, pieces: [], audience: .club)
+        let model = CoachCalendarViewModel()
+        model.seed(practices: [practice], workouts: [workout], waterSessions: [session])
+        return (model, practice, session, workout)
+    }
+
+    private static var tuesday: Date { calendar.startOfDay(for: at(1, 0)) }
+
+    @Test func foldedWaterAddsNoChip() {
+        let (model, _, _, _) = Self.folded()
+        #expect(model.chips(on: Self.tuesday).count == 1)
+    }
+
+    @Test func foldedWaterAddsNoDot() {
+        let (model, _, _, _) = Self.folded()
+        #expect(model.dotCount(on: Self.tuesday) == 1)
+    }
+
+    @Test func standaloneWaterStillAChip() {
+        let (model, _, session, _) = Self.folded(standalone: true)
+        #expect(model.chips(on: Self.tuesday).count == 2)
+        #expect(model.waterSessions(on: Self.tuesday) == [session])
+    }
+
+    @Test func waterInPracticeListed() {
+        let (model, practice, session, _) = Self.folded()
+        #expect(model.water(in: practice) == [session])
+        #expect(model.waterSessions(on: Self.tuesday).isEmpty)
+    }
+
+    @Test func workoutInsidePracticeNotOnItsOwn() {
+        let (model, practice, _, workout) = Self.folded()
+        #expect(model.otherWorkouts(on: Self.tuesday).isEmpty)
+        #expect(model.workouts(in: practice) == [workout])
+    }
+
     @Test func chipsShowHowManyAreAvailableAndLeaveCancelledOut() {
         let (model, _) = Self.seeded()
         let monday = Self.calendar.startOfDay(for: Self.at(0, 0))
