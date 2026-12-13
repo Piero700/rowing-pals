@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { FormError, InputRow } from "../../auth/FormBits";
+import { FormError, FormNotice, InputRow } from "../../auth/FormBits";
 import { messageFor } from "../../auth/authService";
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
 import { getSupabase } from "../../lib/supabase";
 import { makeMeCoach } from "../gate/gateService";
 import { maxLength, problem, takenMessage, tidied } from "../rules/clubNameRules";
-import { clubFocusChoices, clubNameIsFree, createClub, joinPolicyChoices, type JoinPolicy } from "./clubService";
+import { clubFocusChoices, clubNameIsFree, createClub, joinPolicyChoices, policyNote, type JoinPolicy } from "./clubService";
 
 /** Create a club (the fields and words of the iPhone's ClubFormView): you become its owner, and may also coach it. */
 export function CreateClubScreen({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
@@ -49,12 +49,20 @@ export function CreateClubScreen({ onDone, onCancel }: { onDone: () => void; onC
     try {
       const client = getSupabase();
       await createClub(client, { name: tidied(name), description, location, policy, focus });
-      if (coach) await makeMeCoach(client);
-      onDone();
     } catch (e) {
       setError(messageFor(e));
       setBusy(false);
+      return;
     }
+    // The club exists now. If making the creator a coach fails, move on anyway: the gate then offers "Make me a coach".
+    if (coach) {
+      try {
+        await makeMeCoach(getSupabase());
+      } catch {
+        /* the gate offers Make me a coach */
+      }
+    }
+    onDone();
   }
 
   return (
@@ -80,11 +88,22 @@ export function CreateClubScreen({ onDone, onCancel }: { onDone: () => void; onC
               ))}
             </select>
           </GroupedRow>
-          <InputRow label="Description" value={description} maxLength={400} placeholder="What brings your crew together?" onChange={(e) => setDescription(e.target.value)} />
+          <div className="grouped-row">
+            <textarea
+              className="grouped-field"
+              aria-label="Description"
+              rows={3}
+              maxLength={400}
+              placeholder="Description: what brings your crew together?"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
           <GroupedRow label="I coach this club">
             <input type="checkbox" aria-label="I coach this club" checked={coach} onChange={(e) => setCoach(e.target.checked)} />
           </GroupedRow>
         </GroupedCard>
+        <FormNotice message={policyNote(policy)} />
         {taken && <p className="form-error" role="alert">{takenMessage(name)}</p>}
         <FormError message={error} />
         <div className="form-gap" />

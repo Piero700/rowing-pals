@@ -39,3 +39,15 @@ export async function clubNameIsFree(client: SupabaseClient, name: string, excep
   if (error) throw error;
   return data === true;
 }
+
+/** The note under the form for the chosen "Who can join" (policyNote in ClubFormView.swift). */
+export function policyNote(policy: JoinPolicy): string {
+  switch (policy) {
+    case "open":
+      return "Anyone can join straight away. Owners can appoint admins or co-owners to help run the club.";
+    case "approval":
+      return "Rowers ask to join; admins, co-owners and the owner accept or decline.";
+    case "invite":
+      return "Only rowers you invite, or who have the club's code, can join.";
+  }
+}

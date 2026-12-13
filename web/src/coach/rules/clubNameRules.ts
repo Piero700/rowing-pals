@@ -13,6 +13,11 @@ export function key(name: string): string {
   return tidied(name).toLowerCase();
 }
 
+/** Whether two names count as the same name. */
+export function isSameName(first: string, second: string): boolean {
+  return key(first) === key(second);
+}
+
 /** Why a name can't be used, in plain words; null when it's fine (it may still be taken). */
 export function problem(name: string): string | null {
   const text = tidied(name);

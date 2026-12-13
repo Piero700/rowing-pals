@@ -69,3 +69,24 @@ test("databaseErrorShownAndNotDone", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Hand over your club first.");
   expect(onDone).not.toHaveBeenCalled();
 });
+
+test("coachStepFailingStillMovesOnWithoutCreatingTwice", async () => {
+  rpc.mockImplementation((fn: string) => {
+    if (fn === "create_club") return Promise.resolve({ data: "club-1", error: null });
+    if (fn === "set_club_coach") return Promise.resolve({ data: null, error: { message: "nope" } });
+    return Promise.resolve({ data: true, error: null });
+  });
+  const onDone = vi.fn();
+  render(<CreateClubScreen onDone={onDone} onCancel={() => {}} />);
+  fill();
+  create();
+  await waitFor(() => expect(onDone).toHaveBeenCalled());
+  expect(rpc.mock.calls.filter((c) => c[0] === "create_club")).toHaveLength(1);
+});
+
+test("policyNoteFollowsTheChoice", () => {
+  render(<CreateClubScreen onDone={() => {}} onCancel={() => {}} />);
+  expect(screen.getByText("Rowers ask to join; admins, co-owners and the owner accept or decline.")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Who can join"), { target: { value: "invite" } });
+  expect(screen.getByText("Only rowers you invite, or who have the club's code, can join.")).toBeInTheDocument();
+});
