@@ -187,21 +187,29 @@ async function weekStartOf(client: SupabaseClient, clubId: string): Promise<Week
 /** The club's water sessions in the window and their boats, counted. They're extra: before the boats migration the
  * Calendar still shows, so a failed read leaves them out. */
 async function waterOf(client: SupabaseClient, clubId: string, from: Date, to: Date): Promise<Pick<MonthData, "waterSessions" | "waterBoats">> {
+  let sessions: WaterSession[];
   try {
-    const sessions = (await paged<Json>((a, b) =>
+    sessions = (await paged<Json>((a, b) =>
       client.from("water_sessions").select("*").eq("club_id", clubId)
         .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString())
         .order("starts_at").order("id").range(a, b))).map(decodeWater);
-    const boats = await pagedIn(client, "session_boats", "id, session_id, sent_at, session_boat_seats(user_id)", "session_id", sessions.map((s) => s.id), ["session_id", "position", "id"]);
-    const waterBoats: Record<string, BoatCounts> = {};
-    for (const [id, group] of Object.entries(groupBy(boats, (b) => str(b, "session_id")))) {
-      const rowers = new Set(group.flatMap((b) => ((b.session_boat_seats as Json[] | null) ?? []).map((s) => optStr(s.user_id)).filter((u): u is string => u !== null)));
-      waterBoats[id] = { boats: group.length, rowers: rowers.size, sent: group.filter((b) => typeof b.sent_at === "string").length };
-    }
-    return { waterSessions: sessions, waterBoats };
-  } catch {
+  } catch (e) {
+    console.warn("Water sessions couldn't be read:", toError(e).message);
     return { waterSessions: [], waterBoats: {} };
   }
+  // Their boats are a second extra: without them the sessions still show.
+  const waterBoats: Record<string, BoatCounts> = {};
+  try {
+    const boats = await pagedIn(client, "session_boats", "id, session_id, sent_at, session_boat_seats(user_id)", "session_id", sessions.map((s) => s.id), ["session_id", "position", "id"]);
+    for (const [id, group] of Object.entries(groupBy(boats, (r) => str(r, "session_id")))) {
+      const rowers = new Set(group.flatMap((r) => ((r.session_boat_seats as Json[] | null) ?? []).map((s) => optStr(s.user_id)).filter((u): u is string => u !== null)));
+      waterBoats[id] = { boats: group.length, rowers: rowers.size, sent: group.filter((r) => typeof r.sent_at === "string").length };
+    }
+  } catch (e) {
+    console.warn("Water boats couldn't be read:", toError(e).message);
+    return { waterSessions: sessions, waterBoats: {} };
+  }
+  return { waterSessions: sessions, waterBoats };
 }
 
 /** The month's Calendar as the iPhone's coach calendar loads it: every day its weeks show, with who each practice and
@@ -345,7 +353,8 @@ export async function savePracticeWithPlan(
 
 // MARK: - The register
 
-/** Saves the register: a mark for each rower given, null clearing one. With `previous` (the marks as they were
+/** Saves the register: a mark for each rower given, null clearing one; a rower whose key is missing is not sent
+ * (left as it is). With `previous` (the marks as they were
  * loaded) only the rowers whose mark changed are sent, and nothing is sent when none did. */
 export async function setMarks(
   client: SupabaseClient, practiceId: string, marks: Record<string, RegisterMark | null>,

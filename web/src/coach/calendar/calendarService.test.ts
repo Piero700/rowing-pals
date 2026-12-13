@@ -370,10 +370,25 @@ describe("reads", () => {
   });
 
   it("waterFailureNeverStopsTheCalendar", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     const f = fake({ clubs: [{ week_starts_on: "monday" }], water_sessions: () => ({ data: null, error: db("relation does not exist") }) });
     const month = await loadMonth(f.client, "c-1", new Date(2026, 11, 1));
     expect(month.waterSessions).toEqual([]);
     expect(month.waterBoats).toEqual({});
+  });
+
+  it("boatFailureKeepsTheSessions", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const f = fake({
+      clubs: [{ week_starts_on: "monday" }],
+      water_sessions: [{ id: "w-1", club_id: "c-1", title: "Water", starts_at: "2026-12-02T06:30:00+00:00" }],
+      session_boats: () => ({ data: null, error: db("relation does not exist") }),
+    });
+    const month = await loadMonth(f.client, "c-1", new Date(2026, 11, 1));
+    expect(month.waterSessions.map((w) => w.id)).toEqual(["w-1"]);
+    expect(month.waterBoats).toEqual({});
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("termsAreRead", async () => {
