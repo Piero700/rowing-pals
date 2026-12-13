@@ -185,7 +185,7 @@ After any change:
 **Phone-tested by the user, 2026-12-13: all passed.** Every checklist from the WhatsApp/web page, edit posts, library
 tests, erg photos and turns, iPhone Duo, coach Calendar month, race-graphic boats, rower Calendar and weights, first-run
 tour, club verification, private posts, minimum age, sign-up emails, automatic leaderboards and predictions; Google sign-in
-on the web page works. Still open: the combined t45 build and coach version CV1–CV3 checklists (see the open-tests page).
+on the web page works. The combined t45 build, coach version CV1–CV3 and Who's available by group were tested too (2026-12-13): no phone tests are open.
 The "waits on" notes below are history.
 
 **On `main` (2026-12-13): Who's available by group, boats inside the practice** (decision 123). Who's available
