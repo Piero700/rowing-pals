@@ -9,6 +9,8 @@ import { RegisterPage } from "../calendar/RegisterPage";
 import { ShareWeekPage } from "../share/ShareWeekPage";
 import { WhosAvailablePage } from "../calendar/WhosAvailablePage";
 import { ClubPage } from "../club/ClubPage";
+import { NeedsYouProvider } from "../needs/NeedsYouContext";
+import { NeedsYouPage } from "../needs/NeedsYouPage";
 import { Placeholder } from "./Placeholder";
 import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
@@ -39,15 +41,17 @@ function InCalendarSlot({ clubId, wide, children }: { clubId: string; wide: bool
 export function CoachShell({ name, clubName = null, clubId = null }: { name: string; clubName?: string | null; clubId?: string | null }) {
   const wide = useWide();
   return (
+    <NeedsYouProvider clubId={clubId}>
     <div className="coach-shell">
       <SideBar name={name} clubName={clubName} wide={wide} />
       <main className="coach-main">
         <Routes>
-          {SCREENS.filter((s) => !(clubId && (s.path === "/calendar" || s.path === "/club"))).map((s) => (
+          {SCREENS.filter((s) => !(clubId && (s.path === "/" || s.path === "/calendar" || s.path === "/club"))).map((s) => (
             <Route key={s.path} path={s.path} element={<Placeholder title={s.title} />} />
           ))}
           {clubId && (
             <>
+              <Route path="/" element={<NeedsYouPage />} />
               <Route path="/calendar" element={<CalendarPage clubId={clubId} />} />
               <Route path="/calendar/practice/new" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
@@ -66,5 +70,6 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
         </Routes>
       </main>
     </div>
+    </NeedsYouProvider>
   );
 }

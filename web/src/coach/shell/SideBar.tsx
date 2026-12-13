@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { useNeedsYou } from "../needs/NeedsYouContext";
 import { NavIcon, type NavIconName } from "./NavIcons";
 
 export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: boolean; gapBefore?: boolean }[] = [
@@ -15,6 +16,7 @@ export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: bo
 
 /** The coach's side bar: full names when wide, icons only (names still read aloud) when narrow. */
 export function SideBar({ name, clubName, wide }: { name: string; clubName: string | null; wide: boolean }) {
+  const open = useNeedsYou().open?.length ?? 0;
   const labelClass = wide ? "coach-nav-label" : "coach-nav-label coach-visually-hidden";
   return (
     <nav className={wide ? "coach-sidebar" : "coach-sidebar coach-sidebar-icons"} aria-label="Coach">
@@ -28,6 +30,9 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
         <NavLink key={item.to} to={item.to} end={item.end} className={item.gapBefore ? "coach-nav coach-nav-gap" : "coach-nav"}>
           <NavIcon name={item.icon} />
           <span className={labelClass}>{item.label}</span>
+          {item.to === "/" && open > 0 && (
+            <span className="coach-nav-badge num" aria-label={`${open} open`}>{open}</span>
+          )}
         </NavLink>
       ))}
       <NavLink to="/profile" className="coach-nav coach-nav-foot">

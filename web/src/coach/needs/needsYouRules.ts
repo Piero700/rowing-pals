@@ -1,0 +1,209 @@
+// Needs you (spec §2.2): the lines the coach has to deal with, as plain functions of what was loaded. Task 1.11 builds
+// the week's lines (not answered, coming less). Boat lines (Task 2.8) and progress lines (Task 3.8) are added to the
+// same `NeedLine` list by their own functions; nothing here changes when they arrive.
+import { addDays, counts, dayLabel, dayText, percentText, share, time, totalsOf, weekStart } from "../rules/calendarRules";
+import type { Totals } from "../rules/calendarRules";
+import type { AttendanceMark, ClubMember, Practice, WeekStart } from "../rules/calendarTypes";
+import { rowerGroupOf, type RowerGroup } from "../rules/rowerGroup";
+import { NEEDS } from "../tokens";
+import type { NextWeekData } from "../calendar/calendarTypes";
+
+export type NeedKind = "notAnswered" | "comingLess" | "notFaster" | "noErgPosts" | "boatUnfinished" | "notCrewed";
+export type NeedFix = "remind" | "openRower" | "seePieces" | "addTestScore" | "crewBoat";
+
+/** One fact opened under a line ("Attendance · 4 wks", "50%"). Only facts that are really known are listed. */
+export interface NeedFact {
+  label: string;
+  value: string;
+  /** "warn" is the amber of a number that is the reason for the line. */
+  tone?: "warn";
+}
+
+export interface NeedLine {
+  kind: NeedKind;
+  rowerId?: string;
+  sessionId?: string;
+  text: string;
+  fix: NeedFix;
+  /** Stable across loads and unique in the list: what a ✓ is remembered by. */
+  key: string;
+  /** The rower's name, or the boat's. */
+  name: string;
+  /** The rower's group (its colour); null for a boat. */
+  group: RowerGroup | null;
+  facts: NeedFact[];
+}
+
+export const FIX_LABELS: Record<NeedFix, string> = {
+  remind: "Remind",
+  openRower: "Open rower",
+  seePieces: "See pieces",
+  addTestScore: "Add a test score",
+  crewBoat: "Crew boat",
+};
+
+export type FilterId = "all" | "notAnswered" | "comingLess" | "notImproving" | "emptySeats";
+
+/** The filter chips, in order. `live` is false until the phase that makes their lines is built; a chip that cannot have a
+ * real count isn't shown. Flip it when Task 2.8 / Task 3.8 add their lines. */
+export const FILTERS: { id: FilterId; label: string; kinds: NeedKind[] | null; live: boolean }[] = [
+  { id: "all", label: "All", kinds: null, live: true },
+  { id: "notAnswered", label: "Not answered", kinds: ["notAnswered"], live: true },
+  { id: "comingLess", label: "Coming less", kinds: ["comingLess"], live: true },
+  { id: "notImproving", label: "Not improving", kinds: ["notFaster", "noErgPosts"], live: false },
+  { id: "emptySeats", label: "Empty seats", kinds: ["boatUnfinished", "notCrewed"], live: false },
+];
+
+/** The lines a filter shows. */
+export function linesFor(lines: NeedLine[], filter: FilterId): NeedLine[] {
+  const kinds = FILTERS.find((f) => f.id === filter)?.kinds;
+  return kinds ? lines.filter((l) => kinds.includes(l.kind)) : lines;
+}
+
+/** What the week's lines are worked out from (NeedsYouService.load). */
+export interface NeedsWeekData {
+  weekStartsOn: WeekStart;
+  /** The club's rowing members. */
+  members: ClubMember[];
+  /** Next week's practices with who each is for and who answered. */
+  nextWeek: NextWeekData;
+  /** The club's practices of the last four weeks (cancelled ones too), and the register's marks for them. */
+  practices: Practice[];
+  marks: AttendanceMark[];
+}
+
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+/** Whole-number percent text of a share, "50%". */
+const pct = (t: Totals) => percentText(t) ?? "–";
+
+/** The marks that count towards the last four weeks to `today`: practices that aren't cancelled, from 27 days back to the
+ * end of today (as Attendance's 4 weeks). */
+function windowMarks(data: NeedsWeekData, today: Date): AttendanceMark[] {
+  const from = addDays(startOfDay(today), 1 - NEEDS.weeks * 7);
+  const to = addDays(startOfDay(today), 1);
+  const ids = new Set(data.practices.filter((p) => !p.cancelled && p.startsAt >= from && p.startsAt < to).map((p) => p.id));
+  return data.marks.filter((m) => ids.has(m.practiceId));
+}
+
+/** Each rower's attendance over the last four weeks (Present and Late attend, Excused left out). */
+export function attendanceOf(data: NeedsWeekData, today: Date): Map<string, Totals> {
+  const marks = windowMarks(data, today);
+  return new Map(data.members.map((m) => [m.id, totalsOf(marks, new Set([m.id]))]));
+}
+
+/** Everyone in the audience of at least one practice next week that isn't cancelled, and who answered at least one. */
+function nextWeekAnswers(data: NeedsWeekData): { audience: Set<string>; answered: Set<string> } {
+  const audience = new Set<string>();
+  const answered = new Set<string>();
+  for (const p of data.nextWeek.practices.filter((x) => !x.cancelled)) {
+    for (const u of data.nextWeek.audiences[p.id] ?? []) audience.add(u);
+    for (const r of data.nextWeek.responses[p.id] ?? []) if (r.answer !== null) answered.add(r.userId);
+  }
+  return { audience, answered };
+}
+
+/** The week's lines: rowers who haven't said if they can come next week, then rowers coming to fewer than 70% of
+ * practices over four weeks. Members come by name, so lines do too. */
+export function weekLines(data: NeedsWeekData, today: Date): NeedLine[] {
+  const { audience, answered } = nextWeekAnswers(data);
+  const attendance = attendanceOf(data, today);
+  const factsOf = (m: ClubMember): NeedFact[] => {
+    const t = attendance.get(m.id);
+    return t && t.counted > 0 ? [{ label: "Attendance · 4 wks", value: pct(t), tone: (share(t) ?? 1) < NEEDS.attendanceBelow ? "warn" : undefined }] : [];
+  };
+  const openPractices = data.nextWeek.practices.filter((p) => !p.cancelled);
+  const base = (m: ClubMember) => ({ rowerId: m.id, name: m.displayName, group: rowerGroupOf(m) });
+
+  const notAnswered = data.members.filter((m) => audience.has(m.id) && !answered.has(m.id)).map((m): NeedLine => ({
+    ...base(m), kind: "notAnswered", fix: "remind", key: `notAnswered:${m.id}`,
+    text: "Hasn’t said if they can come next week",
+    facts: [{ label: "Practices next week", value: String(openPractices.filter((p) => data.nextWeek.audiences[p.id]?.has(m.id)).length) }, ...factsOf(m)],
+  }));
+  const comingLess = data.members.flatMap((m): NeedLine[] => {
+    const t = attendance.get(m.id);
+    if (!t || t.counted < NEEDS.minPractices) return [];
+    if ((share(t) ?? 1) >= NEEDS.attendanceBelow) return [];
+    return [{ ...base(m), kind: "comingLess", fix: "openRower", key: `comingLess:${m.id}`, text: `Came to ${pct(t)} of practices in the last ${NEEDS.weeks} weeks`, facts: [
+      ...factsOf(m), { label: "Practices counted", value: String(t.counted) },
+    ] }];
+  });
+  return [...notAnswered, ...comingLess];
+}
+
+export type TotalTone = "normal" | "warn" | "good";
+
+/** One of the four totals across the top; tapping it sets the filter. */
+export interface NeedTotal {
+  filter: FilterId;
+  label: string;
+  value: string;
+  sub: string;
+  tone: TotalTone;
+}
+
+/** The totals the built phases can state. "Getting faster" (Phase 3) and "Boats to finish" (Phase 2) are added when
+ * their data exists; none is shown with a made-up number. */
+export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date): NeedTotal[] {
+  const { audience, answered } = nextWeekAnswers(data);
+  const everyone = data.members.filter((m) => audience.has(m.id));
+  const said = everyone.filter((m) => answered.has(m.id)).length;
+  const marks = windowMarks(data, today);
+  const club = totalsOf(marks, new Set(data.members.map((m) => m.id)));
+  const under = lines.filter((l) => l.kind === "comingLess").length;
+  const percent = percentText(club);
+  return [
+    {
+      filter: "notAnswered", label: "Answered next week", tone: "normal",
+      value: everyone.length === 0 ? "–" : `${said} of ${everyone.length}`,
+      sub: everyone.length === 0 ? "No practices next week" : "Tap to see who hasn’t",
+    },
+    {
+      filter: "comingLess", label: `Attendance · ${NEEDS.weeks} wks`, tone: under > 0 ? "warn" : "normal",
+      value: percent ?? "–",
+      sub: `${under} rower${under === 1 ? "" : "s"} under ${Math.round(NEEDS.attendanceBelow * 100)}%`,
+    },
+  ];
+}
+
+export interface NextWeekPractice {
+  id: string;
+  time: string;
+  title: string;
+  available: number;
+  audience: number;
+  /** Fewer than half of its audience can come. */
+  amber: boolean;
+}
+
+export interface NextWeekDay {
+  day: Date;
+  label: string;
+  practices: NextWeekPractice[];
+}
+
+/** Fewer than half of an audience can come. */
+export const isAmber = (available: number, audience: number): boolean => audience > 0 && available < audience * NEEDS.amberBelow;
+
+/** Next week's seven days with each practice's time, title and how many of its audience can come. Cancelled practices
+ * aren't shown. */
+export function nextWeekDays(data: NeedsWeekData, today: Date): NextWeekDay[] {
+  const first = addDays(weekStart(today, data.weekStartsOn), 7);
+  return Array.from({ length: 7 }, (_, i) => addDays(first, i)).map((day) => ({
+    day,
+    label: dayLabel(day),
+    practices: data.nextWeek.practices
+      .filter((p) => !p.cancelled && dayText(p.startsAt) === dayText(day))
+      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+      .map((p): NextWeekPractice => {
+        const c = counts(data.nextWeek.audiences[p.id] ?? new Set(), data.nextWeek.responses[p.id] ?? []);
+        const audience = c.available + c.cant + c.noAnswer;
+        return { id: p.id, time: time(p.startsAt), title: p.title ?? "Practice", available: c.available, audience, amber: isAmber(c.available, audience) };
+      }),
+  }));
+}
+
+/** How many rowers are in the audience of a practice next week: the "of N" over the Next week column. */
+export function squadSize(data: NeedsWeekData): number {
+  return nextWeekAnswers(data).audience.size;
+}

@@ -2178,3 +2178,419 @@ a {
   opacity: 0.5;
   cursor: default;
 }
+
+/* Coach web app: Needs you (Task 1.11) */
+:root {
+  --ny-avatar: 36px;
+  --ny-line-min: 60px;
+  --ny-fix-height: 36px;
+  --ny-tick: 36px;
+  --ny-chip-height: 36px;
+  --ny-total-min: 180px;
+  --ny-list-min: 520px;
+  --ny-week-min: 280px;
+  --ny-week-max: 420px;
+  --ny-bar-width: 90px;
+  --ny-bar-height: 8px;
+  --ny-count-width: 24px;
+  --ny-time-width: 48px;
+  --ny-facts-indent: 62px;
+  --ny-fact-min: 130px;
+  --ny-total-value: 28px;
+  --ny-badge-size: 20px;
+  --ny-radius-pill: 999px;
+  --ny-radius-fact: 10px;
+  --ny-ring: 2px;
+  --font-caption: 11px;
+}
+
+.coach-nav {
+  position: relative;
+}
+
+.coach-nav-badge {
+  margin-left: auto;
+  min-width: var(--ny-badge-size);
+  padding: 0 6px;
+  border-radius: var(--ny-radius-pill);
+  background: var(--accent-brand);
+  color: var(--base);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-title);
+  line-height: var(--ny-badge-size);
+  text-align: center;
+}
+
+.coach-sidebar-icons .coach-nav-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
+
+.ny-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.ny-head-text {
+  flex: 1;
+  min-width: var(--ny-week-min);
+}
+
+.ny-head h1 {
+  margin: 0;
+  font-size: var(--font-large-title);
+}
+
+.ny-sub {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+}
+
+.ny-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--ny-total-min), 1fr));
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.ny-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-height: var(--row-height);
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ny-total-picked {
+  border: var(--ny-ring) solid var(--accent-brand);
+}
+
+.ny-total-label {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.ny-total-value {
+  font-size: var(--ny-total-value);
+  font-weight: var(--weight-title);
+}
+
+.ny-total-sub {
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
+}
+
+.ny-tone-warn {
+  color: var(--accent-rank);
+}
+
+.ny-tone-good {
+  color: var(--accent-success);
+}
+
+.ny-warn {
+  color: var(--accent-rank);
+}
+
+.ny-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ny-list {
+  flex: 999 1 var(--ny-list-min);
+  min-width: 0;
+}
+
+.ny-week {
+  flex: 1 1 var(--ny-week-min);
+  min-width: var(--ny-week-min);
+  max-width: var(--ny-week-max);
+}
+
+.ny-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.ny-chip {
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--ny-radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: var(--font-subhead);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.ny-chip-on {
+  background: var(--accent-brand);
+  color: var(--base);
+}
+
+.ny-card {
+  overflow: hidden;
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.ny-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ny-line + .ny-line {
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.ny-line-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--ny-line-min);
+  padding: var(--space-1) var(--space-2);
+}
+
+.ny-avatar {
+  display: grid;
+  flex: 0 0 var(--ny-avatar);
+  width: var(--ny-avatar);
+  height: var(--ny-avatar);
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--ink-primary);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-title);
+}
+
+.ny-avatar-seniorMen { color: var(--group-senior-men); }
+.ny-avatar-seniorWomen { color: var(--group-senior-women); }
+.ny-avatar-noviceMen { color: var(--group-novice-men); }
+.ny-avatar-noviceWomen { color: var(--group-novice-women); }
+.ny-avatar-boat { color: var(--accent-brand); }
+
+.ny-line-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: var(--row-height);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ny-line-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-subhead);
+}
+
+.ny-group {
+  font-size: var(--font-caption);
+  font-weight: var(--weight-title);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.ny-group-seniorMen { color: var(--group-senior-men); }
+.ny-group-seniorWomen { color: var(--group-senior-women); }
+.ny-group-noviceMen { color: var(--group-novice-men); }
+.ny-group-noviceWomen { color: var(--group-novice-women); }
+.ny-group-notSet { color: var(--ink-faint); }
+
+.ny-line-why {
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+}
+
+.ny-fix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--ny-radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: var(--font-subhead);
+  font-weight: var(--weight-title);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ny-remind-all {
+  margin-bottom: var(--space-2);
+}
+
+.ny-tick {
+  flex: 0 0 var(--row-height);
+  width: var(--row-height);
+  height: var(--row-height);
+  border: var(--ny-ring) solid var(--surface-line);
+  border-radius: 50%;
+  background: none;
+  color: var(--accent-success);
+  font: inherit;
+  font-weight: var(--weight-title);
+  cursor: pointer;
+}
+
+.ny-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--ny-fact-min), 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-2) var(--ny-facts-indent);
+}
+
+.ny-fact {
+  padding: var(--space-1);
+  border-radius: var(--ny-radius-fact);
+  background: var(--surface-raised);
+}
+
+.ny-fact dt {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.ny-fact dd {
+  margin: 0;
+  font-size: var(--font-body);
+  font-weight: var(--weight-title);
+}
+
+.ny-empty {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+.ny-done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+}
+
+.ny-week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 var(--space-1) var(--space-1);
+}
+
+.ny-label {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-title);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.ny-week-of {
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
+}
+
+.ny-day {
+  padding: var(--space-1) var(--space-2);
+}
+
+.ny-day + .ny-day {
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.ny-day-name {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-title);
+}
+
+.ny-rest {
+  min-height: var(--space-4);
+  display: flex;
+  align-items: center;
+  color: var(--ink-faint);
+  font-size: var(--font-subhead);
+}
+
+.ny-practice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-4);
+}
+
+.ny-practice-time {
+  flex: 0 0 var(--ny-time-width);
+  color: var(--accent-brand);
+  font-size: var(--font-subhead);
+  font-weight: var(--weight-medium);
+}
+
+.ny-practice-title {
+  flex: 1;
+  font-size: var(--font-subhead);
+}
+
+.ny-bar {
+  flex: 0 0 var(--ny-bar-width);
+  height: var(--ny-bar-height);
+  border-radius: var(--ny-bar-height);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.ny-bar-fill {
+  display: block;
+  height: var(--ny-bar-height);
+  background: var(--accent-success);
+}
+
+.ny-bar-amber {
+  background: var(--accent-rank);
+}
+
+.ny-count {
+  flex: 0 0 var(--ny-count-width);
+  text-align: right;
+  font-size: var(--font-subhead);
+}
