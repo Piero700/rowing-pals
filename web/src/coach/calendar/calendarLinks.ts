@@ -6,7 +6,8 @@ import type { PracticeKind } from "../rules/calendarTypes";
 export const links = {
   day: (day: Date) => `/calendar/${dayText(day)}`,
   newPractice: (day: Date, kind: PracticeKind = "practice") => `/calendar/practice/new?day=${dayText(day)}&kind=${kind}`,
-  editPractice: (id: string) => `/calendar/practice/${id}`,
+  /** `day` is the practice's own day: the Calendar beside the editor shows that month. */
+  editPractice: (id: string, day?: Date) => `/calendar/practice/${id}${day ? `?day=${dayText(day)}` : ""}`,
   register: (id: string) => `/calendar/register/${id}`,
   availability: "/calendar/available",
   shareWeek: "/calendar/share",

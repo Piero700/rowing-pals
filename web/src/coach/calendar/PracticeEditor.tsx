@@ -35,7 +35,7 @@ interface PlanFailure {
  * this practice and Cancel the whole series sit at the bottom. */
 export function PracticeEditor({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
   const { id } = useParams();
-  const [query] = useSearchParams();
+  const [query, setQuery] = useSearchParams();
   const navigate = useNavigate();
   const isNew = id === undefined;
   const supabase = () => client ?? getSupabase();
@@ -75,6 +75,8 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
           // A series' Until is its last practice; not finding it only leaves Every week off, as on the iPhone.
           const last = practice.seriesId ? await lastInSeries(db, practice.seriesId).catch(() => null) : null;
           loaded = stateFrom(practice, last);
+          // Opened without ?day=: the Calendar beside the editor moves to this practice's month.
+          if (current && !query.get("day")) setQuery({ day: dayText(loaded.day) }, { replace: true });
           if (current) {
             setInSeries(practice.seriesId !== null);
             setCancelled(practice.cancelled);

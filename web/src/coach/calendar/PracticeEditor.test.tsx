@@ -370,4 +370,26 @@ describe("the shell", () => {
     expect(screen.getByRole("button", { name: "Whole club" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Add exercise" })).toBeEnabled();
   });
+
+  it("anEditLinkFromTheCalendarCarriesThePracticesDay", async () => {
+    const { links } = await import("./calendarLinks");
+    expect(links.editPractice("p-1", at(2027, 3, 9, 18))).toBe("/calendar/practice/p-1?day=2027-03-09");
+    expect(links.editPractice("p-1")).toBe("/calendar/practice/p-1");
+    svc.loadPractice.mockResolvedValue(practice(at(2027, 3, 9, 18), { id: "p-1" }));
+    const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }],
+      { initialEntries: [links.editPractice("p-1", at(2027, 3, 9, 18))] });
+    render(<RouterProvider router={router} />);
+    await screen.findByLabelText("Starts");
+    expect(await screen.findByText("March 2027")).toBeInTheDocument();
+  });
+
+  it("aPracticeOpenedDirectlySwitchesTheMonthToItsOwn", async () => {
+    svc.loadPractice.mockResolvedValue(practice(at(2027, 3, 9, 18), { id: "p-1" }));
+    const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }],
+      { initialEntries: ["/calendar/practice/p-1"] });
+    render(<RouterProvider router={router} />);
+    await screen.findByLabelText("Starts");
+    expect(await screen.findByText("March 2027")).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?day=2027-03-09");
+  });
 });
