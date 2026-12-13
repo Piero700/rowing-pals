@@ -398,6 +398,52 @@ describe("ComparePage", () => {
     expect(within(row("Ann Archer")).getByText("52.0 km")).toBeInTheDocument();
   });
 
+  test("chartsScaleTapTargetsAndTextOnceTheirSvgAppearsAfterPending", async () => {
+    // A browser where every chart is drawn 600 px wide: 2 chart units per screen px (both charts are 1,200 units wide).
+    const observed: Element[] = [];
+    let disconnects = 0;
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(private callback: () => void) {}
+      observe(el: Element) { observed.push(el); this.callback(); }
+      unobserve() {}
+      disconnect() { disconnects += 1; }
+    });
+    const rect = vi.spyOn(SVGElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 600, height: 200 } as DOMRect);
+    let settle: (p: SquadPredictions) => void = () => {};
+    let runs = 0;
+    runner = (_data, asOfs) => new Promise((resolve) => { runs += 1; settle = () => resolve(answers(asOfs)); });
+    compareTerms.mockResolvedValue([{ id: "t1", name: "Michaelmas", startsOn: "2026-09-28", endsOn: "2026-12-12" }]);
+    try {
+      open();
+      // Pending first: no svg yet, so nothing to measure.
+      await waitFor(() => expect(row("Ann Archer")).toBeInTheDocument());
+      expect(screen.queryAllByTestId("cmp-hit")).toHaveLength(0);
+      settle(new Map());
+      await settledTable();
+      // The svg came later and was still measured: 44 px across is 44 units of radius 22 × 2; 13 px text is 26 units.
+      await waitFor(() => expect(screen.getAllByTestId("cmp-hit")[0]).toHaveAttribute("r", "44"));
+      expect(screen.getByText("Ann", { selector: ".cmp-dot-name" })).toHaveStyle({ fontSize: "26px" });
+      // Over time mounts its svg only once someone is ticked: it is measured too.
+      fireEvent.click(screen.getByRole("checkbox", { name: "Tick Ann Archer" }));
+      const point = within(screen.getByRole("group", { name: "Predicted 2k over time" })).getByRole("img", { name: "Ann Archer, Thu 10 Sep, 7:05" });
+      await waitFor(() => expect(point.querySelector(".cmp-hit")).toHaveAttribute("r", "44"));
+      expect(screen.getByTestId("line-end-ann")).toHaveStyle({ fontSize: "26px" });
+      // A period change takes the chart away while it loads: the old svg's observer is dropped, and the new svg is
+      // watched and scaled when it comes.
+      const oldSvg = observed[observed.length - 1];
+      const before = disconnects;
+      fireEvent.click(screen.getByRole("button", { name: "This term" }));
+      await waitFor(() => expect(disconnects).toBeGreaterThan(before));
+      await waitFor(() => expect(runs).toBe(2));
+      settle(new Map());
+      await waitFor(() => expect(screen.getAllByTestId("cmp-hit")[0]).toHaveAttribute("r", "44"));
+      expect(observed[observed.length - 1]).not.toBe(oldSvg);
+    } finally {
+      rect.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("withPreselectsThatRower", async () => {
     open("/compare?with=ben");
     await settledTable();
