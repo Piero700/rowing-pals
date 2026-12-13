@@ -34,6 +34,19 @@ final class EventViewModel {
         self.eventId = eventId
     }
 
+#if DEBUG
+    /// Set by `seed`: `load` then leaves what was seeded alone.
+    private var isSeeded = false
+
+    /// For tests: shows this event as a rower it's for sees it, and does not ask the server.
+    func seed(event: ClubEvent, answer: PracticeAnswer?, squadText: String = "Whole club") {
+        isSeeded = true
+        self.event = event
+        self.myAnswer = answer
+        self.squadText = squadText
+    }
+#endif
+
     var isRace: Bool { event?.kind == .race }
     var reasonChanged: Bool { reason != savedReason }
 
@@ -50,6 +63,9 @@ final class EventViewModel {
     }
 
     func load() async {
+#if DEBUG
+        guard !isSeeded else { return }
+#endif
         do {
             let viewer = try await ViewerContext.shared.current()
             isCoach = viewer.isCoach

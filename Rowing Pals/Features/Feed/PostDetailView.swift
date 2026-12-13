@@ -34,6 +34,13 @@ struct PostDetailView: View {
     private let onCommentCountChange: (Int) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.isDetailPane) private var isDetailPane
+    /// This screen's own width: the photos go beside the numbers only when there is room for both
+    /// (a post over the whole unfolded window), not in the Feed's detail pane, which is a phone's width.
+    @State private var width: CGFloat = 0
+    /// Wide: the composer's height, kept clear at the end of the right-hand column.
+    @State private var composerHeight: CGFloat = 0
     /// Redesign phase B — per-device display preferences, not synced to
     /// the profile. See DesignSystem/PaceDisplay.swift.
     @AppStorage(PaceDisplay.storageKey) private var paceDisplay: PaceDisplay = .split
@@ -55,19 +62,21 @@ struct PostDetailView: View {
         self.onCommentCountChange = onCommentCountChange
     }
 
+#if DEBUG
+    /// For tests, which hand in a post already filled in.
+    init(viewModel: PostDetailViewModel) {
+        _viewModel = State(initialValue: viewModel)
+        self.onCommentCountChange = { _ in }
+    }
+#endif
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                hero
-                sheetLip
-            }
+        // Both layouts read this view's state, so folding or unfolding keeps the draft, the
+        // photo shown and the open dialogs.
+        Group {
+            if isSideBySide { wideLayout } else { compactLayout }
         }
-        .background(Tokens.Base.ground)
-        .dismissesKeyboardOnTap()
-        .edgeSwipeToDismiss()
-        .overlay(alignment: .bottom) {
-            composer
-        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onChange(of: viewModel.thread.comments.count) { _, count in
             onCommentCountChange(count)
             // The Feed opens a post through RouteHost (so Check your splits can push inside it)
@@ -81,7 +90,6 @@ struct PostDetailView: View {
         .fullScreenCover(isPresented: $isShowingAllComments) {
             CommentsView(thread: viewModel.thread, subtitle: threadSubtitle, canComment: viewModel.canInteract)
         }
-        .ignoresSafeArea(edges: .top)
         .task { await viewModel.load() }
         // Saved Check your splits: the post shows the corrected reps.
         .onReceive(NotificationCenter.default.publisher(for: .sessionCorrected)) { note in
@@ -150,6 +158,78 @@ struct PostDetailView: View {
         }
     }
 
+    /// Wide and with room for the photos beside the numbers.
+    private var isSideBySide: Bool {
+        layoutWidth == .wide && width >= Tokens.Wide.postSideBySideMin
+    }
+
+    /// As before decision 118: the tap that hides the keyboard and the swipe back go on the page, then
+    /// the composer over it, so a tap in the composer never reaches them.
+    private var compactLayout: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                hero
+                sheetLip
+            }
+        }
+        .background(Tokens.Base.ground)
+        .dismissesKeyboardOnTap()
+        .edgeSwipeToDismiss()
+        .overlay(alignment: .bottom) {
+            composer
+        }
+        .ignoresSafeArea(edges: .top)
+    }
+
+    /// Photos beside the session's numbers and comments (decision 118). Not private so the stack-depth
+    /// test can build the wide screen, which a bare `body` call (no window) never reaches.
+    /// The composer sits over the foot of the right-hand column, after the keyboard tap and swipe back,
+    /// as on the phone; the column keeps its height clear at the end of the scroll.
+    var wideLayout: some View {
+        PostDetailWideLayout(viewModel: viewModel, isSelfiePrimary: $isSelfiePrimary, composerHeight: composerHeight) {
+            wideControls
+        } header: {
+            wideAuthorRow
+        } info: {
+            infoSections
+        }
+        .background(Tokens.Base.ground)
+        .dismissesKeyboardOnTap()
+        .edgeSwipeToDismiss()
+        .overlay(alignment: .bottomTrailing) {
+            composer
+                .frame(width: wideInfoWidth)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { composerHeight = $0 }
+                .padding(.trailing, Tokens.Spacing.loose)
+        }
+    }
+
+    /// `PostDetailWideLayout`'s right-hand column: its share of the width inside the margins and gap.
+    private var wideInfoWidth: CGFloat {
+        max(0, width - Tokens.Spacing.loose * 2 - Tokens.Wide.paneGap) * (1 - Tokens.Wide.postPhotoShare)
+    }
+
+    /// Back and the post's menu over the photo; the detail pane has nothing to go back to.
+    private var wideControls: some View {
+        HStack {
+            if !isDetailPane { backButton }
+            Spacer()
+            Group {
+                if viewModel.isOwnPost { ownPostMenu } else { moreOptionsButton }
+            }
+        }
+        .padding(.horizontal, Tokens.Spacing.tight)
+        .padding(.top, Tokens.Spacing.tight)
+    }
+
+    private var wideAuthorRow: some View {
+        HStack(spacing: Tokens.Spacing.tight) {
+            personPill
+            Spacer(minLength: Tokens.Spacing.tight)
+            if !viewModel.isOwnPost { followButton }
+        }
+    }
+
     private var primaryURL: URL? {
         let monitorURL = viewModel.segments.first?.monitorPhotoPath.flatMap { viewModel.monitorURLs[$0] }
         return isSelfiePrimary ? viewModel.selfieURL : monitorURL
@@ -195,9 +275,12 @@ struct PostDetailView: View {
             .padding(.top, 70)
             }
 
+            // The Feed's detail pane has nothing to go back to.
+            if !isDetailPane {
             backButton
                 .padding(.leading, 14)
                 .padding(.top, 54)
+            }
 
             // Report and block for someone else's post; Delete post for your own (decision 63).
             Group {
@@ -348,6 +431,23 @@ struct PostDetailView: View {
     /// that token rather than inventing a new translucent primitive.
     private var sheetLip: some View {
         VStack(alignment: .leading, spacing: 14) {
+            infoSections
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, Self.lipOverlap + 18)
+        .padding(.bottom, 120)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
+                .fill(Tokens.Base.ground)
+        }
+        .offset(y: -Self.lipOverlap)
+    }
+
+    /// The session's sections, in the order both layouts show them.
+    @ViewBuilder
+    private var infoSections: some View {
+        Group {
             if viewModel.isPostedForYou, let poster = viewModel.postedForYouBy {
                 PostedForYouBanner(posterName: poster) {
                     navigate(.checkSplits(sessionId: viewModel.sessionId))
@@ -363,18 +463,10 @@ struct PostDetailView: View {
             }
             captionText
             trainedWith
-            extraPhotoGallery
+            // The wide layout's photo strip already shows every photo.
+            if !isSideBySide { extraPhotoGallery }
             commentThread
         }
-        .padding(.horizontal, 14)
-        .padding(.top, Self.lipOverlap + 18)
-        .padding(.bottom, 120)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
-                .fill(Tokens.Base.ground)
-        }
-        .offset(y: -Self.lipOverlap)
     }
 
     /// "2k test · 7:12.8 · Personal best · 3rd overall, 1st novice women" —

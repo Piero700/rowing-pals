@@ -180,6 +180,10 @@ enum Tokens {
         static let turnOwnerGap: CGFloat = 4
         /// Between a turns piece's "distance · time" line and its split under it.
         static let turnLineGap: CGFloat = 1
+        /// Between two lines of one label (a name and the line under it).
+        static let line: CGFloat = 2
+        /// Between chips in a row.
+        static let chip: CGFloat = 6
     }
 
     /// v3 component sizes.
@@ -308,6 +312,40 @@ enum Tokens {
         static let markRadius: CGFloat = 6
     }
 
+    /// The rower's month with the week opened (decision 115; canvas RowerCalendar, idea 1): a closed
+    /// week's height, the open week's day columns and the chips in them.
+    enum RowerMonth {
+        /// A closed week: the day numbers and their dots.
+        static let weekHeight: CGFloat = 44
+        static let weekRadius: CGFloat = 10
+        static let weekGap: CGFloat = 2
+        static let dayRadius: CGFloat = 8
+        static let dayNumber: CGFloat = 30
+        static let dotRow: CGFloat = 9
+        static let dot: CGFloat = 5
+        static let dotGap: CGFloat = 3
+        /// A chip in the open week: its height, corners and the gap between chips.
+        static let chipHeight: CGFloat = 36
+        static let chipRadius: CGFloat = 6
+        static let chipGap: CGFloat = 4
+        static let chipInset: CGFloat = 2
+        static let chipIcon: CGFloat = 12
+        static let chipMark: CGFloat = 11
+        /// Room under the open week's last chip.
+        static let openWeekFoot: CGFloat = 8
+        /// How faint the days of the months either side and past chips are.
+        static let otherMonthOpacity: Double = 0.4
+        static let pastOpacity: Double = 0.7
+        static let pastDotOpacity: Double = 0.45
+        /// The key under the month: its dots.
+        static let keyDot: CGFloat = 6
+        /// "Not answered": a hollow ring on a chip.
+        static let openRing: CGFloat = 7
+        static let openRingLine: CGFloat = 1.2
+        /// Today's ring around its number.
+        static let todayRing: CGFloat = 1.5
+    }
+
     /// A boat drawn as a racing shell from above (CoachBoats, CoachBoatEdit, RowerBoat; decisions 67,
     /// 74): the small one on cards, the large one to crew it. All values from the canvas design.
     /// Icon sizes and line weight (decision 80), as the canvas draws its icons: 16 in pills and
@@ -338,75 +376,123 @@ enum Tokens {
         /// A name button under a seat when crewing, and its corners.
         static let seatButtonHeight: CGFloat = 48
         static let seatButtonRadius: CGFloat = 10
-        static let lineWidth: CGFloat = 1.3
         static let selectedLineWidth: CGFloat = 2.2
-        static let riggerLineWidth: CGFloat = 1.8
         static let dash: [CGFloat] = [4, 3]
-        /// "Stern" / "Bow" above and below a drawn boat.
-        static let endLabelHeight: CGFloat = 13
-        /// A single on the rower's Feed, drawn on its side across the card (user, 2026-10-17), with the
-        /// same hull, riggers, oars and blades as the bigger boats (decision 86): its height, and how
-        /// much of the hull its cockpit takes.
-        static let singleHeight: CGFloat = 144
-        static let singleCockpitShare: CGFloat = 0.24
-        /// Where along the hull the sculler sits, from the stern.
-        static let singleSeatAt: CGFloat = 0.46
-        /// A single on its side on the coach's screens, where it sits with names in a strip.
-        static let sidewaysSingleLength: CGFloat = 260
-        /// Bigger boats on the rower's Feed, on their side like the single and scrolling sideways
-        /// (decision 82), drawn like a real boat with the oars at the catch (decision 86, draft A):
-        /// a seat every 64 pt, the cox a shorter step, the stern and bow ends, the hull's centre line.
-        static let sidewaysSeatSpacing: CGFloat = 64
-        static let sidewaysCoxStep: CGFloat = 46
-        static let sidewaysEnd: CGFloat = 38
-        static let sidewaysBowEnd: CGFloat = 50
-        static let sidewaysHullCentre: CGFloat = 74
-        static let sidewaysHullHalfWidth: CGFloat = 9
-        /// The hull's colour: the raised card with this much of the secondary ink in it.
-        static let sidewaysHullTint: Double = 0.3
-        static let sidewaysHullLine: CGFloat = 1.2
-        /// A coloured boat's deck: the raised card with this much of the boat's colour (decision 87).
-        static let colouredDeckTint: Double = 0.45
         /// The colour swatches when crewing, and the ring round the chosen one.
         static let swatch: CGFloat = 30
         static let swatchRing: CGFloat = 2.5
-        /// The crewing screen's boat on its side: wider seats so each has its name button under it,
-        /// and the drawing's height with the buttons.
+        /// A seat button's width when no two seats share a row (a single).
         static let crewSeatSpacing: CGFloat = 84
-        static let crewHeight: CGFloat = 214
-        /// Where the seat buttons start, under the blades; the tap target on each seat; how far
-        /// towards the stern the ⇄ sits from its seat.
-        static let crewButtonTop: CGFloat = 148
-        static let seatTapTarget: CGFloat = 34
-        static let flipButtonOffset: CGFloat = 24
-        static let sidewaysCentreLine: CGFloat = 0.6
-        static let sidewaysBowBall: CGFloat = 2.8
-        /// The wing rigger: the pin out from the hull's side, how far along the hull its arms
-        /// reach, and its line.
-        static let sidewaysRiggerReach: CGFloat = 13
-        static let sidewaysRiggerSpread: CGFloat = 11
-        static let sidewaysRiggerLine: CGFloat = 1.3
-        static let sidewaysPinRadius: CGFloat = 1.8
-        /// The pin sits a little bow-side of the seat.
-        static let sidewaysPinLead: CGFloat = 4
-        /// The oar at the catch: swept towards the bow by this angle (degrees), the shaft out from the
-        /// pin and in to the handle, and its line.
-        static let sidewaysOarAngle: Double = 38
-        static let sidewaysOarOutboard: CGFloat = 40
-        static let sidewaysOarInboard: CGFloat = 13
-        static let sidewaysOarLine: CGFloat = 1.9
-        /// The spoon blade, squared at the catch, its face to the stern side of the shaft.
-        static let sidewaysBladeLength: CGFloat = 17
-        static let sidewaysBladeWidth: CGFloat = 6.5
-        static let sidewaysBladeLine: CGFloat = 0.6
-        static let sidewaysSeatRadius: CGFloat = 10.5
-        static let sidewaysCoxSeat: CGFloat = 16
-        static let sidewaysCoxSeatCorner: CGFloat = 5
-        static let sidewaysSeatLine: CGFloat = 1.3
-        static let sidewaysMarkFont: CGFloat = 9.5
-        static let sidewaysNameTop: CGFloat = 140
-        static let sidewaysHeight: CGFloat = 174
+        /// The bar under a boat that scrolls, showing where you are along it.
         static let sidewaysBarHeight: CGFloat = 3
+
+        /// Boats drawn top down like the World Rowing race graphics (decision 113, canvas board
+        /// "Boats like the World Rowing race graphics · option A to scale"): every boat to scale on
+        /// open water between buoy lines, the crew at the catch, athlete tags under the boat. Used on
+        /// the Feed, the Boats tab, saved boats, a session's boats and, drawn larger, the crewing screen.
+        enum Race {
+            /// One scale for every boat, so an eight is longer than a four and a four than a double.
+            static let pointsPerMetre: CGFloat = 22
+            /// The crewing screen draws every boat larger, so an eight's seats are a finger apart
+            /// and the seat buttons under them fit in two staggered rows.
+            static let crewPointsPerMetre: CGFloat = 34
+            /// The scale the crew figures and line widths are drawn at, in points per metre.
+            static let figureScaleBase: CGFloat = 24
+            /// Crewing: the seat buttons' two rows under the water, each tall enough for a name and a
+            /// two-line note, and the gap above them and between buttons.
+            static let crewButtonRow: CGFloat = 66
+            static let crewButtonGap: CGFloat = 8
+            /// Crewing: the line added to each seat button's row for the rower's predicted 2k (decision 118).
+            static let crewTimeRow: CGFloat = 16
+            /// Crewing: the ⇄ this far sternwards of its seat's rigger pin.
+            static let flipButtonBack: CGFloat = 0.55
+            /// Hulls are drawn this much wider than true so a crew fits inside them.
+            static let beamExaggeration: CGFloat = 1.7
+            /// Water left of the stern and right of the bow.
+            static let margin: CGFloat = 14
+            /// The panel's corners.
+            static let corner: CGFloat = 14
+            /// Water above the highest blade.
+            static let topWater: CGFloat = 12
+            /// The oar's angle from straight out at the catch, swept towards the bow (degrees).
+            static let catchAngle: Double = 55
+            /// The rigger pin's least distance out from the centre line, in metres.
+            static let pinOut: CGFloat = 0.8
+            /// The pin beyond the hull's side, in points.
+            static let pinPastHull: CGFloat = 7
+            /// Grid lines across the water, and the buoy lines along the top and bottom.
+            static let gridEvery: CGFloat = 80
+            static let gridStart: CGFloat = 40
+            static let buoyEvery: CGFloat = 9
+            static let buoyRadius: CGFloat = 1.6
+            static let buoyInset: CGFloat = 4
+            /// Every this many buoys, one is yellow.
+            static let buoyMarker = 5
+            /// The wake trailing the stern.
+            static let wakeLength: CGFloat = 22
+            static let wakeSpread: CGFloat = 5
+            static let wakeLine: CGFloat = 1.2
+            /// Line widths at the app's scale (they grow and shrink with the boat).
+            static let hullLine: CGFloat = 1
+            static let seamLine: CGFloat = 0.7
+            static let breakwaterLine: CGFloat = 1.1
+            static let oarLine: CGFloat = 1.8
+            static let riggerLine: CGFloat = 1.4
+            static let pinRadius: CGFloat = 1.8
+            static let bowBall: CGFloat = 2
+            static let bladeEdgeLine: CGFloat = 0.6
+            static let puddleWidth: CGFloat = 9
+            static let puddleHeight: CGFloat = 4
+            /// A rower from above: shoulders over the knees, arms out to the handles, a cap on.
+            static let bodyWidth: CGFloat = 5
+            static let bodyLength: CGFloat = 6.6
+            static let headRadius: CGFloat = 3.7
+            static let shoulderSpread: CGFloat = 5.2
+            static let legSpread: CGFloat = 2.6
+            static let legLine: CGFloat = 2.3
+            static let armLine: CGFloat = 2.2
+            static let figureEdge: CGFloat = 0.6
+            /// The ring round your own rower.
+            static let ringRadius: CGFloat = 12
+            static let ringLine: CGFloat = 2
+            /// Athlete tags: up to three rows under the boat so they never touch, with a leader line
+            /// up to the rower.
+            static let tagHeight: CGFloat = 16
+            static let tagRowStep: CGFloat = 24
+            static let tagBlock: CGFloat = 15
+            static let tagPadding: CGFloat = 4.5
+            static let tagCorner: CGFloat = 3
+            static let tagMarkFont: CGFloat = 10
+            static let tagNameFont: CGFloat = 9.5
+            static let tagTracking: CGFloat = 0.6
+            static let tagGap: CGFloat = 6
+            static let tagBottomWater: CGFloat = 12
+            static let leaderLine: CGFloat = 1
+
+            /// The race-graphic colours: deep water in dark, bright course water in light.
+            static let water = Color(light: Color(hex: 0x174A78), dark: Color(hex: 0x0D2A45))
+            static let grid = Color(light: Color(hex: 0xFFFFFF, opacity: 0.07), dark: Color(hex: 0xFFFFFF, opacity: 0.05))
+            static let buoy = Color(light: Color(hex: 0xFFFFFF, opacity: 0.55), dark: Color(hex: 0xFFFFFF, opacity: 0.45))
+            static let buoyMarkerColour = Color(hex: 0xF0B429)
+            static let wake = Color(light: Color(hex: 0xFFFFFF, opacity: 0.28), dark: Color(hex: 0xFFFFFF, opacity: 0.22))
+            static let puddle = Color(light: Color(hex: 0xFFFFFF, opacity: 0.16), dark: Color(hex: 0xFFFFFF, opacity: 0.12))
+            static let shell = Color(light: Color(hex: 0xF4F6F9), dark: Color(hex: 0xE3E7EE))
+            static let sheen = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0xF7F9FC))
+            static let hullEdge = Color(light: Color(hex: 0x091828, opacity: 0.55), dark: Color(hex: 0x000000, opacity: 0.55))
+            static let cockpit = Color(light: Color(hex: 0x091828, opacity: 0.30), dark: Color(hex: 0x040E1A, opacity: 0.42))
+            static let rigger = Color(light: Color(hex: 0xC9D0DA), dark: Color(hex: 0xAEB6C3))
+            static let oar = Color(light: Color(hex: 0xE8ECF1), dark: Color(hex: 0xD7DCE4))
+            static let blade = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0xF7F8FC))
+            static let bladeEdge = Color(light: Color(hex: 0x091828, opacity: 0.6), dark: Color(hex: 0x000000, opacity: 0.6))
+            static let kit = Color(light: Color(hex: 0x6F7F96), dark: Color(hex: 0x7F8EA5))
+            static let cap = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0xF3F5F8))
+            static let legs = Color(light: Color(hex: 0x2D3748), dark: Color(hex: 0x262D3A))
+            static let tag = Color(light: Color(hex: 0x091828, opacity: 0.78), dark: Color(hex: 0x030A14, opacity: 0.82))
+            static let tagBlockColour = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0xF7F8FC))
+            static let tagBlockInk = Color(light: Color(hex: 0x111723), dark: Color(hex: 0x09090B))
+            static let tagInk = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0xF7F8FC))
+            static let leader = Color(light: Color(hex: 0xFFFFFF, opacity: 0.28), dark: Color(hex: 0xFFFFFF, opacity: 0.24))
+        }
     }
 
     /// Coaching's own radii and the zone-mix shades (docs/design/v4/CoachRower.dc.html).
@@ -583,6 +669,88 @@ enum Tokens {
         static let cutoutInset: CGFloat = 4
         /// Between the card and the control it points at.
         static let cardGap: CGFloat = 12
+        /// The card's widest beside the tab rail, where it stands to the rail's left.
+        static let railCardMaxWidth: CGFloat = 320
+    }
+
+    /// Wide layouts for the unfolded iPhone Duo (decision 118): the breakpoint, pane widths and
+    /// column counts every two-pane screen uses.
+    enum Wide {
+        /// A window at least this wide (pt) is wide.
+        static let breakpoint: CGFloat = 700
+        /// The tab rail: the floating tab bar stood upright in the window's right-hand safe-area strip
+        /// (the unfolded Duo's unused space, user 2026-12-12). Its glass pill is this wide...
+        static let railWidth: CGFloat = 68
+        /// ...each tab in it this tall...
+        static let railItemHeight: CGFloat = 56
+        /// The rail stands in the right-hand strip only when the strip is at least this wide; the
+        /// iPhone Duo's strip is 84 pt open and folded, a portrait iPhone has none (user 2026-12-12).
+        static let railMinStrip: CGFloat = 76
+        /// Below the last row of a scrolling screen when the bar is on the right, not at the bottom.
+        static let scrollBottom: CGFloat = 40
+        /// A single-column form or detail screen stops growing here and sits centred.
+        static let formMaxWidth: CGFloat = 600
+        /// Between two panes.
+        static let paneGap: CGFloat = 12
+
+        // Pane widths.
+        static let listPaneWidth: CGFloat = 300
+        static let narrowPaneWidth: CGFloat = 220
+        /// The Workouts list: wide enough for the phone's workout card (its date on one line).
+        static let workoutsListWidth: CGFloat = 300
+        /// The Feed's list: the phone's own card fits whole at this width (an iPhone mini's, measured with
+        /// a long name, a six-figure distance and a three-figure comment count).
+        static let feedListWidth: CGFloat = 375
+        /// The rower Calendar's list: a phone's width, so the phone's session row (times, title and
+        /// Available · Can't beside them) fits as it is.
+        static let rowerCalendarListWidth: CGFloat = 375
+        /// Rankings' left column: wide enough for the phone's Volume / Test results / Challenges control.
+        static let rankingsListWidth: CGFloat = 340
+        /// The wide Profile's left column (identity, followers and the figures card): a phone's width,
+        /// so the phone's own pieces sit in it unchanged.
+        static let profileLeftWidth: CGFloat = 370
+
+        /// The open post: the selfie inset on the photo, and the sideways strip's thumbnails.
+        static let postSelfieWidth: CGFloat = 86
+        static let postSelfieHeight: CGFloat = 116
+        static let postStripThumb: CGFloat = 64
+        /// The open post puts its photos beside the numbers from this width (pt) up; narrower (the Feed's
+        /// detail pane), it is the phone's page.
+        static let postSideBySideMin: CGFloat = 640
+        /// How much of the open post's width the photos take; the session's numbers and comments have the rest.
+        static let postPhotoShare: CGFloat = 0.45
+
+        /// The largest scale (points per metre) the crewing page draws the boat at when it fills the
+        /// wide pane (the phone's is `Tokens.Boat.Race.crewPointsPerMetre`).
+        static let crewPointsPerMetreMax: CGFloat = 45
+
+        // Column counts.
+        static let testTileColumns = 2
+        /// Rankings → Challenges: the phone's cards this many across.
+        static let challengeColumns = 2
+        /// Volume's rank card in the narrow wide column: its total may shrink this far to stay on one line.
+        static let heroNumberMinScale: CGFloat = 0.6
+        /// A long leader's name on a stacked Best in your group card may shrink this far before it is cut.
+        static let groupBestNameMinScale: CGFloat = 0.75
+        /// The edge of the selected card in a list beside its detail pane.
+        static let selectedEdge: CGFloat = 2
+
+        /// The wide month draws the phone's day markers bigger: the number's circle, the dots under it
+        /// and a race's flag, with the gap between them.
+        static let calendarDayNumber: CGFloat = 44
+        static let calendarDot: CGFloat = 6
+        static let calendarFlag: CGFloat = 15
+        static let calendarMarkerGap: CGFloat = 4
+        /// The day number in the wide month: 20 pt, semibold on today and the chosen day.
+        static let calendarDayFont = Typography.Style(size: 20, weight: .regular, trackingEm: 0, uppercase: false)
+        static let calendarDayFontStrong = Typography.Style(size: 20, weight: .semibold, trackingEm: 0, uppercase: false)
+        /// Today's ring round its number, and the heavier stroke the flag icon needs (as on the phone).
+        static let calendarTodayRing: CGFloat = 2
+        static let calendarFlagWeight: CGFloat = 2.6
+        /// The chosen day's column beside the wide month: wide enough for "TOMORROW · WED 30 SEP", a gap and Add.
+        static let calendarDayColumnWidth: CGFloat = 300
+        /// The day's heading there shrinks this far, never cut off, if a longer one still doesn't fit.
+        static let calendarHeadingMinScale: CGFloat = 0.8
     }
 
     /// v3 motion. Callers skip animation when Reduce Motion is on.
@@ -669,6 +837,10 @@ enum Typography {
     static let coachStat = Style(size: 21, weight: .bold, trackingEm: 0, uppercase: false)
     static let coachStatSmall = Style(size: 20, weight: .bold, trackingEm: 0, uppercase: false)
     static let chip = Style(size: 12, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// A session's start time (or "Race") on a chip in the rower's open week (decision 115).
+    static let dayChip = Style(size: 11, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// "Rest" or "+1" under a day of the rower's open week.
+    static let dayNote = Style(size: 11, weight: .medium, trackingEm: 0, uppercase: false)
     /// "TODAY'S WORKOUT" over a set workout (RowerFeedCoaching, RowerLogCoaching).
     static let kicker = Style(size: 12, weight: .medium, trackingEm: 0.02, uppercase: true)
     /// The time on a "Best in your group" card.

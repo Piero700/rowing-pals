@@ -11,17 +11,23 @@ import SwiftUI
 /// "Link this session" on. Edit (user, 2026-11-05) and the notepad (decision 96) are top right; Delete
 /// workout sits at the bottom.
 struct WorkoutResultsView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @State private var viewModel: WorkoutResultsViewModel
     @State private var isConfirmingDelete = false
     @State private var hasAppeared = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.isDetailPane) private var isDetailPane
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
     init(workoutId: UUID) {
         _viewModel = State(initialValue: WorkoutResultsViewModel(workoutId: workoutId))
     }
+
+    private var isWide: Bool { layoutWidth == .wide }
 
     var body: some View {
         ScrollView {
@@ -81,11 +87,12 @@ struct WorkoutResultsView: View {
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
-            .padding(.bottom, 40)
+            // Wide, the floating tab bar sits over the pane's foot.
+            .padding(.bottom, isWide ? tabBarPlacement.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {
-            ScreenHeader(title: "Workout", onBack: { dismiss() }) {
+            ScreenHeader(title: "Workout", onBack: { dismiss() }, showsBack: !isDetailPane) {
                 HStack(spacing: Tokens.Spacing.tight) {
                     Button("Edit") { navigate(.editWorkout(viewModel.workoutId)) }
                         .buttonStyle(.rpText)

@@ -14,35 +14,34 @@ struct NotebookView: View {
     @State private var viewModel = NotebookViewModel()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+    @Environment(\.isDetailPane) private var isDetailPane
     @State private var cardWidth: CGFloat = 0
+
+    private var isWide: Bool { layoutWidth == .wide }
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
 
     var body: some View {
+        // Wide shows the phone's notebook, its columns sharing the wider card (decision 118).
+        compactBody
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ScreenHeader(title: "Notebook", onBack: { dismiss() }, showsBack: !isDetailPane) { squadMenu }
+            }
+            .background(Tokens.Base.ground)
+            .toolbar(.hidden, for: .navigationBar)
+            .task { await viewModel.load() }
+    }
+
+    private var compactBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
-                PillSegmentedControl(
-                    options: ["Splits", "Against target"],
-                    selection: Binding(get: { viewModel.showsTarget ? 1 : 0 }, set: { viewModel.showsTarget = $0 == 1 })
-                )
+                scoreModeControl
                 if let page = viewModel.page {
                     pageCard(page)
                         .gesture(swipe)
                     if !page.notes.isEmpty { notes(page.notes) }
-                    HStack {
-                        Text(page.sourcesText)
-                            .textStyle(Typography.meta)
-                            .tabularNumerals()
-                            .foregroundStyle(Tokens.Ink.secondary)
-                        Spacer(minLength: Tokens.Spacing.tight)
-                        Button {
-                            navigate(.notepad(page.workout.id))
-                        } label: {
-                            Label("Edit page", icon: .pencil, size: Tokens.Icon.small)
-                        }
-                        .buttonStyle(.rpText)
-                    }
-                    .padding(.horizontal, 4)
+                    pageFooter(page)
                     dots
                     Text("\(viewModel.pageLabel) · swipe to turn the page · tap a name to see their line")
                         .textStyle(Typography.meta)
@@ -50,33 +49,63 @@ struct NotebookView: View {
                         .foregroundStyle(Tokens.Ink.secondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
-                } else if viewModel.hasLoaded {
-                    Text("No pages yet. A workout gets a page here once its day is over and a rower has posted for it, or a coach has used its notepad.")
-                        .textStyle(Typography.meta)
-                        .foregroundStyle(Tokens.Ink.secondary)
-                        .padding(.horizontal, 4)
                 } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, Tokens.Spacing.group)
+                    emptyOrLoading
                 }
-                if let error = viewModel.errorMessage {
-                    Text(error)
-                        .textStyle(Typography.meta)
-                        .foregroundStyle(Tokens.System.error)
-                        .padding(.horizontal, 4)
-                }
+                errorText
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
             .padding(.bottom, Tokens.Spacing.group)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            ScreenHeader(title: "Notebook", onBack: { dismiss() }) { squadMenu }
-        }
-        .background(Tokens.Base.ground)
-        .toolbar(.hidden, for: .navigationBar)
-        .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
+    }
+
+    private var scoreModeControl: some View {
+        PillSegmentedControl(
+            options: ["Splits", "Against target"],
+            selection: Binding(get: { viewModel.showsTarget ? 1 : 0 }, set: { viewModel.showsTarget = $0 == 1 })
+        )
+    }
+
+    private func pageFooter(_ page: NotebookRules.Page) -> some View {
+        HStack {
+            Text(page.sourcesText)
+                .textStyle(Typography.meta)
+                .tabularNumerals()
+                .foregroundStyle(Tokens.Ink.secondary)
+            Spacer(minLength: Tokens.Spacing.tight)
+            Button {
+                navigate(.notepad(page.workout.id))
+            } label: {
+                Label("Edit page", icon: .pencil, size: Tokens.Icon.small)
+            }
+            .buttonStyle(.rpText)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder
+    private var emptyOrLoading: some View {
+        if viewModel.hasLoaded {
+            Text("No pages yet. A workout gets a page here once its day is over and a rower has posted for it, or a coach has used its notepad.")
+                .textStyle(Typography.meta)
+                .foregroundStyle(Tokens.Ink.secondary)
+                .padding(.horizontal, 4)
+        } else {
+            ProgressView().frame(maxWidth: .infinity).padding(.top, Tokens.Spacing.group)
+        }
+    }
+
+    @ViewBuilder
+    private var errorText: some View {
+        if let error = viewModel.errorMessage {
+            Text(error)
+                .textStyle(Typography.meta)
+                .foregroundStyle(Tokens.System.error)
+                .padding(.horizontal, 4)
+        }
     }
 
     // MARK: - Squad filter
@@ -185,7 +214,11 @@ struct NotebookView: View {
     }
 
     private func columnWidth(_ page: NotebookRules.Page) -> CGFloat {
-        columns(page).count > 4 ? Tokens.Notepad.notebookColumnTight : Tokens.Notepad.notebookColumn
+        let base = columns(page).count > 4 ? Tokens.Notepad.notebookColumnTight : Tokens.Notepad.notebookColumn
+        // Wide: the columns share the card's width, so nothing needs to scroll sideways.
+        guard isWide, cardWidth > 0 else { return base }
+        let room = cardWidth - Tokens.Spacing.card * 2 - Tokens.Notepad.notebookNameMin
+        return min(max(base, floor(room / CGFloat(columns(page).count))), base * 2)
     }
 
     /// The values' width, capped so the names keep their least width; past that they scroll sideways.

@@ -90,6 +90,19 @@ Structure that should survive any redesign:
   when turned off in Settings. Never mark errors, empty-state facts or anything needed to use a screen.
 - **Every workout time is typed with `DurationTextField`** (decisions 53, 56): digits only, the colon
   put in as you type.
+- **Wide windows (decision 118, iPhone Duo):** at 700 pt or more (`Tokens.Wide.breakpoint`) **and** with the Duo's
+  right-hand strip (the rail's, below) the window is wide; an ordinary iPhone on its side stays the phone. Read
+  `\.layoutWidth` (`LayoutWidth`, measured from the window by the shell; never `UIScreen`, idiom, orientation or size
+  class). A wide screen is its own small `…WideView` beside the phone view, sharing its view model, so the folded layout
+  never changes. It is the phone's content side by side and bigger, nothing added (the user's 2026-12-12 revision).
+  Lists with a detail use `AdaptiveSplit` (`App/`); forms use `.readableColumn()` (capped at `Tokens.Wide.formMaxWidth`).
+  Every wide width, gap and column count is a token in `Tokens.Wide`. Keep selections and drafts in state both layouts
+  share, so they survive folding. **Tab rail:** when the window has a right-hand safe-area strip at least
+  `Tokens.Wide.railMinStrip` wide (the Duo open or folded, 84 pt), the tab bar stands upright in it
+  (`FloatingTabRail`). Read `\.tabBarPlacement` (`TabBarPlacement`, `.rail` or `.bottom`, measured from the strip, never
+  from `LayoutWidth` or the device). A screen's bottom margin is `tabBarPlacement.scrollBottom`, never
+  `Tokens.Spacing.tabScrollBottom` directly. A horizontally scrolling row that must not run under the rail gets
+  `.sidewaysRowClip()` (`SidewaysRowClip`).
 
 **Liquid Glass is a permanent requirement**, whatever else changes. Glass surfaces carry a
 darkened outer edge and a specular top rim — a flat translucent rectangle is not glass.
@@ -168,7 +181,43 @@ After any change:
 
 ## Current focus
 
-**On branch `t49-erg-photos-turns` (2026-11-26, not yet merged): erg photos and rowing in turns** (decisions 111, 112). Built: several library photos at once from Log; joined monitor screens keep their photos (continuous pieces join too) plus a manual "Same workout as the piece above"; a sideways photo strip and zoomable full-screen viewer on Review; interval reps as a table on the feed card and the post; and rowing in turns (Review → Rowed in turns → who rowed and in what order, Move to… any piece → one post per rower via `post_turns_session`, a `turns_post` alert, and Check your splits). Waits on the staging steps (both migrations in `docs/migrations/2026-11-26-*.sql`, deploy `delete-account` and `send-push`) and the phone checklist `docs/testing/erg-photos-and-turns.md`, which comes first because the feed fails to load until the erg-photos migration has run. Plan: `docs/superpowers/plans/2026-11-26-erg-photos-and-rowing-in-turns.md`. Also on this branch (decision 117, 2026-12-11): library monitor photos count as tests and on leaderboards, typed-in "Your bests" go on the test boards marked ENTERED (migration `docs/migrations/2026-12-11-entered-bests.sql`, not yet run), reps only on the post and never more than the total allows, and the date posted on the post. Checklist `docs/testing/library-tests-and-entered-bests.md`. Also on this branch (decision 120, 2026-12-13): intervals found whatever the photo order (rest rows such as "r700", reps of one distance) and asked on Review like a test, an interval total never a test or event time. Also (decision 119, 2026-12-11): photos of one workout put themselves in order (`ScreenOrder`), reps only when every one is there (else summary only and Review asks for another photo), rep splits to check and correct on Review behind a collapsed row, every joined screen's photo kept on the post and any post photo opens to zoom, an EDITED tag where numbers differ from the photo, and **Edit post** from the post's ⋯ (Review with Save post; Save / Discard / Keep editing on leaving with changes) through `edit_session()` (migration `docs/migrations/2026-12-11-edit-posts.sql`, not yet run). Checklist `docs/testing/edit-posts-and-rep-order.md`.
+**Merged into `main` (2026-12-13, branch `t49-erg-photos-turns`): Edit post, photos in order, intervals asked on Review**
+(decisions 119, 120). Edit post from the ⋯ menu (Review over the post, Save post, asks before leaving with changes;
+needs `docs/migrations/2026-12-11-edit-posts.sql` run on staging, already in `MIGRATIONS`); a workout's screens order
+themselves (`ScreenOrder`); reps posted only when every one is there, with Rep splits to check on Review; every joined
+screen's photo kept and zoomable on the post; EDITED tag on changed numbers; Who rowed fixes. Intervals are found from
+the title, a rest row ("r700") or reps of one distance, whatever order the photos are added, and Review asks
+"intervals or one piece?" on every photographed piece; an interval total is never a test or event time. Phone checklist
+`docs/testing/edit-posts-and-rep-order.md` (decision 120 is not on a checklist, at the user's wish). Staging data fix
+for old library posts: `docs/testing/2026-12-13-rank-library-posts.sql`. Earlier:
+
+**Merged into `main` (2026-12-12, branch `t50-iphone-duo-wide`, which also carried `t49-erg-photos-turns`): iPhone Duo wide
+layouts** (decision 118, revised 2026-12-12 to "keep side-by-side, drop extras"). The phone's app, side by side and
+bigger: Feed beside the open post, Rankings tests beside the board (Challenges two across), Profile in two columns,
+rower Calendar beside the opened practice; for coaches Rowers and Workouts as list + detail, the Calendar month filling
+the screen with the phone's own markers and today and tomorrow beside it, and Boats as the boats list beside the phone's
+boat page, drawn bigger (an eight still scrolls sideways). Forms are capped and centred, Settings goes two columns. The
+tab bar stands upright in the right-hand strip on the Duo, open and folded (`TabBarPlacement`); other iPhones keep the
+bottom bar, and an ordinary iPhone on its side keeps the phone layouts (wide needs that strip too). The folded layout is unchanged apart from the 2k under each seat name. The first version's extras (boat band,
+drag between boats, one Save, chips, "You #N", extra board columns, Profile "More") were removed. No migration. Phone
+checklist `docs/testing/iphone-duo-wide-layouts.md` (needs an iPhone Duo; the bottom-bar and folded-phone checks also run
+on any iPhone). Spec `docs/superpowers/specs/2026-12-11-iphone-duo-wide-layouts-design.md` (section "Revision,
+2026-12-12"), plan `docs/superpowers/plans/2026-12-12-iphone-duo-revision.md`. Earlier:
+
+**On `main` (2026-12-04): the rower's Calendar as a month with your week opened, and weights / mixed sessions**
+(decisions 115, 116). Rowers get a month card with today's week opened into chips (time, kind, your answer), tap a
+day to open its week, and the picked day below with Available · Can't. Coaches make a **Weights session** or a
+**Mixed session** (exercises, erg pieces, rounds) from + New and Calendar → Add; rowers see the plan on the practice.
+Waits on running `docs/migrations/2026-12-04-weights-mixed-sessions.sql` on staging (already in `MIGRATIONS`) and the
+phone checklist `docs/testing/rower-calendar-and-weights.md`. Coach Calendar versions come next. Earlier:
+
+**On `main` (2026-12-04): boats like the World Rowing race graphics, to scale** (decision 113): every boat with
+names (Feed, Boats tab, saved boats, a session's boats) is drawn top down on open water at one scale with the crew
+balanced, athlete tags under it; since decision 114 the crewing screen draws it too, larger, with its seat buttons in two
+staggered rows under the water. Canvas board *Boats like the World Rowing race graphics · option A to scale*; phone
+checklist `docs/testing/race-graphic-boats.md` (section 5 for crewing).
+
+**Merged into `main` with t50 (2026-12-12; built 2026-11-26 on `t49-erg-photos-turns`): erg photos and rowing in turns** (decisions 111, 112). Built: several library photos at once from Log; joined monitor screens keep their photos (continuous pieces join too) plus a manual "Same workout as the piece above"; a sideways photo strip and zoomable full-screen viewer on Review; interval reps as a table on the feed card and the post; and rowing in turns (Review → Rowed in turns → who rowed and in what order, Move to… any piece → one post per rower via `post_turns_session`, a `turns_post` alert, and Check your splits). Still waits on the staging steps (both migrations in `docs/migrations/2026-11-26-*.sql`, deploy `delete-account` and `send-push`) and the phone checklist `docs/testing/erg-photos-and-turns.md`, which comes first because the feed fails to load until the erg-photos migration has run. Plan: `docs/superpowers/plans/2026-11-26-erg-photos-and-rowing-in-turns.md`. Also on this branch (decision 117, 2026-12-11): library monitor photos count as tests and on leaderboards, typed-in "Your bests" go on the test boards marked ENTERED (migration `docs/migrations/2026-12-11-entered-bests.sql`, not yet run on staging), reps only on the post and never more than the total allows, and the date posted on the post. Checklist `docs/testing/library-tests-and-entered-bests.md`.
 
 **App Store launch (2026-11-19):** step-by-step in `docs/production/app-store-launch.md`. Done in code: privacy
 manifest (`PrivacyInfo.xcprivacy`), the Sensitive Content Analysis entitlement (photo filtering now really runs), and

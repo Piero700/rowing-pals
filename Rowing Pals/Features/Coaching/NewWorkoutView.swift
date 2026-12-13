@@ -15,6 +15,8 @@ struct NewWorkoutView: View {
     @State private var editingPiece: EditingPiece?
     @State private var choosing: WorkoutAudience?
     @Environment(\.dismiss) private var dismiss
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
 
     init() {
         _viewModel = State(initialValue: NewWorkoutViewModel())
@@ -51,7 +53,7 @@ struct NewWorkoutView: View {
                 }
             }
             .padding(.horizontal, Tokens.Spacing.screen)
-            .padding(.bottom, Tokens.Spacing.tabScrollBottom)
+            .padding(.bottom, tabBarPlacement.scrollBottom)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {

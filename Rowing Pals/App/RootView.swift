@@ -76,21 +76,15 @@ struct RootView: View {
     var body: some View {
         content
             .overlay {
-                // A full-height stack that runs under the bottom safe area, so the bar's own
-                // 6 pt bottom inset is measured from the screen edge, as in v3. Only the bar
-                // itself takes touches; the Spacer passes them through.
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                        .allowsHitTesting(false)
-                    FloatingTabBar(
-                        items: Self.items,
-                        selection: $selection,
-                        onReselect: { tab in reselects[tab, default: 0] += 1 },
-                        showsLog: isRower,
-                        onTapLog: { isShowingPostSheet = true }
-                    )
-                }
-                .ignoresSafeArea(.container, edges: .bottom)
+                // The bar places itself: along the foot of the screen, or upright in the window's
+                // right-hand strip where there is one (the iPhone Duo, open and folded).
+                FloatingTabBar(
+                    items: Self.items,
+                    selection: $selection,
+                    onReselect: { tab in reselects[tab, default: 0] += 1 },
+                    showsLog: isRower,
+                    onTapLog: { isShowingPostSheet = true }
+                )
             }
             .environment(barVisibility)
             // The first-run tour (decision 109), over the tabs and the bar.
@@ -103,6 +97,10 @@ struct RootView: View {
                                        }
                                    },
                                    onFinish: { selection = .feed }))
+            // After the overlay and the tour, so the tab bar and the tour's card see the width and
+            // the bar's placement too.
+            .measuresLayoutWidth()
+            .measuresTabBarPlacement()
             .environment(\.navigate, NavigateAction { route in
                 if route == .log {
                     // A coach-only account never logs a session.
@@ -163,9 +161,17 @@ struct RootView: View {
     /// All four live simultaneously — see the doc comment above for why.
     private var content: some View {
         ZStack {
-            tab(.feed) { FeedView(reselects: reselects[.feed, default: 0]) }
+            tab(.feed) {
+                AdaptiveSplit(kind: .feed, listWidth: Tokens.Wide.feedListWidth) {
+                    FeedView(reselects: reselects[.feed, default: 0])
+                }
+            }
             tab(.rankings) { RankingsView(reselects: reselects[.rankings, default: 0]) }
-            tab(.calendar) { RowerCalendarView(reselects: reselects[.calendar, default: 0]) }
+            tab(.calendar) {
+                AdaptiveSplit(kind: .rowerCalendar, listWidth: Tokens.Wide.rowerCalendarListWidth) {
+                    RowerCalendarView(reselects: reselects[.calendar, default: 0])
+                }
+            }
             tab(.profile) { ProfileView(reselects: reselects[.profile, default: 0]) }
         }
         // Reaches the physical bottom edge so the nav can sit 6 pt above it, as in v3; each

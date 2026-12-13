@@ -5,11 +5,12 @@
 
 import SwiftUI
 
-/// A boat on its side and scrolling sideways (decision 82): "‹ Stern" and "Bow ›" above it; a boat
-/// longer than the card opens centred on the viewer's seat (or at the stern), and shows a thin bar for
-/// where you are along it. A boat that fits (a pair, a
-/// double, a four) sits in the middle with nothing to scroll. The rower's Feed, the Boats tab and a
-/// session's boats show it with names; the crewing screen lays its seat buttons over it (decision 88).
+/// A boat on its side and scrolling sideways (decision 82): the race-graphic boat to scale on open
+/// water (`RaceBoatDrawing`, decision 113) in a panel with rounded corners. A boat longer than the
+/// card (an eight) opens centred on the viewer's seat and shows a thin bar for where you are along
+/// it, and a boat that fits sits in the middle of the water. With names (the rower's Feed, the
+/// Boats tab, saved boats, a session's boats) the crew's tags are under the boat; when crewing it's
+/// drawn larger and the screen lays its seat buttons under the water and over the boat (decision 88).
 struct SidewaysBoatStrip<Overlay: View>: View {
     let setup: BoatSetup
     /// First names by seat (0 is the cox).
@@ -17,11 +18,15 @@ struct SidewaysBoatStrip<Overlay: View>: View {
     var mySeat: Int?
     /// "#RRGGBB" for the hull (decision 87).
     var colour: String?
-    var style: SidewaysBoatDrawing.Style = .names
+    var crewing = false
     var selectedSeat: Int?
-    var emptySeats: Set<Int> = []
-    /// Drawn over the boat, in the drawing's own coordinates (the crewing screen's buttons).
-    @ViewBuilder var overlay: (SidewaysBoatDrawing.Layout) -> Overlay
+    /// Crewing: each seated rower's predicted 2k, shown under their name on the seat buttons, and a
+    /// scale that overrides the crewing one so the unfolded iPhone Duo draws the boat bigger (decision 118).
+    var times: [Int: String] = [:]
+    var pointsPerMetre: CGFloat?
+    /// Drawn over the boat and the space under it, in the drawing's own coordinates (the crewing
+    /// screen's buttons).
+    @ViewBuilder var overlay: (RaceBoatDrawing) -> Overlay
 
     /// Where the strip is scrolled to, how long the boat is and how wide the card is.
     private struct Geometry: Equatable {
@@ -37,23 +42,27 @@ struct SidewaysBoatStrip<Overlay: View>: View {
     @State private var hasCentred = false
 
     var body: some View {
-        let drawing = SidewaysBoatDrawing(setup: setup, names: names, highlightedSeat: mySeat, colour: colour,
-                                          selectedSeat: selectedSeat, emptySeats: emptySeats, style: style)
-        let layout = drawing.layout
-        VStack(spacing: Tokens.Spacing.tight / 2) {
-            HStack {
-                BoatEndLabel(text: "‹ Stern")
-                Spacer(minLength: 0)
-                BoatEndLabel(text: "Bow ›")
-            }
+        let drawing = RaceBoatDrawing(setup: setup, names: names, highlightedSeat: mySeat, colour: colour,
+                                      minWidth: geometry.container, crewing: crewing, selectedSeat: selectedSeat,
+                                      times: times, pointsPerMetre: pointsPerMetre)
+        let below = crewing ? drawing.crewButtonsHeight : 0
+        return VStack(spacing: Tokens.Spacing.tight / 2) {
             ScrollView(.horizontal) {
                 ZStack(alignment: .topLeading) {
                     drawing
-                    overlay(layout)
+                    overlay(drawing)
                 }
-                .frame(width: layout.width, height: layout.height, alignment: .topLeading)
-                // A boat that fits sits in the middle of the card.
-                .frame(minWidth: geometry.container)
+                .frame(width: drawing.width, height: drawing.height + below, alignment: .topLeading)
+            }
+            .frame(height: drawing.height + below)
+            // The water is a panel with rounded corners that stays put as the boat scrolls; under it,
+            // when crewing, the seat buttons scroll with the boat.
+            .mask {
+                VStack(spacing: 0) {
+                    RoundedRectangle(cornerRadius: Tokens.Boat.Race.corner, style: .continuous)
+                        .frame(height: drawing.height)
+                    Rectangle()
+                }
             }
             .scrollIndicators(.hidden)
             .scrollPosition($position)
@@ -62,7 +71,7 @@ struct SidewaysBoatStrip<Overlay: View>: View {
                 Geometry(offset: scroll.contentOffset.x, content: scroll.contentSize.width, container: scroll.containerSize.width)
             } action: { _, new in
                 geometry = new
-                centreOnMySeat(layout: layout)
+                centre(on: (mySeat ?? selectedSeat).flatMap { drawing.centre(ofSeat: $0) })
             }
             // Crewing doesn't scroll the boat when the next seat is chosen: it stays where the coach
             // left it (user, 2026-11-03).
@@ -72,17 +81,12 @@ struct SidewaysBoatStrip<Overlay: View>: View {
         }
     }
 
-    /// Opens with the viewer's seat in the middle (as near as the ends allow); when crewing, the seat
-    /// being chosen for.
-    private func centreOnMySeat(layout: SidewaysBoatDrawing.Layout) {
-        guard !hasCentred, geometry.container > 0 else { return }
+    /// Opens once with the viewer's seat (when crewing, the seat being chosen for) in the middle, as
+    /// near as the ends allow.
+    private func centre(on x: CGFloat?) {
+        guard !hasCentred, geometry.container > 0, geometry.content > geometry.container / 2 else { return }
         hasCentred = true
-        guard let seat = mySeat ?? selectedSeat else { return }
-        scroll(to: seat, layout: layout)
-    }
-
-    private func scroll(to seat: Int, layout: SidewaysBoatDrawing.Layout) {
-        guard geometry.overflows, let x = layout.xs[seat] else { return }
+        guard geometry.overflows, let x else { return }
         position.scrollTo(x: min(max(x - geometry.container / 2, 0), geometry.scrollable))
     }
 

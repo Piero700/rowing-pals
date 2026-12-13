@@ -11,6 +11,11 @@ import SwiftUI
 struct SettingsView: View {
     @State private var viewModel = SettingsViewModel()
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.layoutWidth) private var measuredLayoutWidth
+#if DEBUG
+    /// Set by the stack-depth test to build the two-column layout; nil everywhere else.
+    var layoutWidthOverride: LayoutWidth?
+#endif
     @State private var isShowingTerms = false
     @State private var isShowingDeleteConfirmation = false
     @State private var isShowingPrivacyPolicy = false
@@ -61,7 +66,90 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                if isWide {
+                    // Two columns side by side, the sections in order, split half-way (decision 118).
+                    HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
+                        // Each column takes half and lets its rows grow down, so no row is cut short.
+                        VStack(alignment: .leading, spacing: 0) { firstColumn }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                        VStack(alignment: .leading, spacing: 0) { secondColumn }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                    }
+                    .padding(.horizontal, Tokens.Spacing.screen)
+                    .padding(.top, 4)
+                    .padding(.bottom, 40)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        firstColumn
+                        secondColumn
+                    }
+                    .padding(.horizontal, Tokens.Spacing.screen)
+                    .padding(.top, 4)
+                    .padding(.bottom, 40)
+                }
+            }
+            .scrollIndicators(.hidden)
+            .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Settings") { dismiss() } }
+            .background(Tokens.Base.ground)
+            .toolbar(.hidden, for: .navigationBar)
+            .task { await viewModel.load() }
+            .task {
+                if let viewer = try? await ViewerContext.shared.current() {
+                    canSwitchVersion = viewer.isCoach && viewer.isRower
+                    canChooseWaterScope = viewer.isRower && viewer.clubId != nil
+                        && WaterCalendarScope.canChoose(isCoach: viewer.isCoach, clubRole: viewer.clubRole)
+                    if viewer.clubRole == .owner, let clubId = viewer.clubId {
+                        ownedClub = (clubId, viewer.clubName ?? "Your club")
+                        verification = (try? await ClubService.verificationStatus()) ?? .none
+                    }
+                    if viewer.isCoach, viewer.clubId != nil {
+                        clubWeek = (viewer.clubName ?? "your club", await CalendarService.weekStart())
+                    }
+                }
+            }
+            .sheet(isPresented: $isShowingTerms) {
+                TermsOfServiceView()
+            }
+            .sheet(isPresented: $isShowingPrivacyPolicy) {
+                PrivacyPolicyView()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    Task { await push.refreshAuthorizationStatus() }
+                }
+            }
+            .disabled(viewModel.isDeletingAccount)
+            .overlay {
+                if viewModel.isDeletingAccount {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(.ultraThinMaterial)
+                }
+            }
+            .alert(
+                "Delete your account?",
+                isPresented: $isShowingDeleteConfirmation
+            ) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete", role: .destructive) {
+                    Task { await viewModel.deleteAccount() }
+                }
+            } message: {
+                Text("This permanently deletes your account and everything you've posted. This can't be undone.")
+            }
+        }
+    }
+
+    // MARK: - Columns
+
+    private var isWide: Bool {
+#if DEBUG
+        (layoutWidthOverride ?? measuredLayoutWidth) == .wide
+#else
+        measuredLayoutWidth == .wide
+#endif
+    }
+
+    /// The sections down to Logging: the left column when wide.
+    @ViewBuilder private var firstColumn: some View {
                     if canSwitchVersion {
                         switchVersionRow
                     }
@@ -181,7 +269,10 @@ struct SettingsView: View {
                             .padding(.top, Tokens.Spacing.tight)
                             .guidance()
                     }
+    }
 
+    /// Notifications to the version: the right column when wide.
+    @ViewBuilder private var secondColumn: some View {
                     SettingsNotificationsSection(viewModel: viewModel, push: push)
 
                     SettingsGroup(title: "Privacy") {
@@ -293,59 +384,6 @@ struct SettingsView: View {
                         .foregroundStyle(Tokens.Ink.secondary)
                         .frame(maxWidth: .infinity)
                         .padding(.top, Tokens.Spacing.group)
-                }
-                .padding(.horizontal, Tokens.Spacing.screen)
-                .padding(.top, 4)
-                .padding(.bottom, 40)
-            }
-            .scrollIndicators(.hidden)
-            .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Settings") { dismiss() } }
-            .background(Tokens.Base.ground)
-            .toolbar(.hidden, for: .navigationBar)
-            .task { await viewModel.load() }
-            .task {
-                if let viewer = try? await ViewerContext.shared.current() {
-                    canSwitchVersion = viewer.isCoach && viewer.isRower
-                    canChooseWaterScope = viewer.isRower && viewer.clubId != nil
-                        && WaterCalendarScope.canChoose(isCoach: viewer.isCoach, clubRole: viewer.clubRole)
-                    if viewer.clubRole == .owner, let clubId = viewer.clubId {
-                        ownedClub = (clubId, viewer.clubName ?? "Your club")
-                        verification = (try? await ClubService.verificationStatus()) ?? .none
-                    }
-                    if viewer.isCoach, viewer.clubId != nil {
-                        clubWeek = (viewer.clubName ?? "your club", await CalendarService.weekStart())
-                    }
-                }
-            }
-            .sheet(isPresented: $isShowingTerms) {
-                TermsOfServiceView()
-            }
-            .sheet(isPresented: $isShowingPrivacyPolicy) {
-                PrivacyPolicyView()
-            }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
-                    Task { await push.refreshAuthorizationStatus() }
-                }
-            }
-            .disabled(viewModel.isDeletingAccount)
-            .overlay {
-                if viewModel.isDeletingAccount {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(.ultraThinMaterial)
-                }
-            }
-            .alert(
-                "Delete your account?",
-                isPresented: $isShowingDeleteConfirmation
-            ) {
-                Button("Cancel", role: .cancel) {}
-                Button("Delete", role: .destructive) {
-                    Task { await viewModel.deleteAccount() }
-                }
-            } message: {
-                Text("This permanently deletes your account and everything you've posted. This can't be undone.")
-            }
-        }
     }
 
     // MARK: - v3 building blocks
@@ -407,6 +445,40 @@ struct SettingsView: View {
             },
             set: { guidanceChoice = ($0 ? GuidanceRules.Choice.on : .off).rawValue }
         )
+    }
+}
+
+/// Presents Settings as a sheet. The sheet's content inherits the presenter's environment, so it already
+/// has the window's `layoutWidth` (passed again here only to make that plain); the sheet itself is
+/// asked to be page-sized only when that is wide.
+private struct SettingsSheet: ViewModifier {
+    @Binding var isPresented: Bool
+    var onDismiss: (() -> Void)?
+    @Environment(\.layoutWidth) private var layoutWidth
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented, onDismiss: onDismiss) {
+            SettingsView()
+                .environment(\.layoutWidth, layoutWidth)
+                .presentationSizing(PresentationSizingSelector(isWide: layoutWidth == .wide))
+        }
+    }
+}
+
+/// Page-sized when wide, the system's choice otherwise (the two differ in type, so one value picks).
+private struct PresentationSizingSelector: PresentationSizing {
+    let isWide: Bool
+
+    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+        isWide ? PagePresentationSizing.page.proposedSize(for: root, context: context)
+               : AutomaticPresentationSizing.automatic.proposedSize(for: root, context: context)
+    }
+}
+
+extension View {
+    /// Apply inside the view that measures the window's width (`measuresLayoutWidth()`).
+    func settingsSheet(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil) -> some View {
+        modifier(SettingsSheet(isPresented: isPresented, onDismiss: onDismiss))
     }
 }
 

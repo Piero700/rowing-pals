@@ -68,3 +68,6 @@ fastlane/test_output
 supabase/.branches
 supabase/.temp
 .supabase
+
+# Brainstorming mockups
+.superpowers/

@@ -11,6 +11,8 @@ import SwiftUI
 /// button, the Following / Club control with a caption naming the scope, and v3 post cards.
 /// Tapping Feed in the tab bar while the feed is showing scrolls to the top and refreshes.
 struct FeedView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     /// What opens over the feed: a post's comments thread. A workout opens through
     /// `navigate(.post)`, so it sits in a RouteHost and Check your splits can push inside it.
     private enum Cover: Identifiable {
@@ -39,6 +41,19 @@ struct FeedView: View {
     @State private var readyWrapped: WrappedPeriod?
     @Environment(\.navigate) private var navigate
     @Environment(\.scenePhase) private var scenePhase
+    /// Wide: the post open beside the list, edged in brand blue (nil when folded).
+    @Environment(\.selectedDetailRoute) private var selectedDetail
+
+    init(reselects: Int = 0) {
+        self.reselects = reselects
+    }
+
+#if DEBUG
+    /// For tests, which hand in a feed that already holds posts.
+    init(viewModel: FeedViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
 
     /// Pull to refresh and tapping Feed again. Runs in its own task so the pull can't cancel it half
     /// way (a cancelled load used to empty the boat cards, user 2026-10-18).
@@ -136,7 +151,7 @@ struct FeedView: View {
                         .padding(.vertical, 20)
                 }
 
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
         }
@@ -148,6 +163,9 @@ struct FeedView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
+        // Wide: the post beside the list is the newest until one is tapped, and goes when deleted.
+        .defaultDetail(viewModel.posts.first.map { .post($0.id) })
+        .liveDetailRoutes(Set(viewModel.posts.map { AppRoute.post($0.id) }))
         .task { await viewModel.loadInitial() }
         .task { await feedBoats.load() }
         .task { await announcements.load() }
@@ -293,6 +311,12 @@ struct FeedView: View {
                     },
                     canInteract: !viewModel.readOnlyPostIds.contains(post.id)
                 )
+                .overlay {
+                    if selectedDetail == .post(post.id) {
+                        RoundedRectangle(cornerRadius: Tokens.Feed.card, style: .continuous)
+                            .strokeBorder(Tokens.Accent.brand, lineWidth: Tokens.Wide.selectedEdge)
+                    }
+                }
                 .padding(.bottom, Tokens.Spacing.loose)
                 .task { await viewModel.loadMoreIfNeeded(currentPost: post) }
             }

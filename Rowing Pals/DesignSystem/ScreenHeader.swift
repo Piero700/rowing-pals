@@ -11,6 +11,8 @@ import SwiftUI
 struct ScreenHeader<Trailing: View>: View {
     let title: String
     let onBack: () -> Void
+    /// False in a detail pane beside a list, which has nothing to go back to.
+    var showsBack = true
     /// Optional control on the right: a delete button, a text action ("Help").
     @ViewBuilder var trailing: () -> Trailing
 
@@ -19,7 +21,9 @@ struct ScreenHeader<Trailing: View>: View {
     var body: some View {
         ZStack {
             HStack(spacing: 0) {
-                GlassIconButton(icon: .chevronLeft, accessibilityLabel: "Back", action: onBack)
+                if showsBack {
+                    GlassIconButton(icon: .chevronLeft, accessibilityLabel: "Back", action: onBack)
+                }
                 Spacer(minLength: 0)
                 trailing()
             }

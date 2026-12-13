@@ -12,17 +12,47 @@ import SwiftUI
 /// and a gold edge bar, your row tinted brand). Opens on the viewer's own group; scope stays My
 /// club / Following (decision 17). Distances follow the km toggle (decision 3).
 struct MetresLeaderboardView: View {
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
     @Binding var mode: RankingsMode
     /// Goes up by one each time Rankings is tapped while already selected (decision 27).
     var reselects = 0
 
-    @State private var viewModel = MetresLeaderboardViewModel()
+    @State private var viewModel: MetresLeaderboardViewModel
     @State private var isOwnRowVisible = true
     @State private var isShowingFilters = false
     @AppStorage(DistanceUnit.storageKey) private var distanceUnit: DistanceUnit = .metres
     @Environment(\.navigate) private var navigate
+    @Environment(\.layoutWidth) private var layoutWidth
+
+    init(mode: Binding<RankingsMode>, reselects: Int = 0) {
+        _mode = mode
+        self.reselects = reselects
+        _viewModel = State(initialValue: MetresLeaderboardViewModel())
+    }
+
+#if DEBUG
+    /// For tests, which hand in a view model that already holds a board.
+    init(viewModel: MetresLeaderboardViewModel) {
+        _mode = .constant(.volume)
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
 
     var body: some View {
+        Group {
+            if layoutWidth == .wide { wideBody } else { compactBody }
+        }
+        .task { await viewModel.loadInitial() }
+        .onReceive(NotificationCenter.default.publisher(for: .rowerClubChanged)) { _ in
+            Task { await viewModel.reload() }
+        }
+        .sheet(isPresented: $isShowingFilters) {
+            RankingsFiltersSheet(filters: $viewModel.filters, ownGroup: viewModel.ownGroup)
+        }
+    }
+
+    private var compactBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 RankingsHeader(mode: $mode)
@@ -55,7 +85,7 @@ struct MetresLeaderboardView: View {
                     leaderboard
                 }
 
-                Color.clear.frame(height: Tokens.Spacing.tabScrollBottom)
+                Color.clear.frame(height: tabBarPlacement.scrollBottom)
             }
             .padding(.horizontal, Tokens.Spacing.screen)
         }
@@ -71,14 +101,59 @@ struct MetresLeaderboardView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .task { await viewModel.loadInitial() }
         .refreshable { ViewerContext.shared.invalidate(); await viewModel.reload() }
-        .onReceive(NotificationCenter.default.publisher(for: .rowerClubChanged)) { _ in
-            Task { await viewModel.reload() }
+    }
+
+    // MARK: - Wide (decision 118)
+
+    /// The phone's controls and your own total on the left, the phone's board on the right.
+    /// Not private so the stack-depth test can build it (a bare `body` never reaches the wide branch).
+    var wideBody: some View {
+        HStack(alignment: .top, spacing: Tokens.Wide.paneGap) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
+                    // The phone's place for the mode control: first, above the period.
+                    RankingsHeader(mode: $mode)
+                    PillSegmentedControl(
+                        options: MetresLeaderboardViewModel.Period.allCases.map(\.label),
+                        selection: periodSelection
+                    )
+                    if viewModel.viewerIsRower { rankHeroCard }
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {
+                        // The column is narrow: a long group wraps onto a second line.
+                        RankingsFiltersPill(text: filterSummary, wraps: true) { isShowingFilters = true }
+                        Text(rowerCount)
+                            .textStyle(Typography.meta)
+                            .tabularNumerals()
+                            .foregroundStyle(Tokens.Ink.secondary)
+                    }
+                    Color.clear.frame(height: tabBarPlacement.scrollBottom)
+                }
+                .padding(.leading, Tokens.Spacing.screen)
+                .padding(.top, Tokens.Spacing.caption)
+            }
+            .scrollIndicators(.hidden)
+            .frame(width: Tokens.Wide.rankingsListWidth)
+            .scrollsToTopOnReselect(reselects) { ViewerContext.shared.invalidate(); await viewModel.reload() }
+            .tracksFloatingBar()
+            .refreshable { ViewerContext.shared.invalidate(); await viewModel.reload() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
+                    if viewModel.rankedRows.isEmpty {
+                        emptyCard
+                    } else {
+                        leaderboard
+                    }
+                    Color.clear.frame(height: tabBarPlacement.scrollBottom)
+                }
+                .padding(.trailing, Tokens.Spacing.screen)
+                .padding(.top, Tokens.Spacing.caption)
+            }
+            .scrollIndicators(.hidden)
+            .tracksFloatingBar()
         }
-        .sheet(isPresented: $isShowingFilters) {
-            RankingsFiltersSheet(filters: $viewModel.filters, ownGroup: viewModel.ownGroup)
-        }
+        .background(Tokens.Base.ground)
+        .ignoresSafeArea(edges: .bottom)
     }
 
     // MARK: - Controls
@@ -117,6 +192,9 @@ struct MetresLeaderboardView: View {
                 .textStyle(Typography.heroNumber)
                 .tabularNumerals()
                 .foregroundStyle(Tokens.Ink.primary)
+                // Wide: the card is the narrow column, so a six-digit total shrinks to keep its unit beside it.
+                .lineLimit(layoutWidth == .wide ? 1 : nil)
+                .minimumScaleFactor(layoutWidth == .wide ? Tokens.Wide.heroNumberMinScale : 1)
                 .padding(.top, Tokens.Spacing.loose)
             Text(heroSentence(rows: rows, ownIndex: ownIndex))
                 .textStyle(Typography.bodyV3)

@@ -39,6 +39,20 @@ enum CalendarRules {
         return grid
     }
 
+    /// The rower's month (decision 115): every week that holds a day of the month, each its seven
+    /// days from the club's first weekday — days of the months either side included.
+    static func monthWeeks(containing date: Date, calendar: Calendar) -> [[Date]] {
+        guard let interval = calendar.dateInterval(of: .month, for: date) else { return [] }
+        var weekStart = weekStart(of: interval.start, calendar: calendar)
+        var weeks: [[Date]] = []
+        while weekStart < interval.end {
+            weeks.append(days(ofWeekStarting: weekStart, calendar: calendar))
+            guard let next = calendar.date(byAdding: .day, value: 7, to: weekStart) else { break }
+            weekStart = next
+        }
+        return weeks
+    }
+
     /// The weekday letters along the top of the month, starting on the club's day.
     static func weekdayInitials(calendar: Calendar) -> [String] {
         let symbols = calendar.veryShortStandaloneWeekdaySymbols

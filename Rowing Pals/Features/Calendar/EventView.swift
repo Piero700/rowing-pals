@@ -11,6 +11,10 @@ import SwiftUI
 struct EventView: View {
     @State private var viewModel: EventViewModel
     @Environment(\.dismiss) private var dismiss
+    /// The tab bar along the bottom or on the right decides the room left below the last row.
+    @Environment(\.tabBarPlacement) private var tabBarPlacement
+    /// Wide: this is the pane beside the Calendar's list, with nothing to go back to, under the floating tab bar.
+    @Environment(\.isDetailPane) private var isDetailPane
     @Environment(\.navigate) private var navigate
 
     private static let cardShape = RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
@@ -19,6 +23,13 @@ struct EventView: View {
     init(eventId: UUID) {
         _viewModel = State(initialValue: EventViewModel(eventId: eventId))
     }
+
+#if DEBUG
+    /// For tests, which hand in a view model that already holds an event.
+    init(viewModel: EventViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
 
     var body: some View {
         ScrollView {
@@ -57,11 +68,11 @@ struct EventView: View {
             }
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
-            .padding(.bottom, 40)
+            .padding(.bottom, isDetailPane ? tabBarPlacement.scrollBottom : 40)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {
-            ScreenHeader(title: viewModel.event.map { $0.kind == .race ? "Race" : "Event" } ?? "") { dismiss() }
+            ScreenHeader(title: viewModel.event.map { $0.kind == .race ? "Race" : "Event" } ?? "", onBack: { dismiss() }, showsBack: !isDetailPane) { EmptyView() }
         }
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)

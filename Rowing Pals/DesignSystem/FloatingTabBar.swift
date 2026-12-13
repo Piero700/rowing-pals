@@ -20,6 +20,10 @@ import SwiftUI
 ///
 /// Scroll behaviour is unchanged from 2026-09-17 device feedback: scrolling down hides the pill
 /// (and stops it taking touches) while the Log button only shrinks and stays tappable.
+///
+/// It places itself (`TabBarPlacement`): at the foot of the screen, or stood upright in the window's
+/// right-hand safe-area strip where there is one (`FloatingTabRail`, the iPhone Duo open and folded,
+/// user 2026-12-12). Give it the shell's whole area in an `.overlay`.
 struct FloatingTabBar<Tab: Hashable>: View {
     struct Item {
         let tab: Tab
@@ -39,9 +43,28 @@ struct FloatingTabBar<Tab: Hashable>: View {
 
     @Environment(FloatingBarVisibility.self) private var visibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.tabBarPlacement) private var placement
     @Namespace private var thumb
 
     var body: some View {
+        if placement == .rail {
+            // The iPhone Duo, open or folded: the same tabs stood upright in the window's right-hand strip.
+            FloatingTabRail(items: items, selection: $selection, onReselect: onReselect,
+                            showsLog: showsLog, logLabel: logLabel, onTapLog: onTapLog)
+        } else {
+            // A full-height stack that runs under the bottom safe area, so the bar's own bottom
+            // inset is measured from the screen edge, as in v3. Only the bar itself takes
+            // touches; the Spacer passes them through.
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                    .allowsHitTesting(false)
+                bar
+            }
+            .ignoresSafeArea(.container, edges: .bottom)
+        }
+    }
+
+    private var bar: some View {
         HStack(spacing: Tokens.Size.navGap) {
             pill
                 .opacity(visibility.isExpanded ? 1 : 0)
@@ -49,12 +72,12 @@ struct FloatingTabBar<Tab: Hashable>: View {
                 .allowsHitTesting(visibility.isExpanded)
 
             if showsLog {
-                logButton
+                FloatingLogButton(label: logLabel, action: onTapLog)
                     .scaleEffect(visibility.isExpanded ? 1 : 0.86)
             }
         }
-        // While the pill shows, the 4 pt gap between it and Log absorbs taps too, so nothing
-        // along the bar reaches the post underneath. Hidden, the pill's area lets taps through.
+        // While the pill shows, the 4 pt gap between it and Log absorbs taps too, so nothing along
+        // the bar reaches the post underneath. Hidden, the pill's area lets taps through.
         .background {
             if visibility.isExpanded {
                 Color.clear
@@ -70,7 +93,7 @@ struct FloatingTabBar<Tab: Hashable>: View {
     private var pill: some View {
         HStack(spacing: 0) {
             ForEach(items, id: \.tab) { item in
-                tabButton(item)
+                FloatingTabButton(item: item, selection: $selection, onReselect: onReselect, thumb: thumb)
             }
         }
         .padding(4)
@@ -79,59 +102,5 @@ struct FloatingTabBar<Tab: Hashable>: View {
         // Taps on the pill's own padding stop here instead of reaching the screen below.
         .contentShape(Capsule())
         .onTapGesture {}
-    }
-
-    private func tabButton(_ item: Item) -> some View {
-        let isSelected = item.tab == selection
-        return Button {
-            guard item.tab != selection else {
-                onReselect(item.tab)
-                return
-            }
-            if reduceMotion {
-                selection = item.tab
-            } else {
-                withAnimation(Tokens.Motion.thumb) { selection = item.tab }
-            }
-        } label: {
-            VStack(spacing: 2) {
-                // The canvas's own icon in its 20 × 20 box, 1.9 stroke (decision 80).
-                RPIconView(icon: item.icon)
-                Text(item.label)
-                    .textStyle(Typography.navLabel)
-            }
-            .foregroundStyle(isSelected ? Tokens.Accent.brand : Tokens.Ink.secondary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background {
-                if isSelected {
-                    Color.clear
-                        .glassSurface(in: Capsule(), isSelected: true, usesNativeGlass: false)
-                        .matchedGeometryEffect(id: "thumb", in: thumb)
-                }
-            }
-            .contentShape(Capsule())
-        }
-        .buttonStyle(IconPressStyle())
-        // The first-run tour points at each tab by its label (decision 109).
-        .tourTarget(.tab(item.label))
-        .accessibilityLabel(item.label)
-        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
-    }
-
-    /// v4: a solid brand circle with the plus in the on-brand colour and a soft brand glow
-    /// beneath it — the one filled control in the bar, so Log reads as the main action.
-    private var logButton: some View {
-        Button(action: onTapLog) {
-            // 24 with a 2 stroke, as the canvas's Log and + buttons.
-            RPIconView(icon: .plus, size: Tokens.Icon.large, weight: 2)
-                .foregroundStyle(Tokens.Ink.onBrand)
-                .frame(width: Tokens.Size.tabBarHeight, height: Tokens.Size.tabBarHeight)
-                .background { Circle().fill(Tokens.Accent.brand) }
-                .shadow(color: Tokens.Accent.brand.opacity(0.4), radius: 9, y: 6)
-                .contentShape(Circle())
-        }
-        .buttonStyle(IconPressStyle())
-        .tourTarget(.newButton)
-        .accessibilityLabel(logLabel)
     }
 }

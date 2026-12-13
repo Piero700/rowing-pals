@@ -63,6 +63,15 @@ final class FeedViewModel {
     private var streaks: [UUID: Int] = [:]
     private var hasMorePages = true
 
+#if DEBUG
+    /// For tests: posts and their photos' links already in hand, so `loadInitial` asks no server.
+    func seed(posts: [FeedPost], clubName: String, photoURLs: [String: URL]) {
+        self.posts = posts
+        viewerClubName = clubName
+        signedURLs = photoURLs
+    }
+#endif
+
     @MainActor
     func loadInitial() async {
         guard posts.isEmpty else { return }

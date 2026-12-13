@@ -72,6 +72,31 @@ struct BoatSnapshotTests {
         try Self.renderInWindow(cards, name: "sideways")
     }
 
+    /// Decision 113 on the crewing screen: the race-graphic boat drawn larger, each seat's button
+    /// under the water in two staggered rows, the chosen seat ringed and an empty seat dashed, and
+    /// ⇄ by each oar for a custom-rigged boat.
+    @Test func crewingDrawsTheRaceBoat() throws {
+        let members = Self.people.enumerated().map { ClubMember(id: $0.element.0, displayName: $0.element.1,
+                                                                side: $0.offset.isMultiple(of: 2) ? .stroke : .bow) }
+        func crew(_ type: BoatType, rigging: Rigging = .stroke, seats: [Int: Int], selected: Int, colour: String? = nil) -> some View {
+            let model = CrewBoatViewModel(mode: .saved(nil))
+            model.type = type
+            model.rigging = rigging
+            model.colour = colour
+            model.useSample(members: members, seats: seats.mapValues { members[$0].id })
+            model.selectedSeat = selected
+            return CrewBoatView(viewModel: model).crewCard
+        }
+        let cards = VStack(spacing: Tokens.Spacing.loose) {
+            crew(.eight, seats: [0: 8, 1: 0, 2: 1, 3: 2, 4: 3, 6: 5, 7: 6, 8: 7], selected: 5, colour: "#E5484D")
+            crew(.four, rigging: .custom, seats: [1: 0, 2: 1, 3: 2, 4: 3], selected: 2)
+            crew(.coxedQuad, seats: [0: 10, 1: 4, 2: 5], selected: 3)
+            crew(.double, seats: [1: 9, 2: 10], selected: 1)
+            crew(.single, seats: [:], selected: 1)
+        }
+        try Self.renderInWindow(cards, name: "crewing")
+    }
+
     /// Hosts the view in a real window (ImageRenderer can't draw a ScrollView), so the boat strips
     /// lay out, open on the rower's seat and draw as on a phone; dark and light, to
     /// $TMPDIR/boats-<name>-<scheme>.png.

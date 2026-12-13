@@ -75,6 +75,8 @@ struct ViewerGroup: Equatable {
 /// selected ("Senior men · My club"). Opens `RankingsFiltersSheet`.
 struct RankingsFiltersPill: View {
     let text: String
+    /// Lets the text run onto more lines in a narrow column instead of being cut short.
+    var wraps = false
     let action: () -> Void
 
     var body: some View {
@@ -82,9 +84,16 @@ struct RankingsFiltersPill: View {
             HStack(spacing: 6) {
                 RPIconView(icon: .filter, size: Tokens.Icon.small)
                     .textStyle(Typography.pill)
-                Text(text)
-                    .textStyle(Typography.pill)
-                    .lineLimit(1)
+                if wraps {
+                    Text(text)
+                        .textStyle(Typography.pill)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
+                } else {
+                    Text(text)
+                        .textStyle(Typography.pill)
+                        .lineLimit(1)
+                }
                 RPIconView(icon: .chevronDown, size: Tokens.Icon.small)
                     .textStyle(Typography.statLabel)
                     .foregroundStyle(Tokens.Ink.secondary)

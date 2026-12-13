@@ -71,7 +71,7 @@ final class CrewBoatViewModel {
     var keepSaved = true
 
     private(set) var members: [ClubMember] = []
-    private var rosterInfo: [UUID: (category: RowerCategory, prediction: String?)] = [:]
+    private var rosterInfo: [UUID: (category: RowerCategory, prediction: String?, predictionSeconds: Double?)] = [:]
     private(set) var session: WaterSession?
     private var available: Set<UUID>?
     private var cant: [UUID: String?] = [:]
@@ -94,7 +94,18 @@ final class CrewBoatViewModel {
     }
     var isSessionBoat: Bool { if case .session = mode { true } else { false } }
 
+    /// A crew to draw without loading the club, for the snapshot tests.
+    func useSample(members: [ClubMember], seats: [Int: UUID]) {
+        self.members = members
+        self.seats = seats
+    }
+
     func member(_ id: UUID?) -> ClubMember? { members.first { $0.id == id } }
+
+    /// Each seated rower's predicted 2k ("7:01"), shown in their seat card (decision 118).
+    var seatTimes: [Int: String] {
+        CrewRules.seatTimes(seats: seats, predictions: rosterInfo.compactMapValues(\.predictionSeconds))
+    }
 
     func side(of seat: Int) -> RowingSide? { BoatRules.side(ofSeat: seat, setup: setup) }
 
@@ -178,7 +189,8 @@ final class CrewBoatViewModel {
             let (members, roster) = try await (membersTask, rosterTask)
             self.members = members
             for rower in roster?.rowers ?? [] {
-                rosterInfo[rower.id] = (rower.category, Self.predictedTime(rower.prediction?.predictedTotalTimeSeconds))
+                let seconds = rower.prediction?.predictedTotalTimeSeconds
+                rosterInfo[rower.id] = (rower.category, Self.predictedTime(seconds), seconds)
             }
             switch mode {
             case .session(let sessionId, let boatId):

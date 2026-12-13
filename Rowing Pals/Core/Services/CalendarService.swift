@@ -22,6 +22,11 @@ enum CalendarService {
         /// Every week on the same day until this day; nil for a one-off.
         var repeatUntil: Date?
         var remind: Bool
+        /// A weights or mixed session's kind, plan and rounds (decision 116); saved by
+        /// `setPracticePlan` straight after the practice itself.
+        var kind: PracticeKind = .practice
+        var plan: [PlanItem] = []
+        var rounds: Int = 1
     }
 
     /// What a coach fills in on New race or event.
@@ -137,7 +142,12 @@ enum CalendarService {
             p_repeat_until: draft.repeatUntil.map { WorkoutRules.dayText($0, calendar: calendar) },
             p_remind: draft.remind, p_time_zone: calendar.timeZone.identifier
         )
-        return try await SupabaseService.shared.rpc("create_practice", params: params).execute().value
+        let id: UUID = try await SupabaseService.shared.rpc("create_practice", params: params).execute().value
+        if draft.kind.hasPlan {
+            // The whole new series gets the plan.
+            try await setPracticePlan(id, restOfSeries: true, kind: draft.kind, plan: draft.plan, rounds: draft.rounds)
+        }
+        return id
     }
 
     /// Saves one practice, or it and the rest of its series (each keeps its own day).
@@ -173,6 +183,24 @@ enum CalendarService {
             p_practice: id, p_rest_of_series: restOfSeries, p_title: trimmed(draft.title), p_place: trimmed(draft.place),
             p_starts_at: iso(draft.startsAt), p_ends_at: iso(draft.endsAt), p_squads: Array(draft.squadIds),
             p_remind: draft.remind, p_time_zone: calendar.timeZone.identifier
+        )).execute()
+        if draft.kind.hasPlan {
+            try await setPracticePlan(id, restOfSeries: restOfSeries, kind: draft.kind, plan: draft.plan, rounds: draft.rounds)
+        }
+    }
+
+    /// Sets a practice's kind, plan and rounds (decision 116), or those of it and the rest of its
+    /// series. Needs docs/migrations/2026-12-04-weights-mixed-sessions.sql.
+    static func setPracticePlan(_ id: UUID, restOfSeries: Bool, kind: PracticeKind, plan: [PlanItem], rounds: Int) async throws {
+        struct Params: Encodable {
+            let p_practice: UUID
+            let p_rest_of_series: Bool
+            let p_kind: String
+            let p_plan: [PlanItem]
+            let p_rounds: Int
+        }
+        try await SupabaseService.shared.rpc("set_practice_plan", params: Params(
+            p_practice: id, p_rest_of_series: restOfSeries, p_kind: kind.rawValue, p_plan: plan, p_rounds: rounds
         )).execute()
     }
 

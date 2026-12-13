@@ -11,44 +11,68 @@
 <style>
 body{margin:0}
 *{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer;margin:0}
 a{color:#91b8ff}a:hover{color:#c6adff}
 </style>
 </helmet>
-<div data-screen-label="Rower · Feed with coach scores" style="--base:{{ t.base }};--card:{{ t.card }};--raised:{{ t.raised }};--line:{{ t.line }};--cardEdge:{{ t.cardEdge }};--text:{{ t.text }};--muted:{{ t.muted }};--faint:{{ t.faint }};--brand:{{ t.brand }};--brandSoft:{{ t.brandSoft }};--onBrand:{{ t.onBrand }};--accent:{{ t.accent }};--lg-fill:{{ t.lgFill }};--lg-edge:{{ t.lgEdge }};--sep:{{ t.sep }};position:relative;width:393px;height:852px;overflow:hidden;background:var(--base);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Helvetica Neue',sans-serif;-webkit-font-smoothing:antialiased;font-size:17px">
+<div data-screen-label="Rower · Feed with coach scores" style="--base:{{ t.base }};--card:{{ t.card }};--raised:{{ t.raised }};--line:{{ t.line }};--cardEdge:{{ t.cardEdge }};--text:{{ t.text }};--muted:{{ t.muted }};--faint:{{ t.faint }};--brand:{{ t.brand }};--brandSoft:{{ t.brandSoft }};--onBrand:{{ t.onBrand }};--accent:{{ t.accent }};--photo:{{ t.photo }};--lg-fill:{{ t.lgFill }};--lg-fill-strong:{{ t.lgFillStrong }};--lg-edge:{{ t.lgEdge }};--lg-hi:{{ t.lgHi }};--lg-lo:{{ t.lgLo }};--lg-shadow:{{ t.lgShadow }};position:relative;width:393px;height:852px;overflow:hidden;background:var(--base);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Helvetica Neue',sans-serif;-webkit-font-smoothing:antialiased;font-size:17px">
 <div style="position:absolute;z-index:30;top:10px;left:50%;transform:translateX(-50%);width:106px;height:27px;border-radius:99px;background:#030408"></div>
 <div style="height:51px"></div>
-<header style="min-height:61px;padding:8px 16px 14px;display:flex;align-items:center"><h1 style="margin:0;flex:1;font-size:34px;font-weight:700;line-height:1.1">Your crew</h1></header>
-<div style="padding:0 16px;display:flex;flex-direction:column;gap:12px">
-<div style="padding:16px;background:var(--card);border:1px solid var(--cardEdge);border-radius:28px;display:flex;flex-direction:column;gap:12px">
+<header style="min-height:61px;padding:8px 16px 14px;display:flex;align-items:center;gap:10px">
+<h1 style="margin:0;flex:1;font-size:32px;font-weight:700;line-height:1.1">Your crew</h1>
+<a href="FindRowers.dc.html" aria-label="Find rowers" style="width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--text);text-decoration:none;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></a>
+</header>
+<div style="padding:0 16px">
+<div role="group" aria-label="Show posts from" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:2px;border-radius:15px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow)">
+<button aria-pressed="false" style="min-height:34px;border-radius:12px;font-size:15px;font-weight:600;color:var(--muted);background:transparent;border:1px solid transparent">Following</button>
+<button aria-pressed="true" style="min-height:34px;border-radius:12px;font-size:15px;font-weight:600;color:var(--text);background:var(--lg-fill-strong);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),0 2px 4px rgba(0,0,0,.18)">Club</button>
+</div>
+<p style="margin:0;padding:12px 2px;font-size:13px;color:var(--muted)">UEA Boat Club</p>
+<div style="padding:14px;background:var(--card);border:0.5px solid var(--cardEdge);border-radius:18px;display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;align-items:center;gap:12px">
-<span style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--brand);background:var(--brandSoft)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span>
-<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">Your coach noted your scores</div><div style="font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums">Tue 4 Nov · 3 × 2,000m · erg 3</div></div>
+<span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--brand);background:var(--brandSoft)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><div style="font-size:15px;font-weight:600">Your coach noted your scores</div><div style="font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums">Tue 4 Nov · 3 × 2,000m · erg 3</div></div>
 </div>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-<div style="padding:10px;border-radius:18px;background:var(--raised);text-align:center"><div style="font-size:12px;color:var(--muted)">Piece 1</div><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">1:43.5</div></div>
-<div style="padding:10px;border-radius:18px;background:var(--raised);text-align:center"><div style="font-size:12px;color:var(--muted)">Piece 2</div><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">1:44.6</div></div>
-<div style="padding:10px;border-radius:18px;background:var(--raised);text-align:center"><div style="font-size:12px;color:var(--muted)">Piece 3</div><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">1:43.0</div></div>
+<div style="padding:10px;border-radius:15px;background:var(--raised);display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:12px;color:var(--muted)">Piece 1</div><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">1:43.5</div></div>
+<div style="padding:10px;border-radius:15px;background:var(--raised);display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:12px;color:var(--muted)">Piece 2</div><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">1:44.6</div></div>
+<div style="padding:10px;border-radius:15px;background:var(--raised);display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:12px;color:var(--muted)">Piece 3</div><div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums">1:43.0</div></div>
 </div>
 <sc-if value="{{ notPosted }}" hint-placeholder-val="{{ true }}">
-<p style="margin:0;font-size:13px;line-height:1.4;color:var(--muted)">Your coach’s numbers don’t count towards your volume, pieces or PBs. Log the session yourself to count it.</p>
-<a href="#" style="min-height:48px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600;color:var(--onBrand);background:var(--brand);border:1px solid var(--brand);text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 5v14M5 12h14"></path></svg>Log your session</a>
+<p style="margin:0;font-size:13px;line-height:1.35;color:var(--muted)">Your coach’s numbers don’t count towards your volume, pieces or PBs. Log the session yourself to count it.</p>
+<div style="margin-bottom:-14px">
+<div style="height:0.5px;background:var(--line)"></div>
+<a href="LogWorkout.dc.html" style="min-height:44px;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--brand);text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 5v14M5 12h14"></path></svg><span style="flex:1">Log your session</span><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;flex:none;fill:none;stroke:var(--faint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m9 6 6 6-6 6"></path></svg></a>
+</div>
 </sc-if>
 <sc-if value="{{ posted }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="m5 12 5 5 9-10"></path></svg>You posted this session · your average 1:43.6</div>
 </sc-if>
 </div>
-<div style="padding:16px;background:var(--card);border:1px solid var(--cardEdge);border-radius:28px;display:flex;align-items:center;gap:12px;opacity:.7">
-<span style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:15px;font-weight:600;color:var(--accent);background:var(--raised)">TA</span>
-<div style="flex:1"><div style="font-size:15px;font-weight:600">Tom Ashworth</div><div style="font-size:13px;color:var(--muted)">UEA Boat Club · 3 × 2,000m</div></div>
+<div style="margin-top:12px;padding:14px;background:var(--card);border:0.5px solid var(--cardEdge);border-radius:18px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:12px">
+<span aria-hidden="true" style="width:41px;height:41px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:15px;font-weight:800;color:var(--accent);background:var(--raised)">TA</span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><div style="font-size:15px;font-weight:600">Tom Ashworth</div><div style="font-size:13px;color:var(--muted)">UEA Boat Club</div></div>
+</div>
+<div role="img" aria-label="Monitor photo" style="height:300px;border-radius:18px;background:var(--photo)"></div>
 </div>
 </div>
+<nav aria-label="Tabs" style="position:absolute;z-index:20;left:28px;right:28px;bottom:22px;height:62px;display:flex;gap:8px">
+<div style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;border-radius:999px;background:var(--lg-fill);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),var(--lg-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)">
+<a href="Main.dc.html" aria-current="page" style="border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--brand);background:var(--lg-fill-strong);border:1px solid var(--lg-edge);box-shadow:inset 0 1px 0 var(--lg-hi),0 2px 4px rgba(0,0,0,.18);text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z"></path></svg>Feed</a>
+<a href="RankingsTests.dc.html" style="border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M6 20V11M12 20V5M18 20v-7"></path></svg>Rankings</a>
+<a href="RowerCalendar.dc.html" style="border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendar</a>
+<a href="Profile.dc.html" style="border-radius:999px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg>Profile</a>
+</div>
+<a href="LogWorkout.dc.html" aria-label="Log a session" style="width:62px;flex:none;border-radius:999px;display:grid;place-items:center;color:var(--onBrand);background:var(--brand);text-decoration:none;box-shadow:var(--lg-shadow)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 5v14M5 12h14"></path></svg></a>
+</nav>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"posted":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":393,"height":852}}'>
 class Component extends DCLogic {
   renderVals() {
-    const DARK = {base:"#101114",card:"#1b1c21",raised:"#292c34",line:"#464a56",cardEdge:"rgba(70,74,86,.7)",text:"#f7f8fc",muted:"#bbc0ce",faint:"#a3abba",brand:"#91b8ff",brandSoft:"rgba(145,184,255,.14)",onBrand:"#09090b",accent:"#c6adff",lgFill:"rgba(58,62,74,.42)",lgEdge:"rgba(255,255,255,.16)",sep:"rgba(255,255,255,.12)"};
-    const LIGHT = {base:"#edf0f5",card:"#ffffff",raised:"#dce2ec",line:"#949eae",cardEdge:"#a8b1bf",text:"#111723",muted:"#3e4c61",faint:"#4e5c70",brand:"#214fa3",brandSoft:"rgba(33,79,163,.12)",onBrand:"#ffffff",accent:"#67409b",lgFill:"rgba(255,255,255,.52)",lgEdge:"rgba(40,55,85,.16)",sep:"rgba(60,60,67,.18)"};
+    const DARK = {base:"#101114",card:"#1b1c21",raised:"#292c34",line:"#464a56",cardEdge:"rgba(70,74,86,.7)",text:"#f7f8fc",muted:"#bbc0ce",faint:"#a3abba",brand:"#91b8ff",brandSoft:"rgba(145,184,255,.14)",onBrand:"#09090b",accent:"#c6adff",photo:"rgba(247,248,252,.08)",lgFill:"rgba(58,62,74,.42)",lgFillStrong:"rgba(92,98,114,.55)",lgEdge:"rgba(255,255,255,.16)",lgHi:"rgba(255,255,255,.28)",lgLo:"rgba(0,0,0,.22)",lgShadow:"0 7px 22px rgba(0,0,0,.22)"};
+    const LIGHT = {base:"#edf0f5",card:"#ffffff",raised:"#dce2ec",line:"#949eae",cardEdge:"#a8b1bf",text:"#111723",muted:"#3e4c61",faint:"#4e5c70",brand:"#214fa3",brandSoft:"rgba(33,79,163,.12)",onBrand:"#ffffff",accent:"#67409b",photo:"rgba(17,23,35,.08)",lgFill:"rgba(255,255,255,.52)",lgFillStrong:"rgba(255,255,255,.92)",lgEdge:"rgba(40,55,85,.16)",lgHi:"rgba(255,255,255,.95)",lgLo:"rgba(30,45,75,.08)",lgShadow:"0 7px 22px rgba(25,40,70,.12)"};
     const t = (this.props.theme ?? 'dark') === 'light' ? LIGHT : DARK;
     const posted = (this.props.posted ?? 'no') === 'yes';
     return { t, posted, notPosted: !posted };
