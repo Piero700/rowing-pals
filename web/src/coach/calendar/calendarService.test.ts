@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { vi } from "vitest";
 import {
-  PlanNotSavedError, cancelPractice, createPractice, deleteEvent, deleteTerm, loadMembers, loadMonth, loadNextWeek, saveEvent,
+  PlanNotSavedError, cancelPractice, createPractice, deleteEvent, deleteTerm, lastInSeries, loadMembers, loadMonth, loadPractice, loadSquads, loadNextWeek, saveEvent,
   savePracticeWithPlan, saveTerm, setMarks, setPracticePlan, setWeekStart, updatePractice,
 } from "./calendarService";
 import type { PracticeDraft } from "./calendarTypes";
@@ -21,6 +21,7 @@ class Query implements PromiseLike<Result> {
   lte(...a: unknown[]) { return this.note("lte", a); }
   in(...a: unknown[]) { return this.note("in", a); }
   order(...a: unknown[]) { return this.note("order", a); }
+  limit(...a: unknown[]) { return this.note("limit", a); }
   private result(): Result {
     return typeof this.rows === "function" ? this.rows(this) : { data: this.rows, error: null };
   }
@@ -475,5 +476,46 @@ describe("land sessions, squads and next week", () => {
     expect(next.practices.map((p) => p.id)).toEqual(["p-1"]);
     expect(next.audiences["p-1"]).toEqual(new Set(["u-1"]));
     expect(next.responses["p-1"][0].answer).toBe("going");
+  });
+});
+
+describe("the editor's reads", () => {
+  it("squadsAreReadWithTheirMembersAlphabetically", async () => {
+    const f = fake({ squads: [
+      { id: "s-2", name: "novice men", squad_members: [{ user_id: "u-1" }] },
+      { id: "s-1", name: "Senior women", squad_members: [] },
+    ] });
+    const squads = await loadSquads(f.client, "c-1");
+    expect(squads).toEqual([
+      { id: "s-2", name: "novice men", memberIds: ["u-1"] },
+      { id: "s-1", name: "Senior women", memberIds: [] },
+    ]);
+    expect(f.queries[0].calls).toContainEqual(["select", ["id, name, squad_members(user_id)"]]);
+  });
+
+  it("aPracticeIsReadWithItsSquadsAndPlan", async () => {
+    const f = fake({ practices: [{
+      id: "p-1", club_id: "c-1", series_id: "ser-1", starts_at: "2026-12-14T06:30:00Z", ends_at: "2026-12-14T08:30:00Z",
+      title: "Circuits", place: null, remind: false, cancelled: false, kind: "mixed", rounds: 3,
+      plan: [{ type: "erg", measure: "time", value: 1_200_000, rate: 20 }], practice_squads: [{ squad_id: "s-1" }],
+    }] });
+    const p = await loadPractice(f.client, "p-1");
+    expect(p).toMatchObject({ id: "p-1", seriesId: "ser-1", kind: "mixed", rounds: 3, remind: false, squadIds: ["s-1"] });
+    expect(p.plan).toHaveLength(1);
+  });
+
+  it("theLastInASeriesIsTheLatestThatIsntCancelled", async () => {
+    const f = fake({ practices: [{
+      id: "p-9", club_id: "c-1", series_id: "ser-1", starts_at: "2027-02-01T06:30:00Z", ends_at: "2027-02-01T08:30:00Z",
+      practice_squads: [],
+    }] });
+    const last = await lastInSeries(f.client, "ser-1");
+    expect(last?.id).toBe("p-9");
+    const calls = f.queries[0].calls;
+    expect(calls).toContainEqual(["eq", ["series_id", "ser-1"]]);
+    expect(calls).toContainEqual(["eq", ["cancelled", false]]);
+    expect(calls).toContainEqual(["order", ["starts_at", { ascending: false }]]);
+    expect(calls).toContainEqual(["limit", [1]]);
+    expect(await lastInSeries(fake({ practices: [] }).client, "ser-1")).toBeNull();
   });
 });

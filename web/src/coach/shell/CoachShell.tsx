@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { CalendarPage } from "../calendar/CalendarPage";
+import { PracticeEditor } from "../calendar/PracticeEditor";
 import { Placeholder } from "./Placeholder";
 import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
@@ -31,6 +32,8 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
           {clubId && (
             <>
               <Route path="/calendar" element={<CalendarPage clubId={clubId} />} />
+              <Route path="/calendar/practice/new" element={<PracticeEditor clubId={clubId} />} />
+              <Route path="/calendar/practice/:id" element={<PracticeEditor clubId={clubId} />} />
               <Route path="/calendar/:day" element={<CalendarPage clubId={clubId} />} />
             </>
           )}

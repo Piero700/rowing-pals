@@ -76,3 +76,10 @@ export interface NextWeekData {
   audiences: Record<string, Set<string>>;
   responses: Record<string, PracticeResponse[]>;
 }
+
+/** A squad with its members (Core/Models/Squad). */
+export interface Squad {
+  id: string;
+  name: string;
+  memberIds: string[];
+}

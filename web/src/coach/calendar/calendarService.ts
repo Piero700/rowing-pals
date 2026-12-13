@@ -12,7 +12,7 @@ import type {
 import { kindHasPlan } from "../rules/calendarTypes";
 import { planColumns } from "../rules/planRules";
 import { decodeClubMember } from "../rules/rowerGroup";
-import type { BoatCounts, CalendarEvent, EventDraft, MonthData, NextWeekData, PracticeDraft } from "./calendarTypes";
+import type { BoatCounts, CalendarEvent, EventDraft, MonthData, NextWeekData, PracticeDraft, Squad } from "./calendarTypes";
 
 type Json = Record<string, unknown>;
 
@@ -313,7 +313,39 @@ export async function loadMembers(client: SupabaseClient, clubId: string): Promi
   }
 }
 
+// MARK: - Squads
+
+/** The club's squads with their members, alphabetical (CoachingService.squads(of:)). */
+export async function loadSquads(client: SupabaseClient, clubId: string): Promise<Squad[]> {
+  const rows = await paged<Json>((a, b) =>
+    client.from("squads").select("id, name, squad_members(user_id)").eq("club_id", clubId)
+      .order("name").order("id").range(a, b) as unknown as Rows);
+  return rows
+    .map((r) => ({
+      id: str(r, "id"),
+      name: str(r, "name"),
+      memberIds: (Array.isArray(r.squad_members) ? (r.squad_members as Json[]) : []).map((m) => str(m, "user_id")),
+    }))
+    .sort((x, y) => x.name.localeCompare(y.name, "en-GB", { sensitivity: "base" }));
+}
+
 // MARK: - Practices
+
+/** One practice with the squads it's for (CalendarService.practice). */
+export async function loadPractice(client: SupabaseClient, id: string): Promise<Practice> {
+  const { data, error } = await client.from("practices").select("*, practice_squads(squad_id)").eq("id", id).single();
+  if (error) throw toError(error);
+  return decodePractice(data as Json);
+}
+
+/** The latest practice in a series that isn't cancelled (CalendarService.lastInSeries), or null. */
+export async function lastInSeries(client: SupabaseClient, seriesId: string): Promise<Practice | null> {
+  const { data, error } = await client.from("practices").select("*, practice_squads(squad_id)")
+    .eq("series_id", seriesId).eq("cancelled", false).order("starts_at", { ascending: false }).limit(1);
+  if (error) throw toError(error);
+  const rows = (data ?? []) as Json[];
+  return rows.length === 0 ? null : decodePractice(rows[0]);
+}
 
 function practiceParams(d: PracticeDraft): Json {
   return {
