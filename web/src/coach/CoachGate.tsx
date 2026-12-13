@@ -15,7 +15,7 @@ import { CoachShell } from "./shell/CoachShell";
 type Loaded = Awaited<ReturnType<typeof loadSetupState>>;
 
 const SIGNED_OUT: Loaded = {
-  signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false,
+  signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false, clubName: null,
 };
 
 /** The signed-in front door of /coach: reads the setup state and shows whichever screen the gate picks. */
@@ -83,6 +83,6 @@ export function CoachGate() {
       return <NotCoachScreen canMakeMeCoach={false} onDone={load} />;
     case "ready":
     case "week":
-      return <CoachShell name={state.username ?? "Coach"} />;
+      return <CoachShell name={state.username ?? "Coach"} clubName={state.clubName} />;
   }
 }

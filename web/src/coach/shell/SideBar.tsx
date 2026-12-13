@@ -1,35 +1,40 @@
 import { NavLink } from "react-router-dom";
+import { NavIcon, type NavIconName } from "./NavIcons";
 
-export const NAV_ITEMS = [
-  { to: "/", label: "Needs you", end: true },
-  { to: "/calendar", label: "Calendar" },
-  { to: "/boats", label: "Boats" },
-  { to: "/workouts", label: "Workouts" },
-  { to: "/rowers", label: "Rowers" },
-  { to: "/compare", label: "Compare" },
-  { to: "/announcements", label: "Announcements" },
-  { to: "/notepad", label: "Notepad" },
-  { to: "/club", label: "Club" },
+export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: boolean; gapBefore?: boolean }[] = [
+  { to: "/", label: "Needs you", icon: "needs", end: true },
+  { to: "/calendar", label: "Calendar", icon: "calendar" },
+  { to: "/boats", label: "Boats", icon: "boats" },
+  { to: "/workouts", label: "Workouts", icon: "workouts" },
+  { to: "/rowers", label: "Rowers", icon: "rowers" },
+  { to: "/compare", label: "Compare", icon: "compare" },
+  { to: "/announcements", label: "Announcements", icon: "announcements", gapBefore: true },
+  { to: "/notepad", label: "Notepad", icon: "notepad" },
+  { to: "/club", label: "Club", icon: "club" },
 ];
 
-/** The coach's side bar: full names when wide, initials only (names still read aloud) when narrow. */
-export function SideBar({ name, wide }: { name: string; wide: boolean }) {
+/** The coach's side bar: full names when wide, icons only (names still read aloud) when narrow. */
+export function SideBar({ name, clubName, wide }: { name: string; clubName: string | null; wide: boolean }) {
+  const labelClass = wide ? "coach-nav-label" : "coach-nav-label coach-visually-hidden";
   return (
     <nav className={wide ? "coach-sidebar" : "coach-sidebar coach-sidebar-icons"} aria-label="Coach">
-      <div className="coach-sidebar-brand">{wide ? "Rowing Pals" : "RP"}</div>
+      {wide && (
+        <div className="coach-sidebar-brand">
+          <div className="coach-sidebar-title">Rowing Pals</div>
+          {clubName && <div className="coach-sidebar-subtitle">Coach · {clubName}</div>}
+        </div>
+      )}
       {NAV_ITEMS.map((item) => (
-        <NavLink key={item.to} to={item.to} end={item.end} className="coach-nav">
-          <span className="coach-nav-icon" aria-hidden="true">
-            {item.label[0]}
-          </span>
-          <span className={wide ? "coach-nav-label" : "coach-nav-label coach-visually-hidden"}>{item.label}</span>
+        <NavLink key={item.to} to={item.to} end={item.end} className={item.gapBefore ? "coach-nav coach-nav-gap" : "coach-nav"}>
+          <NavIcon name={item.icon} />
+          <span className={labelClass}>{item.label}</span>
         </NavLink>
       ))}
       <NavLink to="/profile" className="coach-nav coach-nav-foot">
-        <span className="coach-nav-icon" aria-hidden="true">
+        <span className="coach-avatar" aria-hidden="true">
           {name.slice(0, 1).toUpperCase()}
         </span>
-        <span className={wide ? "coach-nav-label" : "coach-nav-label coach-visually-hidden"}>{name}</span>
+        <span className={labelClass}>{name}</span>
       </NavLink>
     </nav>
   );

@@ -17,11 +17,11 @@ const SCREENS: { path: string; title: string }[] = [
 ];
 
 /** The signed-in coach's frame: side bar on the left, the chosen screen in the main area. */
-export function CoachShell({ name }: { name: string }) {
+export function CoachShell({ name, clubName = null }: { name: string; clubName?: string | null }) {
   const wide = useWide();
   return (
     <div className="coach-shell">
-      <SideBar name={name} wide={wide} />
+      <SideBar name={name} clubName={clubName} wide={wide} />
       <main className="coach-main">
         <Routes>
           {SCREENS.map((s) => (

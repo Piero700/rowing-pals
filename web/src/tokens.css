@@ -42,6 +42,11 @@
   --coach-sidebar-icons-width: 72px;
   --coach-list-width: 380px;
   --coach-content-max: 1280px;
+  --coach-icon-size: 24px;
+  --coach-nav-gap: 2px;
+  --coach-nav-radius: 8px;
+  --weight-medium: 500;
+  --accent-brand-tint: rgba(145, 184, 255, 0.14);
   --group-senior-men: #f59e5b;
   --group-senior-women: #a6e06a;
   --group-novice-men: #4fc8d6;
@@ -63,6 +68,7 @@
     --surface-card: #ffffff;
     --surface-raised: #dce2ec;
     --surface-line: #949eae;
+    --accent-brand-tint: rgba(33, 79, 163, 0.12);
   }
 }
 
@@ -441,7 +447,7 @@ a {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--coach-nav-gap);
   padding: var(--space-3) var(--space-1);
   background: var(--surface-card);
   border-right: var(--hairline) solid var(--surface-line);
@@ -455,8 +461,6 @@ a {
 
 .coach-sidebar-brand {
   padding: 0 var(--space-1) var(--space-2);
-  font-size: var(--font-body);
-  font-weight: var(--weight-title);
 }
 
 .coach-nav {
@@ -465,22 +469,49 @@ a {
   gap: var(--space-1);
   min-height: var(--row-height);
   padding: 0 var(--space-1);
-  border-radius: var(--space-1);
+  border-radius: var(--coach-nav-radius);
   color: var(--ink-secondary);
   font-size: var(--font-subhead);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   text-decoration: none;
 }
 
 .coach-nav.active {
-  background: var(--surface-raised);
+  background: var(--accent-brand-tint);
   color: var(--accent-brand);
 }
 
 .coach-nav-icon {
-  flex: 0 0 var(--space-3);
-  text-align: center;
+  flex: 0 0 var(--coach-icon-size);
+  width: var(--coach-icon-size);
+  height: var(--coach-icon-size);
+}
+
+.coach-avatar {
+  flex: 0 0 var(--coach-icon-size);
+  width: var(--coach-icon-size);
+  height: var(--coach-icon-size);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--ink-primary);
+  font-size: var(--font-footnote);
   font-weight: var(--weight-title);
+  line-height: var(--coach-icon-size);
+  text-align: center;
+}
+
+.coach-nav-gap {
+  margin-top: var(--space-1);
+}
+
+.coach-sidebar-title {
+  font-size: var(--font-body);
+  font-weight: var(--weight-title);
+}
+
+.coach-sidebar-subtitle {
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
 }
 
 .coach-sidebar-icons .coach-nav {

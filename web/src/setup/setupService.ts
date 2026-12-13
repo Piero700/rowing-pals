@@ -91,16 +91,16 @@ export async function searchClubs(client: SupabaseClient, text: string): Promise
 }
 
 /** A signed-in rower's own setup state: username, birth date, club status and coach role. */
-export async function loadSetupState(client: SupabaseClient): Promise<SetupState & { clubRole: ClubRole | null; requestClub: ClubSummary | null; requestDeclined: boolean }> {
+export async function loadSetupState(client: SupabaseClient): Promise<SetupState & { clubRole: ClubRole | null; requestClub: ClubSummary | null; requestDeclined: boolean; clubName: string | null }> {
   const id = await userId(client);
   if (!id) {
-    return { signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false };
+    return { signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false, clubName: null };
   }
   // A first Google sign-in comes back here (/go/) without passing through sign in, so make the profile now.
   await ensureProfileExists(client);
-  const profile = await client.from("profiles").select("username, club_id, is_coach, club_role").eq("id", id).maybeSingle();
+  const profile = await client.from("profiles").select("username, club_id, is_coach, club_role, clubs(name)").eq("id", id).maybeSingle();
   if (profile.error) throw profile.error;
-  const row = (profile.data ?? {}) as { username?: string | null; club_id?: string | null; is_coach?: boolean | null; club_role?: ClubRole | null };
+  const row = (profile.data ?? {}) as { username?: string | null; club_id?: string | null; is_coach?: boolean | null; club_role?: ClubRole | null; clubs?: { name?: string | null } | null };
   const priv = await client.from("athlete_private").select("birth_date").eq("user_id", id);
   if (priv.error) throw priv.error;
 
@@ -126,6 +126,7 @@ export async function loadSetupState(client: SupabaseClient): Promise<SetupState
     clubRole: row.club_id ? (row.club_role ?? "member") : null,
     requestClub,
     requestDeclined,
+    clubName: row.clubs?.name ?? null,
   };
 }
 
