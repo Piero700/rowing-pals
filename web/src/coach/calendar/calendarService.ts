@@ -586,6 +586,22 @@ export async function saveEvent(client: SupabaseClient, id: string | null, d: Ev
   return id;
 }
 
+/** One race or event with the squads it's for (CalendarService.event). */
+export async function loadEvent(client: SupabaseClient, id: string): Promise<CalendarEvent> {
+  const { data, error } = await client.from("club_events").select("*, event_squads(squad_id)").eq("id", id).single();
+  if (error) throw toError(error);
+  return decodeEvent(data as Json);
+}
+
+/** Who one race or event is for and what each said (CalendarService.audiences(ofEvents:) and eventResponses). */
+export async function loadEventAnswers(client: SupabaseClient, id: string): Promise<{ audience: Set<string>; responses: EventResponse[] }> {
+  const [audience, rows] = await Promise.all([
+    audiences(client, "event_audiences", "p_events", "event_id", [id]),
+    pagedIn(client, "event_responses", "event_id, user_id, answer, reason", "event_id", [id], ["event_id", "user_id"]),
+  ]);
+  return { audience: audience[id] ?? new Set(), responses: rows.map(decodeEventResponse) };
+}
+
 export async function deleteEvent(client: SupabaseClient, id: string): Promise<void> {
   await call(client, "delete_event", { p_event: id });
 }

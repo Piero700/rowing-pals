@@ -1998,3 +1998,98 @@ a {
 .club-section + .club-section {
   margin-top: var(--space-4);
 }
+
+/* Coach web app: races and events (Task 1.9) */
+:root {
+  --ev-note-height: 96px;
+}
+
+.ev-note-row {
+  padding: var(--space-1) var(--space-2);
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.ev-note {
+  min-height: var(--ev-note-height);
+  resize: vertical;
+}
+
+.ev-stats {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ev-stat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.ev-stat-value {
+  font-size: var(--font-title);
+  font-weight: var(--weight-title);
+}
+
+.ev-stat-label {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.ev-list-head {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-3) var(--space-2) var(--space-1);
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+}
+
+.ev-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.ev-person + .ev-person,
+.ev-more {
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.ev-person-detail {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.ev-more {
+  display: block;
+  width: 100%;
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  background: transparent;
+  color: var(--accent-brand);
+  font: inherit;
+  text-align: left;
+}
+
+.ev-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.ev-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--row-height);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  color: var(--accent-brand);
+  text-decoration: none;
+}

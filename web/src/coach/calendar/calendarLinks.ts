@@ -13,8 +13,12 @@ export const links = {
   attendance: "/calendar/attendance",
   shareWeek: "/calendar/share",
   event: (id: string) => `/calendar/event/${id}`,
+  /** `day` is the event's first day: the Calendar beside the editor shows that month. */
+  editEvent: (id: string, day?: Date) => `/calendar/event/${id}/edit${day ? `?day=${dayText(day)}` : ""}`,
   newEvent: (day: Date, kind: "race" | "event") => `/calendar/event/new?day=${dayText(day)}&kind=${kind}`,
   /** Plan boats for a practice: a water session made from it (or the one already planned; Task 2.6). */
+  /** Crew boats for a race: a water session made from it (or the one already planned; Task 2.6). */
+  crewBoats: (eventId: string) => `/boats/new?event=${eventId}`,
   planBoats: (practiceId: string) => `/boats/new?practice=${practiceId}`,
   rower: (id: string) => `/rowers/${id}`,
   waterSession: (id: string) => `/boats/session/${id}`,
