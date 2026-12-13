@@ -18,3 +18,94 @@ export const NEEDS = {
   /** The page asks for fresh data when it opens and the last load is older than this. */
   staleMs: 30_000,
 } as const;
+
+/** Port of Tokens.Boat (the sizes round a boat's seat buttons and strip). Crewing's wide scale cap is Tokens.Wide. */
+export const BOAT = {
+  /** A name button under a seat when crewing, and its corners. */
+  seatButtonHeight: 48,
+  seatButtonRadius: 10,
+  selectedLineWidth: 2.2,
+  dash: [4, 3],
+  /** A seat button's width when no two seats share a row (a single). */
+  crewSeatSpacing: 84,
+  /** The bar under a boat that scrolls, showing where you are along it. */
+  sidewaysBarHeight: 3,
+  /** The least a tap target may be. */
+  minTap: 44,
+} as const;
+
+/** Tokens.Wide.crewPointsPerMetreMax: the largest scale the crewing page draws a boat at when it fills a wide pane. */
+export const CREW_POINTS_PER_METRE_MAX = 45;
+
+/**
+ * Port of Tokens.Boat.Race (decision 113): the race-graphic boat, every boat to scale on open water. Lengths are
+ * points (CSS px here); the colours are `--boat-*` in tokens.css.
+ */
+export const RACE = {
+  /** One scale for every boat, so an eight is longer than a four and a four than a double. */
+  pointsPerMetre: 22,
+  /** The crewing screen draws every boat larger, so an eight's seats are a finger apart. */
+  crewPointsPerMetre: 34,
+  /** The scale the crew figures and line widths are drawn at, in points per metre. */
+  figureScaleBase: 24,
+  /** Crewing: each seat button's row (a name and a two-line note), the gap above and between, and the 2k's extra line. */
+  crewButtonRow: 66,
+  crewButtonGap: 8,
+  crewTimeRow: 16,
+  /** Crewing: the flip button this far sternwards of its seat's rigger pin, in metres. */
+  flipButtonBack: 0.55,
+  /** Hulls are drawn this much wider than true so a crew fits inside them. */
+  beamExaggeration: 1.7,
+  /** Water left of the stern and right of the bow. */
+  margin: 14,
+  corner: 14,
+  /** Water above the highest blade. */
+  topWater: 12,
+  /** The oar's angle from straight out at the catch, swept towards the bow (degrees). */
+  catchAngle: 55,
+  /** The rigger pin's least distance out from the centre line (metres), and its distance beyond the hull's side. */
+  pinOut: 0.8,
+  pinPastHull: 7,
+  gridEvery: 80,
+  gridStart: 40,
+  buoyEvery: 9,
+  buoyRadius: 1.6,
+  buoyInset: 4,
+  /** Every this many buoys, one is yellow. */
+  buoyMarker: 5,
+  wakeLength: 22,
+  wakeSpread: 5,
+  wakeLine: 1.2,
+  hullLine: 1,
+  seamLine: 0.7,
+  breakwaterLine: 1.1,
+  oarLine: 1.8,
+  riggerLine: 1.4,
+  pinRadius: 1.8,
+  bowBall: 2,
+  bladeEdgeLine: 0.6,
+  puddleWidth: 9,
+  puddleHeight: 4,
+  bodyWidth: 5,
+  bodyLength: 6.6,
+  headRadius: 3.7,
+  shoulderSpread: 5.2,
+  legSpread: 2.6,
+  legLine: 2.3,
+  armLine: 2.2,
+  figureEdge: 0.6,
+  ringRadius: 12,
+  ringLine: 2,
+  /** Athlete tags: up to three rows under the boat, with a leader line up to the rower. */
+  tagHeight: 16,
+  tagRowStep: 24,
+  tagBlock: 15,
+  tagPadding: 4.5,
+  tagCorner: 3,
+  tagMarkFont: 10,
+  tagNameFont: 9.5,
+  tagTracking: 0.6,
+  tagGap: 6,
+  tagBottomWater: 12,
+  leaderLine: 1,
+} as const;

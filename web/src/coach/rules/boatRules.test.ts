@@ -1,10 +1,12 @@
-// Port of Rowing PalsTests/BoatRulesTests.swift (same test names). Left out: boatColoursAreKeptAsCapitalHex
-// (BoatPalette is a SwiftUI colour helper, not part of the boat rules).
+// Port of Rowing PalsTests/BoatRulesTests.swift (same test names). boatColoursAreKeptAsCapitalHex runs against
+// the web's BoatPalette port (boats/drawing/boatPalette.ts); its `hex(Color)` line has the browser colour input's
+// "#rrggbb" as the web's equivalent, so it is `normalisedColour`.
 import { describe, expect, it } from "vitest";
 import type { RowingSide } from "./calendarTypes";
 import { ROWING_SIDE_LABELS } from "./calendarTypes";
 import { BOAT_TYPES, boatSetup, crewSize, isCoxed, isSculling, label } from "./boatType";
 import * as BoatRules from "./boatRules";
+import { boatColourName, normalisedColour, SWATCHES } from "../boats/drawing/boatPalette";
 
 const sidesOf = (n: number, setup: ReturnType<typeof boatSetup>) =>
   Array.from({ length: n }, (_, i) => BoatRules.side(i + 1, setup));
@@ -173,5 +175,18 @@ describe("BoatRules", () => {
     expect(BoatRules.savedBoatCheck(boat, new Map([["b", "Bea Lowe"]]), new Set(["a"]), new Set(), new Map()).text).toBe(
       "Bea hasn’t said they can make it",
     );
+  });
+
+  it("boatColoursAreKeptAsCapitalHex", () => {
+    expect(normalisedColour("#e5484d")).toBe("#E5484D");
+    expect(normalisedColour("E5484D")).toBeNull();
+    expect(normalisedColour("#12345")).toBeNull();
+    expect(normalisedColour(null)).toBeNull();
+    expect(boatColourName("#e5484d")).toBe("Red");
+    expect(boatColourName("#123456")).toBe("Custom colour");
+    expect(normalisedColour("#ZZZZZZ")).toBeNull();
+    // BoatPalette.hex(Color(hex: 0x30A46C)): the colour input hands over lower-case hex, kept as capitals.
+    expect(normalisedColour("#30a46c")).toBe("#30A46C");
+    expect(new Set(SWATCHES.map((swatch) => swatch.hex)).size).toBe(SWATCHES.length);
   });
 });

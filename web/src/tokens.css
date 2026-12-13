@@ -2594,3 +2594,133 @@ a {
   text-align: right;
   font-size: var(--font-subhead);
 }
+
+/* Race-graphic boats (Tokens.Boat.Race colours, decision 113): deep water in dark, bright course water in light. */
+:root {
+  --boat-water: #0d2a45;
+  --boat-grid: rgba(255, 255, 255, 0.05);
+  --boat-buoy: rgba(255, 255, 255, 0.45);
+  --boat-buoy-marker: #f0b429;
+  --boat-wake: rgba(255, 255, 255, 0.22);
+  --boat-puddle: rgba(255, 255, 255, 0.12);
+  --boat-shell: #e3e7ee;
+  --boat-sheen: #f7f9fc;
+  --boat-hull-edge: rgba(0, 0, 0, 0.55);
+  --boat-cockpit: rgba(4, 14, 26, 0.42);
+  --boat-rigger: #aeb6c3;
+  --boat-oar: #d7dce4;
+  --boat-blade: #f7f8fc;
+  --boat-blade-edge: rgba(0, 0, 0, 0.6);
+  --boat-kit: #7f8ea5;
+  --boat-cap: #f3f5f8;
+  --boat-legs: #262d3a;
+  --boat-tag: rgba(3, 10, 20, 0.82);
+  --boat-tag-block: #f7f8fc;
+  --boat-tag-block-ink: #09090b;
+  --boat-tag-ink: #f7f8fc;
+  --boat-leader: rgba(255, 255, 255, 0.24);
+  --boat-ink-on-brand: #09090b;
+  --boat-panel-radius: 14px;
+  --boat-seat-radius: 10px;
+  --boat-seat-selected-line: 2.2px;
+  --boat-strip-bar: 3px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --boat-water: #174a78;
+    --boat-grid: rgba(255, 255, 255, 0.07);
+    --boat-buoy: rgba(255, 255, 255, 0.55);
+    --boat-wake: rgba(255, 255, 255, 0.28);
+    --boat-puddle: rgba(255, 255, 255, 0.16);
+    --boat-shell: #f4f6f9;
+    --boat-sheen: #ffffff;
+    --boat-hull-edge: rgba(9, 24, 40, 0.55);
+    --boat-cockpit: rgba(9, 24, 40, 0.3);
+    --boat-rigger: #c9d0da;
+    --boat-oar: #e8ecf1;
+    --boat-blade: #ffffff;
+    --boat-blade-edge: rgba(9, 24, 40, 0.6);
+    --boat-kit: #6f7f96;
+    --boat-cap: #ffffff;
+    --boat-legs: #2d3748;
+    --boat-tag: rgba(9, 24, 40, 0.78);
+    --boat-tag-block: #ffffff;
+    --boat-tag-block-ink: #111723;
+    --boat-tag-ink: #ffffff;
+    --boat-leader: rgba(255, 255, 255, 0.28);
+    --boat-ink-on-brand: #ffffff;
+  }
+}
+
+.rb { position: relative; flex: none; }
+.rb-svg { display: block; }
+.rb-water { fill: var(--boat-water); }
+.rb-grid { stroke: var(--boat-grid); }
+.rb-buoy { fill: var(--boat-buoy); }
+.rb-buoy-mark { fill: var(--boat-buoy-marker); }
+.rb-wake { stroke: var(--boat-wake); }
+.rb-puddle { fill: var(--boat-puddle); }
+.rb-shell { fill: var(--boat-shell); }
+.rb-sheen { fill: var(--boat-sheen); }
+.rb-hull-edge { stroke: var(--boat-hull-edge); }
+.rb-cockpit { fill: var(--boat-cockpit); }
+.rb-rigger-line { stroke: var(--boat-rigger); }
+.rb-rigger-fill { fill: var(--boat-rigger); }
+.rb-oar { stroke: var(--boat-oar); }
+.rb-blade { fill: var(--boat-blade); }
+.rb-blade-edge { stroke: var(--boat-blade-edge); }
+.rb-kit-fill { fill: var(--boat-kit); }
+.rb-kit-stroke { stroke: var(--boat-kit); }
+.rb-mine-fill { fill: var(--accent-brand); }
+.rb-mine-stroke { stroke: var(--accent-brand); }
+.rb-cap { fill: var(--boat-cap); stroke: var(--boat-hull-edge); }
+.rb-figure-edge { stroke: var(--boat-hull-edge); }
+.rb-legs { stroke: var(--boat-legs); }
+.rb-ring-mine { stroke: var(--accent-brand); }
+.rb-ring-seat { stroke: var(--boat-tag-ink); }
+.rb-leader { stroke: var(--boat-leader); }
+.rb-tag { fill: var(--boat-tag); }
+.rb-tag-mine { fill: var(--accent-brand); }
+.rb-tag-block { fill: var(--boat-tag-block); }
+.rb-tag-mark,
+.rb-tag-name { font-family: var(--font-sans); font-weight: 800; font-variant-numeric: tabular-nums; }
+.rb-tag-mark { fill: var(--boat-tag-block-ink); }
+.rb-tag-name { fill: var(--boat-tag-ink); }
+.rb-tag-name-mine { fill: var(--boat-ink-on-brand); }
+
+/* The seat buttons under the water when crewing (decision 114): at least 44 px, hung from the top of their row. */
+.rb-seat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  overflow: hidden;
+  font: inherit;
+  font-size: var(--font-footnote);
+  color: var(--ink-primary);
+  text-align: center;
+  background: var(--base);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--boat-seat-radius);
+  cursor: pointer;
+}
+.rb-seat-empty { color: var(--accent-brand); background: transparent; border: 1.5px dashed var(--accent-brand); }
+.rb-seat-selected { border: var(--boat-seat-selected-line) solid var(--accent-brand); }
+.rb-seat-name { font-size: var(--font-subhead); font-weight: 600; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-seat-note { max-width: 100%; font-size: var(--font-footnote); font-weight: 600; line-height: 1.2; }
+.rb-seat-filled .rb-seat-note { padding: 0 6px; background: var(--surface-raised); border-radius: 6px; }
+.rb-seat-time { color: var(--accent-records); font-size: var(--font-footnote); }
+.rb-seat-hit { position: absolute; padding: 0; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
+.rb-seat:focus-visible,
+.rb-strip-scroll:focus-visible { outline: 2px solid var(--accent-brand); outline-offset: 2px; }
+
+/* The strip: the water is a panel with rounded corners; the boat scrolls inside it. */
+.rb-strip { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.rb-strip-scroll { display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border-radius: var(--boat-panel-radius); }
+.rb-strip-scroll:has(.rb-seat) { border-radius: var(--boat-panel-radius) var(--boat-panel-radius) 0 0; }
+.rb-strip-scroll::-webkit-scrollbar { display: none; }
+.rb-strip-bar { position: relative; height: var(--boat-strip-bar); background: var(--surface-raised); border-radius: var(--boat-strip-bar); }
+.rb-strip-thumb { position: absolute; top: 0; bottom: 0; background: var(--ink-secondary); border-radius: var(--boat-strip-bar); }
