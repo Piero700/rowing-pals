@@ -33,6 +33,14 @@ enum Tokens {
 
     /// Four accent roles, each with exactly one job. Never use one of these outside the role
     /// named here — see the handoff doc if a new use case doesn't obviously fit one of them.
+    /// Who's available groups (decision 123): one colour each, used only to mark the group.
+    enum Group {
+        static let seniorMen = Color(light: Color(hex: 0xA85413), dark: Color(hex: 0xF59E5B))
+        static let seniorWomen = Color(light: Color(hex: 0x4D7A12), dark: Color(hex: 0xA6E06A))
+        static let noviceMen = Color(light: Color(hex: 0x0E7C88), dark: Color(hex: 0x4FC8D6))
+        static let noviceWomen = Color(light: Color(hex: 0xB0306A), dark: Color(hex: 0xF38BB8))
+    }
+
     enum Accent {
         /// Interactive elements, the active tab, links, the Log/Post button.
         static let brand = Color(light: Color(hex: 0x214FA3), dark: Color(hex: 0x91B8FF))

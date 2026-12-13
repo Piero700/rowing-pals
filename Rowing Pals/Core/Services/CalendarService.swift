@@ -458,6 +458,8 @@ enum CalendarService {
                 .execute().value
         }
         // Before the coach-version migration there's no side column.
+        // Gender and category give Who's available its groups (decision 123).
+        if let members = try? await fetch("id, display_name, side, gender, category") { return members }
         do { return try await fetch("id, display_name, side") } catch { return try await fetch("id, display_name") }
     }
 
