@@ -5,7 +5,8 @@ import { at, practice } from "../rules/testFixtures";
 import { CoachShell } from "../shell/CoachShell";
 import { PracticeEditor } from "./PracticeEditor";
 
-vi.mock("../shell/useWide", () => ({ useWide: () => true }));
+let wide = true;
+vi.mock("../shell/useWide", () => ({ useWide: () => wide }));
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const guard = vi.hoisted(() => vi.fn());
@@ -16,7 +17,7 @@ vi.mock("../shared/useUnsavedGuard", async (importActual) => {
 
 const svc = vi.hoisted(() => ({
   loadSquads: vi.fn(), loadMembers: vi.fn(), loadPractice: vi.fn(), lastInSeries: vi.fn(),
-  savePracticeWithPlan: vi.fn(), setPracticePlan: vi.fn(), cancelPractice: vi.fn(),
+  savePracticeWithPlan: vi.fn(), setPracticePlan: vi.fn(), cancelPractice: vi.fn(), loadMonth: vi.fn(), loadNextWeek: vi.fn(),
 }));
 vi.mock("./calendarService", async (importActual) => ({ ...(await importActual<typeof import("./calendarService")>()), ...svc }));
 import { PlanNotSavedError } from "./calendarService";
@@ -49,6 +50,12 @@ beforeEach(() => {
   svc.loadMembers.mockResolvedValue(members);
   svc.lastInSeries.mockResolvedValue(null);
   svc.savePracticeWithPlan.mockResolvedValue("p-new");
+  wide = true;
+  svc.loadMonth.mockResolvedValue({
+    weekStartsOn: "monday", from: at(2026, 11, 30), to: at(2027, 1, 4), practices: [], practiceAudiences: {}, responses: {},
+    events: [], eventAudiences: {}, eventResponses: {}, waterSessions: [], waterBoats: {}, terms: [], workouts: [], squadNames: {},
+  });
+  svc.loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
 });
 
 describe("a new practice", () => {
@@ -315,5 +322,52 @@ describe("the shell", () => {
       expect(screen.getByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
       view.unmount();
     }
+  });
+
+  it("onAWideWindowTheEditorOpensBesideTheMonth", async () => {
+    const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }],
+      { initialEntries: ["/calendar/practice/new?day=2026-12-14"] });
+    render(<RouterProvider router={router} />);
+    await screen.findByLabelText("Starts");
+    expect(await screen.findByText("December 2026")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Calendar" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "New practice" })).toBeInTheDocument();
+    expect(field("Date").value).toBe("2026-12-14");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/calendar/2026-12-14"));
+    await waitFor(() => expect(screen.queryByLabelText("Starts")).not.toBeInTheDocument());
+    expect(screen.getByText("December 2026")).toBeInTheDocument();
+  });
+
+  it("onANarrowWindowTheEditorIsAPageOfItsOwn", async () => {
+    wide = false;
+    const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }],
+      { initialEntries: ["/calendar/practice/new?day=2026-12-14"] });
+    render(<RouterProvider router={router} />);
+    await screen.findByLabelText("Starts");
+    expect(screen.queryByText("December 2026")).not.toBeInTheDocument();
+  });
+
+  it("anotherPracticeNeverShowsOverThePreviousOne", async () => {
+    svc.loadPractice.mockImplementation(async (_c: unknown, pid: string) => practice(at(2026, 12, 14, 18), { id: pid, title: pid === "a" ? "Alpha" : "Beta" }));
+    const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }], { initialEntries: ["/calendar/practice/a"] });
+    render(<RouterProvider router={router} />);
+    await waitFor(() => expect(field("What").value).toBe("Alpha"));
+    await router.navigate("/calendar/practice/b");
+    await waitFor(() => expect(field("What").value).toBe("Beta"));
+  });
+
+  it("afterAPlanFailureOnlyThePlanCanBeChanged", async () => {
+    svc.savePracticeWithPlan.mockRejectedValue(new PlanNotSavedError("p-77", "x"));
+    await open("/calendar/practice/new?day=2026-12-14&kind=weights");
+    fireEvent.click(screen.getByRole("button", { name: "Add exercise" }));
+    fireEvent.click(screen.getByRole("button", { name: "Core" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    save();
+    await screen.findByRole("button", { name: "Retry" });
+    expect(field("What")).toBeDisabled();
+    expect(field("Starts")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Whole club" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add exercise" })).toBeEnabled();
   });
 });

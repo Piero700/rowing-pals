@@ -1411,3 +1411,10 @@ a {
   justify-content: space-between;
   gap: var(--space-2);
 }
+
+.pe-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

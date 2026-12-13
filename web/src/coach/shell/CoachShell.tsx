@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import type { ReactNode } from "react";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { PracticeEditor } from "../calendar/PracticeEditor";
 import { Placeholder } from "./Placeholder";
@@ -18,6 +19,15 @@ const SCREENS: { path: string; title: string }[] = [
   { path: "/profile", title: "Profile" },
 ];
 
+/** An editor on a Calendar address: in the Calendar's right column beside the month on a wide window, a page of its own
+ * on a narrow one. The editor is keyed by what it edits, so one practice never shows over another. Task 1.9's event
+ * editor takes the same slot. */
+function InCalendarSlot({ clubId, wide, children }: { clubId: string; wide: boolean; children: (key: string) => ReactNode }) {
+  const key = useParams().id ?? "new";
+  const editor = children(key);
+  return wide ? <CalendarPage clubId={clubId} editor={editor} /> : <>{editor}</>;
+}
+
 /** The signed-in coach's frame: side bar on the left, the chosen screen in the main area. */
 export function CoachShell({ name, clubName = null, clubId = null }: { name: string; clubName?: string | null; clubId?: string | null }) {
   const wide = useWide();
@@ -32,8 +42,8 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
           {clubId && (
             <>
               <Route path="/calendar" element={<CalendarPage clubId={clubId} />} />
-              <Route path="/calendar/practice/new" element={<PracticeEditor clubId={clubId} />} />
-              <Route path="/calendar/practice/:id" element={<PracticeEditor clubId={clubId} />} />
+              <Route path="/calendar/practice/new" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
+              <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/:day" element={<CalendarPage clubId={clubId} />} />
             </>
           )}

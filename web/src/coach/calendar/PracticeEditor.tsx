@@ -59,6 +59,8 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
 
   useEffect(() => {
     let current = true;
+    setState(null);
+    setLoadError(null);
     (async () => {
       const db = supabase();
       let loaded: EditorState = newState(startDay, newKind);
@@ -176,6 +178,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       </div>
       {loadError && <p className="form-error" role="alert">{loadError}</p>}
 
+      <fieldset className="pe-fieldset" disabled={planFailure !== null}>
       <div className="pe-group">
         <GroupedCard>
           <GroupedRow label="What">
@@ -196,11 +199,14 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
         </GroupedCard>
       </div>
 
+      </fieldset>
+
       {kindHasPlan(state.kind) && (
         <PlanEditor kind={state.kind} plan={state.plan} rounds={state.rounds}
           onPlan={(plan) => change({ plan })} onRounds={(rounds) => change({ rounds })} />
       )}
 
+      <fieldset className="pe-fieldset" disabled={planFailure !== null}>
       <div className="pe-group">
         <GroupedCard>
           <GroupedRow label="Date">
@@ -272,6 +278,8 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
             : "Everyone it’s for is notified when you save or cancel it."}
         </p>
       </div>
+
+      </fieldset>
 
       {stopper && <p className="form-error" role="alert">{stopper}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}

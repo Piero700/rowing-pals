@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { dayText, parseDay } from "../rules/calendarRules";
 import { useWide } from "../shell/useWide";
@@ -17,13 +17,17 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 
 /** The coach's Calendar (CoachCalendarView; decisions 122, 123): the month with the chosen week opened into chips, and
  * the chosen day's sections beside it (today and tomorrow when today is chosen). The day is in the address,
- * `/calendar/2026-12-04`, so a link or a reload comes back to it. */
-export function CalendarPage({ clubId, client, now }: { clubId: string; client?: SupabaseClient; now?: Date }) {
+ * `/calendar/2026-12-04`, so a link or a reload comes back to it. `editor` takes the day sections' place: an editor
+ * (practice, event) opens in the right column beside the month. */
+export function CalendarPage({ clubId, client, now, editor }: { clubId: string; client?: SupabaseClient; now?: Date; editor?: ReactNode }) {
   const wide = useWide();
   const navigate = useNavigate();
   const params = useParams();
+  const [query] = useSearchParams();
   const today = useMemo(() => startOfDay(now ?? new Date()), [now]);
-  const selected = useMemo(() => (params.day ? parseDay(params.day) : null) ?? today, [params.day, today]);
+  // An editor in the right column (`editor`) has no day in the address; a `?day=` it was opened for picks the month.
+  const dayText_ = params.day ?? (editor ? query.get("day") : null);
+  const selected = useMemo(() => (dayText_ ? parseDay(dayText_) : null) ?? today, [dayText_, today]);
   const month = new Date(selected.getFullYear(), selected.getMonth(), 1);
 
   const [data, setData] = useState<MonthData | null>(null);
@@ -70,7 +74,7 @@ export function CalendarPage({ clubId, client, now }: { clubId: string; client?:
   const monthCard = data && (
     <MonthCard data={data} month={month} selected={selected} today={today} onSelect={select} onMonth={showMonth} />
   );
-  const daySections = error ? null : <DaySections data={data} days={days} today={today} />;
+  const daySections = editor ?? (error ? null : <DaySections data={data} days={days} today={today} />);
   const below = <BelowMonth data={data} nextWeek={nextWeek} today={today} />;
 
   return (
