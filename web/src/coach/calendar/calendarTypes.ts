@@ -1,7 +1,8 @@
 // What the calendar's service reads and writes: the drafts a coach fills in (CalendarService.PracticeDraft and
 // EventDraft) and the month as it is loaded. The row shapes themselves are in `../rules/calendarTypes`.
 import type {
-  ClubEvent, CoachWorkout, ClubTerm, EventResponse, Practice, PracticeKind, PracticeResponse, WaterSession, WeekStart,
+  AttendanceMark, AttendanceMarkLogEntry, ClubEvent, ClubMember, CoachWorkout, ClubTerm, EventResponse, Practice, PracticeKind,
+  PracticeResponse, WaterSession, WeekStart,
 } from "../rules/calendarTypes";
 
 /** What a coach fills in on New or Edit practice. The plan itself goes to `savePracticeWithPlan` beside it. */
@@ -96,4 +97,23 @@ export interface Squad {
   id: string;
   name: string;
   memberIds: string[];
+}
+
+/** What the register reads (RegisterViewModel.load): the practice, who it's for and what each said and did, the marks
+ * saved so far and their log, the squads' names, who posted a session that day and the names of whoever last changed a
+ * mark. `members` are the rowers it's for plus anyone marked before they left the squad. */
+export interface RegisterData {
+  practice: Practice;
+  /** The signed-in coach, shown as "You" in change lines. */
+  viewerId: string;
+  members: ClubMember[];
+  responses: PracticeResponse[];
+  marks: AttendanceMark[];
+  log: AttendanceMarkLogEntry[];
+  /** The club's squads; empty when the practice is for the whole club. */
+  squads: Squad[];
+  /** Members who posted a session on the practice's day. */
+  posted: Set<string>;
+  /** Display names of whoever last changed a mark (not the viewer). */
+  setterNames: Record<string, string>;
 }

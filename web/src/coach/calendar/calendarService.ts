@@ -4,15 +4,15 @@
 // an Error whose message is the database's, so a screen can show it as it comes.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPages } from "../../lib/fetchAllPages";
-import { addDays, dayText, monthWeeks, weekStart } from "../rules/calendarRules";
+import { addDays, dayText, lastChange, monthWeeks, weekStart } from "../rules/calendarRules";
 import type {
-  ClubMember, ClubTerm, CoachWorkout, EventResponse, PlanItem, Practice, PracticeAnswer, PracticeKind, PracticeResponse,
+  AttendanceMark, AttendanceMarkLogEntry, ClubMember, ClubTerm, CoachWorkout, EventResponse, PlanItem, Practice, PracticeAnswer, PracticeKind, PracticeResponse,
   RegisterMark, WaterSession, WeekStart,
 } from "../rules/calendarTypes";
 import { kindHasPlan } from "../rules/calendarTypes";
 import { planColumns } from "../rules/planRules";
 import { decodeClubMember } from "../rules/rowerGroup";
-import type { AvailabilityWeekData, BoatCounts, CalendarEvent, EventDraft, MonthData, NextWeekData, PracticeDraft, Squad } from "./calendarTypes";
+import type { AvailabilityWeekData, BoatCounts, CalendarEvent, EventDraft, MonthData, NextWeekData, PracticeDraft, RegisterData, Squad } from "./calendarTypes";
 
 type Json = Record<string, unknown>;
 
@@ -464,6 +464,69 @@ export async function setMarks(
   await call(client, "set_attendance_marks", {
     p_practice: practiceId, p_marks: changed.map(([user, mark]) => ({ user_id: user, mark })),
   });
+}
+
+const MARKS: RegisterMark[] = ["present", "late", "absent", "excused"];
+
+function decodeMark(r: Json): AttendanceMark {
+  const mark = str(r, "mark") as RegisterMark;
+  if (!MARKS.includes(mark)) throw new Error(`${mark} isn't a mark.`);
+  return { practiceId: str(r, "practice_id"), userId: str(r, "user_id"), mark, setBy: optStr(r.set_by), setAt: date(r, "set_at") };
+}
+
+/** The register's reads (RegisterViewModel.load), each as the iPhone makes it: the practice, practice_audiences,
+ * attendance_responses, attendance_marks, attendance_mark_log, the club's rowers, the squads' names, the sessions
+ * posted that day and the names of whoever last changed a mark. As on the iPhone, only the setters' names are optional. */
+export async function loadRegister(client: SupabaseClient, practiceId: string): Promise<RegisterData> {
+  const { data: auth, error: authError } = await client.auth.getSession();
+  if (authError) throw toError(authError);
+  const viewerId = auth.session?.user.id;
+  if (!viewerId) throw new Error("You’re not signed in.");
+
+  const practice = await loadPractice(client, practiceId);
+  const [aud, answers, markRows, logRows, allMembers] = await Promise.all([
+    audiences(client, "practice_audiences", "p_practices", "practice_id", [practiceId]),
+    pagedIn(client, "attendance_responses", "practice_id, user_id, answer, reason, checked_in_at", "practice_id", [practiceId], ["practice_id", "user_id"]),
+    pagedIn(client, "attendance_marks", "practice_id, user_id, mark, set_by, set_at", "practice_id", [practiceId], ["practice_id", "user_id"]),
+    paged<Json>((a, b) =>
+      client.from("attendance_mark_log").select("practice_id, user_id, mark, set_by, set_at").eq("practice_id", practiceId)
+        .order("set_at").order("id").range(a, b) as unknown as Rows),
+    loadMembers(client, practice.clubId),
+  ]);
+  const marks = markRows.map(decodeMark);
+  const log: AttendanceMarkLogEntry[] = logRows.map(decodeMark);
+  // Anyone marked before they left the squad stays on the register.
+  const everyone = new Set([...(aud[practiceId] ?? []), ...marks.map((m) => m.userId)]);
+  const members = allMembers.filter((m) => everyone.has(m.id));
+
+  const logByUser = groupBy(log, (e) => e.userId);
+  const setterIds = new Set<string>();
+  for (const m of members) {
+    const setBy = lastChange(logByUser[m.id] ?? [])?.to.setBy;
+    if (setBy && setBy !== viewerId) setterIds.add(setBy);
+  }
+  const day = dayText(practice.startsAt);
+  const [squads, postedRows, nameRows] = await Promise.all([
+    practice.squadIds.length === 0 ? [] : loadSquads(client, practice.clubId),
+    (async () => {
+      const rows: Json[] = [];
+      for (const group of chunks(members.map((m) => m.id))) {
+        rows.push(...await paged<Json>((a, b) =>
+          client.from("sessions").select("user_id").in("user_id", group).eq("session_date", day)
+            .order("user_id").order("id").range(a, b) as unknown as Rows));
+      }
+      return rows;
+    })(),
+    // The iPhone reads the setters' names with try?: without them a line says "A coach".
+    pagedIn(client, "profiles", "id, display_name", "id", [...setterIds], ["id"]).catch(() => [] as Json[]),
+  ]);
+  return {
+    practice, viewerId, members, log, marks,
+    responses: answers.map(decodePracticeResponse),
+    squads,
+    posted: new Set(postedRows.map((r) => str(r, "user_id"))),
+    setterNames: Object.fromEntries(nameRows.map((r) => [str(r, "id"), str(r, "display_name")])),
+  };
 }
 
 // MARK: - Terms
