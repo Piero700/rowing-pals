@@ -592,6 +592,14 @@ export async function deleteEvent(client: SupabaseClient, id: string): Promise<v
 
 // MARK: - The club's week
 
+/** The club's week start for the Season screen: a database error is thrown with its message (the Calendar's own read
+ * falls back to Monday); no club row means Monday. */
+export async function loadWeekStart(client: SupabaseClient, clubId: string): Promise<WeekStart> {
+  const { data, error } = await client.from("clubs").select("week_starts_on").eq("id", clubId).maybeSingle();
+  if (error) throw toError(error);
+  return (data as Json | null)?.week_starts_on === "sunday" ? "sunday" : "monday";
+}
+
 export async function setWeekStart(client: SupabaseClient, day: WeekStart): Promise<void> {
   await call(client, "set_club_week_start", { p_day: day });
 }

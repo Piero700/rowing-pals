@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { vi } from "vitest";
 import {
-  PlanNotSavedError, cancelPractice, loadClubPractices, loadMarksFor, loadTerms, createPractice, deleteEvent, deleteTerm, lastInSeries, loadMembers, loadAvailabilityWeek, loadMonth, loadPractice, loadSquads, loadNextWeek, saveEvent,
+  PlanNotSavedError, cancelPractice, loadClubPractices, loadMarksFor, loadTerms, loadWeekStart, createPractice, deleteEvent, deleteTerm, lastInSeries, loadMembers, loadAvailabilityWeek, loadMonth, loadPractice, loadSquads, loadNextWeek, saveEvent,
   savePracticeWithPlan, saveTerm, setMarks, setPracticePlan, setWeekStart, updatePractice,
 } from "./calendarService";
 import type { PracticeDraft } from "./calendarTypes";
@@ -34,6 +34,7 @@ class Query implements PromiseLike<Result> {
     const r = this.result();
     return Promise.resolve(Array.isArray(r.data) ? { data: (r.data as Row[])[0] ?? null, error: r.error } : r);
   }
+  maybeSingle(): Promise<Result> { return this.single(); }
   then<A, B>(ok?: ((v: Result) => A | PromiseLike<A>) | null, no?: ((e: unknown) => B | PromiseLike<B>) | null) {
     return Promise.resolve(this.result()).then(ok, no);
   }
@@ -562,5 +563,12 @@ describe("attendance reads", () => {
     expect(practiceCalls).toContainEqual(["eq", ["club_id", "c-1"]]);
     expect((await loadMarksFor(f.client, ["p-1"])).map((m) => [m.userId, m.mark])).toEqual([["u-1", "late"]]);
     expect(await loadMarksFor(f.client, [])).toEqual([]);
+  });
+
+  it("weekStartIsReadThrowingDatabaseErrors", async () => {
+    expect(await loadWeekStart(fake({ clubs: [{ week_starts_on: "sunday" }] }).client, "c-1")).toBe("sunday");
+    expect(await loadWeekStart(fake({ clubs: [] }).client, "c-1")).toBe("monday");
+    const err = await loadWeekStart(fake({ clubs: () => ({ data: null, error: db("permission denied") }) }).client, "c-1").catch((e) => e);
+    expect(err.message).toBe("permission denied");
   });
 });

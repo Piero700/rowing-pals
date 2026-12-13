@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { GroupedCard } from "../../components/GroupedCard";
 import { getSupabase } from "../../lib/supabase";
-import { deleteTerm, loadTerms, saveTerm, setWeekStart, weekStartOf } from "../calendar/calendarService";
+import { deleteTerm, loadTerms, saveTerm, loadWeekStart, setWeekStart } from "../calendar/calendarService";
 import { addDays, dayText, parseDay } from "../rules/calendarRules";
 import type { WeekStart } from "../rules/calendarTypes";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
@@ -36,25 +36,34 @@ function problemOf(drafts: Draft[]): string | null {
 function WeekStartCard({ clubId, clubName, client }: { clubId: string; clubName: string | null; client?: SupabaseClient }) {
   const [day, setDay] = useState<WeekStart | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let current = true;
-    weekStartOf(client ?? getSupabase(), clubId).then((d) => current && setDay(d));
+    setError(null);
+    loadWeekStart(client ?? getSupabase(), clubId).then(
+      (d) => current && setDay(d),
+      (e) => current && setError(`Couldn’t load the week start. ${message(e)}`.trim()),
+    );
     return () => {
       current = false;
     };
-  }, [client, clubId]);
+  }, [client, clubId, tries]);
 
   const pick = async (next: WeekStart) => {
-    if (day === null || day === next) return;
+    if (day === null || day === next || saving) return;
     const before = day;
     setDay(next);
+    setSaving(true);
     try {
       await setWeekStart(client ?? getSupabase(), next);
       setError(null);
     } catch (e) {
       setDay(before);
       setError(`Couldn’t change the week start. ${message(e)}`.trim());
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -64,14 +73,19 @@ function WeekStartCard({ clubId, clubName, client }: { clubId: string; clubName:
       <GroupedCard>
         <div className="pe-segments" role="radiogroup" aria-label="Week starts on">
           {WEEK_STARTS.map((w) => (
-            <button key={w.id} type="button" role="radio" aria-checked={day === w.id} disabled={day === null} className="pe-segment" onClick={() => void pick(w.id)}>
+            <button key={w.id} type="button" role="radio" aria-checked={day === w.id} disabled={day === null || saving} className="pe-segment" onClick={() => void pick(w.id)}>
               {w.label}
             </button>
           ))}
         </div>
       </GroupedCard>
       <p className="form-notice">For all of {clubName ?? "your club"}: calendars, availability and weekly totals.</p>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <div className="cal-error-row">
+          <p className="form-error" role="alert">{error}</p>
+          {day === null && <button type="button" className="cal-text-button" onClick={() => setTries(tries + 1)}>Try again</button>}
+        </div>
+      )}
     </div>
   );
 }
@@ -88,9 +102,12 @@ export function SeasonSection({ clubId, clubName = null, client }: { clubId: str
   const counter = useRef(0);
   const newKey = () => `new-${++counter.current}`;
 
+  const [tries, setTries] = useState(0);
+
   useEffect(() => {
     let current = true;
     setLoaded(false);
+    setError(null);
     (async () => {
       try {
         const terms = await loadTerms(client ?? getSupabase(), clubId);
@@ -106,7 +123,7 @@ export function SeasonSection({ clubId, clubName = null, client }: { clubId: str
     return () => {
       current = false;
     };
-  }, [client, clubId]);
+  }, [client, clubId, tries]);
 
   const problem = problemOf(drafts);
   const dirty = loaded && !same(drafts, saved);
@@ -169,6 +186,7 @@ export function SeasonSection({ clubId, clubName = null, client }: { clubId: str
         </button>
       </div>
       <p className="cal-note">Attendance’s This term counts from the first day of the term holding today.</p>
+      <fieldset className="pe-fieldset" disabled={saving}>
       {drafts.map((d) => (
         <div key={d.key} className="pe-group">
           <GroupedCard>
@@ -202,7 +220,13 @@ export function SeasonSection({ clubId, clubName = null, client }: { clubId: str
           <button type="button" className="pe-add" disabled={!loaded} onClick={add}>Add a term</button>
         </GroupedCard>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      </fieldset>
+      {error && (
+        <div className="cal-error-row">
+          <p className="form-error" role="alert">{error}</p>
+          {!loaded && <button type="button" className="cal-text-button" onClick={() => setTries(tries + 1)}>Try again</button>}
+        </div>
+      )}
       {problem && <p className="form-error" role="alert">{problem}</p>}
       {notice && <p className="form-notice" role="status">{notice}</p>}
       <WeekStartCard clubId={clubId} clubName={clubName} client={client} />
