@@ -31,7 +31,7 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
     client.rpc("my_events", { p_from: dayText(from) }),
     client.rpc("my_workouts", { p_from: dayText(from), p_to: dayText(lastDay) }),
     // The database shows coaches and admins the club's water sessions, and a rower the ones they're seated in.
-    client.from("water_sessions").select("id, title, starts_at, ends_at")
+    client.from("water_sessions").select("id, title, starts_at, ends_at, practice_id")
       .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()).order("starts_at"),
   ]);
   if (practiceRes.error) throw practiceRes.error;
@@ -69,6 +69,7 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
         title: s.title as string,
         startsAt: new Date(s.starts_at as string),
         endsAt: new Date(s.ends_at as string),
+        practiceId: (s.practice_id as string | null) ?? null,
         detail: waterDetail(inSession, userId),
       };
     });

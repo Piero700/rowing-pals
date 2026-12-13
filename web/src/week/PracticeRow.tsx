@@ -30,6 +30,14 @@ export function PracticeRow({
         <span className="week-title">
           {title}
           {where && <span className="week-sub">{where}</span>}
+          {item.boats.map((boat) => {
+            const seated = boat.detail.startsWith("You’re");
+            return (
+              <span key={boat.id} className={seated ? "week-sub week-sub-brand" : "week-sub"}>
+                {seated ? boat.detail : "Boats planned"}
+              </span>
+            );
+          })}
         </span>
       </div>
       {practice.cancelled ? (

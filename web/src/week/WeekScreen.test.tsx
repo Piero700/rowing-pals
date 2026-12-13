@@ -51,7 +51,7 @@ test("a week with only a workout and a water session shows them instead of Nothi
     ...week("unused"),
     practices: [],
     workouts: [{ id: "w", title: "2k test", day: `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`, startsAt: null }],
-    water: [{ id: "s", title: "Evening outing", startsAt: soon, endsAt: new Date(soon.getTime() + 3600000), detail: "You’re at stroke in M1 four" }],
+    water: [{ id: "s", title: "Evening outing", startsAt: soon, endsAt: new Date(soon.getTime() + 3600000), practiceId: null, detail: "You’re at stroke in M1 four" }],
   });
   render(<WeekScreen isCoach={false} />);
   expect(await screen.findByText("Workout: 2k test")).toBeInTheDocument();

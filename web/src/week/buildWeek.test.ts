@@ -76,7 +76,7 @@ test("shows workouts and water sessions with no practices (the app's Calendar ha
   const days = buildWeek(
     data({
       workouts: [{ id: "w", title: "2k test", day: "2026-11-24", startsAt: at(24, 11) }],
-      water: [{ id: "s", title: "Water session", startsAt: at(29, 20), endsAt: at(29, 22), detail: "1 boat" }],
+      water: [{ id: "s", title: "Water session", startsAt: at(29, 20), endsAt: at(29, 22), practiceId: null, detail: "1 boat" }],
     }),
     at(23, 8),
   );
@@ -105,9 +105,45 @@ test("workouts and water outside the week are left out", () => {
   const days = buildWeek(
     data({
       workouts: [{ id: "w", title: "Next week", day: "2026-11-30", startsAt: null }],
-      water: [{ id: "s", title: "Last week", startsAt: at(22, 20), endsAt: at(22, 22), detail: "1 boat" }],
+      water: [{ id: "s", title: "Last week", startsAt: at(22, 20), endsAt: at(22, 22), practiceId: null, detail: "1 boat" }],
     }),
     at(23, 8),
   );
   expect(days).toEqual([]);
+});
+
+// Boats inside the practice (decision 123).
+const session = (id: string, start: Date, practiceId: string | null, detail = "1 boat") => ({
+  id,
+  title: "Water",
+  startsAt: start,
+  endsAt: new Date(start.getTime() + 90 * 60000),
+  practiceId,
+  detail,
+});
+
+test("water linked to a practice is inside it, not its own item", () => {
+  const days = buildWeek(
+    data({ practices: [practice("p", at(25, 7))], water: [session("s", at(25, 7), "p", "You’re at stroke in M1 four")] }),
+    at(23, 8),
+  );
+  expect(days).toHaveLength(1);
+  expect(days[0].items.map((i) => i.kind)).toEqual(["practice"]);
+  const item = days[0].items[0];
+  expect(item.kind === "practice" ? item.boats.map((b) => b.id) : []).toEqual(["s"]);
+});
+
+test("water linked to a cancelled practice stays its own item", () => {
+  const days = buildWeek(
+    data({ practices: [practice("p", at(25, 7), { cancelled: true })], water: [session("s", at(25, 7), "p")] }),
+    at(23, 8),
+  );
+  expect(days[0].items.map((i) => i.kind).sort()).toEqual(["practice", "water"]);
+  const item = days[0].items.find((i) => i.kind === "practice");
+  expect(item?.kind === "practice" ? item.boats : null).toEqual([]);
+});
+
+test("water with no practice stays its own item", () => {
+  const days = buildWeek(data({ practices: [practice("p", at(25, 7))], water: [session("s", at(25, 17), null)] }), at(23, 8));
+  expect(days[0].items.map((i) => i.kind)).toEqual(["practice", "water"]);
 });
