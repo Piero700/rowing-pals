@@ -188,6 +188,12 @@ tour, club verification, private posts, minimum age, sign-up emails, automatic l
 on the web page works. Still open: the combined t45 build and coach version CV1–CV3 checklists (see the open-tests page).
 The "waits on" notes below are history.
 
+**On `main` (2026-12-13): Who's available by group, boats inside the practice** (decision 123). Who's available
+shows the week by group (senior men / senior women / novice men / novice women, each opening and closing) above At a
+glance, and lists only who can come under the picked practice, with a COX pill. Boats planned for a practice now show
+inside it on the coach and rower Calendars, the share picture and the web page, never as a second item
+(`PracticeFold`). No migration. Phone checklist `docs/testing/whos-available-by-group.md`. Earlier:
+
 **On `main` (2026-12-13): the coach's Calendar month like the rower's** (decision 122). On the phone the coach's
 Calendar is the rower's month with the chosen week opened into chips, each with a green tick and how many said
 Available; races show how many can race. The Duo keeps its full-screen month. No migration. Phone checklist
