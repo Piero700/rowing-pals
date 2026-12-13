@@ -136,10 +136,7 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
 
     /// Workouts set for `day` that sit inside `practice`'s time.
     func workouts(during practice: Practice) -> [CoachWorkout] {
-        workouts.filter { workout in
-            guard let start = WorkoutRules.startDate(workout, calendar: calendar) else { return false }
-            return start >= practice.startsAt && start < practice.endsAt
-        }
+        PracticeFold.workoutsInside(practice, from: workouts, calendar: calendar)
     }
 
     /// Workouts on `day` that don't sit inside one of its practices.
