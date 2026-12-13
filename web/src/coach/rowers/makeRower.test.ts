@@ -47,7 +47,7 @@ const answers = (p: Prediction | null): SquadPredictions => new Map([["ann", new
 describe("makeRower", () => {
   it("buildsTheCardFromTheRosterRead", () => {
     const p = predicted();
-    const card = makeRower(data(), answers(p), "ann", asOf);
+    const card = makeRower(data(), answers(p), "ann", asOf, "monday");
     expect(card).toMatchObject({
       id: "ann", displayName: "Ann", avatarPath: "a.jpg", category: "novice", gender: "F", isPrivate: true, isCoach: false,
       squadNames: ["Novices"], squadIds: ["q1"], weeklyTargetM: 70_000,
@@ -64,16 +64,16 @@ describe("makeRower", () => {
   });
 
   it("noPredictionForTheDayReadsAsNone", () => {
-    expect(makeRower(data(), new Map(), "ann", asOf).prediction).toBeNull();
-    expect(makeRower(data(), answers(null), "ann", asOf).prediction).toBeNull();
+    expect(makeRower(data(), new Map(), "ann", asOf, "monday").prediction).toBeNull();
+    expect(makeRower(data(), answers(null), "ann", asOf, "monday").prediction).toBeNull();
     // A different day's answer isn't today's.
     const other: SquadPredictions = new Map([["ann", new Map([["2026-10-06", predicted()]])]]);
-    expect(makeRower(data(), other, "ann", asOf).prediction).toBeNull();
+    expect(makeRower(data(), other, "ann", asOf, "monday").prediction).toBeNull();
   });
 
   it("flagsComeFromTheEngineAndTheCalendar", () => {
     const quiet = data({ totals: [{ user_id: "ann", day: "2026-09-20", distance_m: 5_000, session_count: 1 }] });
-    const card = makeRower(quiet, answers(predicted(["elevated_recent_effort"])), "ann", asOf);
+    const card = makeRower(quiet, answers(predicted(["elevated_recent_effort"])), "ann", asOf, "monday");
     expect(card.daysSinceSession).toBe(17);
     // Ratings: 8 in the last 7 days, 5 eighteen days ago: 8 against a 6.5 month.
     expect(card.flags).toEqual([
@@ -84,7 +84,7 @@ describe("makeRower", () => {
 
   it("aRowerWithNoSessionsAtAllHasNoDaysSince", () => {
     const empty = data({ totals: [], twoKs: [], sessions: [] });
-    const card = makeRower(empty, new Map(), "ann", asOf);
+    const card = makeRower(empty, new Map(), "ann", asOf, "monday");
     expect(card).toMatchObject({ weekMetres: 0, weekSessions: 0, daysSinceSession: null, twoKBestMs: null });
     // Their account is over ten days old and older than the window: flagged as 60+ days.
     expect(card.flags).toEqual([{ type: "noRecentSession", days: null }]);
@@ -94,10 +94,10 @@ describe("makeRower", () => {
     // With Sunday starts the week began on 4 Oct: the Saturday session (3 Oct) is still last week, Monday's is in.
     const card = makeRower(data(), new Map(), "ann", asOf, "sunday");
     expect(card.weekMetres).toBe(10_000);
-    expect(card.shortfallM).toBe(Math.max(0, Math.trunc((70_000 * 3) / 7) - 10_000));
+    expect(card.shortfallM).toBe(20_000);
   });
 
   it("anUnknownRowerIsAnError", () => {
-    expect(() => makeRower(data(), new Map(), "nobody", asOf)).toThrow("That rower isn't in your club.");
+    expect(() => makeRower(data(), new Map(), "nobody", asOf, "monday")).toThrow("That rower isn't in your club.");
   });
 });

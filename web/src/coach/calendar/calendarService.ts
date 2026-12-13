@@ -93,7 +93,7 @@ export async function pagedIn(
 }
 
 /** Who each practice or event is for: its rows (id, user) grouped by id. */
-async function audiences(client: SupabaseClient, fn: string, param: string, idColumn: string, ids: string[]): Promise<Record<string, Set<string>>> {
+export async function audiences(client: SupabaseClient, fn: string, param: string, idColumn: string, ids: string[]): Promise<Record<string, Set<string>>> {
   const out: Record<string, Set<string>> = {};
   if (ids.length === 0) return out;
   const rows = await paged<Json>((from, to) => client.rpc(fn, { [param]: ids }).order(idColumn).order("user_id").range(from, to));

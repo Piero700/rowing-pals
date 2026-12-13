@@ -269,3 +269,12 @@ describe("the iPhone's words", () => {
     expect(R.flagDetailText({ type: "noRecentSession", days: null })).toBe("Nothing logged in the last 60 days.");
   });
 });
+
+describe("rounding", () => {
+  it("aSmallDropInEffortIsZeroNotMinusZero", () => {
+    // Last 7 days average 6.98 against a 6.99 month: -0.14%, which rounds to 0 and must not print as -0.
+    const ratings = [{ day: at(2026, 10, 6), rpe: 6.98 }, { day: at(2026, 9, 20), rpe: 7 }];
+    const percent = R.effortChangePercent(ratings, at(2026, 10, 7, 12));
+    expect(Object.is(percent, 0)).toBe(true);
+  });
+});

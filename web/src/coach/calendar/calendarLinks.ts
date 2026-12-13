@@ -20,7 +20,10 @@ export const links = {
   /** Crew boats for a race: a water session made from it (or the one already planned; Task 2.6). */
   crewBoats: (eventId: string) => `/boats/new?event=${eventId}`,
   planBoats: (practiceId: string) => `/boats/new?practice=${practiceId}`,
+  rowers: "/rowers",
   rower: (id: string) => `/rowers/${id}`,
+  /** Compare with this rower ticked (Compare, Task 3.6). */
+  compareWith: (id: string) => `/compare?with=${id}`,
   boats: "/boats",
   waterSession: (id: string) => `/boats/session/${id}`,
   /** Crewing a boat of a session; no boat (`null`) is a new one. `with` puts those rowers at the top of the picker (Compare). */

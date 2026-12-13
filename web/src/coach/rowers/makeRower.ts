@@ -17,7 +17,7 @@ const localDay = (timestamp: string): Date => {
 };
 
 /** Each rated session as a rating on its day. */
-function ratingsOf(data: RosterData, rowerId: string): Rating[] {
+export function ratingsOf(data: RosterData, rowerId: string): Rating[] {
   const ratings: Rating[] = [];
   for (const s of data.sessions) {
     if (s.user_id !== rowerId || s.rpe === null) continue;
@@ -28,7 +28,8 @@ function ratingsOf(data: RosterData, rowerId: string): Rating[] {
 }
 
 /**
- * The card for `rowerId` as of `asOf`'s day. `predictions` is `usePredictions`' answer, which must include `asOf`'s day;
+ * The card for `rowerId` as of `asOf`'s day, with weeks starting on the club's day (`startsOn`, which the caller reads
+ * from the club: there is no default to fall back on). `predictions` is `usePredictions`' answer, which must include `asOf`'s day;
  * no prediction for the day reads as none to show. Throws when the roster has no such rower.
  */
 export function makeRower(
@@ -36,7 +37,7 @@ export function makeRower(
   predictions: SquadPredictions,
   rowerId: string,
   asOf: Date = new Date(),
-  startsOn: WeekStart = "monday",
+  startsOn: WeekStart,
 ): RowerCard {
   const profile = data.profiles.find((p) => p.id === rowerId);
   if (!profile) throw new Error("That rower isn't in your club.");

@@ -115,3 +115,35 @@ export const RACE = {
   tagBottomWater: 12,
   leaderLine: 1,
 } as const;
+
+/** Port of the Rowers page's chart sizes (Tokens.Coaching, Tokens.Size): the effort chart is drawn in these units and
+ *  scales to its card. The colours and type are classes in tokens.css. */
+export const EFFORT_CHART = {
+  width: 600,
+  height: 200,
+  /** The plot's edges: room left for the 0-10 labels, and below for the weeks. */
+  left: 30,
+  right: 586,
+  top: 12,
+  bottom: 164,
+  /** Effort is rated 1-10; the chart runs from 0 so the lowest rating still sits off the floor. */
+  max: 10,
+  gridStep: 2,
+  line: 3,
+  dot: 3.5,
+  dotLatest: 5,
+  /** A dot's tap target is this many times its drawn size. */
+  hitScale: 2.6,
+  /** Every this many weeks back from this one gets a label, so none run together. */
+  labelEvery: 3,
+  weeklyDash: [4, 5],
+  gridDash: [3, 5],
+  chosenDash: [3, 4],
+  averageLine: 1.5,
+  gridLine: 1,
+  labelOffset: 8,
+  axisLabelDrop: 20,
+  /** The average's label sits under the line when it's high, so it doesn't run into the "10". */
+  averageLabelBelowAbove: 7,
+  averageLabelGap: 6,
+} as const;

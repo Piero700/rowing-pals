@@ -765,3 +765,66 @@ It should show one row with the distance, time and day you typed and `entered_by
   how entered bests already work; the typed day is what the Pace Engine uses.
 - The rower's own app keeps the "entered by coach" mark while they leave that best unchanged; changing it in Your bests
   makes it theirs.
+
+### 3.4 Rowers and a rower's page
+
+No migration. Use a club with at least four rowers in two squads, one rower with no session for over 10 days, one who is
+behind this week's target, and one with a 2k test. Compare each line with the **Rowers** tab on the coach's iPhone.
+
+1. Click **Rowers** in the side bar (a window at least 1,024 pixels wide).
+   - [ ] The title is **Rowers**. Under it a button reads **All squads · Behind target**.
+   - [ ] Three tiles: **behind target**, **flagged** and (once any set workout or practice register exists)
+     **attendance**, with the same numbers as the iPhone's.
+   - [ ] **This week · N rowers**, then one card per rower: initials, name, their squads (or their level), attendance
+     top right (for example **80% attendance**), **22.0 / 70 km this week** and **3 sessions**, a thin bar (red while
+     behind), **2k PB 7:05.2** and **Predicted 7:01 ±4s** (a dash when there is none), and red flag chips such as
+     **No session in 17 days**.
+   - [ ] Under the cards: **Predictions and flags come from the Pace Engine.**
+   - [ ] The page to the right shows the first rower's page, and that card has a blue edge.
+2. Click the **All squads · Behind target** button.
+   - [ ] A **Show** panel opens with **Reset** and **Done**, a **Squad** card (**All squads** and each squad with how many
+     rowers) and a **Sort by** card with seven orders: **Behind target, On target, Best to worst, Worst to best,
+     Attendance, Not logged, Name**, each with a line under it, and a tick on the one chosen.
+   - [ ] Pick **Name** and one squad: nothing changes in the list until you click **Done**. After **Done** the button
+     reads **<squad> · Name**, the list is that squad A to Z, and **This week · N rowers** counts only them.
+   - [ ] Open it again, click **Reset** then **Done**: back to **All squads · Behind target**.
+3. Click a rower's card.
+   - [ ] The address becomes `/coach/rowers/<id>`, the card gets the blue edge and the page beside it changes.
+   - [ ] If you pick a squad that does not hold that rower, the page beside shows the first rower in the list.
+4. On the rower's page, check each section in this order (it is the iPhone's order):
+   - [ ] Round avatar, name, squads, then chips: **Age 22** and **74.0 kg** only when the club's database gave them (a
+     junior's weight is never shown: no chip at all), **Private account** for a private rower, and a **Compare this
+     rower** button.
+   - [ ] A card for each flag (red for **No recent session** and **Elevated recent effort**, grey for **Likely
+     mis-tagged sessions**) with its longer line.
+   - [ ] The week card: km **of 70 km** (red while behind), sessions, predicted time with **pred. ±4s**, and the bar.
+   - [ ] **Weekly volume · 8 weeks**: eight bars, this week's in blue and earlier weeks faint, the first week's date under
+     the left and **This week** under the right.
+   - [ ] **Zone mix · last 4 weeks**: one bar split in shades of blue, then each zone and its percentage.
+   - [ ] **Effort trend**: **Average effort per session** and this week's figure (**No ratings this week** when none),
+     then the chart: 0 to 10 up the side, dashed grid, a line with a dot for each rated week, a dashed **4-week avg**
+     line. The latest rated week is picked. Click another dot, or click the chart, to read that week in the panel under
+     it. Press Tab to reach the dots and Enter to pick one.
+   - [ ] **Tests**: the latest result at each test with the day, watts and **W/kg** (for example
+     `14 Sep · 291 W · 3.94 W/kg`), a **PB** tag on a best, and the time (or distance for a timed test) on the right.
+   - [ ] **Attendance · this term** with **3 of 4**, one square per register mark (P, L, A, E), only when marks exist. With
+     no term holding today it says **Attendance · last 8 weeks**.
+   - [ ] **Posts**: up to 30 photo squares. Private posts of that rower are not there. A post with no photo is an empty
+     square.
+5. Click **Compare this rower**.
+   - [ ] The address becomes `/coach/compare?with=<id>`. (Compare itself comes in 3.6; today it shows its plain title.)
+6. Make the window narrower than 1,024 pixels.
+   - [ ] The list fills the window. Clicking a card shows that rower's page with **Back** above it; **Back** returns to
+     the list. On a window about 750 pixels wide the page's sections sit in two columns.
+7. Type `/coach/rowers/nobody` in the address bar (a made-up id).
+   - [ ] **That rower isn’t in your club.** shows in red.
+8. Turn the network off in the browser's developer tools and reload the Rowers page.
+   - [ ] A red message starts **Couldn’t load your rowers.** with **Try again**. Turn the network back on and click it:
+     the list appears.
+9. **Compare with the iPhone** (skip without one): the same rower on the iPhone's Rowers tab has the same km, sessions, PB,
+   predicted time and flags; on their page the same volume bars, zone percentages, effort figures and tests.
+10. **Dark and light:** switch the computer between dark and light mode. Text, red flags, the bars and the chart stay
+    readable in both.
+
+**Not on the web (the iPhone has them):** the Squads button beside the title, tapping a test to open its history and
+tapping a post to open it. Say if you want any of them added.

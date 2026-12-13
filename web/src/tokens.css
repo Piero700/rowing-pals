@@ -3415,3 +3415,690 @@ a {
   font-size: var(--font-footnote);
   font-weight: var(--weight-title);
 }
+
+/* Coach web app: Rowers (Task 3.4). Port of Tokens.Coaching and Tokens.Size's rower figures; solid colours only. */
+:root {
+  --rc-avatar: 40px;
+  --rc-avatar-large: 72px;
+  --rc-target-height: 6px;
+  --rc-volume-height: 120px;
+  --rc-bar-top-radius: 8px;
+  --rc-bar-foot-radius: 4px;
+  --rc-bar-min: 4px;
+  --rc-past-bar-opacity: 0.22;
+  --rc-zone-height: 14px;
+  --rc-swatch: 10px;
+  --rc-swatch-radius: 3px;
+  --rc-chip-height: 24px;
+  --rc-post-radius: 12px;
+  --rc-selected-edge: 2px;
+  --rc-mark-size: 32px;
+  --rc-mark-radius: 6px;
+  --rc-mark-gap: 4px;
+  --rc-error-tint: rgba(255, 118, 111, 0.14);
+  --rc-error-card-tint: rgba(255, 118, 111, 0.1);
+  --rc-records-soft: rgba(198, 173, 255, 0.12);
+  --rc-success-muted: #4d796a;
+  --rc-ink-on-brand: #09090b;
+  --rc-split-columns: 720px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --rc-error-tint: rgba(201, 60, 54, 0.14);
+    --rc-error-card-tint: rgba(201, 60, 54, 0.1);
+    --rc-records-soft: rgba(103, 64, 155, 0.1);
+    --rc-success-muted: #83aca3;
+    --rc-ink-on-brand: #ffffff;
+  }
+}
+
+.rc-meta {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.rc-faint {
+  color: var(--ink-faint);
+}
+
+.rc-centre {
+  text-align: center;
+}
+
+.rc-empty {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.rc-section {
+  margin: var(--space-3) var(--space-1) var(--space-1);
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+}
+
+.rc-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--rc-avatar);
+  width: var(--rc-avatar);
+  height: var(--rc-avatar);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--accent-records);
+  font-size: var(--font-subhead);
+  font-weight: var(--weight-title);
+}
+
+.rc-avatar-large {
+  flex-basis: var(--rc-avatar-large);
+  width: var(--rc-avatar-large);
+  height: var(--rc-avatar-large);
+  font-size: var(--font-title);
+}
+
+.rc-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--rc-chip-height);
+  padding: 0 var(--space-1);
+  border-radius: var(--rc-chip-height);
+  background: var(--surface-raised);
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-medium);
+}
+
+.rc-chip-warning {
+  background: var(--rc-error-tint);
+  color: var(--error);
+}
+
+.rc-target {
+  height: var(--rc-target-height);
+  border-radius: var(--rc-target-height);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.rc-target-fill {
+  height: 100%;
+  border-radius: var(--rc-target-height);
+  background: var(--ink-primary);
+}
+
+.rc-target-behind {
+  background: var(--error);
+}
+
+.rc-volume {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: var(--rc-volume-height);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-volume-slot {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.rc-volume-bar {
+  display: block;
+  width: 100%;
+  min-height: var(--rc-bar-min);
+  border-radius: var(--rc-bar-top-radius) var(--rc-bar-top-radius) var(--rc-bar-foot-radius) var(--rc-bar-foot-radius);
+  background: var(--ink-primary);
+  opacity: var(--rc-past-bar-opacity);
+}
+
+.rc-volume-bar[data-metres="0"] {
+  min-height: 0;
+}
+
+.rc-volume-bar-now {
+  background: var(--accent-brand);
+  opacity: 1;
+}
+
+.rc-volume-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.rc-zones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rc-zone-bar {
+  display: flex;
+  gap: 2px;
+  height: var(--rc-zone-height);
+  border-radius: var(--rc-zone-height);
+  overflow: hidden;
+}
+
+.rc-zone-bar > span {
+  flex-basis: 0;
+}
+
+.rc-zone-ut2 { background: var(--accent-brand); }
+.rc-zone-ut1 { background: color-mix(in srgb, var(--accent-brand) 75%, var(--surface-card)); }
+.rc-zone-at { background: color-mix(in srgb, var(--accent-brand) 55%, var(--surface-card)); }
+.rc-zone-tr { background: color-mix(in srgb, var(--accent-brand) 38%, var(--surface-card)); }
+.rc-zone-an { background: color-mix(in srgb, var(--accent-brand) 24%, var(--surface-card)); }
+
+.rc-zone-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-footnote);
+}
+
+.rc-zone-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rc-zone-swatch {
+  width: var(--rc-swatch);
+  height: var(--rc-swatch);
+  border-radius: var(--rc-swatch-radius);
+}
+
+/* The effort chart: drawn in the units of EFFORT_CHART, scaled to its card. */
+.rc-effort {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rc-effort-chart {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.rc-effort-normal {
+  --rc-effort-colour: var(--accent-brand);
+  --rc-effort-area: var(--accent-brand-tint);
+}
+
+.rc-effort-elevated {
+  --rc-effort-colour: var(--error);
+  --rc-effort-area: var(--rc-error-tint);
+}
+
+.rc-grid {
+  stroke: var(--surface-line);
+}
+
+.rc-axis {
+  fill: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-axis-y { text-anchor: end; }
+.rc-axis-start { text-anchor: start; }
+.rc-axis-mid { text-anchor: middle; }
+.rc-axis-end { text-anchor: end; }
+
+.rc-effort-area { fill: var(--rc-effort-area); }
+
+.rc-effort-line {
+  fill: none;
+  stroke: var(--rc-effort-colour);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rc-effort-average { stroke: var(--ink-secondary); }
+.rc-effort-chosen { stroke: var(--rc-effort-colour); }
+
+.rc-effort-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.rc-effort-dot {
+  fill: var(--surface-card);
+  stroke: var(--rc-effort-colour);
+  stroke-width: 2px;
+  pointer-events: none;
+}
+
+.rc-effort-dot-on {
+  fill: var(--rc-effort-colour);
+}
+
+.rc-effort-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+}
+
+.rc-effort-week {
+  font-size: var(--font-subhead);
+  font-weight: var(--weight-medium);
+}
+
+.rc-effort-value {
+  color: var(--rc-effort-colour);
+  font-weight: var(--weight-title);
+}
+
+/* The Rowers list */
+.rr-page .coach-split-list {
+  flex-basis: calc(var(--coach-list-width) + var(--space-3));
+  width: calc(var(--coach-list-width) + var(--space-3));
+}
+
+.rr-filter {
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--accent-brand);
+  font: inherit;
+  font-size: var(--font-subhead);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.rr-stats {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.rr-stat {
+  flex: 1;
+  padding: var(--space-1) var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.rr-stat-value {
+  font-size: var(--font-title);
+  font-weight: var(--weight-title);
+}
+
+.rr-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rr-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.rr-card-selected {
+  border: var(--rc-selected-edge) solid var(--accent-brand);
+  padding: calc(var(--space-2) - var(--rc-selected-edge) + var(--hairline));
+}
+
+.rr-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rr-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.rr-name {
+  font-size: var(--font-body);
+  font-weight: var(--weight-title);
+}
+
+.rr-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.rr-strong {
+  color: var(--ink-primary);
+  font-weight: var(--weight-title);
+}
+
+.rr-predicted {
+  color: var(--accent-records);
+}
+
+.rr-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* The filters panel (the iPhone's sheet) */
+.rf-panel {
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--base);
+}
+
+.rf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rf-title {
+  margin: 0;
+  font-size: var(--font-body);
+  font-weight: var(--weight-title);
+}
+
+.rf-done {
+  font-weight: var(--weight-title);
+}
+
+.rf-card {
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  overflow: hidden;
+}
+
+.rf-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--row-height);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rf-choice + .rf-choice {
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.rf-choice-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.rf-choice-name {
+  font-weight: var(--weight-title);
+}
+
+.rf-check {
+  width: var(--space-3);
+  color: var(--accent-brand);
+  text-align: center;
+}
+
+/* A rower's page */
+.rp-page {
+  container-type: inline-size;
+}
+
+.rp-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+
+.rp-name {
+  margin: 0;
+  font-size: var(--font-title);
+  font-weight: var(--weight-title);
+  text-align: center;
+}
+
+.rp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.rp-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--space-3);
+  align-items: start;
+}
+
+@container (min-width: 720px) {
+  .rp-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.rp-column {
+  min-width: 0;
+}
+
+.rp-card {
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.rp-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.rp-flag {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--ink-secondary);
+}
+
+.rp-flag-warning {
+  background: var(--rc-error-card-tint);
+  color: var(--error);
+}
+
+.rp-flag-icon {
+  flex: 0 0 var(--cal-icon);
+  width: var(--cal-icon);
+  height: var(--cal-icon);
+}
+
+.rp-flag-title {
+  font-weight: var(--weight-title);
+}
+
+.rp-flag-warning .rp-flag-title {
+  color: var(--error);
+}
+
+.rp-week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.rp-stats {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.rp-stat {
+  flex: 1;
+}
+
+.rp-stat-value {
+  font-size: var(--font-title);
+  font-weight: var(--weight-title);
+}
+
+.rp-alert {
+  color: var(--error);
+}
+
+.rp-effort-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.rp-effort-now {
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-title);
+}
+
+.rp-tests {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.rp-test {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  padding: var(--space-1) var(--space-2);
+}
+
+.rp-test > div {
+  flex: 1;
+}
+
+.rp-test + .rp-test {
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.rp-test-label {
+  font-weight: var(--weight-title);
+}
+
+.rp-test-value {
+  font-size: var(--font-body);
+  font-weight: var(--weight-title);
+}
+
+.rp-pb {
+  padding: 0 var(--space-1);
+  border-radius: var(--rc-chip-height);
+  background: var(--rc-records-soft);
+  color: var(--accent-records);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-title);
+  line-height: var(--rc-chip-height);
+}
+
+.rp-marks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--rc-mark-size), 1fr));
+  gap: var(--rc-mark-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border-radius: var(--rc-mark-radius);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-title);
+}
+
+.rp-mark-present { background: var(--accent-success); color: var(--rc-ink-on-brand); }
+.rp-mark-late { background: var(--rc-success-muted); color: var(--ink-primary); }
+.rp-mark-absent { background: var(--error); color: var(--rc-ink-on-brand); }
+.rp-mark-excused { background: var(--surface-raised); color: var(--ink-primary); }
+
+.rp-marks-legend {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.rp-posts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--rc-mark-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-post {
+  aspect-ratio: 1;
+  border-radius: var(--rc-post-radius);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.rp-post img,
+.rp-post-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

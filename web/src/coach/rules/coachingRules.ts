@@ -15,7 +15,11 @@ export const historyDays = 60;
 export const noSessionDays = 10;
 
 /** Swift's `.rounded()`: halves go away from zero (JS `Math.round` takes them up). */
-const roundHalfAway = (x: number) => Math.sign(x) * Math.round(Math.abs(x));
+const roundHalfAway = (x: number) => {
+  const rounded = Math.sign(x) * Math.round(Math.abs(x));
+  // A small negative rounds to -0, which prints and compares as a stray sign: it is 0.
+  return rounded === 0 ? 0 : rounded;
+};
 /** Whole local days as a number, immune to a 23- or 25-hour day. */
 const dayNumber = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
