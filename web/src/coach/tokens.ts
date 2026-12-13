@@ -166,3 +166,49 @@ export const PB_CHART = {
   labelOffset: 8,
   axisLabelDrop: 20,
 } as const;
+
+/** Compare's chart (one dot per rower), drawn in these units and scaled to its card. Colours are classes in tokens.css. */
+export const COMPARE_CHART = {
+  width: 1200,
+  height: 400,
+  left: 56,
+  right: 1180,
+  top: 16,
+  bottom: 352,
+  /** A dot this close to the right edge has its name on its left, so the name isn't cut off. */
+  nameFlip: 120,
+  dot: 6,
+  dotTicked: 8,
+  ring: 2,
+  /** A dot's tap target, at least half the 44 px least tap at the chart's usual size. */
+  hit: 16,
+  nameGap: 10,
+  cornerInset: 10,
+  labelOffset: 8,
+  axisLabelDrop: 34,
+  gridLine: 1,
+  gridDash: [4, 4],
+} as const;
+
+/** Compare's Over time chart: the ticked rowers' predicted 2k across the period, one line each, names at the line ends. */
+export const OVER_TIME_CHART = {
+  width: 1200,
+  height: 320,
+  left: 64,
+  /** Room right of the last day for the names at the ends of the lines. */
+  right: 1040,
+  top: 16,
+  bottom: 276,
+  line: 2.5,
+  dot: 4,
+  hit: 14,
+  nameGap: 10,
+  /** Names closer than this (vertically) are pushed apart so none sit on another. */
+  nameSpacing: 16,
+  labelOffset: 8,
+  axisLabelDrop: 24,
+  gridLine: 1,
+  gridDash: [3, 5],
+  /** Horizontal grid lines. */
+  gridLines: 4,
+} as const;

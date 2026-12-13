@@ -1,4 +1,5 @@
-// The parts of Core/Services/WorkoutRules.swift the share picture needs: how a land session's pieces read as text.
+// The parts of Core/Services/WorkoutRules.swift ported so far: how a land session's pieces read as text (the share
+// picture) and which linked pieces count as which rep (Compare's Pieces). The workouts task completes the port.
 import { dayLabel, parseDay } from "./calendarRules";
 import type { CoachWorkout, WorkoutPiece } from "./calendarTypes";
 
@@ -68,4 +69,86 @@ export function whenText(workout: Pick<CoachWorkout, "workoutDate" | "startTime"
   const day = parseDay(workout.workoutDate);
   if (!day) return workout.workoutDate;
   return workout.startTime ? `${dayLabel(day)} · ${workout.startTime.slice(0, 5)}` : dayLabel(day);
+}
+
+// MARK: - Done, partly, not yet (WorkoutRules.rowedReps / status; Compare's Pieces reads the reps)
+
+/** One piece of a linked session, as read back from `segments` (WorkoutRules.LinkedSegment). */
+export interface LinkedSegment {
+  /** "YYYY-MM-DD". */
+  sessionDate: string;
+  position: number;
+  label: string;
+  distanceM: number;
+  timeMs: number;
+  splitMs: number;
+  rate: number | null;
+  /** An interval photo's rep distance (decision 31): one segment holding several reps. */
+  repDistanceM: number | null;
+}
+
+/** One rep as rowed. */
+export interface RowedRep {
+  splitMs: number;
+  rate: number | null;
+}
+
+export type WorkoutStatus =
+  | { kind: "done" }
+  | { kind: "partly"; completed: number; total: number }
+  | { kind: "notYet" }
+  | { kind: "absent" };
+
+/** Every rep the workout asks for, in order. */
+export const totalReps = (pieces: readonly WorkoutPiece[]): number => pieces.reduce((n, p) => n + Math.max(1, p.reps), 0);
+
+/** A segment as the reps it holds: an interval photo with a rep distance becomes that many. */
+function expand(segment: LinkedSegment): LinkedSegment[] {
+  const rep = segment.repDistanceM;
+  if (rep === null || !(rep > 0) || segment.distanceM < rep * 2) return [segment];
+  const count = Math.floor(segment.distanceM / rep);
+  const one: LinkedSegment = { ...segment, distanceM: rep, timeMs: Math.trunc(segment.timeMs / count), repDistanceM: null };
+  return Array.from({ length: count }, () => one);
+}
+
+/** Whether a rowed piece completes one rep: the distance or time, within the monitor's own rounding (the same allowance
+ *  as a test: 1%, at least 5 m or 2 s). */
+export function covers(segment: Pick<LinkedSegment, "distanceM" | "timeMs">, piece: Pick<WorkoutPiece, "kind" | "value">): boolean {
+  if (piece.kind === "distance") return segment.distanceM >= piece.value - Math.max(5, Math.trunc(piece.value / 100));
+  return segment.timeMs >= piece.value - Math.max(2000, Math.trunc(piece.value / 100));
+}
+
+/** The rower's reps, one slot per rep the workout asks for (null: not rowed). Warm-ups and cool-downs never count.
+ *  Linked pieces are taken in the order they were rowed; each fills the next rep it's long enough for, and anything else
+ *  (a stray short piece) is skipped. An interval photo with a rep distance counts as that many reps at its average split. */
+export function rowedReps(pieces: readonly WorkoutPiece[], segments: readonly LinkedSegment[]): (RowedRep | null)[] {
+  const wanted = pieces.flatMap((p) => Array.from({ length: Math.max(1, p.reps) }, () => p));
+  const rowed = segments
+    .filter((s) => s.label !== "warmup" && s.label !== "cooldown")
+    .slice()
+    .sort((a, b) => (a.sessionDate === b.sessionDate ? a.position - b.position : a.sessionDate < b.sessionDate ? -1 : 1))
+    .flatMap(expand);
+  const result: (RowedRep | null)[] = wanted.map(() => null);
+  let next = 0;
+  for (const rep of rowed) {
+    if (next >= wanted.length) break;
+    if (covers(rep, wanted[next])) {
+      result[next] = { splitMs: rep.splitMs, rate: rep.rate };
+      next += 1;
+    }
+  }
+  return result;
+}
+
+/** Done, partly, not yet or absent (decisions 49, 57): partly is a linked session that didn't complete the whole workout;
+ *  with nothing linked it's not yet on the day and absent once the day `isOver`. Without pieces, any linked session is
+ *  the workout. */
+export function status(
+  pieces: readonly WorkoutPiece[], segments: readonly LinkedSegment[], hasLinkedSession: boolean, isOver = false,
+): WorkoutStatus {
+  if (!hasLinkedSession) return isOver ? { kind: "absent" } : { kind: "notYet" };
+  if (pieces.length === 0) return { kind: "done" };
+  const total = totalReps(pieces);
+  const completed = rowedReps(pieces, segments).filter((r) => r !== null).length;
+  return completed >= total ? { kind: "done" } : { kind: "partly", completed, total };
 }

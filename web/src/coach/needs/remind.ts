@@ -22,3 +22,9 @@ export const remindAllLink = (firsts: string[]): string => {
   const names = joinNames(firsts.filter(Boolean));
   return whatsApp(`Hi${names ? ` ${names}` : ""}, can you say which practices you can make next week? ${ANSWER_LINK}`);
 };
+
+/** Compare's Message them: WhatsApp with a greeting to the ticked rowers by first name, and the coach picks the chat. */
+export const messageLink = (firsts: string[]): string => {
+  const names = joinNames(firsts.filter(Boolean));
+  return whatsApp(`Hi${names ? ` ${names}` : ""},`);
+};

@@ -10,6 +10,7 @@ import { ShareWeekPage } from "../share/ShareWeekPage";
 import { WhosAvailablePage } from "../calendar/WhosAvailablePage";
 import { BoatsPage } from "../boats/BoatsPage";
 import { ClubPage } from "../club/ClubPage";
+import { ComparePage } from "../compare/ComparePage";
 import { RowersPage } from "../rowers/RowersPage";
 import { NeedsYouProvider } from "../needs/NeedsYouContext";
 import { NeedsYouPage } from "../needs/NeedsYouPage";
@@ -48,7 +49,7 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
       <SideBar name={name} clubName={clubName} wide={wide} />
       <main className="coach-main">
         <Routes>
-          {SCREENS.filter((s) => !(clubId && (s.path === "/" || s.path === "/calendar" || s.path === "/club" || s.path === "/boats" || s.path === "/rowers"))).map((s) => (
+          {SCREENS.filter((s) => !(clubId && (s.path === "/" || s.path === "/calendar" || s.path === "/club" || s.path === "/boats" || s.path === "/rowers" || s.path === "/compare"))).map((s) => (
             <Route key={s.path} path={s.path} element={<Placeholder title={s.title} />} />
           ))}
           {clubId && (
@@ -65,6 +66,7 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
               <Route path="/calendar/attendance" element={<AttendancePage clubId={clubId} />} />
               <Route path="/boats/*" element={<BoatsPage clubId={clubId} />} />
               <Route path="/rowers/*" element={<RowersPage clubId={clubId} clubName={clubName} />} />
+              <Route path="/compare" element={<ComparePage clubId={clubId} />} />
               <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/register/:id" element={<RegisterPage />} />
               <Route path="/calendar/:day" element={<CalendarPage clubId={clubId} />} />

@@ -5,10 +5,11 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPages } from "../../lib/fetchAllPages";
-import { audiences as audiencesOf, loadClubPractices, loadMarksFor, loadTerms, pagedIn, paged, str } from "../calendar/calendarService";
+import { audiences as audiencesOf, decodePieces, loadClubPractices, loadMarksFor, loadTerms, pagedIn, paged, str, type Json } from "../calendar/calendarService";
 import type { ResultRow } from "./pbHistory";
 import { dayText, parseDay, term } from "../rules/calendarRules";
-import type { AttendanceMark, Practice, RegisterMark, WorkoutAttendance } from "../rules/calendarTypes";
+import type { AttendanceMark, Practice, RegisterMark, WorkoutAttendance, WorkoutPiece } from "../rules/calendarTypes";
+import type { LinkedSegment } from "../rules/workoutRules";
 import { attendanceOver, startedPractices } from "../rules/coachingRules";
 
 /** Signed monitor-photo links last an hour (the iPhone's `expiresIn: 3600`). */
@@ -114,6 +115,95 @@ export async function rowerTests(client: SupabaseClient, userId: string): Promis
 /** How far back attendance counts (decision 62): eight weeks. */
 export const attendanceDays = 7 * 8;
 
+/** A set workout as Compare and attendance read it. */
+export interface SetWorkout {
+  id: string;
+  /** "YYYY-MM-DD". */
+  workoutDate: string;
+  title: string;
+  pieces: WorkoutPiece[];
+}
+
+/** A session posted for a set workout, with its pieces (WorkoutService.linkedSessions). */
+export interface LinkedSession {
+  userId: string;
+  workoutId: string;
+  segments: LinkedSegment[];
+}
+
+/** What attendance is counted from (`attendanceOver`'s input), and with `results` each workout's linked sessions. */
+export interface AttendanceReads {
+  workouts: SetWorkout[];
+  audiences: Map<string, Set<string>>;
+  posted: Map<string, Set<string>>;
+  /** Started, uncancelled practices only. */
+  practices: Practice[];
+  marks: AttendanceMark[];
+  /** Empty unless asked for. */
+  linked: LinkedSession[];
+}
+
+const linkedColumns = "id, user_id, workout_id, session_date, segments(position, label, distance_m, time_ms, split_ms, rate, rep_distance_m)";
+
+/** A segment as WorkoutService.linkedSessions reads it: a missing split worked out from the time and distance. */
+function linkedSegment(sessionDate: string, s: Json): LinkedSegment {
+  const distanceM = typeof s.distance_m === "number" ? s.distance_m : 0;
+  const timeMs = typeof s.time_ms === "number" ? s.time_ms : 0;
+  const splitMs = typeof s.split_ms === "number" ? s.split_ms : distanceM > 0 ? Math.trunc(timeMs / (distanceM / 500)) : 0;
+  return {
+    sessionDate, position: typeof s.position === "number" ? s.position : 0, label: typeof s.label === "string" ? s.label : "main",
+    distanceM, timeMs, splitMs, rate: typeof s.rate === "number" ? s.rate : null,
+    repDistanceM: typeof s.rep_distance_m === "number" ? s.rep_distance_m : null,
+  };
+}
+
+/**
+ * The reads behind attendance over `since` to `lastDay` ("YYYY-MM-DD", both included): the club's set workouts in it,
+ * who each is for and who posted for it, and the register marks of the practices started from `from` up to `until`.
+ * The Rowers page and Compare both count from these, so the two never disagree. A failed workout read throws;
+ * practices and marks that can't be read are simply none, as on the iPhone.
+ */
+export async function attendanceReads(
+  client: SupabaseClient, clubId: string, from: Date, until: Date, lastDay: string, now: Date, results = false,
+): Promise<AttendanceReads> {
+  const since = dayText(from);
+  const rows = await paged<Json>((a, b) =>
+    client.from("coach_workouts").select("id, workout_date, title, pieces").eq("club_id", clubId)
+      .gte("workout_date", since).lte("workout_date", lastDay).order("workout_date").order("id").range(a, b) as never);
+  const workouts: SetWorkout[] = rows.map((w) => ({
+    id: str(w, "id"), workoutDate: str(w, "workout_date"), title: typeof w.title === "string" ? w.title : "",
+    pieces: decodePieces(w.pieces),
+  }));
+  const ids = workouts.map((w) => w.id);
+  const [audiences, postings] = await Promise.all([
+    audiencesOf(client, "workout_audiences", "p_workouts", "workout_id", ids),
+    pagedIn(client, "sessions", results ? linkedColumns : "user_id, workout_id", "workout_id", ids, ["id"]),
+  ]);
+  const posted = new Map<string, Set<string>>();
+  const linked: LinkedSession[] = [];
+  for (const row of postings) {
+    const workout = str(row, "workout_id");
+    const set = posted.get(workout) ?? new Set<string>();
+    set.add(str(row, "user_id"));
+    posted.set(workout, set);
+    if (results) {
+      const day = typeof row.session_date === "string" ? row.session_date : "";
+      const segments = Array.isArray(row.segments) ? (row.segments as Json[]) : [];
+      linked.push({ userId: str(row, "user_id"), workoutId: workout, segments: segments.map((s) => linkedSegment(day, s)) });
+    }
+  }
+  let practices: Practice[] = [];
+  let marks: AttendanceMark[] = [];
+  try {
+    practices = startedPractices(await loadClubPractices(client, clubId, from, until), now);
+    marks = await loadMarksFor(client, practices.map((p) => p.id));
+  } catch {
+    // Practices' registers are extra: the workouts' attendance still shows.
+    practices = [];
+  }
+  return { workouts, audiences: new Map(Object.entries(audiences)), posted, practices, marks, linked };
+}
+
 /**
  * Each rower's attendance at the last eight weeks' set workouts and practices (CoachingViewModel.loadAttendance): a
  * workout counts once its day is over, or on its day once they've posted for it; each register mark counts as one more
@@ -123,35 +213,8 @@ export const attendanceDays = 7 * 8;
 export async function rosterAttendance(client: SupabaseClient, clubId: string, now: Date): Promise<Map<string, WorkoutAttendance>> {
   const today = dayText(now);
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - attendanceDays);
-  const since = dayText(start);
-  const workouts = await paged<{ id: string; workout_date: string }>((from, to) =>
-    client.from("coach_workouts").select("id, workout_date").eq("club_id", clubId)
-      .gte("workout_date", since).lte("workout_date", today).order("workout_date").order("id").range(from, to) as never);
-  const ids = workouts.map((w) => w.id);
-  const [audiences, postings] = await Promise.all([
-    audiencesOf(client, "workout_audiences", "p_workouts", "workout_id", ids),
-    pagedIn(client, "sessions", "user_id, workout_id", "workout_id", ids, ["id"]),
-  ]);
-  const posted = new Map<string, Set<string>>();
-  for (const row of postings) {
-    const workout = str(row, "workout_id");
-    const set = posted.get(workout) ?? new Set<string>();
-    set.add(str(row, "user_id"));
-    posted.set(workout, set);
-  }
-  let practices: Practice[] = [];
-  let marks: AttendanceMark[] = [];
-  try {
-    practices = startedPractices(await loadClubPractices(client, clubId, start, now), now);
-    marks = await loadMarksFor(client, practices.map((p) => p.id));
-  } catch {
-    // Practices' registers are extra: the workouts' attendance still shows.
-    practices = [];
-  }
-  return attendanceOver({
-    workouts: workouts.map((w) => ({ id: w.id, workoutDate: w.workout_date })),
-    audiences: new Map(Object.entries(audiences)), posted, practices, marks, since, today, now,
-  });
+  const reads = await attendanceReads(client, clubId, start, now, today, now);
+  return attendanceOver({ ...reads, since: dayText(start), today, now });
 }
 
 /** This term's register marks for one rower, oldest practice first, and what to call the span (decision 39). Marks are

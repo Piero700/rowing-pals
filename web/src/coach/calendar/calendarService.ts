@@ -229,7 +229,7 @@ async function workoutsOf(client: SupabaseClient, clubId: string, first: string,
 const optInt = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
 
 /** A land session's pieces as stored (WorkoutPiece's decoder: reps at least 1; a piece with no kind or value is left out). */
-function decodePieces(value: unknown): WorkoutPiece[] {
+export function decodePieces(value: unknown): WorkoutPiece[] {
   if (!Array.isArray(value)) return [];
   const pieces: WorkoutPiece[] = [];
   for (const raw of value as Json[]) {

@@ -1,0 +1,284 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { Prediction } from "../../paceEngine";
+import type { SquadPredictions } from "../predictions/computePredictions";
+import type { RosterData } from "../predictions/rosterData";
+import type { ClubMember, ClubTerm } from "../rules/calendarTypes";
+import { ASOF, ann, ben, prediction, rosterData } from "../rowers/rowersFixtures";
+import type { AttendanceReads } from "../rowers/rowersService";
+import { ComparePage } from "./ComparePage";
+import type { CompareData } from "./compareService";
+import type { Period } from "./compareRules";
+
+vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({}) }));
+const loadCompare = vi.fn();
+const compareTerms = vi.fn();
+vi.mock("./compareService", () => ({
+  loadCompare: (...a: unknown[]) => loadCompare(...a),
+  compareTerms: (...a: unknown[]) => compareTerms(...a),
+}));
+
+const cat = "cat"; // a cox
+const dan = "dan"; // no iPhone: no erg posts
+
+function data(): RosterData {
+  const base = rosterData();
+  return {
+    ...base,
+    profiles: [
+      ...base.profiles,
+      { id: cat, display_name: "Cat Cole", avatar_path: null, category: "senior", gender: "F", is_private: false, is_coach: null, weekly_target_m: 0, created_at: "2026-01-01T09:00:00Z" },
+      { id: dan, display_name: "Dan Dale", avatar_path: null, category: "novice", gender: "M", is_private: false, is_coach: null, weekly_target_m: 0, created_at: "2026-01-01T09:00:00Z" },
+    ],
+    sessions: [
+      ...base.sessions,
+      // Ann early in the period: a 10k at 2:02, against 2:00 late on.
+      { user_id: ann, id: "s0", session_date: "2026-09-15", zone: "UT2", rpe: 5, segments: [{ id: "g0", label: "main", position: 0, distance_m: 10_000, time_ms: 2_440_000, split_ms: 122_000, rate: 20, rep_distance_m: null }] },
+      { user_id: ben, id: "s3", session_date: "2026-09-20", zone: "UT2", rpe: 5, segments: [{ id: "g3", label: "main", position: 0, distance_m: 5_000, time_ms: 1_200_000, split_ms: 120_000, rate: 20, rep_distance_m: null }] },
+    ],
+  };
+}
+
+const members: ClubMember[] = [
+  { id: ann, displayName: "Ann Archer", side: "bow", gender: "F", category: "novice" },
+  { id: ben, displayName: "Ben Brook", side: "stroke", gender: "M", category: "senior" },
+  { id: cat, displayName: "Cat Cole", side: "cox", gender: "F", category: "senior" },
+  { id: dan, displayName: "Dan Dale", side: null, gender: "M", category: "novice" },
+];
+
+function reads(): AttendanceReads {
+  const rep = (position: number) => ({ sessionDate: "2026-10-01", position, label: "main", distanceM: 2000, timeMs: 410_000, splitMs: 102_500, rate: 27, repDistanceM: null });
+  return {
+    workouts: [{ id: "w1", workoutDate: "2026-10-01", title: "3 × 2k", pieces: [{ kind: "distance", value: 2000, reps: 3, restMs: null, rateMin: null, rateMax: null, splitMs: null }] }],
+    audiences: new Map([["w1", new Set([ann, ben])]]),
+    posted: new Map([["w1", new Set([ann])]]),
+    practices: [],
+    marks: [],
+    linked: [{ userId: ann, workoutId: "w1", segments: [rep(0), rep(1), rep(2)] }],
+  };
+}
+
+const compareData = (): CompareData => ({ data: data(), members, reads: reads(), readsError: null });
+
+/** A showable prediction (computePredictions keeps only these; Compare checks again, as compareRules does). */
+const shown = (seconds: number): Prediction => ({ ...prediction(seconds), confidenceScore: "High" }) as Prediction;
+
+/** Ann 7:05 → 7:01 over the four weeks (−1.0 s/500m); Ben 6:40 → 6:41 (+0.3). */
+function answers(asOfs: Date[]): SquadPredictions {
+  const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const line = (start: number, end: number) => new Map<string, Prediction | null>(asOfs.map((d, i) => [day(d), shown(start + ((end - start) * i) / Math.max(1, asOfs.length - 1))]));
+  return new Map([[ann, line(425, 421)], [ben, line(400, 401.2)], [cat, new Map()], [dan, new Map()]]);
+}
+
+let runner = async (_data: RosterData, asOfs: Date[]) => answers(asOfs);
+
+function open(path = "/compare") {
+  loadCompare.mockResolvedValue(compareData());
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const row = (name: string) => screen.getByRole("rowheader", { name }).closest("tr") as HTMLElement;
+const bodyNames = () => screen.getAllByRole("rowheader").map((h) => h.textContent);
+const settledTable = async () => waitFor(() => expect(within(row("Ann Archer")).getByText("7:01")).toBeInTheDocument());
+
+beforeEach(() => {
+  runner = async (_data, asOfs) => answers(asOfs);
+  loadCompare.mockReset();
+  compareTerms.mockReset().mockResolvedValue([]);
+});
+afterEach(cleanup);
+
+describe("ComparePage", () => {
+  test("periodChoices", async () => {
+    const term: ClubTerm = { id: "t1", name: "Michaelmas", startsOn: "2026-09-28", endsOn: "2026-12-12" };
+    compareTerms.mockResolvedValue([term]);
+    open();
+    const group = screen.getByRole("group", { name: "Period" });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["4 weeks", "This term", "Your dates"]);
+    expect(within(group).getByRole("button", { name: "4 weeks" })).toHaveAttribute("aria-pressed", "true");
+    await settledTable();
+    const period = () => loadCompare.mock.calls[loadCompare.mock.calls.length - 1][2] as Period;
+    expect(period()).toEqual({ from: new Date(2026, 8, 10), to: new Date(2026, 9, 7) });
+
+    fireEvent.click(within(group).getByRole("button", { name: "This term" }));
+    await waitFor(() => expect(period()).toEqual({ from: new Date(2026, 8, 28), to: new Date(2026, 9, 7) }));
+
+    fireEvent.click(within(group).getByRole("button", { name: "Your dates" }));
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-09-01" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-09-30" } });
+    await waitFor(() => expect(period()).toEqual({ from: new Date(2026, 8, 1), to: new Date(2026, 8, 30) }));
+    // The roster is read from the period's first day, the earliest day predicted.
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-10-02" } });
+    expect(await screen.findByText("Choose a first day on or before the last.")).toBeInTheDocument();
+  });
+
+  test("everyColumnSorts", async () => {
+    open();
+    await settledTable();
+    expect(bodyNames()).toEqual(["Ann Archer", "Ben Brook", "Cat Cole", "Dan Dale"]);
+    const table = () => within(screen.getAllByRole("table")[0]);
+    const sortBy = (name: RegExp) => fireEvent.click(table().getByRole("button", { name }));
+    const header = (name: RegExp) => table().getByRole("button", { name }).closest("th") as HTMLElement;
+
+    sortBy(/^Rower/);
+    expect(header(/^Rower/)).toHaveAttribute("aria-sort", "descending");
+    expect(bodyNames()).toEqual(["Dan Dale", "Cat Cole", "Ben Brook", "Ann Archer"]);
+
+    sortBy(/^2k$/); // fastest first, no 2k last
+    expect(header(/^2k$/)).toHaveAttribute("aria-sort", "ascending");
+    expect(bodyNames()).toEqual(["Ben Brook", "Ann Archer", "Cat Cole", "Dan Dale"]);
+
+    sortBy(/^Improved/); // most faster first
+    expect(bodyNames()).toEqual(["Ann Archer", "Ben Brook", "Cat Cole", "Dan Dale"]);
+    sortBy(/^Improved/);
+    expect(header(/^Improved/)).toHaveAttribute("aria-sort", "descending");
+    expect(bodyNames()).toEqual(["Ben Brook", "Ann Archer", "Cat Cole", "Dan Dale"]);
+
+    sortBy(/^Attendance$/);
+    expect(bodyNames()).toEqual(["Ben Brook", "Ann Archer", "Cat Cole", "Dan Dale"]);
+
+    sortBy(/^Volume$/);
+    expect(bodyNames()).toEqual(["Ben Brook", "Ann Archer", "Cat Cole", "Dan Dale"]);
+    expect(within(row("Ann Archer")).getByText("52.0 km")).toBeInTheDocument();
+
+    sortBy(/^3 × 2k · Thu/); // the latest set workout names its column
+    expect(header(/^3 × 2k · Thu/)).toHaveAttribute("aria-sort", "ascending");
+    expect(bodyNames()[0]).toBe("Ann Archer");
+    expect(within(row("Ann Archer")).getByText("1:42.5")).toBeInTheDocument();
+  });
+
+  test("noErgPostsOffersTestScore", async () => {
+    open();
+    await settledTable();
+    const danRow = within(row("Dan Dale"));
+    expect(danRow.getAllByText("No erg posts")).toHaveLength(2); // 2k and Improved, never a blank
+    expect(danRow.getByRole("link", { name: "Add a test score" })).toHaveAttribute("href", "/rowers/dan/test/new");
+    // A cox says Cox, and has no test score to add.
+    const catRow = within(row("Cat Cole"));
+    expect(catRow.getAllByText("Cox")).toHaveLength(2);
+    expect(catRow.queryByRole("link", { name: "Add a test score" })).not.toBeInTheDocument();
+  });
+
+  test("tickActions", async () => {
+    open();
+    await settledTable();
+    expect(screen.queryByRole("link", { name: "Crew a boat with these" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick Ann Archer" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick Ben Brook" }));
+    expect(screen.getByText("2 ticked")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Crew a boat with these" })).toHaveAttribute("href", "/boats/new?with=ann,ben");
+    const message = screen.getByRole("link", { name: "Message them" });
+    // As Remind does: WhatsApp with the greeting filled in, first names only, and the coach picks the chat.
+    expect(message).toHaveAttribute("href", `https://wa.me/?text=${encodeURIComponent("Hi Ann and Ben,")}`);
+    expect(message).toHaveAttribute("target", "_blank");
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByText("0 ticked")).toBeInTheDocument();
+  });
+
+  test("chartDotPerRowerInGroupColour", async () => {
+    open();
+    await settledTable();
+    const chart = screen.getByRole("group", { name: /Getting faster \(s\/500m\) against Attendance/ });
+    const dots = within(chart).getAllByRole("button");
+    expect(dots.map((d) => d.getAttribute("aria-label"))).toEqual([
+      "Ann Archer, Attendance 100%, Getting faster −1.0 s",
+      "Ben Brook, Attendance 0%, Getting faster +0.3 s",
+    ]);
+    expect(dots[0].querySelector(".cmp-dot-svg")).toHaveClass("cmp-group-noviceWomen");
+    expect(dots[1].querySelector(".cmp-dot-svg")).toHaveClass("cmp-group-seniorMen");
+    // Each dot is named on the chart too, so its colour is never the only way to tell.
+    expect(within(dots[0]).getByText("Ann")).toBeInTheDocument();
+  });
+
+  test("tapDotTicks", async () => {
+    open();
+    await settledTable();
+    const dot = screen.getByRole("button", { name: /^Ben Brook, Attendance/ });
+    expect(dot).toHaveAttribute("tabindex", "0");
+    fireEvent.click(dot);
+    expect(screen.getByRole("checkbox", { name: "Tick Ben Brook" })).toBeChecked();
+    expect(dot).toHaveAttribute("aria-pressed", "true");
+    fireEvent.keyDown(dot, { key: "Enter" });
+    expect(screen.getByRole("checkbox", { name: "Tick Ben Brook" })).not.toBeChecked();
+  });
+
+  test("quadrantLabelsOnlyForAttendanceByFaster", async () => {
+    open();
+    await settledTable();
+    expect(screen.getByText("Push: missing and not faster")).toBeInTheDocument();
+    expect(screen.getByText("Coming and getting faster")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Across" })).getByRole("button", { name: "Erg volume" }));
+    expect(screen.queryByTestId("cmp-quadrants")).not.toBeInTheDocument();
+    expect(screen.queryByText("Push: missing and not faster")).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Across" })).getByRole("button", { name: "Attendance" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Up" })).getByRole("button", { name: "2k speed" }));
+    expect(screen.queryByTestId("cmp-quadrants")).not.toBeInTheDocument();
+  });
+
+  test("overTimeNamesLineEnds", async () => {
+    open();
+    await settledTable();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick Ann Archer" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick Ben Brook" }));
+    expect(screen.getByTestId("line-end-ann")).toHaveTextContent("Ann 7:01");
+    expect(screen.getByTestId("line-end-ben")).toHaveTextContent("Ben 6:41");
+    // A point per prediction day (the period's start, each week, its end), each named.
+    const chart = screen.getByRole("group", { name: "Predicted 2k over time" });
+    expect(within(chart).getAllByRole("img", { name: /^Ann Archer, / })).toHaveLength(5);
+    expect(within(chart).getByRole("img", { name: "Ann Archer, Thu 10 Sep, 7:05" })).toHaveAttribute("tabindex", "0");
+  });
+
+  test("improvedOpensBreakdown", async () => {
+    open();
+    await settledTable();
+    const improved = within(row("Ann Archer")).getByRole("button", { name: /Improved, −1\.0 s/ });
+    expect(improved).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(improved);
+    expect(improved).toHaveAttribute("aria-expanded", "true");
+    const breakdown = document.getElementById("cmp-breakdown-ann") as HTMLElement;
+    expect(within(breakdown).getByText("10k")).toBeInTheDocument();
+    expect(within(breakdown).getByText("−2.0 s")).toBeInTheDocument();
+    fireEvent.click(improved);
+    expect(document.getElementById("cmp-breakdown-ann")).toBeNull();
+  });
+
+  test("loadingDoesNotBlock", async () => {
+    runner = () => new Promise(() => {});
+    open();
+    await waitFor(() => expect(row("Ann Archer")).toBeInTheDocument());
+    expect(within(row("Ann Archer")).getAllByText("…")).toHaveLength(2); // 2k and Improved
+    expect(within(row("Ann Archer")).getByText("100%")).toBeInTheDocument();
+    expect(within(row("Dan Dale")).getAllByText("No erg posts")).toHaveLength(2);
+    expect(screen.getByText("Working out predictions…")).toBeInTheDocument();
+    // Sorted by 2k while those cells are "…": nothing jumps, waiting rows go last in name order.
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /^2k$/ }));
+    expect(bodyNames()).toEqual(["Ann Archer", "Ben Brook", "Cat Cole", "Dan Dale"]);
+  });
+
+  test("withPreselectsThatRower", async () => {
+    open("/compare?with=ben");
+    await settledTable();
+    expect(screen.getByRole("checkbox", { name: "Tick Ben Brook" })).toBeChecked();
+    expect(screen.getByText("1 ticked")).toBeInTheDocument();
+  });
+
+  test("aFailedLoadSaysSoWithTryAgain", async () => {
+    loadCompare.mockRejectedValueOnce(new Error("permission denied"));
+    render(
+      <MemoryRouter initialEntries={["/compare"]}>
+        <Routes><Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Couldn’t load your rowers. permission denied")).toBeInTheDocument();
+    loadCompare.mockResolvedValue(compareData());
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await settledTable();
+  });
+});

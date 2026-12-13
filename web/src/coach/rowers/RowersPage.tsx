@@ -10,6 +10,7 @@ import type { WeekStart } from "../rules/calendarRules";
 import type { WorkoutAttendance } from "../rules/calendarTypes";
 import * as Rules from "../rules/coachingRules";
 import type { CoachRower, RosterSort } from "../rules/coachingRules";
+import { Placeholder } from "../shell/Placeholder";
 import { SplitView } from "../shell/SplitView";
 import { useWide } from "../shell/useWide";
 import { makeRower } from "./makeRower";
@@ -167,6 +168,9 @@ export function RowersPage(
     detail = selected ? (
       subPage === "pb" && subId ? (
         <PBHistoryPage key={`${selected.id}/${subId}`} rowerId={selected.id} testKey={subId} clubId={clubId} client={client} now={now} />
+      ) : subPage === "test" ? (
+        // Add a test score (Compare's "No erg posts" cell, Task 3.7 builds the form).
+        <Placeholder title="Add a test score" />
       ) : subPage === "post" && subId ? (
         <PostPage key={`${selected.id}/${subId}`} rowerId={selected.id} sessionId={subId} clubId={clubId} client={client} now={now} />
       ) : (

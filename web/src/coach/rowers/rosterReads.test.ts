@@ -18,7 +18,7 @@ vi.mock("../calendar/calendarService", async (original) => ({
   loadTerms: (...a: unknown[]) => loadTerms(...a),
 }));
 
-import { clubTests, rosterAttendance, termMarks } from "./rowersService";
+import { attendanceReads, clubTests, rosterAttendance, termMarks } from "./rowersService";
 
 /** Wednesday 7 Oct 2026, 14:00. */
 const now = new Date(2026, 9, 7, 14);
@@ -78,6 +78,31 @@ describe("rosterAttendance", () => {
   it("aFailedWorkoutReadThrowsSoThePageShowsNoAttendance", async () => {
     const { client } = workoutsClient([], { message: "permission denied" });
     await expect(rosterAttendance(client, "c-1", now)).rejects.toThrow("permission denied");
+  });
+});
+
+describe("attendanceReads", () => {
+  it("withResultsReadsEachLinkedSessionsPiecesWithAMissingSplitWorkedOut", async () => {
+    const { client, calls } = workoutsClient([{ id: "w1", workout_date: "2026-10-01", title: "3 × 2k", pieces: [{ kind: "distance", value: 2000, reps: 3 }] }]);
+    audiences.mockResolvedValue({ w1: new Set(["ann"]) });
+    pagedIn.mockResolvedValue([{ id: "s1", user_id: "ann", workout_id: "w1", session_date: "2026-10-01",
+      segments: [{ position: 0, label: "main", distance_m: 2000, time_ms: 410_000, split_ms: null, rate: 27, rep_distance_m: null }] }]);
+    const reads = await attendanceReads(client, "c-1", new Date(2026, 8, 10), new Date(2026, 9, 7), "2026-10-07", now, true);
+    expect(reads.workouts).toEqual([{ id: "w1", workoutDate: "2026-10-01", title: "3 × 2k",
+      pieces: [{ kind: "distance", value: 2000, reps: 3, restMs: null, rateMin: null, rateMax: null, splitMs: null }] }]);
+    expect(reads.linked).toEqual([{ userId: "ann", workoutId: "w1", segments: [{ sessionDate: "2026-10-01", position: 0, label: "main",
+      distanceM: 2000, timeMs: 410_000, splitMs: 102_500, rate: 27, repDistanceM: null }] }]);
+    expect(reads.posted.get("w1")).toEqual(new Set(["ann"]));
+    expect(pagedIn.mock.calls[0][2]).toContain("segments(");
+    expect(calls).toContain("gte(workout_date,2026-09-10)");
+  });
+
+  it("withoutResultsReadsOnlyWhoPosted", async () => {
+    const { client } = workoutsClient([{ id: "w1", workout_date: "2026-10-01" }]);
+    pagedIn.mockResolvedValue([{ user_id: "ann", workout_id: "w1" }]);
+    const reads = await attendanceReads(client, "c-1", new Date(2026, 8, 10), now, "2026-10-07", now);
+    expect(pagedIn.mock.calls[0][2]).toBe("user_id, workout_id");
+    expect(reads.linked).toEqual([]);
   });
 });
 
