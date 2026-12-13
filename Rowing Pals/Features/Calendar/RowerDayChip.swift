@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// One chip in a day of the rower's open week (decision 115): the start time — or "Race" — over the
-/// session's icon and the rower's mark. Brand for sessions, rank gold for a race; quieter once past.
+/// One chip in a day of the open week (decision 115): the start time — or "Race" — over the
+/// session's icon and its mark (the rower's answer, or for a coach how many are available). Brand for sessions, rank gold for a race; quieter once past.
 struct RowerDayChip: View {
     let chip: RowerDayChipModel
     let isPast: Bool
@@ -64,6 +64,14 @@ struct RowerDayChip: View {
         case .cant, .missed:
             RPIconView(icon: .close, size: Tokens.RowerMonth.chipMark, weight: 2.6)
                 .foregroundStyle(Tokens.System.error)
+        case .availableCount(let count):
+            HStack(spacing: 1) {
+                RPIconView(icon: .check, size: Tokens.RowerMonth.chipMark, weight: 2.6)
+                Text("\(count)")
+                    .textStyle(Typography.dayChip)
+                    .tabularNumerals()
+            }
+            .foregroundStyle(isPast ? Tokens.Ink.faint : Tokens.Accent.success)
         case .open:
             Circle()
                 .strokeBorder(Tokens.Ink.faint, lineWidth: Tokens.RowerMonth.openRingLine)

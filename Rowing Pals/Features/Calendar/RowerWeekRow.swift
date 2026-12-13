@@ -5,15 +5,15 @@
 
 import SwiftUI
 
-/// One week of the rower's month (decision 115): closed, the day numbers with their dots; open, a
-/// raised strip whose days show their sessions as chips. Tapping a day opens its week.
-struct RowerWeekRow: View {
+/// One week of the month (decision 115; the coach's phone Calendar too): closed, the day numbers with
+/// their dots; open, a raised strip whose days show their sessions as chips. Tapping a day opens its week.
+struct RowerWeekRow<Model: MonthWithWeekOpen>: View {
     let days: [Date]
     let isOpen: Bool
-    let viewModel: RowerCalendarViewModel
+    let viewModel: Model
     let onSelect: (Date) -> Void
 
-    private static let shape = RoundedRectangle(cornerRadius: Tokens.RowerMonth.weekRadius, style: .continuous)
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Tokens.RowerMonth.weekRadius, style: .continuous) }
 
     var body: some View {
         let calendar = viewModel.calendar
@@ -35,9 +35,9 @@ struct RowerWeekRow: View {
         }
         .frame(height: isOpen ? nil : Tokens.RowerMonth.weekHeight, alignment: .top)
         .padding(.bottom, isOpen ? Tokens.RowerMonth.openWeekFoot : 0)
-        .background(Self.shape.fill(isOpen ? Tokens.Base.ground : Color.clear))
-        .overlay { Self.shape.strokeBorder(isOpen ? Tokens.Surface.cardEdge : Color.clear, lineWidth: Tokens.Grouped.hairline) }
-        .clipShape(Self.shape)
+        .background(shape.fill(isOpen ? Tokens.Base.ground : Color.clear))
+        .overlay { shape.strokeBorder(isOpen ? Tokens.Surface.cardEdge : Color.clear, lineWidth: Tokens.Grouped.hairline) }
+        .clipShape(shape)
         .accessibilityElement(children: .contain)
     }
 

@@ -10,10 +10,10 @@ import Foundation
 /// available), land sessions and events, next week's availability, and the races coming up.
 @MainActor
 @Observable
-final class CoachCalendarViewModel {
+final class CoachCalendarViewModel: MonthWithWeekOpen {
     private(set) var weekStart: WeekStart = .monday
-    /// Any day in the month shown.
-    var month = Date()
+    /// The first day of the month shown.
+    var month = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
     var selectedDay = Calendar.current.startOfDay(for: Date())
 
     private(set) var practices: [Practice] = []
@@ -36,8 +36,89 @@ final class CoachCalendarViewModel {
     var errorMessage: String?
 
     var calendar: Calendar { weekStart.calendar() }
+
+#if DEBUG
+    /// Set by `seed`: `load` then leaves what was seeded alone.
+    private var isSeeded = false
+
+    /// For tests: shows these, and does not ask the server. Each practice and event is for
+    /// `audiences`, and `responses` holds who answered.
+    func seed(practices: [Practice], events: [ClubEvent] = [], waterSessions: [WaterSession] = [],
+              audiences: [UUID: Set<UUID>] = [:], responses: [PracticeResponse] = []) {
+        isSeeded = true
+        self.practices = practices
+        self.events = events
+        self.waterSessions = waterSessions
+        practiceAudiences = audiences
+        self.responses = Dictionary(grouping: responses, by: \.practiceId)
+        hasLoaded = true
+    }
+#endif
     var grid: [Date?] { CalendarRules.monthGrid(containing: month, calendar: calendar) }
     var today: Date { calendar.startOfDay(for: Date()) }
+
+    // MARK: - The phone's month with the week opened (as the rower's, 2026-12-13)
+
+    var weeks: [[Date]] { CalendarRules.monthWeeks(containing: month, calendar: calendar) }
+
+    /// The week holding the chosen day is the open one.
+    var openWeekStart: Date { CalendarRules.weekStart(of: selectedDay, calendar: calendar) }
+
+    var isAwayFromToday: Bool {
+        openWeekStart != CalendarRules.weekStart(of: today, calendar: calendar)
+    }
+
+    func isInMonth(_ day: Date) -> Bool {
+        calendar.isDate(day, equalTo: month, toGranularity: .month)
+    }
+
+    func select(_ day: Date) {
+        let day = calendar.startOfDay(for: day)
+        let movesMonth = !isInMonth(day)
+        if movesMonth { month = calendar.dateInterval(of: .month, for: day)?.start ?? day }
+        selectedDay = day
+        if movesMonth { Task { await load() } }
+    }
+
+    func showMonth(by months: Int) {
+        guard let moved = calendar.date(byAdding: .month, value: months, to: month) else { return }
+        month = calendar.dateInterval(of: .month, for: moved)?.start ?? moved
+        selectedDay = isInMonth(today) ? today : month
+        Task { await load() }
+    }
+
+    func goToToday() {
+        select(today)
+    }
+
+    /// The day's chips: races and events first (with how many can race, when it asks), then the
+    /// practices by start time with how many said Available, land sessions set on their own and
+    /// water sessions. Cancelled practices aren't shown, as the dots never showed them.
+    func chips(on day: Date) -> [RowerDayChipModel] {
+        let races = events(on: day).map { event in
+            RowerDayChipModel(time: nil, kind: event.kind == .race ? .race : .session(.calendar),
+                              mark: event.asksAvailability ? .availableCount(counts(for: event).available) : .none)
+        }
+        let open = practices(on: day).filter { !$0.cancelled }
+        var timed: [(Date, RowerDayChipModel)] = open.map { practice in
+            (practice.startsAt, RowerDayChipModel(time: CalendarRules.time(practice.startsAt, calendar: calendar),
+                                                  kind: .session(RowerCalendarRules.icon(for: practice)),
+                                                  mark: .availableCount(counts(for: practice).available)))
+        }
+        timed += workouts(on: day).compactMap { workout in
+            let start = WorkoutRules.startDate(workout, calendar: calendar)
+            if let start, open.contains(where: { start >= $0.startsAt && start < $0.endsAt }) { return nil }
+            return (start ?? day, RowerDayChipModel(time: start.map { CalendarRules.time($0, calendar: calendar) },
+                                                    kind: .session(.stopwatch), mark: .none))
+        }
+        timed += waterSessions(on: day).map { session in
+            (session.startsAt, RowerDayChipModel(time: CalendarRules.time(session.startsAt, calendar: calendar),
+                                                 kind: .session(.water), mark: .none))
+        }
+        return RowerCalendarRules.orderedChips(races: races, timed: timed)
+    }
+
+    func count(on day: Date) -> Int { chips(on: day).count }
 
     /// The chosen day, and the next one when the chosen day is today (as the canvas shows).
     var shownDays: [Date] {
@@ -159,9 +240,13 @@ final class CoachCalendarViewModel {
     }
 
     func load() async {
+#if DEBUG
+        guard !isSeeded else { return }
+#endif
         weekStart = await CalendarService.weekStart()
         let calendar = calendar
-        let days = grid.compactMap { $0 }
+        // Every day the month shows, the faint days of the months either side included.
+        let days = weeks.flatMap { $0 }
         guard let first = days.first, let last = days.last else { return }
         let end = calendar.date(byAdding: .day, value: 1, to: last) ?? last
         let nextWeekStart = calendar.date(byAdding: .day, value: 7, to: CalendarRules.weekStart(of: Date(), calendar: calendar)) ?? first

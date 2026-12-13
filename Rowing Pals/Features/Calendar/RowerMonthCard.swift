@@ -5,11 +5,17 @@
 
 import SwiftUI
 
-/// The rower's month with the week opened (decision 115; canvas RowerCalendar, idea 1): the month
-/// and its arrows — Today when away from this week — the weekday letters in the club's order, the
-/// weeks with one opened, and the key.
-struct RowerMonthCard: View {
-    let viewModel: RowerCalendarViewModel
+/// The month with the week opened (decision 115; canvas RowerCalendar, idea 1), for rowers and, since
+/// 2026-12-13, the coach's phone Calendar: the month and its arrows — Today when away from this week —
+/// the weekday letters in the club's order, the weeks with one opened, and the key the side hands in.
+struct RowerMonthCard<Model: MonthWithWeekOpen, Key: View>: View {
+    let viewModel: Model
+    private let key: Key
+
+    init(viewModel: Model, @ViewBuilder key: () -> Key) {
+        self.viewModel = viewModel
+        self.key = key()
+    }
 
     var body: some View {
         let calendar = viewModel.calendar
@@ -50,7 +56,7 @@ struct RowerMonthCard: View {
                 }
             }
 
-            RowerMonthKey()
+            key
                 .padding(.top, Tokens.Spacing.gap)
                 .guidance()
         }
@@ -60,7 +66,7 @@ struct RowerMonthCard: View {
 
     private func arrow(_ icon: RPIcon, _ label: String, by months: Int) -> some View {
         Button {
-            withAnimation(.snappy) { viewModel.moveMonth(by: months) }
+            withAnimation(.snappy) { viewModel.showMonth(by: months) }
         } label: {
             RPIconView(icon: icon, size: Tokens.Icon.small)
                 .foregroundStyle(Tokens.Accent.brand)

@@ -182,6 +182,11 @@ After any change:
 
 ## Current focus
 
+**On `main` (2026-12-13): the coach's Calendar month like the rower's** (decision 122). On the phone the coach's
+Calendar is the rower's month with the chosen week opened into chips, each with a green tick and how many said
+Available; races show how many can race. The Duo keeps its full-screen month. No migration. Phone checklist
+`docs/testing/coach-calendar-month.md`. Earlier:
+
 **Merged into `main` (2026-12-13, branch `t48-whatsapp-web`): WhatsApp share picture and the rower web page**
 (decision 110). Coach Calendar → Share week and a workout → Share workout make a picture for the WhatsApp group; `web/`
 is the page at rowingpals.com/go where rowers without an iPhone answer Available / Can't, Can you race? and check in. The

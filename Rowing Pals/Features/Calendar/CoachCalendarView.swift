@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// The coach version's **Calendar** tab (CoachCalendar; decisions 39, 68, 69), in place of the old
-/// Practices list: the month, then the chosen day — its practices with who's available and Take
+/// Practices list: the month — on the phone with the chosen week opened into chips, as the rower's
+/// (2026-12-13) — then the chosen day — its practices with who's available and Take
 /// register, its land sessions and races — with Add for a practice, land session, race or event.
 /// Then next week's availability and the races coming up. Who's available sits top right.
 /// On a wide window (decision 118) the month fills the height with each day's sessions named, and
@@ -16,7 +17,7 @@ struct CoachCalendarView: View {
     /// Bumped by the coach app when a screen it opened closes.
     var refreshes = 0
 
-    @State private var viewModel = CoachCalendarViewModel()
+    @State private var viewModel: CoachCalendarViewModel
     @State private var addingTo: AddTarget?
     @State private var chosenRoute: AppRoute?
     @Environment(\.navigate) private var navigate
@@ -31,6 +32,19 @@ struct CoachCalendarView: View {
 
     /// Challenges and erg events on now and coming up (decision 91).
     @State private var challenges = CoachChallengesModel()
+
+    init(reselects: Int = 0, refreshes: Int = 0) {
+        self.reselects = reselects
+        self.refreshes = refreshes
+        _viewModel = State(initialValue: CoachCalendarViewModel())
+    }
+
+#if DEBUG
+    /// For tests, which hand in a view model that already holds a month.
+    init(viewModel: CoachCalendarViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
 
     var body: some View {
         Group {
@@ -80,20 +94,19 @@ struct CoachCalendarView: View {
         }
     }
 
-    /// The phone's page, as it always was: one scroll of month, day, and the rest.
+    /// The phone's page: one scroll of the month (with the week opened, as the rower's), the day, and the rest.
     private var compactBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                MonthGridView(
-                    month: viewModel.month,
-                    grid: viewModel.grid,
-                    selected: viewModel.selectedDay,
-                    calendar: viewModel.calendar,
-                    dots: { viewModel.dotCount(on: $0) },
-                    hasEvent: { !viewModel.events(on: $0).isEmpty },
-                    onSelect: { viewModel.selectedDay = $0 },
-                    onMove: { viewModel.moveMonth(by: $0) }
-                )
+                // The month with the chosen day's week opened, as on the rower's Calendar (user,
+                // 2026-12-13): each session a chip with its time and how many said Available.
+                RowerMonthCard(viewModel: viewModel) { CoachMonthKey() }
+                Text("Weeks start on \(viewModel.weekStart.label): change it in Settings. Tap a week to open it.")
+                    .textStyle(Typography.meta)
+                    .foregroundStyle(Tokens.Ink.secondary)
+                    .padding(.horizontal, 4)
+                    .padding(.top, Tokens.Spacing.tight)
+                    .guidance()
 
                 if let error = viewModel.errorMessage {
                     Text(error)
@@ -123,7 +136,7 @@ struct CoachCalendarView: View {
                     CalendarUpcomingEventsSection(viewModel: viewModel)
                 }
 
-                Text("Tap a day to see it. Weekly practices fill in by themselves until their end date. Weeks start on \(viewModel.weekStart.label): change it in Settings.")
+                Text("Weekly practices fill in by themselves until their end date.")
                     .textStyle(Typography.meta)
                     .foregroundStyle(Tokens.Ink.secondary)
                     .padding(.horizontal, 4)

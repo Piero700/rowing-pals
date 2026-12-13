@@ -24,7 +24,7 @@ struct RowerCalendarContent: View {
                     .padding(.bottom, Tokens.Spacing.loose)
             }
 
-            RowerMonthCard(viewModel: viewModel)
+            RowerMonthCard(viewModel: viewModel) { RowerMonthKey() }
             Text(weeksNote)
                 .textStyle(Typography.meta)
                 .foregroundStyle(Tokens.Ink.secondary)

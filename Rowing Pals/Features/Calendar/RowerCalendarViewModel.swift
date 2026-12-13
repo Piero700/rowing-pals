@@ -11,7 +11,7 @@ import Foundation
 /// failed save puts the old answer back.
 @MainActor
 @Observable
-final class RowerCalendarViewModel {
+final class RowerCalendarViewModel: MonthWithWeekOpen {
     /// A water session on a day (decision 79), with the rower's boat and seat in it if they have one.
     struct WaterRow: Identifiable {
         let session: WaterSession
@@ -109,6 +109,10 @@ final class RowerCalendarViewModel {
         guard let moved = calendar.date(byAdding: .month, value: months, to: month) else { return }
         month = calendar.dateInterval(of: .month, for: moved)?.start ?? moved
         select(isInMonth(today) ? today : month)
+    }
+
+    func showMonth(by months: Int) {
+        moveMonth(by: months)
     }
 
     func goToToday() {
