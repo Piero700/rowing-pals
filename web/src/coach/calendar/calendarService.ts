@@ -14,7 +14,7 @@ import { planColumns } from "../rules/planRules";
 import { decodeClubMember } from "../rules/rowerGroup";
 import type { AvailabilityWeekData, BoatCounts, CalendarEvent, EventDraft, MonthData, NextWeekData, PracticeDraft, RegisterData, Squad } from "./calendarTypes";
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
 // MARK: - Errors and encodings
 
@@ -43,7 +43,7 @@ export const browserZone = (): string => Intl.DateTimeFormat().resolvedOptions()
 
 const trimmed = (text: string): string | null => (text.trim() === "" ? null : text.trim());
 
-async function call(client: SupabaseClient, name: string, params: Json): Promise<unknown> {
+export async function call(client: SupabaseClient, name: string, params: Json): Promise<unknown> {
   const { data, error } = await client.rpc(name, params);
   if (error) throw toError(error);
   return data;
@@ -51,19 +51,19 @@ async function call(client: SupabaseClient, name: string, params: Json): Promise
 
 // MARK: - Reading rows
 
-const str = (row: Json, key: string): string => {
+export const str = (row: Json, key: string): string => {
   const v = row[key];
   if (typeof v !== "string") throw new Error(`A row has no ${key}.`);
   return v;
 };
-const optStr = (v: unknown): string | null => (typeof v === "string" ? v : null);
+export const optStr = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const date = (row: Json, key: string): Date => new Date(str(row, key));
 
 /** A query whose columns are chosen at run time reads as plain rows. */
 type Rows = PromiseLike<{ data: Json[] | null; error: unknown }>;
 
 /** Every row of a query, a thousand at a time. */
-async function paged<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+export async function paged<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   try {
     return await fetchAllPages<T>(page);
   } catch (e) {
@@ -78,7 +78,7 @@ function chunks<T>(values: T[], size = 100): T[][] {
   return out;
 }
 
-async function pagedIn(
+export async function pagedIn(
   client: SupabaseClient, table: string, columns: string, column: string, ids: string[], order: string[],
 ): Promise<Json[]> {
   const rows: Json[] = [];
@@ -119,7 +119,7 @@ function decodePractice(r: Json): Practice {
   };
 }
 
-function decodePracticeResponse(r: Json): PracticeResponse {
+export function decodePracticeResponse(r: Json): PracticeResponse {
   const answer = r.answer === "going" || r.answer === "cant" ? (r.answer as PracticeAnswer) : null;
   return {
     practiceId: str(r, "practice_id"),
@@ -148,11 +148,11 @@ function decodeEvent(r: Json): CalendarEvent {
   };
 }
 
-function decodeEventResponse(r: Json): EventResponse {
+export function decodeEventResponse(r: Json): EventResponse {
   return { eventId: str(r, "event_id"), userId: str(r, "user_id"), canCome: str(r, "answer") === "yes", reason: optStr(r.reason) };
 }
 
-function decodeWater(r: Json): WaterSession {
+export function decodeWater(r: Json): WaterSession {
   const startsAt = date(r, "starts_at");
   return {
     id: str(r, "id"),
