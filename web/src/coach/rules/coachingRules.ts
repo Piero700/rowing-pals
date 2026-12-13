@@ -15,7 +15,7 @@ export const historyDays = 60;
 export const noSessionDays = 10;
 
 /** Swift's `.rounded()`: halves go away from zero (JS `Math.round` takes them up). */
-const roundHalfAway = (x: number) => {
+export const roundHalfAway = (x: number) => {
   const rounded = Math.sign(x) * Math.round(Math.abs(x));
   // A small negative rounds to -0, which prints and compares as a stray sign: it is 0.
   return rounded === 0 ? 0 : rounded;
@@ -332,6 +332,31 @@ export function attendance(
     }
   }
   return result;
+}
+
+/** The practices that count for attendance: not cancelled and already started (CoachingViewModel.loadAttendance). */
+export const startedPractices = <P extends { cancelled: boolean; startsAt: Date }>(practices: readonly P[], now: Date): P[] =>
+  practices.filter((p) => !p.cancelled && p.startsAt <= now);
+
+/**
+ * One rower-by-rower count of attendance over `since`..`today` ("YYYY-MM-DD"), the single rule behind a rower's page
+ * and Compare: set workouts as `attendance` counts them, plus each register mark of a started, uncancelled practice as
+ * one more set (Present and Late attended, Excused left out). Only the window differs between callers.
+ */
+export function attendanceOver(input: {
+  workouts: readonly Pick<CoachWorkout, "id" | "workoutDate">[];
+  audiences: ReadonlyMap<string, ReadonlySet<string>>;
+  posted: ReadonlyMap<string, ReadonlySet<string>>;
+  practices: readonly { id: string; cancelled: boolean; startsAt: Date }[];
+  marks: readonly Pick<AttendanceMark, "practiceId" | "userId" | "mark">[];
+  since: string;
+  today: string;
+  now: Date;
+}): Map<string, WorkoutAttendance> {
+  const fromWorkouts = attendance(input.workouts, input.audiences, input.posted, input.since, input.today);
+  const ids = new Set(startedPractices(input.practices, input.now).map((p) => p.id));
+  const total = addingPractices(input.marks.filter((m) => ids.has(m.practiceId)), Object.fromEntries(fromWorkouts));
+  return new Map(Object.entries(total));
 }
 
 /** 0-100, rounded; null with nothing set yet. */

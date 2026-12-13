@@ -4,6 +4,7 @@ import type { Prediction } from "../../paceEngine/prediction";
 import type { AttendanceMark } from "../rules/calendarTypes";
 import { at, practice } from "../rules/testFixtures";
 import { NEEDS } from "../tokens";
+import { attendanceOver } from "../rules/coachingRules";
 import {
   QUADRANT_NAMES, attendanceIn, changeText, improved, improvedBreakdown, improvedCell, improvedTone, lastSetWorkout,
   lastWeeks, quadrant, volumeIn, type Period,
@@ -33,6 +34,24 @@ describe("Improved", () => {
     expect(v).toBe(-0.8);
     expect(improvedTone(v)).toBe("faster");
     expect(changeText(v!)).toBe("−0.8 s");
+  });
+
+  it("halvesRoundAwayFromZero", () => {
+    expect(improved(pred(105.0), pred(104.75))).toBe(-0.3);
+    expect(improvedTone(improved(pred(105.0), pred(104.75)))).toBe("faster");
+    expect(improved(pred(105.0), pred(105.25))).toBe(0.3);
+  });
+
+  it("quadrantAndShownCellAgreeAtMinusPointThree", () => {
+    expect(quadrant(0.9, -0.25)).toBe("comingFaster");
+    expect(changeText(-0.25)).toBe("\u22120.3 s");
+    expect(quadrant(0.9, -0.24)).toBe("comingNotFaster");
+    expect(changeText(-0.24)).toBe("\u22120.2 s");
+  });
+
+  it("aPredictionForAnotherDistanceIsNotAnImproved", () => {
+    const other = { ...pred(105), targetDistanceM: 5000 } as Prediction;
+    expect(improved(other, pred(104))).toBeNull();
   });
 
   it("improvedToneThresholds", () => {
@@ -80,7 +99,7 @@ describe("breakdown", () => {
       piece(18, 11, 2000, 108.0), piece(20, 11, 2000, 107.0), // early best 107.0
       piece(8, 12, 2000, 105.0), piece(10, 12, 2000, 104.0), // late best 104.0
       piece(19, 11, 5000, 112.0), // 5k rowed only early: left out
-      piece(9, 12, 1800 * 1, 120, { timeS: 1800 }), piece(17, 11, 1800, 120.4, { timeS: 1800 }),
+      piece(9, 12, 1800, 120, { timeS: 1800 }), piece(17, 11, 1800, 120.4, { timeS: 1800 }),
     ];
     const result = improvedBreakdown(history, period);
     expect(result).toContainEqual({ label: "2k", change: -3.0 });
@@ -108,6 +127,13 @@ describe("breakdown", () => {
     expect(improvedBreakdown(history, period)[2].change).toBe(1.0);
   });
 
+  it("aOneKilometreInExactlyFourMinutesStaysOneK", () => {
+    const history = [
+      piece(18, 11, 1000, 120, { timeS: 240 }), piece(10, 12, 1000, 119, { timeS: 240 }),
+    ];
+    expect(improvedBreakdown(history, period)).toEqual([{ label: "1k", change: -1.0 }]);
+  });
+
   it("breakdownEmptyWithNothingInBothHalves", () => {
     expect(improvedBreakdown([], period)).toEqual([]);
     expect(improvedBreakdown([piece(18, 11, 2000, 107)], period)).toEqual([]);
@@ -118,7 +144,10 @@ describe("attendance, volume, last set workout", () => {
   const mark = (practiceId: string, userId: string, m: AttendanceMark["mark"]): AttendanceMark =>
     ({ practiceId, userId, mark: m, setBy: null, setAt: at(2026, 12, 14) });
 
-  it("attendanceInCountsPracticesInThePeriodOnly", () => {
+  const now = at(2026, 12, 14, 12);
+  const none = { workouts: [], audiences: new Map(), posted: new Map() };
+
+  it("attendanceInCountsStartedUncancelledPracticesInThePeriodOnly", () => {
     const inside = practice(at(2026, 12, 1, 6, 30));
     const edge = practice(at(2026, 12, 13, 18, 0)); // last day of the period, evening
     const before = practice(at(2026, 11, 15, 6, 30));
@@ -127,13 +156,44 @@ describe("attendance, volume, last set workout", () => {
       mark(inside.id, "a", "present"), mark(edge.id, "a", "absent"), mark(before.id, "a", "present"),
       mark(cancelled.id, "a", "present"), mark(inside.id, "b", "present"),
     ];
-    const t = attendanceIn(period, [inside, edge, before, cancelled], marks, new Set(["a"]));
-    expect(t).toEqual({ attended: 1, counted: 2 });
+    const t = attendanceIn(period, { ...none, practices: [inside, edge, before, cancelled], marks }, "a", now);
+    expect(t).toEqual({ attended: 1, set: 2 });
   });
 
-  it("attendanceInLeavesOutExcused", () => {
+  it("attendanceInLeavesOutExcusedAndCountsLate", () => {
     const p = practice(at(2026, 12, 1, 6, 30));
-    expect(attendanceIn(period, [p], [mark(p.id, "a", "excused")], new Set(["a"]))).toEqual({ attended: 0, counted: 0 });
+    expect(attendanceIn(period, { ...none, practices: [p], marks: [mark(p.id, "a", "excused")] }, "a", now)).toEqual({ attended: 0, set: 0 });
+    expect(attendanceIn(period, { ...none, practices: [p], marks: [mark(p.id, "a", "late")] }, "a", now)).toEqual({ attended: 1, set: 1 });
+  });
+
+  it("attendanceInLeavesOutPracticesNotYetStarted", () => {
+    const later = practice(at(2026, 12, 13, 20, 0));
+    const early = at(2026, 12, 13, 12);
+    expect(attendanceIn(period, { ...none, practices: [later], marks: [mark(later.id, "a", "absent")] }, "a", early)).toEqual({ attended: 0, set: 0 });
+  });
+
+  it("attendanceInIncludesSetWorkoutsAsTheRowersPageDoes", () => {
+    const p = practice(at(2026, 12, 1, 6, 30));
+    const input = {
+      workouts: [{ id: "w1", workoutDate: "2026-12-05" }, { id: "w2", workoutDate: "2026-12-06" }],
+      audiences: new Map([["w1", new Set(["a"])], ["w2", new Set(["a"])]]),
+      posted: new Map([["w1", new Set(["a"])]]),
+      practices: [p], marks: [mark(p.id, "a", "present")],
+    };
+    expect(attendanceIn(period, input, "a", now)).toEqual({ attended: 2, set: 3 });
+  });
+
+  it("samePercentageThroughTheRowerPageAndCompare", () => {
+    const p1 = practice(at(2026, 12, 1, 6, 30)), p2 = practice(at(2026, 12, 3, 6, 30));
+    const input = {
+      workouts: [{ id: "w1", workoutDate: "2026-12-05" }],
+      audiences: new Map([["w1", new Set(["a"])]]), posted: new Map<string, Set<string>>(),
+      practices: [p1, p2], marks: [mark(p1.id, "a", "present"), mark(p2.id, "a", "late")],
+    };
+    const page = attendanceOver({ ...input, since: "2026-11-16", today: "2026-12-13", now }).get("a")!;
+    const compare = attendanceIn(period, input, "a", now);
+    expect(compare).toEqual(page);
+    expect(compare.attended / compare.set).toBe(page.attended / page.set);
   });
 
   it("volumeInSumsTheRowersDaysInThePeriod", () => {

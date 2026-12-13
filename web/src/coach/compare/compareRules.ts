@@ -6,8 +6,9 @@ import type { SessionInput } from "../../paceEngine";
 import type { Prediction } from "../../paceEngine/prediction";
 import { isShowable, isoDay } from "../predictions/predictionHistory";
 import type { DailyTotal } from "../predictions/rosterData";
-import { addDays, totalsOf, type Totals } from "../rules/calendarRules";
-import type { AttendanceMark, Practice } from "../rules/calendarTypes";
+import { addDays } from "../rules/calendarRules";
+import type { AttendanceMark, CoachWorkout, Practice, WorkoutAttendance } from "../rules/calendarTypes";
+import { attendanceOver, roundHalfAway } from "../rules/coachingRules";
 import { NEEDS } from "../tokens";
 
 /** A period as whole LOCAL days: `from` is midnight at the start of the first day and `to` is midnight at the start of
@@ -36,11 +37,13 @@ const inPeriod = (period: Period, dayText: string): boolean => dayText >= isoDay
 export function splitOf(prediction: Prediction | null): number | null {
   if (prediction === null || !isShowable(prediction)) return null;
   const total = prediction.predictedTotalTimeSeconds;
+  // The split is the 2k's: a prediction for another target distance isn't comparable.
+  if (prediction.targetDistanceM !== null && prediction.targetDistanceM !== undefined && prediction.targetDistanceM !== 2000) return null;
   return total === null || total === undefined || !(total > 0) ? null : total / 4;
 }
 
 /** Rounds to tenths, the way every split change is shown ("-0.8"). */
-export const tenths = (x: number): number => Math.round(x * 10) / 10 + 0;
+export const tenths = (x: number): number => roundHalfAway(x * 10) / 10;
 
 /** The change in predicted 2k split from `start` to `end`, seconds per 500 m: negative is faster. Null unless BOTH
  *  predictions are showable, so a rower with nothing at either end never shows a made-up number. */
@@ -53,7 +56,7 @@ export function improved(start: Prediction | null, end: Prediction | null): numb
 /** "faster" at NEEDS.fasterBy (-0.3) or better (green), "notFaster" above it (amber), "none" with no number. */
 export function improvedTone(v: number | null): "faster" | "notFaster" | "none" {
   if (v === null) return "none";
-  return v <= NEEDS.fasterBy ? "faster" : "notFaster";
+  return tenths(v) <= NEEDS.fasterBy ? "faster" : "notFaster";
 }
 
 /** "−0.8 s", "+0.4 s", "0.0 s" (a real minus sign, one decimal). */
@@ -73,16 +76,24 @@ export function improvedCell(row: { isCox: boolean; hasErgPosts: boolean; improv
 
 // MARK: - Attendance, volume, last set workout
 
-/** Attendance among `userIds` in the period: the register marks of practices that weren't cancelled and start on a day
- *  in it (Excused left out), as Needs you counts the last four weeks. */
+/** A rower's attendance on Compare: counted exactly as on their own page (`attendanceOver`: started, uncancelled
+ *  practices and the set workouts, Late attended, Excused left out), over the chosen period instead of eight weeks.
+ *  The share is attended / set. */
 export function attendanceIn(
   period: Period,
-  practices: readonly Pick<Practice, "id" | "startsAt" | "cancelled">[],
-  marks: readonly AttendanceMark[],
-  userIds: Set<string>,
-): Totals {
-  const ids = new Set(practices.filter((p) => !p.cancelled && inPeriod(period, isoDay(p.startsAt))).map((p) => p.id));
-  return totalsOf(marks.filter((m) => ids.has(m.practiceId)), userIds);
+  input: {
+    workouts: readonly Pick<CoachWorkout, "id" | "workoutDate">[];
+    audiences: ReadonlyMap<string, ReadonlySet<string>>;
+    posted: ReadonlyMap<string, ReadonlySet<string>>;
+    practices: readonly Pick<Practice, "id" | "startsAt" | "cancelled">[];
+    marks: readonly AttendanceMark[];
+  },
+  userId: string,
+  now: Date,
+): WorkoutAttendance {
+  const inside = input.practices.filter((p) => inPeriod(period, isoDay(p.startsAt)));
+  const all = attendanceOver({ ...input, practices: inside, since: isoDay(period.from), today: isoDay(period.to), now });
+  return all.get(userId) ?? { attended: 0, set: 0 };
 }
 
 /** One rower's erg metres on the days in the period, from `daily_totals`. */
@@ -127,7 +138,7 @@ export const QUADRANT_NAMES: Record<Quadrant, string> = {
  *  Improved splits at NEEDS.fasterBy, the line that makes it green (at it or below is faster). */
 export function quadrant(attendance: number, improvedBy: number): Quadrant {
   const coming = attendance >= NEEDS.attendanceBelow;
-  const faster = improvedBy <= NEEDS.fasterBy;
+  const faster = tenths(improvedBy) <= NEEDS.fasterBy; // the value as shown, so the dot and the cell agree
   if (coming) return faster ? "comingFaster" : "comingNotFaster";
   return faster ? "fasterMissing" : "push";
 }
@@ -136,6 +147,8 @@ export function quadrant(attendance: number, improvedBy: number): Quadrant {
 
 /** The timed tests' lengths in minutes (4min, 30min, 60min: StandardTest's duration-based ones). */
 const TIMED_MINUTES: readonly number[] = [4, 30, 60];
+/** The standard distance tests' metres (500m, 1k, 2k, 5k, 6k, 10k). */
+const STANDARD_DISTANCES: ReadonlySet<number> = new Set([500, 1000, 2000, 5000, 6000, 10000]);
 
 /** The label of a continuous piece as the app names a test: "2k", "5k", "500m", or "30′" for a timed one; null for an
  *  interval piece, a volume-only piece or one with no split. */
@@ -144,7 +157,9 @@ function pieceLabel(s: SessionInput): { label: string; order: number; split: num
   if (s.repDistanceM !== null && s.repDistanceM < s.distanceM) return null;
   const split = s.splitS ?? (s.timeS !== null && s.distanceM > 0 ? (s.timeS / s.distanceM) * 500 : null);
   if (split === null || !(split > 0)) return null;
-  const minutes = s.timeS === null ? undefined : TIMED_MINUTES.find((m) => Math.abs(s.timeS! - m * 60) < 1);
+  // SessionInput carries no fixed-time flag, so a piece of exactly 4, 30 or 60 minutes counts as timed unless its
+  // distance is a standard one: a 1k rowed in exactly 4:00 stays "1k".
+  const minutes = s.timeS === null || STANDARD_DISTANCES.has(s.distanceM) ? undefined : TIMED_MINUTES.find((m) => Math.abs(s.timeS! - m * 60) < 1);
   if (minutes !== undefined) return { label: `${minutes}′`, order: 1_000_000 + minutes, split };
   if (!(s.distanceM > 0)) return null;
   const label = s.distanceM % 1000 === 0 ? `${s.distanceM / 1000}k` : `${s.distanceM}m`;

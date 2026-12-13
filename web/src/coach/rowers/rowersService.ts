@@ -8,8 +8,8 @@ import { fetchAllPages } from "../../lib/fetchAllPages";
 import { audiences as audiencesOf, loadClubPractices, loadMarksFor, loadTerms, pagedIn, paged, str } from "../calendar/calendarService";
 import type { ResultRow } from "./pbHistory";
 import { dayText, parseDay, term } from "../rules/calendarRules";
-import type { AttendanceMark, RegisterMark, WorkoutAttendance } from "../rules/calendarTypes";
-import { addingPractices, attendance } from "../rules/coachingRules";
+import type { AttendanceMark, Practice, RegisterMark, WorkoutAttendance } from "../rules/calendarTypes";
+import { attendanceOver, startedPractices } from "../rules/coachingRules";
 
 /** Signed monitor-photo links last an hour (the iPhone's `expiresIn: 3600`). */
 export const photoUrlSeconds = 3600;
@@ -139,19 +139,19 @@ export async function rosterAttendance(client: SupabaseClient, clubId: string, n
     set.add(str(row, "user_id"));
     posted.set(workout, set);
   }
-  const fromWorkouts = attendance(
-    workouts.map((w) => ({ id: w.id, workoutDate: w.workout_date })),
-    new Map(Object.entries(audiences)), posted, since, today,
-  );
+  let practices: Practice[] = [];
   let marks: AttendanceMark[] = [];
   try {
-    const practices = (await loadClubPractices(client, clubId, start, now)).filter((p) => !p.cancelled && p.startsAt <= now);
+    practices = startedPractices(await loadClubPractices(client, clubId, start, now), now);
     marks = await loadMarksFor(client, practices.map((p) => p.id));
   } catch {
     // Practices' registers are extra: the workouts' attendance still shows.
+    practices = [];
   }
-  const total = addingPractices(marks, Object.fromEntries(fromWorkouts));
-  return new Map(Object.entries(total));
+  return attendanceOver({
+    workouts: workouts.map((w) => ({ id: w.id, workoutDate: w.workout_date })),
+    audiences: new Map(Object.entries(audiences)), posted, practices, marks, since, today, now,
+  });
 }
 
 /** This term's register marks for one rower, oldest practice first, and what to call the span (decision 39). Marks are
