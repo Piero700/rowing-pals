@@ -120,6 +120,36 @@ struct FeedWideSnapshotTests {
                         size: CGSize(width: 402, height: 874), width: .compact)
     }
 
+    /// A post with three monitor screens, folded (user, 2026-12-13): the photo swipes between them with
+    /// three dots, on the post and on the feed card; no small photos row under the post's photo.
+    @Test func rendersPhotoPagerWithDots() throws {
+        try Self.cachePhoto()
+        let model = Self.detail(for: Self.posts[0])
+        let path = model.segments[0].monitorPhotoPath ?? "monitor"
+        model.segments[0].screenPhotoPaths = [path + "-2", path + "-3"]
+        model.monitorURLs = [path: Self.monitorPhoto, path + "-2": Self.monitorPhoto, path + "-3": Self.monitorPhoto]
+        #expect(model.pagerPhotos.count == 3)
+        try Self.render(PostDetailView(viewModel: model), name: "post-pager",
+                        size: CGSize(width: 402, height: 874), schemes: [.dark], width: .compact)
+
+        let base = Self.posts[0]
+        var segment = base.segments[0]
+        let first = segment.monitorPhotoPath ?? "monitor"
+        segment.screenPhotoPaths = [first + "-2", first + "-3"]
+        let post = FeedPost(id: base.id, userId: base.userId, type: base.type, caption: base.caption,
+                            workoutLabel: base.workoutLabel, totalDistanceM: base.totalDistanceM,
+                            totalTimeMs: base.totalTimeMs, avgSplitMs: base.avgSplitMs, avgRate: base.avgRate,
+                            photoVerified: true, loggedLate: false, isNewPB: false, postedAt: base.postedAt,
+                            author: base.author, segments: [segment], sessionPhotos: [],
+                            reactions: base.reactions, commentCounts: base.commentCounts)
+        #expect(post.pages.count == 3)
+        let feed = FeedViewModel()
+        feed.seed(posts: [post], clubName: "Durham University Boat Club",
+                  photoURLs: Dictionary(uniqueKeysWithValues: post.pages.map { ($0.path, Self.monitorPhoto) }))
+        try Self.render(FeedView(viewModel: feed), name: "feed-pager",
+                        size: CGSize(width: 402, height: 874), schemes: [.dark], width: .compact)
+    }
+
     // MARK: - Rendering
 
     private static func render(_ content: some View, name: String, size: CGSize,

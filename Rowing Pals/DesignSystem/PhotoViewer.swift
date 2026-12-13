@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Full-screen photo pager: swipe between photos, pinch or double-tap to zoom, ✕ top right,
+/// Full-screen photo pager: swipe between photos (dots show how many and which), pinch or double-tap to zoom, ✕ top right,
 /// swipe from the left edge to close. Present it with `.fullScreenCover`.
 struct PhotoViewer: View {
     let images: [UIImage]
@@ -42,15 +42,10 @@ struct PhotoViewer: View {
             .buttonStyle(.plain)
             .padding(Tokens.Spacing.loose)
             .accessibilityLabel("Close")
-            if images.count > 1 {
-                Text("\(index + 1) of \(images.count)")
-                    .textStyle(Typography.statLabel)
-                    .tabularNumerals()
-                    .foregroundStyle(Tokens.PhotoViewer.foreground)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, Tokens.Spacing.loose)
-                    .allowsHitTesting(false)
-            }
+            // One dot per photo, the one showing lit, as on the post and the feed (user, 2026-12-13).
+            PageDots(count: images.count, current: index)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, Tokens.Spacing.loose)
         }
         .edgeSwipeToDismiss()
         .onChange(of: index) { isZoomed = false }

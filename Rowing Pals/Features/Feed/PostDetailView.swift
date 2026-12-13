@@ -16,6 +16,8 @@ import SwiftUI
 struct PostDetailView: View {
     @State private var viewModel: PostDetailViewModel
     @State private var isSelfiePrimary = false
+    /// Which photo the big photo is on (user, 2026-12-13: it swipes between them).
+    @State private var photoPage = 0
     @State private var isSplitBreakdownExpanded = true
     @State private var commentDraft = ""
     @State private var isShowingMoreReactions = false
@@ -230,11 +232,6 @@ struct PostDetailView: View {
         }
     }
 
-    private var primaryURL: URL? {
-        let monitorURL = viewModel.segments.first?.monitorPhotoPath.flatMap { viewModel.monitorURLs[$0] }
-        return isSelfiePrimary ? viewModel.selfieURL : monitorURL
-    }
-
     private var insetURL: URL? {
         let monitorURL = viewModel.segments.first?.monitorPhotoPath.flatMap { viewModel.monitorURLs[$0] }
         return isSelfiePrimary ? monitorURL : viewModel.selfieURL
@@ -244,22 +241,17 @@ struct PostDetailView: View {
 
     private var hero: some View {
         ZStack(alignment: .topLeading) {
-            CachedAsyncImage(url: primaryURL) {
-                PhotoPlaceholder(cornerRadius: 0, caption: "MONITOR PHOTO")
-            }
-            .aspectRatio(contentMode: .fill)
-            .frame(height: Self.heroHeight)
-            .clipped()
-            // Tap the photo to open it full screen and zoom (user, 2026-12-11).
-            .contentShape(Rectangle())
-            .onTapGesture { if let heroPhoto { openViewer(at: heroPhoto) } }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("Open photo")
+            // Swipe between every photo, a dot for each; tap one to open it full screen and zoom
+            // (users, 2026-12-11 and 2026-12-13). The dots sit just above the person pill.
+            PostPhotoPager(viewModel: viewModel, page: $photoPage, isSelfiePrimary: isSelfiePrimary,
+                           dotsBottomInset: Self.lipOverlap + 18 + Tokens.Size.minTap + Tokens.PageDots.bottomInset) { openViewer(at: $0) }
+                .frame(height: Self.heroHeight)
 
             // Tap-to-swap, BeReal-style — unchanged from the pre-redesign
             // screen, just repositioned under the back button. Only when the session has a
-            // selfie: it's optional (decision 98), and manual sessions never had one.
-            if viewModel.selfieURL != nil {
+            // selfie: it's optional (decision 98), and manual sessions never had one. On the first
+            // photo only, the one it swaps with.
+            if viewModel.selfieURL != nil, photoPage == 0 {
             Button {
                 withAnimation(.snappy) { isSelfiePrimary.toggle() }
             } label: {
@@ -463,8 +455,6 @@ struct PostDetailView: View {
             }
             captionText
             trainedWith
-            // The wide layout's photo strip already shows every photo.
-            if !isSideBySide { extraPhotoGallery }
             commentThread
         }
     }
@@ -757,17 +747,6 @@ struct PostDetailView: View {
     }
 
     // MARK: - Photos
-
-    /// Every photo below the big one, each opening full screen (user, 2026-12-11).
-    private var extraPhotoGallery: some View {
-        PostPhotoStrip(photos: viewModel.stripPhotos, url: { viewModel.url(for: $0) }) { openViewer(at: $0) }
-    }
-
-    /// The photo the big one shows: the selfie when swapped to it, else the first monitor photo.
-    private var heroPhoto: PostDetailViewModel.PostPhoto? {
-        let all = viewModel.allPhotos
-        return isSelfiePrimary ? all.first { $0.bucket == "selfies" } : all.first { $0.bucket == "monitors" }
-    }
 
     /// Opens the full-screen viewer at `photo`, able to page through every photo of the post and
     /// zoom, as on Review. The photos come from the cache (already on screen) or are fetched.

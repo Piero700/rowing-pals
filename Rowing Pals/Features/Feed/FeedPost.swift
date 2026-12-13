@@ -38,6 +38,9 @@ struct FeedPost: Decodable, Identifiable {
         let isLead: Bool
         /// Its numbers differ from what its photos read (user, 2026-12-11).
         var wasEdited: Bool? = nil
+        /// The piece's next monitor screens, after `monitorPhotoPath` (decision 111): pages of the card's
+        /// photos too (user, 2026-12-13).
+        var screenPhotoPaths: [String]? = nil
         /// Interval pieces carry one time, metres and rate per rep (decision 104). Rates are nil on
         /// posts made before they were stored.
         let isInterval: Bool?
@@ -62,6 +65,7 @@ struct FeedPost: Decodable, Identifiable {
             case repDistancesM = "rep_distances_m"
             case repRates = "rep_rates"
             case wasEdited = "was_edited"
+            case screenPhotoPaths = "screen_photo_paths"
         }
     }
 
@@ -142,17 +146,19 @@ struct FeedPost: Decodable, Identifiable {
     /// Nil when unknown: a zero split means a piece with no distance or time.
     var leadSplitMs: Int? { (leadSegment?.splitMs ?? avgSplitMs).flatMap { $0 > 0 ? $0 : nil } }
 
-    /// Carousel order (decision 11): the lead piece's monitor photo first, then the other
-    /// pieces' monitor photos in position order, then the environment photos.
+    /// Carousel order (decision 11): the lead piece's monitor photos first (every screen, in workout
+    /// order, user 2026-12-13), then the other pieces' in position order, then the environment photos.
     var pages: [Page] {
         var result: [Page] = []
-        if let lead = leadSegment, let path = lead.monitorPhotoPath {
-            result.append(Page(id: path, path: path, kind: .monitor(lead)))
-        }
-        for segment in orderedSegments where segment.id != leadSegment?.id {
-            if let path = segment.monitorPhotoPath {
+        func addScreens(of segment: Segment) {
+            let paths = [segment.monitorPhotoPath].compactMap { $0 } + (segment.screenPhotoPaths ?? [])
+            for path in paths where !result.contains(where: { $0.id == path }) {
                 result.append(Page(id: path, path: path, kind: .monitor(segment)))
             }
+        }
+        if let lead = leadSegment { addScreens(of: lead) }
+        for segment in orderedSegments where segment.id != leadSegment?.id {
+            addScreens(of: segment)
         }
         for photo in sessionPhotos.sorted(by: { $0.position < $1.position }) {
             result.append(Page(id: photo.path, path: photo.path, kind: .environment))

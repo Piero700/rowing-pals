@@ -266,8 +266,6 @@ enum Tokens {
         static let zoneBar: CGFloat = 14
         static let zoneSwatch: CGFloat = 10
         static let chip: CGFloat = 24
-        /// A photo in the strip under a post (its next screens and extra photos).
-        static let postStripPhoto: CGFloat = 150
         static let checkmark: CGFloat = 22
         /// The round icon at the top of a notice sheet ("UEA Boat Club has coaches").
         static let noticeIcon: CGFloat = 56
@@ -661,6 +659,20 @@ enum Tokens {
         static let closeFill = Color(hex: 0x000000, opacity: 0.6)
     }
 
+    /// The dots on a photo that swipes between photos (feed card, post, full-screen viewer): one per
+    /// photo, the one showing lit (user, 2026-12-13). White on a dark capsule, so they read on any photo.
+    enum PageDots {
+        static let on = Color(hex: 0xFFFFFF)
+        static let off = Color(hex: 0xFFFFFF, opacity: 0.45)
+        static let capsule = Color(hex: 0x000000, opacity: 0.35)
+        static let dot: CGFloat = 6
+        static let gap: CGFloat = 6
+        static let horizontalPadding: CGFloat = 8
+        static let verticalPadding: CGFloat = 4
+        /// From the photo's bottom edge.
+        static let bottomInset: CGFloat = 12
+    }
+
     /// The first-run tour (decision 109): the dimmed screen around the control a card points at.
     enum Tour {
         /// Solid black at part opacity over the whole screen, a hole left round the control.
@@ -710,10 +722,9 @@ enum Tokens {
         /// so the phone's own pieces sit in it unchanged.
         static let profileLeftWidth: CGFloat = 370
 
-        /// The open post: the selfie inset on the photo, and the sideways strip's thumbnails.
+        /// The open post: the selfie inset on the photo.
         static let postSelfieWidth: CGFloat = 86
         static let postSelfieHeight: CGFloat = 116
-        static let postStripThumb: CGFloat = 64
         /// The open post puts its photos beside the numbers from this width (pt) up; narrower (the Feed's
         /// detail pane), it is the phone's page.
         static let postSideBySideMin: CGFloat = 640

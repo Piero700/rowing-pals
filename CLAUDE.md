@@ -181,6 +181,10 @@ After any change:
 
 ## Current focus
 
+**On `main` (2026-12-13): photos swipe with dots** (decision 121). Post, feed card and full-screen viewer swipe
+between every photo (`PostPhotoPager`, `PageDots`); the small photos row under a post is gone. Not on a checklist, at the
+user's wish. Earlier:
+
 **Merged into `main` (2026-12-13, branch `t49-erg-photos-turns`): Edit post, photos in order, intervals asked on Review**
 (decisions 119, 120). Edit post from the ⋯ menu (Review over the post, Save post, asks before leaving with changes;
 needs `docs/migrations/2026-12-11-edit-posts.sql` run on staging, already in `MIGRATIONS`); a workout's screens order

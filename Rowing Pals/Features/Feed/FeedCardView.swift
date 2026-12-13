@@ -131,11 +131,9 @@ struct FeedCardView: View {
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
 
-                if pages.count > 1 {
-                    pageDots(count: pages.count)
-                        .padding(.bottom, Tokens.Spacing.gap)
-                        .allowsHitTesting(false)
-                }
+                // Swipe between the photos, a dot for each (user, 2026-12-13).
+                PageDots(count: pages.count, current: page)
+                    .padding(.bottom, Tokens.PageDots.bottomInset)
             }
         }
         .aspectRatio(4 / 3, contentMode: .fit)
@@ -191,20 +189,6 @@ struct FeedCardView: View {
         case .monitor(let segment): "\(segment.label.rawValue.capitalized) piece photo. Open workout"
         case .environment: "Session photo. Open workout"
         }
-    }
-
-    private func pageDots(count: Int) -> some View {
-        HStack(spacing: 6) {
-            ForEach(0..<count, id: \.self) { index in
-                Circle()
-                    .fill(Color.white.opacity(index == page ? 1 : 0.45))
-                    .frame(width: 6, height: 6)
-            }
-        }
-        .padding(.horizontal, Tokens.Spacing.tight)
-        .padding(.vertical, 4)
-        .background { Capsule().fill(Color.black.opacity(0.35)) }
-        .accessibilityHidden(true)
     }
 
     // MARK: - Numbers

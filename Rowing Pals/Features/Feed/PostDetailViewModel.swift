@@ -358,10 +358,11 @@ final class PostDetailViewModel {
         photo.bucket == "selfies" ? selfieURL : monitorURLs[photo.path]
     }
 
-    /// The photos below the big one: every photo except the hero's first monitor photo and the
-    /// selfie (shown on the photo itself).
-    var stripPhotos: [PostPhoto] {
-        allPhotos.filter { $0.bucket == "monitors" && $0.path != segments.first?.monitorPhotoPath }
+    /// The photos the big photo swipes through (user, 2026-12-13): every screen of every piece, in
+    /// workout order, then the extra photos. The selfie isn't a page: it stays the inset on the first
+    /// photo, tapped to swap with it.
+    var pagerPhotos: [PostPhoto] {
+        allPhotos.filter { $0.bucket == "monitors" }
     }
 
     // MARK: - Photos
