@@ -7,7 +7,8 @@ import SwiftUI
 
 /// A practice on the selected day (decisions 68, 115, 116): start and end, what and where — a
 /// weights or mixed session says how many exercises or rounds — the workouts set inside it, and the
-/// rower's Available · Can't. Tapping it opens the practice.
+/// rower's Available · Can't. Tapping it opens the practice. Boats planned for it show under it as
+/// their own tap — your seat, or "Boats planned" (decision 123) — instead of a second item.
 struct RowerSessionRow: View {
     let practice: Practice
     let isFirst: Bool
@@ -66,6 +67,11 @@ struct RowerSessionRow: View {
                 }
             }
             .calendarSelectionEdge(layoutWidth == .wide && selectedDetail == .practice(practice.id))
+            ForEach(viewModel.water(in: practice)) { row in
+                RowerFoldedWaterLine(row: row)
+                    .padding(.leading, Tokens.Schedule.timeColumn + Tokens.Spacing.gap)
+                    .calendarSelectionEdge(layoutWidth == .wide && selectedDetail == .rowerWaterSession(row.session.id))
+            }
             if viewModel.answers[practice.id] == .cant, let reason = viewModel.reasons[practice.id] {
                 Text("“\(reason)” · only your coaches see this")
                     .textStyle(Typography.statLabel)

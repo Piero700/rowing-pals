@@ -120,4 +120,54 @@ struct RowerCalendarRulesTests {
                                                      now: Self.date(14, 9), calendar: Self.calendar)
         #expect(route == .rowerWaterSession(water.id))
     }
+
+    // MARK: Boats inside the practice (decision 123)
+
+    @MainActor private static func boatsPlanned(seated: Bool) -> (RowerCalendarViewModel, Practice, Date) {
+        let start = Self.date(15, 7)
+        let practice = Practice(id: UUID(), clubId: UUID(), seriesId: nil, startsAt: start,
+                                endsAt: start.addingTimeInterval(5400), title: "Water", place: nil)
+        let session = WaterSession(id: UUID(), clubId: UUID(), practiceId: practice.id, eventId: nil, title: "Water",
+                                   startsAt: start, endsAt: start.addingTimeInterval(5400), meetAt: nil, plan: nil, createdBy: nil)
+        let boat = SessionBoat(id: UUID(), sessionId: session.id, name: "M1 four", boatType: .four, rigging: .stroke, seats: [])
+        let row = RowerCalendarViewModel.WaterRow(session: session, myBoat: seated ? boat : nil, mySeat: seated ? 4 : nil,
+                                                  boatCount: seated ? 0 : 3)
+        let model = RowerCalendarViewModel()
+        let day = model.calendar.startOfDay(for: start)
+        model.seed(day: day, practices: [practice], answers: [:], events: [], water: [row])
+        return (model, practice, day)
+    }
+
+    @MainActor @Test func foldedWaterNotCounted() {
+        let (model, practice, day) = Self.boatsPlanned(seated: true)
+        #expect(model.count(on: day) == 1)
+        #expect(model.chips(on: day).count == 1)
+        #expect(model.water(on: day).isEmpty)
+        #expect(model.water(in: practice).count == 1)
+    }
+
+    @MainActor @Test func foldedDetailShowsSeat() {
+        let (model, practice, _) = Self.boatsPlanned(seated: true)
+        #expect(model.water(in: practice).first?.foldedDetail == "You’re at stroke in M1 four")
+    }
+
+    @MainActor @Test func foldedDetailWithoutSeat() {
+        let (model, practice, _) = Self.boatsPlanned(seated: false)
+        #expect(model.water(in: practice).first?.foldedDetail == "Boats planned")
+    }
+
+    @Test func wideDefaultIsThePracticeNotItsWater() {
+        let start = Self.date(14, 6)
+        let practice = Practice(id: UUID(), clubId: UUID(), seriesId: nil, startsAt: start,
+                                endsAt: start.addingTimeInterval(3_600), title: "Water", place: nil)
+        let water = WaterSession(id: UUID(), clubId: UUID(), practiceId: practice.id, eventId: nil, title: "Water",
+                                 startsAt: start, endsAt: start.addingTimeInterval(7_200), meetAt: nil, plan: nil, createdBy: nil)
+        // 07:30: the practice has finished but its boats' session runs to 08:00.
+        let now = start.addingTimeInterval(5_400)
+        let route = RowerCalendarRules.defaultDetail(practices: [practice], water: [water], events: [],
+                                                     now: now, calendar: Self.calendar)
+        #expect(route == nil)
+        #expect(RowerCalendarRules.defaultDetail(practices: [practice], water: [water], events: [],
+                                                 now: start, calendar: Self.calendar) == .practice(practice.id))
+    }
 }

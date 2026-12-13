@@ -44,7 +44,7 @@ nonisolated enum RowerCalendarRules {
     }
 
     /// The next practice that has not finished (so one under way still counts), else the next race
-    /// or event that has not finished, else the next water session; nil when nothing is coming up.
+    /// or event that has not finished, else the next water session of its own; nil when nothing is coming up.
     static func defaultDetail(practices: [Practice], water: [WaterSession], events: [ClubEvent],
                               now: Date, calendar: Calendar) -> AppRoute? {
         if let practice = practices.filter({ !$0.cancelled && $0.endsAt > now }).min(by: { $0.startsAt < $1.startsAt }) {
@@ -54,7 +54,9 @@ nonisolated enum RowerCalendarRules {
         if let event = events.filter({ $0.lastDay >= today }).min(by: { ($0.firstDay, $0.lastDay) < ($1.firstDay, $1.lastDay) }) {
             return .event(event.id)
         }
-        if let session = water.filter({ $0.endsAt > now }).min(by: { $0.startsAt < $1.startsAt }) {
+        // A session planned for an open practice opens with that practice, never on its own (decision 123).
+        let standalone = PracticeFold.standalone(water, practices: practices)
+        if let session = standalone.filter({ $0.endsAt > now }).min(by: { $0.startsAt < $1.startsAt }) {
             return .rowerWaterSession(session.id)
         }
         return nil

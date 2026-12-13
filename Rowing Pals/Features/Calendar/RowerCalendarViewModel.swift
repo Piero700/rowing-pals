@@ -29,6 +29,9 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
             if boatCount == 0 { return "No boats yet" }
             return boatCount == 1 ? "1 boat" : "\(boatCount) boats"
         }
+
+        /// Inside its practice (decision 123): your seat, else "Boats planned".
+        var foldedDetail: String { myBoat == nil ? "Boats planned" : detail }
     }
 
     /// The first day of the month on show.
@@ -125,8 +128,16 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
         practices.filter { calendar.isDate($0.startsAt, inSameDayAs: day) }
     }
 
+    /// The day's water sessions that stand on their own; one planned for an open practice is shown
+    /// inside that practice (decision 123).
     func water(on day: Date) -> [WaterRow] {
-        water.filter { calendar.isDate($0.session.startsAt, inSameDayAs: day) }
+        water.filter { calendar.isDate($0.session.startsAt, inSameDayAs: day) && PracticeFold.owner(of: $0.session, in: practices) == nil }
+    }
+
+    /// The water sessions planned for `practice`, by start time.
+    func water(in practice: Practice) -> [WaterRow] {
+        let ids = PracticeFold.sessions(in: practice, from: water.map(\.session)).map(\.id)
+        return ids.compactMap { id in water.first { $0.id == id } }
     }
 
     func events(on day: Date) -> [ClubEvent] {
