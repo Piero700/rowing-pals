@@ -9,7 +9,7 @@ import PaceEngine
 /// What goes on the picture a coach shares to WhatsApp (decision 110): the week's rows, one
 /// workout's pieces, the date range and the footer.
 nonisolated enum ShareCardRules {
-    static let footer = "No iPhone? Say if you can make it at rowingpals.com/go"
+    static let footer = "Attendance can be done at rowingpals.com/go"
     static let link = URL(string: "https://rowingpals.com/go")
 
     // MARK: - Week

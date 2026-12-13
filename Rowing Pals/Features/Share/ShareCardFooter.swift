@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// The foot of the shared picture: the "No iPhone?" line in brand blue, then the wordmark.
+/// The foot of the shared picture: the "Attendance can be done at" line in brand blue, then the wordmark.
 struct ShareCardFooter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.tight) {

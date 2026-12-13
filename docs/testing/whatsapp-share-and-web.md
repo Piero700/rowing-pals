@@ -45,7 +45,7 @@ browser or Android phone uses the web page. Do the **web launch steps for stagin
    - [ ] The link **https://rowingpals.com/go** arrived as the picture's caption (under it, not as a separate message).
          If it arrived separately or not at all, write down which.
    - [ ] Zoom the picture: every line is readable at normal size on the phone.
-   - [ ] The footer reads "No iPhone? Say if you can make it at rowingpals.com/go" and the Rowing Pals name is under it.
+   - [ ] The footer reads "Attendance can be done at rowingpals.com/go" and the Rowing Pals name is under it.
    - [ ] Turn the iPhone to light mode (Settings → Display & Brightness → Light) and share again: the picture is still dark.
 
 ## A2. On the iPhone: Share workout
