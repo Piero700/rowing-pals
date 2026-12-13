@@ -217,8 +217,8 @@ and `docs/design/v2-decisions.md`; file names are given so the builder can port 
   writes; most tables have no write policies). An error the database raises ("X is already in Y.") is shown as it
   comes, under the control that caused it.
 - **Logic is ported, not re-invented.** Each Swift rule file named below gets a TypeScript twin in `web/src/coach/rules/`
-  with the Swift tests' cases copied across, so both answer the same. The Pace Engine is checked against all 72 cases
-  in `PaceEngine/golden_vectors.json`.
+  with the Swift tests' cases copied across, so both answer the same. The Pace Engine is checked against every case
+  in `PaceEngine/golden_vectors.json` (66 end-to-end cases and the helper checks).
 - **Time zones.** Practices, series and edits send the browser's IANA zone (`p_time_zone`) as the app does; days are the
   club's local days; weeks start on the club's Week starts on (`clubs.week_starts_on`). `web/src/rules/calendar.ts`
   already has `weekStart`, `weekRange`, `groupByLocalDay`.
