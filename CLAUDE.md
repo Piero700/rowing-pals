@@ -182,6 +182,12 @@ After any change:
 
 ## Current focus
 
+**Phone-tested by the user, 2026-12-13: all passed.** Every checklist from the WhatsApp/web page, edit posts, library
+tests, erg photos and turns, iPhone Duo, coach Calendar month, race-graphic boats, rower Calendar and weights, first-run
+tour, club verification, private posts, minimum age, sign-up emails, automatic leaderboards and predictions; Google sign-in
+on the web page works. Still open: the combined t45 build and coach version CV1–CV3 checklists (see the open-tests page).
+The "waits on" notes below are history.
+
 **On `main` (2026-12-13): the coach's Calendar month like the rower's** (decision 122). On the phone the coach's
 Calendar is the rower's month with the chosen week opened into chips, each with a green tick and how many said
 Available; races show how many can race. The Duo keeps its full-screen month. No migration. Phone checklist
