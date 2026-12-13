@@ -39,14 +39,27 @@ export function SidewaysBoatStrip({ children, centreOn = null }: SidewaysBoatStr
     });
   }, []);
 
+  // Watches the scroller and the boat in it, so a boat that changes size (a new type) updates what overflows.
+  const observer = useRef<ResizeObserver | null>(null);
+  useLayoutEffect(() => {
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const watcher = new ResizeObserver(measure);
+    observer.current = watcher;
+    return () => {
+      watcher.disconnect();
+      observer.current = null;
+    };
+  }, [measure]);
+  // After every render: the content may have changed size.
   useLayoutEffect(() => {
     measure();
     const el = scroller.current;
-    if (!el || typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [measure]);
+    const watcher = observer.current;
+    if (!el || !watcher) return;
+    watcher.disconnect();
+    watcher.observe(el);
+    for (const child of Array.from(el.children)) watcher.observe(child);
+  });
 
   // Opens once with the seat in the middle, when the boat overflows.
   useLayoutEffect(() => {

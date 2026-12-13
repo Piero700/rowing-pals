@@ -32,6 +32,12 @@ export const BOAT = {
   sidewaysBarHeight: 3,
   /** The least a tap target may be. */
   minTap: 44,
+  /** ⇄ beside an oar when crewing with custom rigging (its tap target is `minTap`). */
+  flipButton: 26,
+  /** Holding a seat this long (ms) starts dragging it, so a tap or a scroll never does. */
+  dragHoldMs: 250,
+  /** Moving further than this (px) before the hold ends is a scroll, not a drag. */
+  dragSlop: 8,
 } as const;
 
 /** Tokens.Wide.crewPointsPerMetreMax: the largest scale the crewing page draws a boat at when it fills a wide pane. */

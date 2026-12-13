@@ -10,7 +10,7 @@
 // ring round the seat being chosen for and a dashed one on each empty seat; and a button per seat in two staggered
 // rows under the water (one row for a single), each at least 44 px, named for its seat.
 
-import type { ReactElement, ReactNode } from "react";
+import type { HTMLAttributes, ReactElement, ReactNode } from "react";
 import { BOAT, RACE } from "../../tokens";
 import { role, seatMark, seatName, seatPhrase, seatTitle, side } from "../../rules/boatRules";
 import { ROWING_SIDE_LABELS } from "../../rules/calendarTypes";
@@ -33,6 +33,9 @@ export interface RaceBoatData {
   times?: ReadonlyMap<number, string>;
 }
 
+/** Extra attributes for a seat's named button (the crewing screen's drag handlers and data attributes). */
+export type SeatButtonProps = HTMLAttributes<HTMLButtonElement> & { [key: `data-${string}`]: string | undefined };
+
 export interface RaceBoatProps {
   boat: RaceBoatData;
   /** Overrides the scale (the crewing screen's, fitted to the wide pane). */
@@ -41,10 +44,15 @@ export interface RaceBoatProps {
   highlightSeat?: number | null;
   /** Crewing: the seat being chosen for. */
   selectedSeat?: number | null;
-  /** Crewing: a seat button was pressed (or the rower on the water). Giving this turns crewing on. */
+  /** Crewing: a seat button was pressed (or the rower on the water). Giving this turns crewing on, with its buttons. */
   onSeatTap?: (seat: number) => void;
-  /** The crewing version without buttons, or `false` to draw tags while buttons exist. Defaults to `onSeatTap` being given. */
+  /**
+   * The crewing look: larger, no tags, rings on the seats. Defaults to `onSeatTap` being given. `true` without
+   * `onSeatTap` draws it without buttons; `false` with `onSeatTap` draws the ordinary boat, with tags and no buttons.
+   */
   crewing?: boolean;
+  /** Crewing: extra props for a seat's named button, such as the screen's drag handlers. */
+  seatProps?: (seat: number) => SeatButtonProps;
   /** The water is at least this wide, the boat in the middle (the strip's width). */
   minWidth?: number;
   /** Crewing: one note a seat on its button, under the name (the side it suits). */
@@ -67,7 +75,7 @@ export function raceBoatDescription(boat: RaceBoatData, layout: RaceBoatLayout, 
 }
 
 export function RaceBoat(props: RaceBoatProps): ReactElement {
-  const { boat, pointsPerMetre, highlightSeat = null, selectedSeat = null, onSeatTap, minWidth, notes, overlay } = props;
+  const { boat, pointsPerMetre, highlightSeat = null, selectedSeat = null, onSeatTap, minWidth, notes, overlay, seatProps } = props;
   const crewing = props.crewing ?? onSeatTap !== undefined;
   const { type } = boat.setup;
   const layout = raceBoatLayout({
@@ -83,7 +91,7 @@ export function RaceBoat(props: RaceBoatProps): ReactElement {
         <BoatDrawing boat={boat} layout={layout} highlightSeat={highlightSeat} selectedSeat={selectedSeat} />
       </svg>
       {crewing && onSeatTap ? (
-        <SeatButtons boat={boat} layout={layout} selectedSeat={selectedSeat} onSeatTap={onSeatTap} notes={notes} />
+        <SeatButtons boat={boat} layout={layout} selectedSeat={selectedSeat} onSeatTap={onSeatTap} notes={notes} seatProps={seatProps} />
       ) : null}
       {overlay ? overlay(layout) : null}
     </div>
@@ -207,10 +215,10 @@ function BoatDrawing(
 }
 
 function SeatButtons(
-  { boat, layout, selectedSeat, onSeatTap, notes }:
+  { boat, layout, selectedSeat, onSeatTap, notes, seatProps }:
   {
     boat: RaceBoatData; layout: RaceBoatLayout; selectedSeat: number | null;
-    onSeatTap: (seat: number) => void; notes?: ReadonlyMap<number, string>;
+    onSeatTap: (seat: number) => void; notes?: ReadonlyMap<number, string>; seatProps?: (seat: number) => SeatButtonProps;
   },
 ): ReactElement {
   const { type } = boat.setup;
@@ -232,7 +240,7 @@ function SeatButtons(
           <span key={seat}>
             {/* The rower on the water is a second way to choose the seat; the button under the water is the named one. */}
             <button
-              type="button" className="rb-seat-hit" tabIndex={-1} aria-hidden="true"
+              type="button" className="rb-seat-hit" tabIndex={-1} aria-hidden="true" data-seat={seat}
               style={{ left: x - BOAT.minTap / 2, top: hullY - BOAT.minTap / 2, width: BOAT.minTap, height: BOAT.minTap }}
               onClick={() => onSeatTap(seat)}
             />
@@ -242,6 +250,7 @@ function SeatButtons(
               style={{ left: x - width / 2, top: layout.crewButtonTop(seat), width, height: row, minHeight: BOAT.minTap }}
               aria-label={label}
               aria-pressed={selectedSeat === seat}
+              {...seatProps?.(seat)}
               onClick={() => onSeatTap(seat)}
             >
               <span className="rb-seat-name">{name ?? seatTitle(seat, type)}</span>

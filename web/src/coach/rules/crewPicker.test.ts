@@ -4,8 +4,8 @@ import type { Prediction } from "../../paceEngine";
 import type { ClubMember } from "./calendarTypes";
 import type { CandidateInputs, CrewDraft } from "./crewPicker";
 import {
-  candidates, changeRigging, changeType, choose, empty, flip, newCrewDraft, pickerTitle, setupOf, swap,
-  unansweredCount, unansweredNote,
+  availabilityCaption, candidates, changeRigging, changeType, choose, empty, flip, newCrewDraft, pickerTitle, setupOf, swap,
+  problem, unansweredCount, unansweredNote, withFirst,
 } from "./crewPicker";
 
 const member = (id: string, displayName: string, side: ClubMember["side"]): ClubMember => ({
@@ -149,5 +149,29 @@ describe("crew picker", () => {
     expect(setupOf(flipped)).toEqual({ type: "4-", rigging: "custom", sides: "SSBS" });
     // Same rigging: untouched.
     expect(changeRigging(flipped, "custom")).toBe(flipped);
+  });
+});
+
+describe("crewing screen rules", () => {
+  it("availabilityCaptionNamesTheSessionsDayAndTime", () => {
+    const startsAt = new Date(2026, 11, 19, 7, 0);
+    expect(availabilityCaption({ startsAt }, true)).toBe("Available Sat 07:00");
+    expect(availabilityCaption({ startsAt }, false)).toBeNull();
+    expect(availabilityCaption(null, true)).toBeNull();
+  });
+
+  it("problemAsksForAName", () => {
+    expect(problem("")).toBe("Give the boat a name.");
+    expect(problem("   ")).toBe("Give the boat a name.");
+    expect(problem(" M1 four ")).toBeNull();
+  });
+
+  it("withFirstPutsTheChosenRowersAtTheTopInTheOrderGiven", () => {
+    const members = [member("a", "Ann", "stroke"), member("b", "Bea", "stroke"), member("c", "Cy", "stroke"), member("d", "Di", "stroke")];
+    const list = candidates(draftAt(2, { seats: new Map([[1, "a"]]) }), inputs(members, { otherBoats: new Map([["b", "W1 four"]]) }));
+    expect(list.map((c) => c.member.id)).toEqual(["c", "d", "b", "a"]);
+    // Bea is blocked and Ann is seated: they stay where the picker put them.
+    expect(withFirst(list, ["d", "b", "a", "c"]).map((c) => c.member.id)).toEqual(["d", "c", "b", "a"]);
+    expect(withFirst(list, []).map((c) => c.member.id)).toEqual(["c", "d", "b", "a"]);
   });
 });

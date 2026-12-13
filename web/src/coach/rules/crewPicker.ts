@@ -2,12 +2,13 @@
 // who the crewing picker offers, and what choosing, swapping and changing the boat does to the crew.
 // The drafts are immutable: every function returns the next one.
 
-import type { ClubMember, RowerCategory, RowingSide } from "./calendarTypes";
+import type { ClubMember, RowerCategory, RowingSide, WaterSession } from "./calendarTypes";
 import { ROWING_SIDE_LABELS } from "./calendarTypes";
 import type { BoatSetup, BoatType, Rigging } from "./boatType";
 import { boatSetup, isSculling, rowers } from "./boatType";
 import * as BoatRules from "./boatRules";
 import { predictedTime } from "./crewRules";
+import { time as clockTime, weekdayShort } from "./calendarRules";
 import type { Prediction } from "../../paceEngine";
 import { isShowable } from "../predictions/predictionHistory";
 
@@ -208,4 +209,27 @@ export function changeRigging(draft: CrewDraft, rigging: Rigging): CrewDraft {
 export function flip(draft: CrewDraft, seat: number): CrewDraft {
   const flipped = BoatRules.flipping(seat, setupOf(draft));
   return { ...draft, rigging: "custom", sides: flipped.sides };
+}
+
+/** "Available Sat 07:00" (the picker's caption), or null without answers to check. */
+export function availabilityCaption(session: Pick<WaterSession, "startsAt"> | null, hasAnswers: boolean): string | null {
+  if (!session || !hasAnswers) return null;
+  const day = weekdayShort(session.startsAt).toLowerCase();
+  return `Available ${day.charAt(0).toUpperCase()}${day.slice(1)} ${clockTime(session.startsAt)}`;
+}
+
+/** What stops a boat being saved: "Give the boat a name."; null when it can be. */
+export function problem(name: string): string | null {
+  return name.trim() === "" ? "Give the boat a name." : null;
+}
+
+/**
+ * Compare's "Crew a boat with these": those rowers who can be chosen come first, in the order given; everyone else
+ * keeps the picker's order. A rower already seated or blocked stays where the picker put them.
+ */
+export function withFirst(list: readonly Candidate[], ids: readonly string[]): Candidate[] {
+  if (ids.length === 0) return [...list];
+  const wanted = (c: Candidate) => ids.includes(c.member.id) && c.currentSeat === null && c.blockedReason === null;
+  const first = list.filter(wanted).sort((a, b) => ids.indexOf(a.member.id) - ids.indexOf(b.member.id));
+  return [...first, ...list.filter((c) => !wanted(c))];
 }

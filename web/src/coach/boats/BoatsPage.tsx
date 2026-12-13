@@ -13,13 +13,14 @@ import { SeriesChoice } from "../calendar/SeriesChoice";
 import { dayLabel, parseDay } from "../rules/calendarRules";
 import type { ClubMember, WaterSession } from "../rules/calendarTypes";
 import { SplitView } from "../shell/SplitView";
+import { useWide } from "../shell/useWide";
 import { BoatTile } from "./BoatTile";
 import {
   availabilityOf, boatsOfSessions, deleteSavedBoat, deleteSessionBoat, savedBoats as readSavedBoats, sessionsFrom,
 } from "./boatService";
 import type { SavedBoatRecord, SessionBoat } from "./boatService";
 import { sessionsSummary, splitSessions, unseatedFor, weekdayName, whenOf } from "./boatsModel";
-import { CrewBoatPlaceholder } from "./CrewBoatPlaceholder";
+import { CrewBoatPage } from "./CrewBoatPage";
 import { WaterSessionPage } from "./WaterSessionPage";
 
 type Tab = "sessions" | "saved";
@@ -52,6 +53,17 @@ function openFor(pathname: string): Open | null {
   return null;
 }
 
+/** The boat shown beside the list before one is chosen: today's first boat, else the first saved boat. */
+function defaultOpen(today: WaterSession[], data: Loaded | null): Open | null {
+  if (!data) return null;
+  for (const session of today) {
+    const first = data.boats.get(session.id)?.[0];
+    if (first) return { kind: "boat", sessionId: session.id, boatId: first.id };
+  }
+  const saved = data.saved[0];
+  return saved ? { kind: "saved", id: saved.id } : null;
+}
+
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
 export function BoatsPage({ clubId, client, now }: { clubId: string; client?: SupabaseClient; now?: Date }) {
@@ -59,6 +71,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const found = openFor(location.pathname);
+  const wide = useWide();
 
   const [tab, setTab] = useState<Tab>(found?.kind === "saved" ? "saved" : "sessions");
   const [data, setData] = useState<Loaded | null>(null);
@@ -108,10 +121,11 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
 
   const onChanged = useMemo(() => () => setReloads((n) => n + 1), []);
   if (found === null) return <Navigate to={links.boats} replace />;
-  const open: Open = found;
 
   const clock = now ?? new Date();
   const { today, upcoming } = splitSessions(data?.sessions ?? [], clock);
+  // Wide, with nothing open: today's first boat beside the list, else the first saved boat (as the Duo does).
+  const open: Open = found.kind === "none" && wide ? (defaultOpen(today, data) ?? found) : found;
   const openBoatId = open.kind === "boat" ? open.boatId : null;
   const openSavedId = open.kind === "saved" ? open.id : null;
 
@@ -265,9 +279,15 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
         onChanged={onChanged} onCreated={created} onExisting={(id) => navigate(links.waterSession(id), { replace: true })} />
     );
   } else if (open.kind === "boat") {
-    detail = <CrewBoatPlaceholder key={open.boatId} sessionId={open.sessionId} />;
+    detail = (
+      <CrewBoatPage key={`${open.sessionId}:${open.boatId}`} clubId={clubId} client={client} now={now} withIds={withIds}
+        mode={{ kind: "session", sessionId: open.sessionId, boatId: open.boatId === "new" ? null : open.boatId }} />
+    );
   } else if (open.kind === "saved") {
-    detail = <CrewBoatPlaceholder key={open.id} sessionId={null} />;
+    detail = (
+      <CrewBoatPage key={`saved:${open.id}`} clubId={clubId} client={client} now={now} withIds={withIds}
+        mode={{ kind: "saved", id: open.id === "new" ? null : open.id }} />
+    );
   }
 
   return (

@@ -14,6 +14,11 @@ vi.mock("./boatService", async (importActual) => ({ ...(await importActual<typeo
 const cal = vi.hoisted(() => ({ loadMembers: vi.fn() }));
 vi.mock("../calendar/calendarService", async (importActual) => ({ ...(await importActual<typeof import("../calendar/calendarService")>()), ...cal }));
 
+// The crewing page has its own tests; here it only says what it was opened for.
+vi.mock("./CrewBoatPage", () => ({
+  CrewBoatPage: ({ mode, withIds }: { mode: object; withIds?: string[] }) => <div data-testid="crew">{JSON.stringify({ mode, withIds })}</div>,
+}));
+
 const NOW = at(2026, 12, 14, 9);
 const names = ["Ann", "Ben", "Cat", "Dan", "Eve", "Fay", "Gus", "Hal", "Ivy", "Jon", "Kim"];
 const members = names.map((n, i) => member(`m${i}`, n));
@@ -249,6 +254,47 @@ describe("a second new session after the first", () => {
   it("sameAddressWithADayIsAFreshFormToo", async () => {
     await makeFirst("/boats/new?day=2026-12-20");
     await expectFreshForm(screen.getByRole("link", { name: "Another on the 20th" }));
+  });
+});
+
+describe("the boat beside the list", () => {
+  const opened = () => JSON.parse(screen.getByTestId("crew").textContent ?? "{}");
+
+  it("wideWithNothingOpenShowsTodaysFirstBoat", async () => {
+    open("/boats");
+    await screen.findByText("Morning row");
+    await waitFor(() => expect(opened().mode).toEqual({ kind: "session", sessionId: "ws-1", boatId: "b1" }));
+    expect(screen.getByRole("link", { name: "M1 four, 4−" }).closest(".bt-tile")).toHaveClass("bt-tile-selected");
+  });
+
+  it("noBoatsTodayFallsBackToTheFirstSavedBoat", async () => {
+    boatsOf["ws-1"] = [];
+    open("/boats");
+    await screen.findByText("Morning row");
+    await waitFor(() => expect(opened().mode).toEqual({ kind: "saved", id: "s1" }));
+  });
+
+  it("nothingToShowLeavesTheRightColumnEmpty", async () => {
+    boatsOf["ws-1"] = [];
+    svc.savedBoats.mockResolvedValue([]);
+    open("/boats");
+    await screen.findByText("Morning row");
+    expect(screen.queryByTestId("crew")).not.toBeInTheDocument();
+  });
+
+  it("aChosenBoatBeatsTheDefault", async () => {
+    open("/boats/session/ws-1/boat/b2");
+    await waitFor(() => expect(opened().mode).toEqual({ kind: "session", sessionId: "ws-1", boatId: "b2" }));
+  });
+
+  it("aNewBoatOpensWithTheRowersFromCompareFirst", async () => {
+    open("/boats/session/ws-1/boat/new?with=m4,m2");
+    await waitFor(() => expect(opened()).toEqual({ mode: { kind: "session", sessionId: "ws-1", boatId: null }, withIds: ["m4", "m2"] }));
+  });
+
+  it("aNewSavedBoatOpensWithNoId", async () => {
+    open("/boats/saved/new");
+    await waitFor(() => expect(opened().mode).toEqual({ kind: "saved", id: null }));
   });
 });
 
