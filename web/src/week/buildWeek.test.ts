@@ -71,3 +71,43 @@ test("drops events outside the shown week", () => {
   const ev = { id: "e", name: "Later", firstDay: "2026-12-05", lastDay: "2026-12-05", place: null, note: null, asksAvailability: false };
   expect(buildWeek(data({ events: [ev] }), at(23, 8))).toEqual([]);
 });
+
+test("shows workouts and water sessions with no practices (the app's Calendar has them too)", () => {
+  const days = buildWeek(
+    data({
+      workouts: [{ id: "w", title: "2k test", day: "2026-11-24", startsAt: at(24, 11) }],
+      water: [{ id: "s", title: "Water session", startsAt: at(29, 20), endsAt: at(29, 22), detail: "1 boat" }],
+    }),
+    at(23, 8),
+  );
+  expect(days.map((d) => d.day)).toEqual(["2026-11-24", "2026-11-29"]);
+  expect(days[0].items[0].kind).toBe("workout");
+  expect(days[1].items[0].kind).toBe("water");
+});
+
+test("a workout timed inside a practice isn't listed again; one on its own sorts by time", () => {
+  const days = buildWeek(
+    data({
+      practices: [practice("erg", at(24, 6))],
+      workouts: [
+        { id: "inside", title: "Pieces", day: "2026-11-24", startsAt: at(24, 6, 30) },
+        { id: "noon", title: "Weights", day: "2026-11-24", startsAt: at(24, 12) },
+        { id: "untimed", title: "Stretch", day: "2026-11-24", startsAt: null },
+      ],
+    }),
+    at(23, 8),
+  );
+  const ids = days[0].items.map((i) => (i.kind === "workout" ? i.workout.id : i.kind === "practice" ? i.practice.id : ""));
+  expect(ids).toEqual(["untimed", "erg", "noon"]);
+});
+
+test("workouts and water outside the week are left out", () => {
+  const days = buildWeek(
+    data({
+      workouts: [{ id: "w", title: "Next week", day: "2026-11-30", startsAt: null }],
+      water: [{ id: "s", title: "Last week", startsAt: at(22, 20), endsAt: at(22, 22), detail: "1 boat" }],
+    }),
+    at(23, 8),
+  );
+  expect(days).toEqual([]);
+});

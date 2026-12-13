@@ -23,6 +23,25 @@ export interface WeekEvent {
   asksAvailability: boolean;
 }
 
+/** A workout the coach set for the rower (as the app's Calendar: "Workout: …", "From your coach"). */
+export interface WeekWorkout {
+  id: string;
+  title: string;
+  /** "YYYY-MM-DD" local day. */
+  day: string;
+  /** Its start, when the coach gave a time. */
+  startsAt: Date | null;
+}
+
+/** A water session (as the app's Calendar): times, title, and the rower's boat and seat or how many boats. */
+export interface WeekWater {
+  id: string;
+  title: string;
+  startsAt: Date;
+  endsAt: Date;
+  detail: string;
+}
+
 export interface MyPracticeRow {
   answer: PracticeAnswer | null;
   reason: string | null;
@@ -42,6 +61,8 @@ export interface WeekData {
   events: WeekEvent[];
   myAnswers: Record<string, MyPracticeRow>;
   myEventAnswers: Record<string, MyEventRow>;
+  workouts?: WeekWorkout[];
+  water?: WeekWater[];
 }
 
 export type WeekItem =
@@ -53,7 +74,9 @@ export type WeekItem =
       checkInOpen: boolean;
       checkedInText: string | null;
     }
-  | { kind: "event"; event: WeekEvent; answer: EventAnswer | null; reason: string | null };
+  | { kind: "event"; event: WeekEvent; answer: EventAnswer | null; reason: string | null }
+  | { kind: "workout"; workout: WeekWorkout }
+  | { kind: "water"; water: WeekWater };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -62,7 +85,9 @@ const parseDay = (s: string) => {
   return new Date(y, m - 1, d);
 };
 
-/** One entry per day that has something on, in date order; events (all day) first, then practices by time. */
+/** One entry per day that has something on, in date order; events (all day) first, then practices,
+ * workouts set on their own and water sessions by time. A workout timed inside a practice belongs to
+ * it and isn't listed again, as in the app. */
 export function buildWeek(data: WeekData, now: Date): { day: string; heading: string; items: WeekItem[] }[] {
   const fromKey = dayKey(data.from);
   const lastKey = dayKey(new Date(data.to.getFullYear(), data.to.getMonth(), data.to.getDate() - 1));
@@ -94,7 +119,18 @@ export function buildWeek(data: WeekData, now: Date): { day: string; heading: st
       return { item, start: practice.startsAt };
     });
 
-  return groupByLocalDay([...events, ...practices], (e) => e.start)
+  const inPractice = (start: Date) =>
+    data.practices.some((p) => !p.cancelled && start >= p.startsAt && start < p.endsAt);
+  const workouts = (data.workouts ?? [])
+    .filter((w) => w.day >= fromKey && w.day <= lastKey)
+    .filter((w) => !(w.startsAt && inPractice(w.startsAt)))
+    .map((workout) => ({ item: { kind: "workout", workout } as WeekItem, start: workout.startsAt ?? parseDay(workout.day) }));
+  const water = (data.water ?? [])
+    .filter((w) => w.startsAt >= data.from && w.startsAt < data.to)
+    .map((session) => ({ item: { kind: "water", water: session } as WeekItem, start: session.startsAt }));
+  const timed = [...practices, ...workouts, ...water].sort((a, b) => a.start.getTime() - b.start.getTime());
+
+  return groupByLocalDay([...events, ...timed], (e) => e.start)
     .sort((a, b) => (a.day < b.day ? -1 : 1))
     .map((g) => ({ day: g.day, heading: dayHeading(parseDay(g.day)), items: g.items.map((e) => e.item) }));
 }

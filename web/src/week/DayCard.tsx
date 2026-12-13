@@ -2,6 +2,8 @@ import { GroupedCard } from "../components/GroupedCard";
 import type { EventAnswer, PracticeAnswer, WeekItem } from "./buildWeek";
 import { EventRow } from "./EventRow";
 import { PracticeRow } from "./PracticeRow";
+import { WaterRow } from "./WaterRow";
+import { WorkoutRow } from "./WorkoutRow";
 
 export function DayCard({
   heading,
@@ -25,6 +27,8 @@ export function DayCard({
       <h2 className="week-day-heading">{heading}</h2>
       <GroupedCard>
         {items.map((item) => {
+          if (item.kind === "workout") return <WorkoutRow key={`w-${item.workout.id}`} workout={item.workout} />;
+          if (item.kind === "water") return <WaterRow key={`s-${item.water.id}`} water={item.water} />;
           const id = item.kind === "practice" ? item.practice.id : item.event.id;
           return item.kind === "practice" ? (
             <PracticeRow

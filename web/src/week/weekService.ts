@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { WeekStart } from "../rules/calendar";
 import { weekRange } from "../rules/calendar";
-import type { EventAnswer, MyEventRow, MyPracticeRow, PracticeAnswer, WeekData, WeekEvent, WeekPractice } from "./buildWeek";
+import type { EventAnswer, MyEventRow, MyPracticeRow, PracticeAnswer, WeekData, WeekEvent, WeekPractice, WeekWater, WeekWorkout } from "./buildWeek";
+import { waterDetail } from "./waterDetail";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const dayText = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -24,12 +25,54 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
   }
 
   const { from, to } = weekRange(which, today, startsOn);
-  const [practiceRes, eventRes] = await Promise.all([
+  const lastDay = new Date(to.getFullYear(), to.getMonth(), to.getDate() - 1);
+  const [practiceRes, eventRes, workoutRes, waterRes] = await Promise.all([
     client.rpc("my_practices", { p_from: from.toISOString(), p_to: to.toISOString() }),
     client.rpc("my_events", { p_from: dayText(from) }),
+    client.rpc("my_workouts", { p_from: dayText(from), p_to: dayText(lastDay) }),
+    // The database shows coaches and admins the club's water sessions, and a rower the ones they're seated in.
+    client.from("water_sessions").select("id, title, starts_at, ends_at")
+      .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()).order("starts_at"),
   ]);
   if (practiceRes.error) throw practiceRes.error;
   if (eventRes.error) throw eventRes.error;
+  if (workoutRes.error) throw workoutRes.error;
+
+  const workouts: WeekWorkout[] = ((workoutRes.data ?? []) as Row[]).map((r) => {
+    const day = r.workout_date as string;
+    const time = (r.start_time as string | null) ?? null;
+    const [y, m, d] = day.split("-").map(Number);
+    const [hh, mm] = (time ?? "").split(":").map(Number);
+    return {
+      id: r.id as string,
+      title: r.title as string,
+      day,
+      startsAt: time && !Number.isNaN(hh) && !Number.isNaN(mm) ? new Date(y, m - 1, d, hh, mm) : null,
+    };
+  });
+
+  // Like the app, water sessions never stop the rest of the week from showing.
+  let water: WeekWater[] = [];
+  const sessions = waterRes.error ? [] : ((waterRes.data ?? []) as Row[]);
+  if (sessions.length > 0) {
+    const boatsRes = await client.from("session_boats").select("session_id, name, boat_type, session_boat_seats(seat, user_id)")
+      .in("session_id", sessions.map((s) => s.id as string));
+    const boats = boatsRes.error ? [] : ((boatsRes.data ?? []) as Row[]);
+    water = sessions.map((s) => {
+      const inSession = boats.filter((b) => b.session_id === s.id).map((b) => ({
+        name: b.name as string,
+        boatType: b.boat_type as string,
+        seats: ((b.session_boat_seats ?? []) as Row[]).map((seat) => ({ seat: seat.seat as number, userId: seat.user_id as string })),
+      }));
+      return {
+        id: s.id as string,
+        title: s.title as string,
+        startsAt: new Date(s.starts_at as string),
+        endsAt: new Date(s.ends_at as string),
+        detail: waterDetail(inSession, userId),
+      };
+    });
+  }
 
   const practices: WeekPractice[] = ((practiceRes.data ?? []) as Row[]).map((r) => ({
     id: r.id as string,
@@ -84,7 +127,7 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
       };
     }
   }
-  return { from, to, practices, events, myAnswers, myEventAnswers, startsOn };
+  return { from, to, practices, events, myAnswers, myEventAnswers, workouts, water, startsOn };
 }
 
 const clean = (reason?: string) => (reason?.trim() ? reason.trim() : null);

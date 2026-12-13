@@ -388,3 +388,26 @@ a {
 .week-sheet .form-notice {
   margin: var(--space-1) 0;
 }
+
+/* Water sessions and workouts on the week (as the app's Calendar rows). */
+.week-times {
+  display: flex;
+  flex-direction: column;
+}
+
+.week-grow {
+  flex: 1;
+}
+
+.week-sub-brand {
+  color: var(--accent-brand);
+}
+
+.week-chip {
+  align-self: center;
+  padding: calc(var(--space-1) / 4) var(--space-1);
+  border: var(--hairline) solid var(--accent-brand);
+  border-radius: var(--radius-card);
+  color: var(--accent-brand);
+  font-size: var(--font-footnote);
+}

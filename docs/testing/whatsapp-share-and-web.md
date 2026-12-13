@@ -99,6 +99,8 @@ On a laptop you can narrow the window to phone width to see the phone layout.
 ### B5. Your week
 1. You land on **Your week** with **This week** and **Next week**.
    - [ ] Each day lists the practices and races you can see, with time, title and place.
+   - [ ] Workouts your coach set show as **Workout: …** with "From your coach", and water sessions show their start and
+     end times, title, your boat and seat (or how many boats) and a **Water** tag, the same as the app's Calendar.
    - [ ] You don't see other rowers' names, answers or reasons.
 2. On a practice tap **Available**.
    - [ ] It shows as chosen. Reload the page: it is still chosen.

@@ -43,3 +43,20 @@ test("an expired session goes to sign in instead of showing an error", async () 
   expect(onSessionExpired).toHaveBeenCalled();
   expect(screen.queryByText(/Couldn’t load your week/)).not.toBeInTheDocument();
 });
+
+test("a week with only a workout and a water session shows them instead of Nothing scheduled", async () => {
+  const day = new Date(soon.getFullYear(), soon.getMonth(), soon.getDate());
+  const pad = (n: number) => String(n).padStart(2, "0");
+  load.mockResolvedValue({
+    ...week("unused"),
+    practices: [],
+    workouts: [{ id: "w", title: "2k test", day: `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`, startsAt: null }],
+    water: [{ id: "s", title: "Evening outing", startsAt: soon, endsAt: new Date(soon.getTime() + 3600000), detail: "You’re at stroke in M1 four" }],
+  });
+  render(<WeekScreen isCoach={false} />);
+  expect(await screen.findByText("Workout: 2k test")).toBeInTheDocument();
+  expect(screen.getByText("From your coach")).toBeInTheDocument();
+  expect(screen.getByText("Evening outing")).toBeInTheDocument();
+  expect(screen.getByText("You’re at stroke in M1 four")).toBeInTheDocument();
+  expect(screen.queryByText("Nothing scheduled.")).not.toBeInTheDocument();
+});
