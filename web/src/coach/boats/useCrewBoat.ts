@@ -151,7 +151,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
 
   // Each rower's showable prediction for the day of the session (or today, for a saved boat).
   const asOfs = useMemo(() => [asOf], [asOf]);
-  const { predictions } = usePredictions(rosterData, asOfs, runner);
+  const { predictions, error: predictionsError } = usePredictions(rosterData, asOfs, runner);
 
   const day = isoDay(asOf);
   const roster = useMemo(() => {
@@ -272,7 +272,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
     caption: Crew.availabilityCaption(session, answered),
     note: unanswered === null ? null : Crew.unansweredNote(unanswered),
     problem: issue,
-    dirty, saving, error, finished, save, remove,
+    dirty, saving, error, finished, save, remove, predictionsError,
     memberName: (id: string) => byId.get(id)?.displayName ?? null,
   };
 }

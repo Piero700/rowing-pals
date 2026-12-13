@@ -48,18 +48,25 @@ export function useSeatDrag(options: UseSeatDragOptions) {
   const cleanup = useRef<(() => void) | null>(null);
   // The click that follows the end of a drag is not a tap on a seat.
   const justDragged = useRef(false);
+  const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const finish = useCallback(() => {
     const current = press.current;
     if (current?.timer) clearTimeout(current.timer);
-    if (current?.active) setTimeout(() => { justDragged.current = false; }, BOAT.dragHoldMs);
+    if (current?.active) {
+      if (clearTimer.current) clearTimeout(clearTimer.current);
+      clearTimer.current = setTimeout(() => { justDragged.current = false; clearTimer.current = null; }, BOAT.dragHoldMs);
+    }
     press.current = null;
     cleanup.current?.();
     cleanup.current = null;
     setDrag(null);
   }, []);
 
-  useEffect(() => finish, [finish]);
+  useEffect(() => () => {
+    finish();
+    if (clearTimer.current) clearTimeout(clearTimer.current);
+  }, [finish]);
 
   const start = useCallback((seat: number, event: { pointerId: number; clientX: number; clientY: number }) => {
     finish();
@@ -123,6 +130,8 @@ export function useSeatDrag(options: UseSeatDragOptions) {
     },
     onClickCapture: (e) => {
       if (justDragged.current) {
+        // Only the one click that ends the drag is swallowed.
+        justDragged.current = false;
         e.preventDefault();
         e.stopPropagation();
       }

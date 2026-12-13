@@ -3403,3 +3403,15 @@ a {
   pointer-events: none;
   transform: translate(-50%, calc(-100% - var(--space-1)));
 }
+
+.cb-fits {
+  display: inline-flex;
+  align-items: center;
+  height: var(--av-cox-height);
+  padding: 0 var(--space-1);
+  border-radius: var(--av-cox-height);
+  background: var(--accent-brand-tint);
+  color: var(--accent-brand);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-title);
+}

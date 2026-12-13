@@ -54,7 +54,7 @@ export function CrewPicker({ title, caption, candidates, canEmpty, seatTitleOf, 
                 {c.currentSeat !== null ? (
                   <span className="cb-chip">{seatTitleOf(c.currentSeat)}</span>
                 ) : c.fits && c.blockedReason === null ? (
-                  <span className="av-cox">Fits</span>
+                  <span className="cb-fits">Fits</span>
                 ) : c.isCox ? (
                   <span className="cb-chip">{ROWING_SIDE_LABELS.cox}</span>
                 ) : null}

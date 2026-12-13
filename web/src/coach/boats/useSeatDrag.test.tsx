@@ -104,6 +104,27 @@ describe("dragging a seat", () => {
     expect(onTap).toHaveBeenCalledWith(1);
   });
 
+  it("onlyTheClickThatEndsTheDragIsSwallowed", () => {
+    render(<Seats />);
+    down("Seat 1");
+    hold(250);
+    seatUnderPointer = 2;
+    move(100, 10);
+    up(100, 10);
+    fireEvent.click(screen.getByRole("button", { name: "Seat 1" }));
+    expect(onTap).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Seat 1" }));
+    expect(onTap).toHaveBeenCalledTimes(1);
+  });
+
+  it("unmountingMidDragLeavesNoTimersBehind", () => {
+    const { unmount } = render(<Seats />);
+    down("Seat 1");
+    hold(250);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("aCancelledPointerEndsTheDragWithoutSwapping", () => {
     render(<Seats />);
     down("Seat 1");

@@ -77,6 +77,8 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
+  // Counted into the crewing page's key when a boat is saved or deleted, so the next one opens fresh (even at the same address).
+  const [crewEpoch, setCrewEpoch] = useState(0);
   const [asking, setAsking] = useState<{ title: string; message: string; remove: () => Promise<void> } | null>(null);
 
   // Only the latest load applies; the page keeps what it shows while a newer one is on its way.
@@ -120,6 +122,8 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   const madeCount = useRef(0);
 
   const onChanged = useMemo(() => () => setReloads((n) => n + 1), []);
+  const withParam = query.get("with") ?? "";
+  const withIds = useMemo(() => withParam.split(",").filter((id) => id !== ""), [withParam]);
   if (found === null) return <Navigate to={links.boats} replace />;
 
   const clock = now ?? new Date();
@@ -262,7 +266,10 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     practiceId: query.get("practice"),
     eventId: query.get("event"),
   };
-  const withIds = (query.get("with") ?? "").split(",").filter((id) => id !== "");
+  const crewFinished = () => {
+    setCrewEpoch((n) => n + 1);
+    onChanged();
+  };
   const newKey = `new-${location.search}-${madeCount.current}`;
   const created = (id: string) => {
     made.current = { key: newKey, id };
@@ -280,12 +287,12 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     );
   } else if (open.kind === "boat") {
     detail = (
-      <CrewBoatPage key={`${open.sessionId}:${open.boatId}`} clubId={clubId} client={client} now={now} withIds={withIds}
+      <CrewBoatPage key={`${open.sessionId}:${open.boatId}:${crewEpoch}`} onFinished={crewFinished} clubId={clubId} client={client} now={now} withIds={withIds}
         mode={{ kind: "session", sessionId: open.sessionId, boatId: open.boatId === "new" ? null : open.boatId }} />
     );
   } else if (open.kind === "saved") {
     detail = (
-      <CrewBoatPage key={`saved:${open.id}`} clubId={clubId} client={client} now={now} withIds={withIds}
+      <CrewBoatPage key={`saved:${open.id}:${crewEpoch}`} onFinished={crewFinished} clubId={clubId} client={client} now={now} withIds={withIds}
         mode={{ kind: "saved", id: open.id === "new" ? null : open.id }} />
     );
   }

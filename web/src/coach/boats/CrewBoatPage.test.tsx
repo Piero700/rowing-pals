@@ -395,6 +395,12 @@ describe("deleting and loading", () => {
     await screen.findByLabelText("Boat name");
   });
 
+  it("saysSoWhenThePredictionsFail", async () => {
+    const failing: PredictionRunner = async () => { throw new Error("worker"); };
+    await open({ runner: failing });
+    expect(await screen.findByText("Predicted times aren’t available.")).toBeInTheDocument();
+  });
+
   it("predictionsFailingStillLetsTheBoatBeCrewed", async () => {
     roster.loadRosterData.mockRejectedValue(new Error("No."));
     await open();

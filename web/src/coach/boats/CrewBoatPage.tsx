@@ -37,6 +37,8 @@ export interface CrewBoatPageProps {
   withIds?: readonly string[];
   now?: Date;
   runner?: PredictionRunner;
+  /** The boat was saved or deleted: the Boats list reads again. */
+  onFinished?: () => void;
 }
 
 const RIGGINGS: Rigging[] = ["stroke", "bow", "custom"];
@@ -58,7 +60,7 @@ function useWidth<T extends HTMLElement>() {
   return { ref, width };
 }
 
-export function CrewBoatPage({ clubId, client, mode, withIds, now, runner }: CrewBoatPageProps): ReactElement {
+export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFinished }: CrewBoatPageProps): ReactElement {
   const navigate = useNavigate();
   const wide = useWide();
   const c = useCrewBoat({ clubId, client, mode, withIds, now, runner });
@@ -69,8 +71,11 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner }: Cre
   // Back to the session (or the list) once saved or deleted. Waiting for the render that clears `dirty` keeps the leave guard quiet.
   const back = mode.kind === "session" ? links.waterSession(mode.sessionId) : links.boats;
   useEffect(() => {
-    if (c.finished) navigate(back);
-  }, [c.finished, back, navigate]);
+    if (!c.finished) return;
+    onFinished?.();
+    navigate(back);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.finished]);
 
   const drag = useSeatDrag({ canDrag: (seat) => c.crew.seats.has(seat), onSwap: c.swap });
 
@@ -187,11 +192,14 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner }: Cre
   );
 
   const picker = (
+    <>
     <CrewPicker
       title={c.pickerTitle} caption={c.caption} candidates={c.candidates} note={c.note}
       canEmpty={crew.selectedSeat !== null && crew.seats.has(crew.selectedSeat)}
       seatTitleOf={(seat) => seatTitle(seat, type)} onChoose={c.choose} onEmpty={c.emptySeat}
     />
+    {c.predictionsError !== null && <p className="form-notice">Predicted times aren’t available.</p>}
+    </>
   );
 
   const tail = (
