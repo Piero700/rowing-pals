@@ -21,7 +21,13 @@ export const links = {
   crewBoats: (eventId: string) => `/boats/new?event=${eventId}`,
   planBoats: (practiceId: string) => `/boats/new?practice=${practiceId}`,
   rower: (id: string) => `/rowers/${id}`,
+  boats: "/boats",
   waterSession: (id: string) => `/boats/session/${id}`,
+  /** Crewing a boat of a session; no boat (`null`) is a new one. `with` puts those rowers at the top of the picker (Compare). */
+  sessionBoat: (sessionId: string, boatId: string | null, withIds: string[] = []) =>
+    `/boats/session/${sessionId}/boat/${boatId ?? "new"}${withIds.length > 0 ? `?with=${withIds.join(",")}` : ""}`,
+  /** A saved boat; no id is a new one. */
+  savedBoat: (id: string | null) => `/boats/saved/${id ?? "new"}`,
   newWaterSession: (day: Date) => `/boats/new?day=${dayText(day)}`,
   workout: (id: string) => `/workouts/${id}`,
   newWorkout: (day: Date) => `/workouts/new?day=${dayText(day)}`,

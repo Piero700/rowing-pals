@@ -1,0 +1,269 @@
+// Port of CoachBoatsView and CoachBoatsViewModel (decisions 67, 70): the coach's Boats. Sessions: today's and upcoming
+// water sessions, each with its boats on their side and whether they've been sent, then who's going to the next one but
+// isn't in a boat yet. Saved boats: the crews the club puts out again and again. On a laptop the list is on the left and
+// the open session or boat on the right (the Duo's layout, decision 118); on a narrow window the open one takes over.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { Link, matchPath, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { getSupabase } from "../../lib/supabase";
+import { loadMembers } from "../calendar/calendarService";
+import { links } from "../calendar/calendarLinks";
+import { SeriesChoice } from "../calendar/SeriesChoice";
+import { dayLabel, parseDay } from "../rules/calendarRules";
+import type { ClubMember, WaterSession } from "../rules/calendarTypes";
+import { SplitView } from "../shell/SplitView";
+import { BoatTile } from "./BoatTile";
+import {
+  availabilityOf, boatsOfSessions, deleteSavedBoat, deleteSessionBoat, savedBoats as readSavedBoats, sessionsFrom,
+} from "./boatService";
+import type { SavedBoatRecord, SessionBoat } from "./boatService";
+import { sessionsSummary, splitSessions, unseatedFor, weekdayName, whenOf } from "./boatsModel";
+import { CrewBoatPlaceholder } from "./CrewBoatPlaceholder";
+import { WaterSessionPage } from "./WaterSessionPage";
+
+type Tab = "sessions" | "saved";
+const TABS: { id: Tab; label: string }[] = [{ id: "sessions", label: "Sessions" }, { id: "saved", label: "Saved boats" }];
+
+interface Loaded {
+  sessions: WaterSession[];
+  boats: Map<string, SessionBoat[]>;
+  saved: SavedBoatRecord[];
+  names: Map<string, string>;
+  unseated: { session: WaterSession; people: ClubMember[] } | null;
+}
+
+type Open =
+  | { kind: "none" }
+  | { kind: "session"; id: string }
+  | { kind: "new" }
+  | { kind: "boat"; sessionId: string; boatId: string }
+  | { kind: "saved"; id: string };
+
+function openFor(pathname: string): Open | null {
+  if (pathname === "/boats" || pathname === "/boats/") return { kind: "none" };
+  if (matchPath("/boats/new", pathname)) return { kind: "new" };
+  const boat = matchPath("/boats/session/:id/boat/:boatId", pathname);
+  if (boat) return { kind: "boat", sessionId: boat.params.id!, boatId: boat.params.boatId! };
+  const session = matchPath("/boats/session/:id", pathname);
+  if (session) return { kind: "session", id: session.params.id! };
+  const saved = matchPath("/boats/saved/:id", pathname);
+  if (saved) return { kind: "saved", id: saved.params.id! };
+  return null;
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : "");
+
+export function BoatsPage({ clubId, client, now }: { clubId: string; client?: SupabaseClient; now?: Date }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [query] = useSearchParams();
+  const found = openFor(location.pathname);
+
+  const [tab, setTab] = useState<Tab>(found?.kind === "saved" ? "saved" : "sessions");
+  const [data, setData] = useState<Loaded | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reloads, setReloads] = useState(0);
+  const [asking, setAsking] = useState<{ title: string; message: string; remove: () => Promise<void> } | null>(null);
+
+  // Only the latest load applies; the page keeps what it shows while a newer one is on its way.
+  useEffect(() => {
+    let current = true;
+    (async () => {
+      try {
+        const supabase = client ?? getSupabase();
+        const clock = now ?? new Date();
+        const start = new Date(clock.getFullYear(), clock.getMonth(), clock.getDate());
+        const [sessions, saved, members] = await Promise.all([sessionsFrom(supabase, clubId, start), readSavedBoats(supabase, clubId), loadMembers(supabase, clubId)]);
+        const boatList = await boatsOfSessions(supabase, sessions.map((s) => s.id));
+        const boats = new Map<string, SessionBoat[]>();
+        for (const b of boatList) boats.set(b.sessionId, [...(boats.get(b.sessionId) ?? []), b]);
+        const availability = sessions[0] ? await availabilityOf(supabase, sessions[0]) : null;
+        if (!current) return;
+        setData({
+          sessions, boats, saved, names: new Map(members.map((m) => [m.id, m.displayName])),
+          unseated: unseatedFor(sessions[0], availability, boats, members),
+        });
+        setError(null);
+      } catch (e) {
+        if (current) setError(`Couldn’t load boats. ${message(e)}`.trim());
+      }
+    })();
+    return () => {
+      current = false;
+    };
+    // The list reads again when the open page changes (a boat crewed, a session saved), and when it says so.
+  }, [clubId, client, now, location.pathname, reloads]);
+
+  const onChanged = useMemo(() => () => setReloads((n) => n + 1), []);
+  if (found === null) return <Navigate to={links.boats} replace />;
+  const open: Open = found;
+
+  const clock = now ?? new Date();
+  const { today, upcoming } = splitSessions(data?.sessions ?? [], clock);
+  const openBoatId = open.kind === "boat" ? open.boatId : null;
+  const openSavedId = open.kind === "saved" ? open.id : null;
+
+  async function removeSessionBoat(boat: SessionBoat) {
+    try {
+      await deleteSessionBoat(client ?? getSupabase(), boat.id);
+      onChanged();
+      setError(null);
+    } catch (e) {
+      setError(`Couldn’t delete the boat. ${message(e)}`.trim());
+    }
+  }
+
+  async function removeSavedBoat(id: string) {
+    try {
+      await deleteSavedBoat(client ?? getSupabase(), id);
+      onChanged();
+      setError(null);
+    } catch (e) {
+      setError(`Couldn’t delete the boat. ${message(e)}`.trim());
+    }
+  }
+
+  function sessionCard(session: WaterSession) {
+    const boats = data?.boats.get(session.id) ?? [];
+    return (
+      <div className={`bt-card${open.kind === "session" && open.id === session.id ? " bt-card-open" : ""}`} key={session.id}>
+        <Link className="bt-card-head" to={links.waterSession(session.id)}>
+          <span className="bt-card-row">
+            <span className="bt-when num">{whenOf(session)}</span>
+            <span className="bt-water">Water</span>
+          </span>
+          <span className="bt-card-title">{session.title}</span>
+          {session.meetAt && <span className="bt-card-sub">Meet at {session.meetAt}</span>}
+          {session.plan && <span className="bt-card-plan">{session.plan}</span>}
+        </Link>
+        {boats.length === 0 ? (
+          <p className="bt-card-empty">No boats yet. Open the session to add them.</p>
+        ) : (
+          <div className="bt-boats">
+            {boats.map((boat) => (
+              <BoatTile key={boat.id} name={boat.name} setup={{ type: boat.boatType, rigging: boat.rigging, sides: boat.sides }} seats={boat.seats}
+                names={data!.names} footer={{ kind: "sent", sent: boat.sentAt !== null }} colour={boat.colour}
+                to={links.sessionBoat(session.id, boat.id)} selected={openBoatId === boat.id}
+                onDelete={() => setAsking({
+                  title: `Delete ${boat.name}?`,
+                  message: "It comes out of the session, and off the Feed of everyone in it.",
+                  remove: () => removeSessionBoat(boat),
+                })} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const sessionsList: ReactNode = (
+    <>
+      {data && data.sessions.length === 0 && (
+        <p className="form-notice">No water sessions coming up. Press New water session to plan one and crew its boats.</p>
+      )}
+      {today.length > 0 && (
+        <>
+          <div className="bt-section"><h2 className="pe-heading">Today</h2><span className="bt-summary num">{sessionsSummary(today, data!.boats)}</span></div>
+          {today.map(sessionCard)}
+        </>
+      )}
+      {upcoming.length > 0 && (
+        <>
+          <div className="bt-section"><h2 className="pe-heading">Upcoming</h2></div>
+          {upcoming.map(sessionCard)}
+        </>
+      )}
+      {data?.unseated && (
+        <>
+          <div className="bt-section">
+            <h2 className="pe-heading">Not in a boat yet</h2>
+            <span className="bt-summary num">{dayLabel(data.unseated.session.startsAt)}</span>
+          </div>
+          <div className="bt-card">
+            <div className="pe-chips bt-chips">
+              {data.unseated.people.map((p) => <span key={p.id} className="bt-person">{p.displayName}</span>)}
+            </div>
+            <p className="bt-card-sub">Going on {weekdayName(data.unseated.session.startsAt)} but not seated in a boat.</p>
+          </div>
+        </>
+      )}
+    </>
+  );
+
+  const savedList: ReactNode = (
+    <>
+      <p className="form-notice">Crews you put out again and again. Add one to a session in a tap, then swap anyone who can’t make it.</p>
+      {data && data.saved.length === 0 ? (
+        <p className="form-notice">No saved boats yet. Save one here, or turn on Keep in Saved boats when you crew a boat.</p>
+      ) : (
+        <div className="bt-card">
+          <div className="bt-boats">
+            {data?.saved.map((boat) => (
+              <BoatTile key={boat.id} name={boat.name} setup={{ type: boat.boatType, rigging: boat.rigging, sides: boat.sides }} seats={boat.seats}
+                names={data.names} footer={{ kind: "uses", count: boat.uses }} colour={boat.colour}
+                to={links.savedBoat(boat.id)} selected={openSavedId === boat.id}
+                onDelete={() => setAsking({
+                  title: `Delete ${boat.name}?`,
+                  message: "It comes out of Saved boats; sessions keep their boats.",
+                  remove: () => removeSavedBoat(boat.id),
+                })} />
+            ))}
+          </div>
+        </div>
+      )}
+      <Link className="bt-button bt-button-link" to={links.savedBoat(null)}>New saved boat</Link>
+    </>
+  );
+
+  const list = (
+    <div className="bt-list">
+      <div className="pe-segments" role="radiogroup" aria-label="Boats">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="radio" aria-checked={tab === t.id} className="pe-segment" onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {data === null ? (error ? null : <p className="form-notice" aria-busy="true">Loading…</p>) : tab === "sessions" ? sessionsList : savedList}
+    </div>
+  );
+
+  const seed = {
+    day: query.get("day") ? parseDay(query.get("day")!) : null,
+    practiceId: query.get("practice"),
+    eventId: query.get("event"),
+  };
+  const withIds = (query.get("with") ?? "").split(",").filter((id) => id !== "");
+  const created = (id: string) => navigate(`${links.waterSession(id)}${withIds.length > 0 ? `?with=${withIds.join(",")}` : ""}`, { replace: true });
+
+  let detail: ReactNode = null;
+  if (open.kind === "session") {
+    detail = <WaterSessionPage key={open.id} clubId={clubId} client={client} sessionId={open.id} withIds={withIds} onChanged={onChanged} />;
+  } else if (open.kind === "new") {
+    detail = (
+      <WaterSessionPage key={`new-${location.search}`} clubId={clubId} client={client} sessionId={null} seed={seed} withIds={withIds}
+        onChanged={onChanged} onCreated={created} onExisting={(id) => navigate(links.waterSession(id), { replace: true })} />
+    );
+  } else if (open.kind === "boat") {
+    detail = <CrewBoatPlaceholder key={open.boatId} sessionId={open.sessionId} />;
+  } else if (open.kind === "saved") {
+    detail = <CrewBoatPlaceholder key={open.id} sessionId={null} />;
+  }
+
+  return (
+    <section className="coach-page bt-page">
+      <div className="bt-head-row">
+        <h1>Boats</h1>
+        <Link className="cal-pill-button" to="/boats/new">New water session</Link>
+      </div>
+      {asking && (
+        <SeriesChoice title={asking.title} message={asking.message}
+          choices={[{ label: "Delete", destructive: true, onChoose: () => { const a = asking; setAsking(null); void a.remove(); } }]}
+          dismissLabel="Cancel" onDismiss={() => setAsking(null)} />
+      )}
+      <SplitView list={list} detail={detail} onBack={() => navigate(links.boats)} />
+    </section>
+  );
+}

@@ -1,0 +1,59 @@
+// Port of DesignSystem/BoatTile.swift: one boat as the Boats page and a water session show it: its name and type, its
+// rigging ("Sculls" for a sculling boat), Sent / Not sent or how often a saved boat has been used, and the boat on its
+// side with first names under the seats, scrolling when longer than the card (decision 88), in the coach's colour for it.
+// The tile opens the boat; its red Delete button (the app's swipe) sits beside it and asks first.
+import { Link } from "react-router-dom";
+import { firstName, riggingLine } from "../rules/boatRules";
+import { label } from "../rules/boatType";
+import type { BoatSeat, BoatSetup } from "../rules/boatType";
+import { RaceBoat } from "./drawing/RaceBoat";
+import { SidewaysBoatStrip } from "./drawing/SidewaysBoatStrip";
+
+export type TileFooter = { kind: "sent"; sent: boolean } | { kind: "uses"; count: number };
+
+export interface BoatTileProps {
+  name: string;
+  setup: BoatSetup;
+  seats: readonly BoatSeat[];
+  /** Names by user id. */
+  names: ReadonlyMap<string, string>;
+  footer: TileFooter;
+  colour: string | null;
+  /** Where the tile leads (crewing the boat). */
+  to: string;
+  /** The wide layout's open boat: a brand edge. */
+  selected?: boolean;
+  onDelete?: () => void;
+  disabled?: boolean;
+}
+
+export function usesText(count: number): string {
+  return count === 1 ? "Used once" : `Used ${count} times`;
+}
+
+export function BoatTile({ name, setup, seats, names, footer, colour, to, selected = false, onDelete, disabled = false }: BoatTileProps) {
+  const bySeat = new Map(seats.map((s) => [s.seat, firstName(names.get(s.userId))]));
+  return (
+    <div className={`bt-tile${selected ? " bt-tile-selected" : ""}`}>
+      <Link className="bt-link" to={to} aria-label={`${name}, ${label(setup.type)}`}>
+        <span className="bt-head">
+          <span className="bt-name">{name}</span>
+          <span className="bt-type num">{label(setup.type)}</span>
+          <span className="bt-spacer" />
+          {footer.kind === "sent" ? (
+            <span className={footer.sent ? "bt-sent bt-sent-yes" : "bt-sent"}>{footer.sent ? "Sent" : "Not sent"}</span>
+          ) : (
+            <span className="bt-uses num">{usesText(footer.count)}</span>
+          )}
+        </span>
+        <span className="bt-rigging">{riggingLine(setup)}</span>
+      </Link>
+      <SidewaysBoatStrip>
+        {(width) => <RaceBoat boat={{ setup, names: bySeat, colour }} minWidth={width} />}
+      </SidewaysBoatStrip>
+      {onDelete && (
+        <button type="button" className="bt-delete" aria-label={`Delete ${name}`} disabled={disabled} onClick={onDelete}>Delete</button>
+      )}
+    </div>
+  );
+}

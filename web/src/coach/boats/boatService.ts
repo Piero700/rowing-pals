@@ -200,7 +200,7 @@ export async function myBoats(client: SupabaseClient, from: Date = new Date()): 
 
 /** Who said they can go to a session (its practice's Available, or its race's yes) and who said they can't, with
  * reasons; null when the session has neither to check against. */
-export async function availabilityOf(client: SupabaseClient, session: WaterSession): Promise<SessionAvailability | null> {
+export async function availabilityOf(client: SupabaseClient, session: Pick<WaterSession, "practiceId" | "eventId">): Promise<SessionAvailability | null> {
   if (session.practiceId) {
     const id = session.practiceId;
     const rows = await pagedIn(client, "attendance_responses", "practice_id, user_id, answer, reason, checked_in_at", "practice_id", [id], ["practice_id", "user_id"]);
