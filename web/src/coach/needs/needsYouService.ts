@@ -1,11 +1,13 @@
 // Reads what Needs you's week lines are worked out from, through the Calendar's own reads: no new query.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "../rules/calendarRules";
+import { boatsOfSessions, sessionsBetween } from "../boats/boatService";
 import { loadClubPractices, loadMarksFor, loadMembers, loadNextWeek, loadWeekStart } from "../calendar/calendarService";
 import { NEEDS } from "../tokens";
 import type { NeedsWeekData } from "./needsYouRules";
 
-/** The club's rowers, next week's answers, and the last four weeks' practices with the register's marks. A database
+/** The club's rowers, next week's answers, the last four weeks' practices with the register's marks, and the water
+ * sessions of the next seven days with their boats (the boats service's own reads). A database
  * error is thrown with the database's own message. */
 export async function loadNeedsWeek(client: SupabaseClient, clubId: string, now: Date = new Date()): Promise<NeedsWeekData> {
   const weekStartsOn = await loadWeekStart(client, clubId);
@@ -16,6 +18,10 @@ export async function loadNeedsWeek(client: SupabaseClient, clubId: string, now:
     loadNextWeek(client, clubId, weekStartsOn, now),
     loadClubPractices(client, clubId, from, addDays(today, 1)),
   ]);
-  const marks = await loadMarksFor(client, practices.filter((p) => !p.cancelled).map((p) => p.id));
-  return { weekStartsOn, members, nextWeek, practices, marks };
+  const [marks, sessions] = await Promise.all([
+    loadMarksFor(client, practices.filter((p) => !p.cancelled).map((p) => p.id)),
+    sessionsBetween(client, clubId, today, addDays(today, NEEDS.boatDays)),
+  ]);
+  const boats = await boatsOfSessions(client, sessions.map((s) => s.id));
+  return { weekStartsOn, members, nextWeek, practices, marks, water: { sessions, boats } };
 }

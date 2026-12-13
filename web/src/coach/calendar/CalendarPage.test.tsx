@@ -147,6 +147,13 @@ describe("the day", () => {
     expect(screen.queryByText(/^Water · Water$/)).not.toBeInTheDocument();
   });
 
+  it("practiceCardBoatsLine", async () => {
+    const p = practice(at(2026, 12, 4, 6, 30), { title: "Water", minutes: 90 });
+    const s = water(at(2026, 12, 4, 6, 30), { practiceId: p.id });
+    await open({ ...emptyMonth(), practices: [p], waterSessions: [s], waterBoats: { [s.id]: { boats: 2, rowers: 9, sent: 2 } } });
+    expect(await screen.findByRole("link", { name: /Boats/ })).toHaveTextContent("2 boats crewed · 9 rowers · sent");
+  });
+
   it("aLandSessionOutsideAPracticeHasItsOwnCardWithNotepad", async () => {
     const w = { ...workout("18:00:00", "2026-12-04"), title: "Pyramid" };
     await open({ ...emptyMonth(), workouts: [w] });

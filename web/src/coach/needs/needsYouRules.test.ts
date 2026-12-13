@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { at, practice } from "../rules/testFixtures";
-import { FILTERS, isAmber, linesFor, nextWeekDays, totals, weekLines } from "./needsYouRules";
+import { boatLines, FILTERS, isAmber, linesFor, nextWeekDays, totals, weekLines } from "./needsYouRules";
 import { mark, member, nextWeekFor, pastFour, TODAY, weekData } from "./testData";
 
 describe("not answered", () => {
@@ -113,11 +113,12 @@ describe("totals and filters", () => {
     expect(result.map((t) => [t.filter, t.value, t.sub])).toEqual([
       ["notAnswered", "1 of 3", "Tap to see who hasn’t"],
       ["comingLess", "50%", "1 rower under 70%"],
+      ["emptySeats", "0", "Water sessions in the next 7 days"],
     ]);
   });
 
   test("totalsStateNothingMadeUpWithNoData", () => {
-    expect(totals(weekData(), [], TODAY).map((t) => [t.value, t.sub])).toEqual([["–", "No practices next week"], ["–", "0 rowers under 70%"]]);
+    expect(totals(weekData(), [], TODAY).map((t) => [t.value, t.sub])).toEqual([["–", "No practices next week"], ["–", "0 rowers under 70%"], ["0", "Water sessions in the next 7 days"]]);
   });
 
   test("filtersShowTheirLinesAndOnlyBuiltChipsAreLive", () => {
@@ -128,7 +129,7 @@ describe("totals and filters", () => {
     expect(linesFor(lines, "all")).toHaveLength(2);
     expect(linesFor(lines, "notAnswered").map((l) => l.kind)).toEqual(["notAnswered"]);
     expect(linesFor(lines, "comingLess").map((l) => l.kind)).toEqual(["comingLess"]);
-    expect(FILTERS.filter((f) => f.live).map((f) => f.id)).toEqual(["all", "notAnswered", "comingLess"]);
+    expect(FILTERS.filter((f) => f.live).map((f) => f.id)).toEqual(["all", "notAnswered", "comingLess", "emptySeats"]);
   });
 });
 
@@ -145,5 +146,39 @@ describe("next week", () => {
     expect(days.map((d) => d.label)).toEqual(["Mon 14 Dec", "Tue 15 Dec", "Wed 16 Dec", "Thu 17 Dec", "Fri 18 Dec", "Sat 19 Dec", "Sun 20 Dec"]);
     expect(days[1].practices).toEqual([{ id: p.id, time: "06:30", title: "Water", available: 1, audience: 4, amber: true }]);
     expect(days[0].practices).toEqual([]);
+  });
+});
+
+describe("boat lines", () => {
+  const session = (id: string, startsAt: Date, title = "Water") => ({ id, clubId: "c", practiceId: null, eventId: null, title, startsAt, endsAt: new Date(startsAt.getTime() + 36e5), meetAt: null, plan: null, createdBy: null });
+  const boat = (id: string, sessionId: string, filled: number, sentAt: Date | null = at(2026, 12, 12, 9)) => ({
+    id, sessionId, position: 0, name: `Boat ${id}`, boatType: "4-" as const, rigging: "stroke" as const, sides: null, savedBoatId: null, sentAt,
+    colour: null, seats: Array.from({ length: filled }, (_, i) => ({ seat: i + 1, userId: `u${i}` })),
+  });
+  const lines = (sessions: ReturnType<typeof session>[], boats: ReturnType<typeof boat>[]) => boatLines(weekData({ water: { sessions, boats } }), TODAY);
+
+  test("boatLinesNextSevenDays", () => {
+    const s = session("s1", at(2026, 12, 14, 6, 30));
+    // An empty seat, and a full boat not sent, are both unfinished; a full, sent boat is finished.
+    expect(lines([s], [boat("a", "s1", 3)]).map((l) => [l.kind, l.boatId, l.emptySeats])).toEqual([["boatUnfinished", "a", 1]]);
+    expect(lines([s], [boat("a", "s1", 4, null)]).map((l) => [l.kind, l.text])).toEqual([["boatUnfinished", "Water: Not sent to the crew yet"]]);
+    expect(lines([s], [boat("a", "s1", 4)])).toEqual([]);
+    // No boats: not crewed.
+    expect(lines([s], []).map((l) => [l.kind, l.sessionId, l.text, l.fix])).toEqual([["notCrewed", "s1", "Not crewed yet", "crewBoat"]]);
+    // Today counts; day 8 (the 20th) does not.
+    expect(lines([session("t", at(2026, 12, 13, 18))], []).length).toBe(1);
+    expect(lines([session("last", at(2026, 12, 19, 23, 0))], []).length).toBe(1);
+    expect(lines([session("late", at(2026, 12, 20, 6, 30))], [])).toEqual([]);
+    expect(lines([session("past", at(2026, 12, 12, 6, 30))], [])).toEqual([]);
+  });
+
+  test("boatsToFinishTotalAndEmptySeatsChip", () => {
+    const a = session("s1", at(2026, 12, 14, 6, 30));
+    const b = session("s2", at(2026, 12, 15, 6, 30));
+    const ls = lines([a, b], [boat("x", "s1", 2), boat("y", "s1", 1)]);
+    const t = totals(weekData({ water: { sessions: [a, b], boats: [] } }), ls, TODAY).find((x) => x.filter === "emptySeats");
+    expect(t?.value).toBe("2"); // s1 (two boats, one session) and s2 (not crewed)
+    expect(FILTERS.find((f) => f.id === "emptySeats")?.live).toBe(true);
+    expect(linesFor(ls, "emptySeats").length).toBe(3);
   });
 });

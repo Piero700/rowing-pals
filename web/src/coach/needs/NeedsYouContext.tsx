@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { getSupabase } from "../../lib/supabase";
 import { NEEDS } from "../tokens";
 import { dismiss as storeDismiss, dismissedKeys, undo as storeUndo } from "./dismissals";
-import { weekLines, type NeedLine, type NeedsWeekData } from "./needsYouRules";
+import { boatLines, weekLines, type NeedLine, type NeedsWeekData } from "./needsYouRules";
 import { loadNeedsWeek } from "./needsYouService";
 
 export interface NeedsYou {
@@ -106,7 +106,7 @@ export function NeedsYouProvider({ clubId, client, now, children }: { clubId: st
   }, [load, syncDay]);
 
   const keyOf = useCallback((line: NeedLine) => `${clubId}:${line.key}`, [clubId]);
-  const lines = useMemo(() => (data ? weekLines(data, today) : []), [data, today]);
+  const lines = useMemo(() => (data ? [...weekLines(data, today), ...boatLines(data, today)] : []), [data, today]);
   const value = useMemo<NeedsYou>(() => {
     const isDone = (l: NeedLine) => cleared.includes(keyOf(l));
     // A cleared key whose line is gone isn't counted; its line coming back tomorrow is handled by the day's reset.

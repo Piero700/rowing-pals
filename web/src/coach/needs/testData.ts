@@ -22,7 +22,7 @@ export const pastFour = (): Practice[] => [at(2026, 11, 18, 6, 30), at(2026, 11,
 
 export function weekData(o: Partial<NeedsWeekData> = {}): NeedsWeekData {
   return {
-    weekStartsOn: "monday", members: [], nextWeek: { practices: [], audiences: {}, responses: {} }, practices: [], marks: [], ...o,
+    weekStartsOn: "monday", members: [], nextWeek: { practices: [], audiences: {}, responses: {} }, practices: [], marks: [], water: { sessions: [], boats: [] }, ...o,
   };
 }
 

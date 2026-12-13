@@ -80,7 +80,7 @@ describe("Needs you", () => {
     open();
     await screen.findByText("Ben Carter");
     const chips = within(screen.getByRole("group", { name: "Show" })).getAllByRole("button").map((b) => b.textContent);
-    expect(chips).toEqual(["All · 2", "Not answered · 1", "Coming less · 1"]);
+    expect(chips).toEqual(["All · 2", "Not answered · 1", "Coming less · 1", "Empty seats · 0"]);
   });
 
   test("doneTodayUndo", async () => {
@@ -254,5 +254,18 @@ describe("Needs you", () => {
     release(club());
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByText("Ben Carter")).not.toBeInTheDocument();
+  });
+});
+
+describe("Needs you: boat lines", () => {
+  const session = { id: "s1", clubId: "c", practiceId: null, eventId: null, title: "Water", startsAt: at(2026, 12, 14, 6, 30), endsAt: at(2026, 12, 14, 8), meetAt: null, plan: null, createdBy: null };
+  const boat = { id: "b1", sessionId: "s1", position: 0, name: "Four A", boatType: "4-" as const, rigging: "stroke" as const, sides: null, savedBoatId: null, sentAt: null, colour: null, seats: [{ seat: 1, userId: "ben" }] };
+
+  test("aBoatWithEmptySeatsLinksToCrewingAndAnUncrewedSessionToTheSession", async () => {
+    open({ ...weekData(), water: { sessions: [session, { ...session, id: "s2", title: "Erg" }], boats: [boat] } });
+    expect(await screen.findByText("Four A")).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: "Crew boat" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/boats/session/s1/boat/b1", "/boats/session/s2"]);
+    expect(screen.getByText("Boats to finish")).toBeInTheDocument();
   });
 });

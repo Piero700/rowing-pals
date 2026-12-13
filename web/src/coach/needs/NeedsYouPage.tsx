@@ -13,8 +13,8 @@ import { firstName, remindAllLink, remindLink } from "./remind";
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
-/** The line's fix: Remind opens WhatsApp with the message written; Open rower opens the rower. The fixes of later phases
- * (See pieces, Add a test score, Crew boat) get their case when their pages exist. */
+/** The line's fix: Remind opens WhatsApp with the message written; Open rower opens the rower. Crew boat opens the boat or its
+ * session. The fixes of later phases (See pieces, Add a test score) get their case when their pages exist. */
 function FixButton({ line }: { line: NeedLine }) {
   if (line.fix === "remind") {
     return (
@@ -24,6 +24,12 @@ function FixButton({ line }: { line: NeedLine }) {
     );
   }
   if (line.fix === "openRower" && line.rowerId) return <Link className="ny-fix" to={links.rower(line.rowerId)}>{FIX_LABELS.openRower}</Link>;
+  if (line.fix === "crewBoat" && line.sessionId) {
+    // A boat with an empty seat opens its crewing; a boat only unsent, or no boats yet, opens the session (Send, Add boat).
+    const to = line.boatId && (line.emptySeats ?? 0) > 0
+      ? links.sessionBoat(line.sessionId, line.boatId) : links.waterSession(line.sessionId);
+    return <Link className="ny-fix" to={to}>{FIX_LABELS.crewBoat}</Link>;
+  }
   return null;
 }
 
@@ -67,7 +73,7 @@ function TotalCard({ total, picked, onPick }: { total: NeedTotal; picked: boolea
 }
 
 /** Needs you, the home (spec §2.2; the V1 board): one list of what needs the coach, each line with its fix and a ✓. The
- * week's lines are built; boat and progress lines join the same list in later phases. */
+ * week's lines are built; boat lines join the same list, progress lines in a later phase. */
 export function NeedsYouPage() {
   const needs = useNeedsYou();
   const { data, error, today, open, done, refresh } = needs;

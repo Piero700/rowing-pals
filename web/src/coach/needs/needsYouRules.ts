@@ -1,10 +1,13 @@
 // Needs you (spec §2.2): the lines the coach has to deal with, as plain functions of what was loaded. Task 1.11 builds
-// the week's lines (not answered, coming less). Boat lines (Task 2.8) and progress lines (Task 3.8) are added to the
-// same `NeedLine` list by their own functions; nothing here changes when they arrive.
+// the week's lines (not answered, coming less); Task 2.8 adds the boat lines (`boatLines`). Progress lines (Task 3.8)
+// are added to the same `NeedLine` list by their own function.
 import { addDays, counts, dayLabel, dayText, percentText, share, time, totalsOf, weekStart } from "../rules/calendarRules";
 import type { Totals } from "../rules/calendarRules";
 import type { AttendanceMark, ClubMember, Practice, WeekStart } from "../rules/calendarTypes";
+import { seats } from "../rules/boatRules";
 import { rowerGroupOf, type RowerGroup } from "../rules/rowerGroup";
+import type { SessionBoat } from "../boats/boatService";
+import type { WaterSession } from "../rules/calendarTypes";
 import { NEEDS } from "../tokens";
 import type { NextWeekData } from "../calendar/calendarTypes";
 
@@ -23,6 +26,10 @@ export interface NeedLine {
   kind: NeedKind;
   rowerId?: string;
   sessionId?: string;
+  /** The boat a boat line is about; none for "not crewed yet". */
+  boatId?: string;
+  /** How many seats of the boat are empty (a boat line only). */
+  emptySeats?: number;
   text: string;
   fix: NeedFix;
   /** Stable across loads and unique in the list: what a ✓ is remembered by. */
@@ -45,13 +52,13 @@ export const FIX_LABELS: Record<NeedFix, string> = {
 export type FilterId = "all" | "notAnswered" | "comingLess" | "notImproving" | "emptySeats";
 
 /** The filter chips, in order. `live` is false until the phase that makes their lines is built; a chip that cannot have a
- * real count isn't shown. Flip it when Task 2.8 / Task 3.8 add their lines. */
+ * real count isn't shown. Flip it when Task 3.8 adds "Not improving". */
 export const FILTERS: { id: FilterId; label: string; kinds: NeedKind[] | null; live: boolean }[] = [
   { id: "all", label: "All", kinds: null, live: true },
   { id: "notAnswered", label: "Not answered", kinds: ["notAnswered"], live: true },
   { id: "comingLess", label: "Coming less", kinds: ["comingLess"], live: true },
   { id: "notImproving", label: "Not improving", kinds: ["notFaster", "noErgPosts"], live: false },
-  { id: "emptySeats", label: "Empty seats", kinds: ["boatUnfinished", "notCrewed"], live: false },
+  { id: "emptySeats", label: "Empty seats", kinds: ["boatUnfinished", "notCrewed"], live: true },
 ];
 
 /** The lines a filter shows. */
@@ -70,6 +77,8 @@ export interface NeedsWeekData {
   /** The club's practices of the last four weeks (cancelled ones too), and the register's marks for them. */
   practices: Practice[];
   marks: AttendanceMark[];
+  /** The club's water sessions of the next seven days and their boats. */
+  water: { sessions: WaterSession[]; boats: SessionBoat[] };
 }
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -131,6 +140,42 @@ export function weekLines(data: NeedsWeekData, today: Date): NeedLine[] {
   return [...notAnswered, ...comingLess];
 }
 
+/** The boat lines: for each water session starting in the next seven days (today included), "Not crewed yet" when it has
+ * no boats, and for each boat with an empty seat or not sent a line saying which. */
+export function boatLines(data: NeedsWeekData, today: Date): NeedLine[] {
+  const from = startOfDay(today);
+  const to = addDays(from, NEEDS.boatDays);
+  const lines: NeedLine[] = [];
+  for (const session of data.water.sessions) {
+    if (session.startsAt < from || session.startsAt >= to) continue;
+    const when = `${dayLabel(session.startsAt)} ${time(session.startsAt)}`;
+    const boats = data.water.boats.filter((b) => b.sessionId === session.id).sort((a, b) => a.position - b.position);
+    if (boats.length === 0) {
+      lines.push({ kind: "notCrewed", sessionId: session.id, name: session.title, group: null, fix: "crewBoat", key: `notCrewed:${session.id}`,
+        text: "Not crewed yet", facts: [{ label: "When", value: when }] });
+      continue;
+    }
+    for (const boat of boats) {
+      const total = seats(boat.boatType).length;
+      const filled = boat.seats.filter((s) => seats(boat.boatType).includes(s.seat)).length;
+      const empty = Math.max(0, total - filled);
+      const notSent = boat.sentAt === null;
+      if (empty === 0 && !notSent) continue;
+      const reasons = [empty > 0 ? `${empty} empty seat${empty === 1 ? "" : "s"}` : null, notSent ? "not sent to the crew yet" : null].filter(Boolean).join(", ");
+      lines.push({
+        kind: "boatUnfinished", sessionId: session.id, boatId: boat.id, emptySeats: empty, name: boat.name || "Boat", group: null, fix: "crewBoat", key: `boatUnfinished:${boat.id}`,
+        text: `${session.title}: ${reasons.charAt(0).toUpperCase()}${reasons.slice(1)}`,
+        facts: [
+          { label: "When", value: when },
+          { label: "Seats filled", value: `${filled} of ${total}`, tone: empty > 0 ? "warn" : undefined },
+          { label: "Sent", value: notSent ? "Not sent" : "Sent" },
+        ],
+      });
+    }
+  }
+  return lines;
+}
+
 export type TotalTone = "normal" | "warn" | "good";
 
 /** One of the four totals across the top; tapping it sets the filter. */
@@ -142,8 +187,8 @@ export interface NeedTotal {
   tone: TotalTone;
 }
 
-/** The totals the built phases can state. "Getting faster" (Phase 3) and "Boats to finish" (Phase 2) are added when
- * their data exists; none is shown with a made-up number. */
+/** The totals the built phases can state. "Getting faster" (Phase 3) is added when its data exists; none is shown with
+ * a made-up number. */
 export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date): NeedTotal[] {
   const { audience, answered } = nextWeekAnswers(data);
   const everyone = data.members.filter((m) => audience.has(m.id));
@@ -152,6 +197,7 @@ export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date): Nee
   const club = totalsOf(marks, new Set(data.members.map((m) => m.id)));
   const under = lines.filter((l) => l.kind === "comingLess").length;
   const percent = percentText(club);
+  const toFinish = new Set(lines.filter((l) => l.kind === "boatUnfinished" || l.kind === "notCrewed").map((l) => l.sessionId)).size;
   return [
     {
       filter: "notAnswered", label: "Answered next week", tone: "normal",
@@ -162,6 +208,11 @@ export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date): Nee
       filter: "comingLess", label: `Attendance · ${NEEDS.weeks} wks`, tone: under > 0 ? "warn" : "normal",
       value: percent ?? "–",
       sub: `${under} rower${under === 1 ? "" : "s"} under ${Math.round(NEEDS.attendanceBelow * 100)}%`,
+    },
+    {
+      filter: "emptySeats", label: "Boats to finish", tone: toFinish > 0 ? "warn" : "normal",
+      value: String(toFinish),
+      sub: `Water session${toFinish === 1 ? "" : "s"} in the next ${NEEDS.boatDays} days`,
     },
   ];
 }

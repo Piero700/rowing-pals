@@ -560,3 +560,150 @@ pixels. On a narrow window it is one column; check that too.
 
 If anything above didn't match, send a screenshot with the step number. Say which **iPhone** lines you skipped, and the
 window width you used for the 1,440-pixel checks.
+
+## 2. Phase 2: boats (Boats tab, water sessions, crewing, Needs you boat lines)
+
+No migration and no SQL in this phase. You need a coach account, **at least six rowers** in the club (two of them with
+erg posts so they have a **2k pred.**, one a cox if you can), and a **rower** account on the iPhone that is one of the
+six. The **iPhone coach app** on the same account is used for the "same as the phone" checks (marked **iPhone**; skip
+them if you have no iPhone and say so). Do 2.1 to 2.5 on the **laptop** at about 1,440 px wide, 2.6 on the **iPad**.
+
+### 2.1 Make a water session from a practice and from a race
+
+1. Calendar → open a **practice** that is for the whole club (or make one: Add → Practice, **Save**). Scroll to the
+   availability list and click **Plan boats for this session**.
+   - [ ] The Boats tab opens on a **water session** form (the practice's title and time filled in) and the page says it
+     is new.
+2. Press the browser's **Back**, then click **Plan boats for this session** again.
+   - [ ] It opens the **same** session, not a second one. Boats tab → **Upcoming** lists that session once.
+3. Calendar → open a **race** (Add → Race if you have none) → click **Crew boats for this race**.
+   - [ ] A water session opens for the race; click **Crew boats for this race** again from the race: the same session
+     again, still one in the list.
+4. Boats tab → **New water session** (top right). Fill **Title**, **Date**, **Starts**, **Ends**. **Save**.
+   - [ ] The session opens and saves. Press **New water session** again straight away.
+   - [ ] The form is **empty** (no title or times left over from the one you just made).
+
+### 2.2 Crew a boat on the laptop
+
+1. Open a water session → **Add a boat** → pick **Boat type** **4-** and **Rigging** → **Add**. (Or **Saved boats** if
+   you have one.)
+   - [ ] The boat page opens with the boat **drawn top down on open water**, seats numbered from bow, a seat button
+     under each seat, and the **Crew** picker of rowers on the side.
+2. Click the **Save boat** button while the **Boat name** is empty.
+   - [ ] Save boat is **greyed** and the line **Give the boat a name.** shows under it.
+3. Type a **Boat name** ("Four A"). Click seat **1**, then click a rower in the picker. Keep going until all four seats
+   are filled; the picker moves on to the next empty seat each time.
+   - [ ] Each rower appears under their seat as a tag; the rower disappears from the picker's **Not in a boat yet** list
+     (or shows where they already are).
+   - [ ] Each rower in the picker shows **Stroke side · 2k pred. m:ss.s** (or **Predicted times aren't available.**, or
+     **Cox** for a cox), and a seat they don't suit shows a short note instead of failing silently.
+4. Click a seat that holds a rower, then **Empty this seat**.
+   - [ ] The seat empties and the rower is back in the picker.
+5. Click **Save boat**.
+   - [ ] You return to the session; the boat is listed with its crew; there is **no** red error.
+6. Two coaches saving at once: open the **same boat** in a second browser window, put the same rower in a boat in both,
+   save one, then the other.
+   - [ ] The second shows the database's **"X is already in Y."** under **Save boat** and **keeps what you typed**.
+7. Change the **Colour** (leave one boat **Any colour**).
+   - [ ] The boat's shell takes the colour on the page and in the session list. **Any colour** gives the default shell.
+8. Make a second session and click **Delete boat** on one of its boats.
+   - [ ] It **asks first** (Cancel keeps the boat; confirming removes it).
+
+### 2.3 Swap by dragging (laptop mouse first, then iPad in 2.6)
+
+1. In a crewed boat, press and drag a rower's tag from one seat onto another seat that holds someone else.
+   - [ ] The two **swap**; dropping on an empty seat **moves** the rower there. Dropping outside any seat puts the
+     rower back where they were.
+2. **Tap-then-tap** does the same without dragging: click a seat that has a rower, then click another seat.
+   - [ ] Same swap. Nothing needs hover.
+3. Press **Tab** to a seat button.
+   - [ ] A visible **focus ring** shows on it; **Enter** picks it up like a click.
+4. Seat notes: a rower on the wrong side for a seat shows a small pill (**Usually…** or **Cox**).
+   - [ ] The pills read clearly, are not cut off and do not cover the rower's name. **iPhone:** the iPhone shows only
+     the **Usually…** and **Cox** notes; the web may show more, tell me if so.
+
+### 2.4 Send, and the rower's phone
+
+1. On the session page, with at least one crewed boat that is not sent, click **Send to N rowers**.
+   - [ ] The button shows the real number of rowers, then reads **All boats sent** and cannot be pressed again. The
+     boat shows as sent.
+2. On the **rower's iPhone** (the rower you put in the boat):
+   - [ ] A notification **Your boat** arrives (or it shows in the app's alerts); tapping it opens the session with
+     **Your boat**: the shell with their seat.
+   - [ ] The boat shows on the **Feed** (a boat card with the crew), drawn like the web page's boat.
+3. Change one seat after sending and press **Send** again.
+   - [ ] It offers to send to the changed rowers only, not everyone.
+4. **iPhone:** open the same boat in the coach's iPhone app.
+   - [ ] The **2k** under each seat name is the **same time** as on the web page for every rower.
+
+### 2.5 Needs you: the boat lines
+
+1. Make a session for tomorrow with **no boats**, and another for tomorrow with a four that has **one empty seat**,
+   and a third with a **full four that is not sent**. Make a fourth **eight days from today** with no boats.
+2. Open **Needs you**.
+   - [ ] The third total is **Boats to finish**, the number of those sessions: **3** (the eighth day's is not counted).
+   - [ ] A chip **Empty seats · 3** shows. **All** includes the three lines.
+   - [ ] The no-boats session reads **Not crewed yet**; the four reads **<title>: 1 empty seat, not sent to the crew yet**
+     (or the matching words); the full one reads **Not sent to the crew yet**.
+3. Click each line's name.
+   - [ ] **When**, **Seats filled** (amber when not full) and **Sent** show.
+4. Click **Crew boat** on the empty-seat line, then the not-crewed line, then the not-sent line.
+   - [ ] The first opens that **boat's crewing page**; the other two open the **water session** (where **Send** and **Add
+     a boat** are).
+5. Click the total **Boats to finish**.
+   - [ ] The filter changes to **Empty seats**.
+6. Crew and send everything.
+   - [ ] On return to Needs you the three lines are gone and **Boats to finish** says **0**.
+7. Click the ✓ on a boat line.
+   - [ ] It moves to **Done today: N**; **Undo** brings it back.
+8. Calendar → the practice you planned boats for.
+   - [ ] Its card has a **Boats** row reading, for example, **2 boats crewed · 9 rowers · sent** (**1 of 2 sent**, **not
+     sent**, or **No boats yet** as the state is). **iPhone:** the same words on the coach's Calendar.
+
+### 2.6 iPad (held sideways, then upright)
+
+1. Boats tab → open a session → open a boat.
+   - [ ] The boat is drawn and the seat buttons are at least as big as a finger (44 px); the picker fits beside or
+     under it.
+2. Touch-and-hold a rower's tag for about half a second, then drag it onto another seat.
+   - [ ] The tag lifts and follows your finger; letting go swaps or moves it. **A plain swipe or scroll does not pick
+     the tag up.**
+3. Do 2.3 step 2 (tap, then tap) with your finger.
+   - [ ] Same result with no dragging.
+4. Add an **8+**. Drag a rower while the eight is wider than the screen.
+   - [ ] The eight scrolls sideways. **Dragging over the edge does not scroll it by itself** (a known limit): scroll
+     first, then drag. Tell me if that is a problem.
+5. Try the leave warning: change a seat and close the tab or press the browser's back.
+   - [ ] The browser's own **leave warning** appears. Leaving without changes shows none.
+
+### 2.7 Look: all eight boats, dark and light
+
+Do this in dark, then switch the device to light and do it again.
+
+1. Make one boat of each type: **1x, 2x, 2-, 4-, 4+, 4x, 4x+, 8+**, each with a full crew, in one session. Open the
+   session list and then each boat's crewing page.
+   - [ ] On both pages every boat is drawn **top down on water**, to **one scale** (an eight is longer than a single),
+     crew balanced, with the seat tags under it, and the coxed boats show a cox.
+   - [ ] The **water panel's corners** are rounded and the water fills the panel to its edges (no square patch or gap).
+   - [ ] Colours, shell shape, oars and names are legible in dark and in light.
+2. **iPhone:** open the same session on the coach's iPhone, **Boats**, and the same boats on the **Feed** as the rower.
+   - [ ] Each boat type looks the same on the web as on the phone (same shape, side of the oars, seat order, tags).
+3. At **1,440 px** wide, open the **8+**'s crewing page, then repeat on the iPad width.
+   - [ ] The eight fits (or scrolls sideways in its own strip) with no seat cut off and no overlap of tags or buttons.
+4. Open the **Boats** tab with no session picked, on a wide window.
+   - [ ] The detail beside the list shows **today's first boat** if there is one (the default boat); with none, a
+     neutral empty state, not an error.
+5. Saved boats: **Boats** tab → **Saved boats** → **New saved boat**. Save, then open it, change and **Save boat**.
+   - [ ] The list updates at once; **Delete boat** asks first.
+
+### Added beyond the iPhone: keep or drop?
+
+Tell me for each whether to keep it or drop it:
+
+- A **New water session** button in the Boats tab's header (the iPhone starts one from the Calendar).
+- **Delete boat** and the session's boat delete **ask first** (on the iPhone they delete on swipe).
+- **Give the boat a name.** under the disabled **Save boat**.
+- The label **Any colour** in the colour picker.
+
+**Not testable yet:** Compare opening the crewing page with rowers at the top of the picker (`?with=`) comes with
+Compare in Phase 3, so it is checked in Phase 3's section.
