@@ -455,12 +455,11 @@ describe("land sessions, squads and next week", () => {
     expect(q.calls).toContainEqual(["lte", ["workout_date", "2027-01-03"]]);
   });
 
-  it("squadNamesAreReadAndAFailureLeavesThemOut", async () => {
+  it("squadNamesAreReadAndAFailureFailsTheLoad", async () => {
     const f = fake({ clubs: [{ week_starts_on: "monday" }], squads: [{ id: "s-1", name: "Novice men" }] });
     expect((await loadMonth(f.client, "c-1", new Date(2026, 11, 1))).squadNames).toEqual({ "s-1": "Novice men" });
-    vi.spyOn(console, "warn").mockImplementation(() => {});
     const g = fake({ clubs: [{ week_starts_on: "monday" }], squads: () => ({ data: null, error: db("no squads") }) });
-    expect((await loadMonth(g.client, "c-1", new Date(2026, 11, 1))).squadNames).toEqual({});
+    await expect(loadMonth(g.client, "c-1", new Date(2026, 11, 1))).rejects.toThrow("no squads");
   });
 
   it("nextWeekIsTheWeekAfterThisOne", async () => {

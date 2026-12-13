@@ -96,7 +96,7 @@ export function MonthCard({ data, month, selected, today, onSelect, onMonth }: P
         <span className="cal-key-item"><CalIcon name="check" className="cal-key-tick" weight={2.6} />Available</span>
       </div>
       <p className="cal-note">
-        Weeks start on {startsOn === "monday" ? "Monday" : "Sunday"}: change it under Club. Tap a day to open its week.
+        Weeks start on {startsOn === "monday" ? "Monday" : "Sunday"}: change it in Club → Season. Tap a day to open its week.
       </p>
     </div>
   );

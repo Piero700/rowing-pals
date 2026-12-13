@@ -224,16 +224,11 @@ async function workoutsOf(client: SupabaseClient, clubId: string, first: string,
   }));
 }
 
-/** The club's squads' names by id; a failed read leaves them out (the Calendar still shows). */
+/** The club's squads' names by id; a failed read fails the load, as on the iPhone. */
 async function squadNamesOf(client: SupabaseClient, clubId: string): Promise<Record<string, string>> {
-  try {
-    const rows = await paged<Json>((a, b) =>
-      client.from("squads").select("id, name").eq("club_id", clubId).order("name").order("id").range(a, b) as unknown as Rows);
-    return Object.fromEntries(rows.map((r) => [str(r, "id"), str(r, "name")]));
-  } catch (e) {
-    console.warn("Squads couldn't be read:", toError(e).message);
-    return {};
-  }
+  const rows = await paged<Json>((a, b) =>
+    client.from("squads").select("id, name").eq("club_id", clubId).order("name").order("id").range(a, b) as unknown as Rows);
+  return Object.fromEntries(rows.map((r) => [str(r, "id"), str(r, "name")]));
 }
 
 /** The month's Calendar as the iPhone's coach calendar loads it: every day its weeks show, with who each practice and

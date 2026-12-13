@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, vi } from "vitest";
 import type { Practice } from "../rules/calendarTypes";
 import { at, event, practice, water, workout } from "../rules/testFixtures";
@@ -228,6 +228,62 @@ describe("the page", () => {
     await open(emptyMonth());
     expect(await screen.findByRole("heading", { name: "Announcements" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Challenges" })).toBeInTheDocument();
+  });
+
+  it("aSlowerEarlierMonthNeverOverwritesTheCurrentOne", async () => {
+    const jan = practice(at(2027, 1, 5, 6, 30), { title: "Jan practice" });
+    const feb = practice(at(2027, 2, 9, 6, 30), { title: "Feb practice" });
+    let resolveJan: (m: MonthData) => void = () => {};
+    loadMonth.mockResolvedValueOnce(emptyMonth());
+    loadMonth.mockImplementationOnce(() => new Promise<MonthData>((r) => { resolveJan = r; }));
+    loadMonth.mockResolvedValueOnce({ ...emptyMonth(), practices: [feb] });
+    loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
+    render(
+      <MemoryRouter initialEntries={["/calendar/2026-12-04"]}>
+        <Link to="/calendar/2027-01-05">go jan</Link>
+        <Link to="/calendar/2027-02-09">go feb</Link>
+        <Routes><Route path="/calendar/:day" element={<CalendarPage clubId="c-1" now={NOW} />} /></Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { name: "December 2026" });
+    fireEvent.click(screen.getByText("go jan"));
+    // While January loads, December's month is not left on screen.
+    expect(screen.queryByRole("heading", { name: "December 2026" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("go feb"));
+    expect(await screen.findByRole("heading", { name: "February 2027" })).toBeInTheDocument();
+    resolveJan({ ...emptyMonth(), practices: [jan] });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByRole("heading", { name: "February 2027" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "January 2027" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Feb practice/)).toBeInTheDocument();
+    expect(screen.queryByText(/Jan practice/)).not.toBeInTheDocument();
+  });
+
+  it("aFailedNextWeekFailsTheLoadToo", async () => {
+    loadMonth.mockResolvedValue(emptyMonth());
+    loadNextWeek.mockRejectedValue(new Error("no attendance"));
+    render(<MemoryRouter initialEntries={["/calendar"]}><Routes><Route path="/calendar" element={<CalendarPage clubId="c-1" now={NOW} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load the calendar. no attendance");
+  });
+
+  it("afterAFailedLoadThereIsNoLoadingAndTryAgainReloads", async () => {
+    loadMonth.mockRejectedValueOnce(new Error("offline"));
+    loadMonth.mockResolvedValueOnce(emptyMonth());
+    loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
+    render(<MemoryRouter initialEntries={["/calendar"]}><Routes><Route path="/calendar" element={<CalendarPage clubId="c-1" now={NOW} />} /></Routes></MemoryRouter>);
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "December 2026" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("todayAppearsWhenAnotherWeekIsOpenAndGoesBack", async () => {
+    await open(emptyMonth(), "/calendar/2026-12-16");
+    const today = await screen.findByRole("button", { name: "Today" });
+    fireEvent.click(today);
+    expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-04");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Today" })).not.toBeInTheDocument());
   });
 
   it("aFailedLoadSaysSo", async () => {

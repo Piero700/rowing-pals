@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { dayText, parseDay } from "../rules/calendarRules";
@@ -31,29 +31,33 @@ export function CalendarPage({ clubId, client, now }: { clubId: string; client?:
   const [error, setError] = useState<string | null>(null);
   const monthKey = dayText(month);
 
-  const load = useCallback(async () => {
-    const supabase = client ?? getSupabase();
+  const [tries, setTries] = useState(0);
+
+  // Only the load for the month on show applies: a slower answer for an earlier month is dropped, and the old month's
+  // rows never sit under the new month's grid.
+  useEffect(() => {
+    let current = true;
     const first = parseDay(monthKey);
     if (!first) return;
-    try {
-      const loaded = await loadMonth(supabase, clubId, first);
-      setData(loaded);
-      setError(null);
-      // Next week is an extra: without it the month still shows.
+    setData(null);
+    setNextWeek(null);
+    setError(null);
+    (async () => {
       try {
-        setNextWeek(await loadNextWeek(supabase, clubId, loaded.weekStartsOn, now ?? new Date()));
+        const supabase = client ?? getSupabase();
+        const loaded = await loadMonth(supabase, clubId, first);
+        const next = await loadNextWeek(supabase, clubId, loaded.weekStartsOn, now ?? new Date());
+        if (!current) return;
+        setData(loaded);
+        setNextWeek(next);
       } catch (e) {
-        console.warn("Next week couldn't be read:", e instanceof Error ? e.message : e);
-        setNextWeek(null);
+        if (current) setError(`Couldn’t load the calendar. ${e instanceof Error ? e.message : ""}`.trim());
       }
-    } catch (e) {
-      setError(`Couldn’t load the calendar. ${e instanceof Error ? e.message : ""}`.trim());
-    }
-  }, [client, clubId, monthKey, now]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+    })();
+    return () => {
+      current = false;
+    };
+  }, [client, clubId, monthKey, now, tries]);
 
   const select = (day: Date) => navigate(links.day(day));
   const showMonth = (by: number) => {
@@ -66,9 +70,7 @@ export function CalendarPage({ clubId, client, now }: { clubId: string; client?:
   const monthCard = data && (
     <MonthCard data={data} month={month} selected={selected} today={today} onSelect={select} onMonth={showMonth} />
   );
-  const daySections = (
-    <DaySections data={data} days={days} today={today} />
-  );
+  const daySections = error ? null : <DaySections data={data} days={days} today={today} />;
   const below = <BelowMonth data={data} nextWeek={nextWeek} today={today} />;
 
   return (
@@ -86,10 +88,15 @@ export function CalendarPage({ clubId, client, now }: { clubId: string; client?:
           </Link>
         </div>
       </div>
-      {error && <p className="cal-error" role="alert">{error}</p>}
+      {error && (
+        <div className="cal-error-row">
+          <p className="cal-error" role="alert">{error}</p>
+          <button type="button" className="cal-text-button" onClick={() => setTries(tries + 1)}>Try again</button>
+        </div>
+      )}
       <div className={wide ? "cal-layout cal-wide" : "cal-layout"}>
         <div className="cal-main">
-          {monthCard ?? <p className="cal-note" aria-busy="true">Loading…</p>}
+          {monthCard ?? (error ? null : <p className="cal-note" aria-busy="true">Loading…</p>)}
           {wide && below}
         </div>
         <div className="cal-days">{daySections}</div>

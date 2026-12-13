@@ -1112,3 +1112,9 @@ a {
   color: var(--ink-secondary);
   font-size: var(--font-footnote);
 }
+
+.cal-error-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
