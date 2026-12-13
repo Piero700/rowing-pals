@@ -17,10 +17,15 @@ export function computePredictions(data: RosterData, asOfs: readonly Date[]): Sq
     list.push(row);
     sessionsBy.set(user_id, list);
   }
+  const bestsBy = new Map<string, DeclaredBest[]>();
+  for (const best of data.declaredBests) {
+    const list = bestsBy.get(best.user_id ?? "") ?? [];
+    list.push(best);
+    bestsBy.set(best.user_id ?? "", list);
+  }
   const result: SquadPredictions = new Map();
   for (const profile of data.profiles) {
-    const bests: DeclaredBest[] = data.declaredBests.filter((b) => b.user_id === profile.id);
-    const history = historyFrom(sessionsBy.get(profile.id) ?? [], bests);
+    const history = historyFrom(sessionsBy.get(profile.id) ?? [], bestsBy.get(profile.id) ?? []);
     const perDay = new Map<string, Prediction | null>();
     for (const asOf of asOfs) {
       const athlete = athleteFrom(profile.gender, data.privateDetails[profile.id], asOf);

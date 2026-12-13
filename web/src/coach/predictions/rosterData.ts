@@ -76,20 +76,24 @@ function daysBefore(asOf: Date, days: number): string {
   return isoDay(earliest);
 }
 
+/** Reads the club's roster and the last `daysBeforeAsOf` days of sessions before `asOf`. `asOf` must be the EARLIEST
+ *  day a caller will ask a prediction for (every later day then has its full 90-day window); callers pass it. */
 export async function loadRosterData(
   client: SupabaseClient,
   clubId: string,
   asOf: Date,
   daysBeforeAsOf = historyDays,
 ): Promise<RosterData> {
-  const profilesRead = await client
-    .from("profiles")
-    .select("id, display_name, avatar_path, category, gender, is_private, is_coach, weekly_target_m, created_at")
-    .eq("club_id", clubId)
-    // Coach-only accounts aren't rowers to coach (decision 34).
-    .eq("is_rower", true);
-  if (profilesRead.error) throw failure(profilesRead.error);
-  const profiles = (profilesRead.data ?? []) as RosterProfile[];
+  const profiles = await paged<RosterProfile>((from, to) =>
+    client
+      .from("profiles")
+      .select("id, display_name, avatar_path, category, gender, is_private, is_coach, weekly_target_m, created_at")
+      .eq("club_id", clubId)
+      // Coach-only accounts aren't rowers to coach (decision 34).
+      .eq("is_rower", true)
+      .order("id")
+      .range(from, to),
+  );
 
   const squadsRead = await client.from("squads").select("id, name, squad_members(user_id)").eq("club_id", clubId);
   if (squadsRead.error) throw failure(squadsRead.error);
@@ -105,7 +109,7 @@ export async function loadRosterData(
   const since = daysBefore(asOf, totalsDays);
   // Sessions reach back further: the engine's personal Paul's Law reads 90 days of all-out pieces (v1.7).
   const sessionsSince = daysBefore(asOf, daysBeforeAsOf);
-  const [totals, sessions, twoKs, privateRead, bestsRead] = await Promise.all([
+  const [totals, sessions, twoKs, privateRead, declaredBests] = await Promise.all([
     paged<DailyTotal>((from, to) =>
       client.from("daily_totals").select("user_id, day, distance_m, session_count")
         .in("user_id", ids).gte("day", since).order("user_id").order("day").range(from, to),
@@ -116,11 +120,14 @@ export async function loadRosterData(
     ),
     paged<TestRow>((from, to) =>
       client.from("test_results").select("user_id, distance_key, distance_m, time_ms, split_ms, set_at")
-        .in("user_id", ids).eq("distance_key", "2k").order("user_id").order("set_at").range(from, to),
+        .in("user_id", ids).eq("distance_key", "2k").order("user_id").order("set_at").order("id").range(from, to),
     ),
     // Before the coaching migration a coach can't read these; predictions then use sessions alone.
     client.rpc("coach_athlete_details", { p_users: ids }),
-    client.from("declared_bests").select().in("user_id", ids),
+    // Before the migration this can't be read: no bests, not a failure.
+    paged<DeclaredBest>((from, to) =>
+      client.from("declared_bests").select().in("user_id", ids).order("id").range(from, to),
+    ).catch(() => [] as DeclaredBest[]),
   ]);
 
   const privateDetails: Record<string, AthleteDetails> = {};
@@ -129,7 +136,6 @@ export async function loadRosterData(
       privateDetails[row.user_id] = { birth_date: row.birth_date, weight_kg: row.weight_kg };
     }
   }
-  const declaredBests = bestsRead.error ? [] : ((bestsRead.data ?? []) as DeclaredBest[]);
 
   return { profiles, squads, totals, sessions, twoKs, privateDetails, declaredBests };
 }
