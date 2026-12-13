@@ -298,3 +298,39 @@ export async function testResults(client: SupabaseClient, userId: string, distan
     throw failure(error);
   }
 }
+
+// MARK: - Coach-entered test scores (decision 117, coach web app 2.17)
+
+/** One of a rower's typed-in bests (`declared_bests`) that a coach entered. */
+export interface DeclaredBestRow {
+  id: string;
+  distanceM: number;
+  timeMs: number;
+  /** "YYYY-MM-DD": the day it was rowed. */
+  setOn: string;
+  /** The coach who typed it in. */
+  enteredBy: string;
+}
+
+/** The scores coaches typed in for one rower, newest first. A coach can read all of a rower's bests (`coach_read`); only
+ *  the ones with `entered_by` are listed, the rower's own are theirs to manage. Needs the coach-entered-bests migration. */
+export async function coachEnteredBests(client: SupabaseClient, userId: string): Promise<DeclaredBestRow[]> {
+  const { data, error } = await client.from("declared_bests").select("id, distance_m, time_ms, set_on, entered_by")
+    .eq("user_id", userId).not("entered_by", "is", null).order("set_on", { ascending: false }).order("id");
+  if (error) throw failure(error);
+  return ((data ?? []) as { id: string; distance_m: number; time_ms: number; set_on: string; entered_by: string }[])
+    .map((r) => ({ id: r.id, distanceM: r.distance_m, timeMs: r.time_ms, setOn: r.set_on, enteredBy: r.entered_by }));
+}
+
+/** `coach_set_declared_best`: types in a rower's score for one test, replacing their best for that test. The database's
+ *  message (distance, time, date or "You can only add scores for rowers you coach.") comes back unchanged. */
+export async function coachSetDeclaredBest(client: SupabaseClient, userId: string, distanceM: number, durationMs: number, on: string): Promise<void> {
+  const { error } = await client.rpc("coach_set_declared_best", { p_user: userId, p_distance_m: distanceM, p_duration_ms: durationMs, p_on: on });
+  if (error) throw failure(error);
+}
+
+/** `coach_delete_declared_best`: removes a score a coach typed in. */
+export async function coachDeleteDeclaredBest(client: SupabaseClient, id: string): Promise<void> {
+  const { error } = await client.rpc("coach_delete_declared_best", { p_id: id });
+  if (error) throw failure(error);
+}

@@ -10,12 +10,12 @@ import type { WeekStart } from "../rules/calendarRules";
 import type { WorkoutAttendance } from "../rules/calendarTypes";
 import * as Rules from "../rules/coachingRules";
 import type { CoachRower, RosterSort } from "../rules/coachingRules";
-import { Placeholder } from "../shell/Placeholder";
 import { SplitView } from "../shell/SplitView";
 import { useWide } from "../shell/useWide";
 import { makeRower } from "./makeRower";
 import { RosterFilters } from "./RosterFilters";
 import { PBHistoryPage } from "./PBHistoryPage";
+import { AddTestScoreDialog } from "./AddTestScoreDialog";
 import { PostPage } from "./PostPage";
 import { RowerPage } from "./RowerPage";
 import { RowerRow } from "./RowerRow";
@@ -88,6 +88,17 @@ export function RowersPage(
       current = false;
     };
   }, [client, clubId, asOf, tries]);
+
+  // A saved test score: the roster is read again, which works the predictions out again with it (the page holds, as on
+  // load, until they are done, then shows the rower with the score and their new prediction).
+  async function refreshAfterScore() {
+    try {
+      const data = await loadRosterData(client ?? getSupabase(), clubId, asOfRef.current);
+      setLoaded((prev) => (prev ? { ...prev, data } : prev));
+    } catch {
+      setTries((n) => n + 1); // the full load shows its own error if the read still fails
+    }
+  }
 
   const { predictions, error: predictionError, settledFor } = usePredictions(loaded?.data ?? null, asOfs, runner);
 
@@ -168,13 +179,18 @@ export function RowersPage(
     detail = selected ? (
       subPage === "pb" && subId ? (
         <PBHistoryPage key={`${selected.id}/${subId}`} rowerId={selected.id} testKey={subId} clubId={clubId} client={client} now={now} />
-      ) : subPage === "test" ? (
-        // Add a test score (Compare's "No erg posts" cell, Task 3.7 builds the form).
-        <Placeholder title="Add a test score" />
       ) : subPage === "post" && subId ? (
         <PostPage key={`${selected.id}/${subId}`} rowerId={selected.id} sessionId={subId} clubId={clubId} client={client} now={now} />
       ) : (
-        <RowerPage key={selected.id} rower={selected} data={loaded.data} startsOn={loaded.startsOn} asOf={asOf} clubId={clubId} client={client} />
+        <>
+          <RowerPage key={selected.id} rower={selected} data={loaded.data} startsOn={loaded.startsOn} asOf={asOf} clubId={clubId} client={client} onScoresChanged={refreshAfterScore} />
+          {subPage === "test" && subId === "new" && (
+            <AddTestScoreDialog
+              rowerId={selected.id} rowerName={selected.displayName} clubId={clubId} client={client} today={asOf}
+              onSaved={refreshAfterScore} onClose={() => navigate(links.rower(selected.id))}
+            />
+          )}
+        </>
       )
     ) : (
       <p className="cal-error" role="alert">That rower isn’t in your club.</p>

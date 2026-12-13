@@ -15,9 +15,12 @@ const loadWeekStart = vi.fn();
 vi.mock("../calendar/calendarService", () => ({ loadWeekStart: (...a: unknown[]) => loadWeekStart(...a) }));
 const rosterAttendance = vi.fn();
 const athleteDetails = vi.fn();
+const coachSetDeclaredBest = vi.fn();
 vi.mock("./rowersService", () => ({
   rosterAttendance: (...a: unknown[]) => rosterAttendance(...a),
   athleteDetails: (...a: unknown[]) => athleteDetails(...a),
+  coachEnteredBests: async () => [],
+  coachSetDeclaredBest: (...a: unknown[]) => coachSetDeclaredBest(...a),
   rowerPosts: async () => [],
   rowerTests: async () => [],
   clubTests: async () => [],
@@ -54,6 +57,7 @@ beforeEach(() => {
   rosterAttendance.mockReset().mockResolvedValue(new Map([[ann, { attended: 4, set: 5 }]]));
   athleteDetails.mockReset().mockResolvedValue({});
   loadRosterData.mockReset();
+  coachSetDeclaredBest.mockReset().mockResolvedValue(undefined);
 });
 
 describe("RowersPage", () => {
@@ -285,5 +289,21 @@ describe("RowersPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     await rowOf("Ann Archer");
     expect(days).toEqual([ASOF]);
+  });
+
+  test("predictionRefreshesAfterSave", async () => {
+    open("/rowers/ann/test/new");
+    const dialog = await screen.findByRole("dialog", { name: "Add a test score" });
+    expect(await screen.findByText("7:01")).toBeInTheDocument();
+    answers = predictions({ [ann]: prediction(415), [ben]: null });
+    loadRosterData.mockImplementation(async () => rosterData()); // a new read, as the database gives
+    fireEvent.change(within(dialog).getByLabelText("Time"), { target: { value: "6:55.0" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    // The roster is read again and the predictions worked out again with the score: Ann's new time (6:55) shows.
+    await waitFor(() => expect(loadRosterData).toHaveBeenCalledTimes(2));
+    expect(coachSetDeclaredBest).toHaveBeenCalledWith(expect.anything(), ann, 2000, 415_000, "2026-10-07");
+    expect(await screen.findByText("6:55")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByTestId("where")).toHaveTextContent("/rowers/ann");
   });
 });

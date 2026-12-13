@@ -11,12 +11,16 @@ const rowerPosts = vi.fn();
 const rowerTests = vi.fn();
 const clubTests = vi.fn();
 const termMarks = vi.fn();
+const coachEnteredBests = vi.fn();
+const coachDeleteDeclaredBest = vi.fn();
 vi.mock("./rowersService", () => ({
   athleteDetails: (...a: unknown[]) => athleteDetails(...a),
   rowerPosts: (...a: unknown[]) => rowerPosts(...a),
   rowerTests: (...a: unknown[]) => rowerTests(...a),
   clubTests: (...a: unknown[]) => clubTests(...a),
   termMarks: (...a: unknown[]) => termMarks(...a),
+  coachEnteredBests: (...a: unknown[]) => coachEnteredBests(...a),
+  coachDeleteDeclaredBest: (...a: unknown[]) => coachDeleteDeclaredBest(...a),
 }));
 
 const test2k = { user_id: ann, distance_key: "2k", distance_m: 2000, time_ms: 425_200, split_ms: 106_300, set_at: "2026-09-14T09:00:00Z" };
@@ -36,6 +40,8 @@ beforeEach(() => {
   rowerPosts.mockReset().mockResolvedValue([{ sessionId: "p1", photoUrl: "https://signed.example/p1.jpg" }, { sessionId: "p2", photoUrl: null }]);
   rowerTests.mockReset().mockResolvedValue([test2k, test30]);
   clubTests.mockReset().mockResolvedValue([]);
+  coachEnteredBests.mockReset().mockResolvedValue([]);
+  coachDeleteDeclaredBest.mockReset().mockResolvedValue(undefined);
   termMarks.mockReset().mockResolvedValue({ marks: ["present", "late", "absent", "excused", "present"], span: "this term" });
 });
 
@@ -185,5 +191,34 @@ describe("RowerPage", () => {
     expect(screen.getByText("30min", { selector: ".rp-test-label" }).closest("a")).toHaveAttribute("href", `/rowers/${ann}/pb/30min`);
     const tiles = screen.getAllByRole("link", { name: "Open post" });
     expect(tiles.map((t) => t.getAttribute("href"))).toEqual([`/rowers/${ann}/post/p1`, `/rowers/${ann}/post/p2`]);
+  });
+
+  test("enteredScoresListWithDeleteThatAsksFirst", async () => {
+    coachEnteredBests.mockResolvedValue([{ id: "b1", distanceM: 2000, timeMs: 425_200, setOn: "2026-09-14", enteredBy: "coach" }]);
+    const onScoresChanged = vi.fn().mockResolvedValue(undefined);
+    const card = makeRower(rosterData(), predictions({ [ann]: prediction(), [ben]: null }), ann, ASOF, "monday");
+    render(
+      <MemoryRouter>
+        <RowerPage rower={card} data={rosterData()} startsOn="monday" asOf={ASOF} clubId="c-1" onScoresChanged={onScoresChanged} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Scores entered by coaches")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add a test score" })).toHaveAttribute("href", "/rowers/ann/test/new");
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    fireEvent.click(screen.getByRole("button", { name: "Delete 2k score" }));
+    expect(coachDeleteDeclaredBest).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete 2k score" }));
+    await waitFor(() => expect(coachDeleteDeclaredBest).toHaveBeenCalledWith(expect.anything(), "b1"));
+    expect(confirm).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(onScoresChanged).toHaveBeenCalled());
+  });
+
+  test("deleteErrorShownUnderTheList", async () => {
+    coachEnteredBests.mockResolvedValue([{ id: "b1", distanceM: 2000, timeMs: 425_200, setOn: "2026-09-14", enteredBy: "coach" }]);
+    coachDeleteDeclaredBest.mockRejectedValue(new Error("That score no longer exists."));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete 2k score" }));
+    expect(await screen.findByText("That score no longer exists.")).toBeInTheDocument();
   });
 });

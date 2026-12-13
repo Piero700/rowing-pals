@@ -5221,3 +5221,33 @@ a {
   margin: 0 0 var(--space-1);
   font-size: var(--font-subhead);
 }
+
+/* Add a test score (coach web app 2.17) */
+.rp-add-score {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--row-height);
+  color: var(--accent-brand);
+  font-size: var(--font-subhead);
+}
+
+.rp-entered {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  padding: var(--space-1) var(--space-2);
+}
+
+.rp-entered > div {
+  flex: 1;
+}
+
+.rp-entered-delete {
+  min-height: var(--row-height);
+  color: var(--error);
+}
+
+.ats .grouped-input {
+  min-height: var(--row-height);
+}

@@ -6,11 +6,14 @@ import type { WeekStart } from "../rules/calendarRules";
 import type { RegisterMark } from "../rules/calendarTypes";
 import * as Rules from "../rules/coachingRules";
 import type { CoachRower } from "../rules/coachingRules";
+import { Link } from "react-router-dom";
+import { links } from "../calendar/calendarLinks";
+import { EnteredScores } from "./EnteredScores";
 import { ZoneMixBar } from "./charts/ZoneMixBar";
 import { VolumeBars } from "./charts/VolumeBars";
 import { rowerDetail } from "./rowerDetail";
 import { AttendanceStrip, EffortCard, FlagCard, Identity, marksTrailing, PostsGrid, Section, TestsCard, WeekStats } from "./RowerSections";
-import { athleteDetails, clubTests, rowerPosts, rowerTests, termMarks, type AthleteDetail, type PostTile } from "./rowersService";
+import { athleteDetails, clubTests, coachEnteredBests, rowerPosts, rowerTests, termMarks, type AthleteDetail, type DeclaredBestRow, type PostTile } from "./rowersService";
 import { catalogue, testLines, type TestLine } from "./testLines";
 
 interface Extras {
@@ -19,6 +22,7 @@ interface Extras {
   posts: PostTile[];
   marks: RegisterMark[];
   span: string;
+  entered: DeclaredBestRow[];
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
@@ -29,8 +33,8 @@ const message = (e: unknown) => (e instanceof Error ? e.message : "");
  *  latest posts' photos. What comes from the roster read already on the page shows at once; the rest follows. Only what
  *  the database returns is shown: a junior's bodyweight and private posts never reach the page (decisions 106, 107). */
 export function RowerPage(
-  { rower, data, startsOn, asOf, clubId, client }:
-  { rower: CoachRower; data: RosterData; startsOn: WeekStart; asOf: Date; clubId: string; client?: SupabaseClient },
+  { rower, data, startsOn, asOf, clubId, client, onScoresChanged }:
+  { rower: CoachRower; data: RosterData; startsOn: WeekStart; asOf: Date; clubId: string; client?: SupabaseClient; onScoresChanged?: () => Promise<void> },
 ) {
   const detail = useMemo(() => rowerDetail(data, rower.id, asOf, startsOn), [data, rower.id, asOf, startsOn]);
   const [extras, setExtras] = useState<Extras | null>(null);
@@ -44,7 +48,7 @@ export function RowerPage(
     (async () => {
       try {
         const supabase = client ?? getSupabase();
-        const [details, posts, rows, club, marked] = await Promise.all([
+        const [details, posts, rows, club, marked, entered] = await Promise.all([
           // Age and weight are extra, as on the iPhone (`try?`): without them the page shows no age or weight chips.
           athleteDetails(supabase, [rower.id]).catch((): Record<string, AthleteDetail> => ({})),
           rowerPosts(supabase, rower.id),
@@ -52,8 +56,10 @@ export function RowerPage(
           clubTests(supabase, clubId),
           // Attendance is extra: if it can't be read, the page still shows.
           termMarks(supabase, clubId, rower.id, asOf),
+          // Before the coach-entered-bests migration there is nothing to list.
+          coachEnteredBests(supabase, rower.id).catch((): DeclaredBestRow[] => []),
         ]);
-        if (current) setExtras({ details: details[rower.id] ?? null, tests: testLines(rows, catalogue(club)), posts, marks: marked.marks, span: marked.span });
+        if (current) setExtras({ details: details[rower.id] ?? null, tests: testLines(rows, catalogue(club)), posts, marks: marked.marks, span: marked.span, entered });
       } catch (e) {
         if (current) setError(`Couldn’t load this rower. ${message(e)}`.trim());
       }
@@ -91,7 +97,16 @@ export function RowerPage(
           {!extras && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
           {extras && (
             <>
-              <Section title="Tests"><TestsCard lines={extras.tests} weightKg={weightKg} rowerId={rower.id} /></Section>
+              <Section title="Tests">
+                <TestsCard lines={extras.tests} weightKg={weightKg} rowerId={rower.id} />
+                <Link className="rp-add-score" to={links.newTestScore(rower.id)}>Add a test score</Link>
+              </Section>
+              {extras.entered.length > 0 && (
+                <Section title="Scores entered by coaches">
+                  <EnteredScores bests={extras.entered} rowerName={rower.displayName} client={client ?? getSupabase()}
+                    onChanged={() => (onScoresChanged ? void onScoresChanged() : setTries((n) => n + 1))} />
+                </Section>
+              )}
               {extras.marks.length > 0 && (
                 <Section title={`Attendance · ${extras.span}`} trailing={marksTrailing(extras.marks)}>
                   <AttendanceStrip marks={extras.marks} />

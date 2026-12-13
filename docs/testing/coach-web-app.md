@@ -957,8 +957,8 @@ who rowed only part of it), and at least one term in Club → Season.
      2 · 2,000m…**) and each ticked rower's split per rep; **Not posted** for a ticked rower who didn't post; a dash for a
      rep not rowed.
 10. **No erg posts → Add a test score.** Click **Add a test score** in the row of the rower without an iPhone.
-    - [ ] The address becomes `/coach/rowers/<id>/test/new`. Until Task 3.7 it shows the title **Add a test score** only;
-      from 3.7 it is the form.
+    - [ ] The address becomes `/coach/rowers/<id>/test/new` and the **Add a test score** form opens over the rower's
+      page (section 3.7).
 11. **Errors.** Turn the network off in the browser's developer tools and reload Compare.
     - [ ] **Couldn’t load your rowers.** with the reason and **Try again**. Turn the network on and click it: the table
       appears.
@@ -973,6 +973,7 @@ who rowed only part of it), and at least one term in Club → Season.
 14. **Dark and light.** Switch the computer between dark and light mode: the group colours, the green and amber numbers,
     the amber attendance patch and the chart stay readable in both.
 
+
 **Added beyond the board: keep or drop?**
 - The set workout column is one workout for everyone: the latest in the period with any result. A rower's result is their
   true average split, total time over total distance of the reps they rowed (so a long rep counts more than a short one),
@@ -981,3 +982,50 @@ who rowed only part of it), and at least one term in Club → Season.
 - **Set workout** is also offered as a chart measure (the spec's "any two measures").
 - The **Left off** line under the chart, and **Counted to today** for a To date after today.
 - Ticked dots have a blue ring (the board's was white); the default order is by name, not by Improved.
+
+### 3.7 Add a test score
+
+Needs migration 3.0 run on staging first (it adds `coach_set_declared_best`, `coach_delete_declared_best` and the
+"Entered by" mark). Without it Save shows a database error and the list under **Tests** is missing. For the phone part
+you need a rower with an iPhone whose **gender** is set in their profile (the board only marks ENTERED then), and a
+club test (Club → Challenges and tests → New test) to try a club test.
+
+1. **Open the form from the rower's page.** Rowers → click a rower. Under the **Tests** card click **Add a test score**.
+   - [ ] A box opens over the page with **Test**, **Time**, **Date**, Cancel and Save. The cursor is already in it.
+   - [ ] **Test** lists 2k, 5k, 6k, 30′ and then your club's tests, if any.
+   - [ ] **Date** says today. Try typing tomorrow's date: Save goes grey. Try 31 December 1999: Save goes grey.
+   - [ ] Press **Tab** many times: the cursor goes round Cancel, Test, Time, Date, Save and never reaches the page behind.
+     **Shift+Tab** goes round the other way.
+2. **Type a time.** Pick **2k**, click **Time** and type `7052`.
+   - [ ] It reads 7:05.2 as you type (digits only, the colon put in for you). Letters don't appear.
+   - [ ] Save is grey until there is a time.
+3. **Save.** Click **Save**.
+   - [ ] The box closes and the rower's page comes back. For a moment it says **Working out predictions…**, then the
+     rower's predicted 2k has changed (it counts the new score).
+   - [ ] A new card **Scores entered by coaches** shows 2k, the date, **Entered by a coach**, 7:05.2 and **Delete**.
+   - [ ] The score is **not** marked **PB** in Tests (a typed-in score is never a PB).
+4. **A timed test.** Add a test score again and pick **30′**.
+   - [ ] **Time** is replaced by **Metres**. Type `7500`: it reads 7,500. Save: the list shows 30′ and 7,500m.
+5. **A club test.** Add a test score and pick a club test. A distance test asks for a time; a timed test asks for metres.
+   Save one.
+   - [ ] It appears in **Scores entered by coaches** under the test's distance or time.
+6. **Same test again replaces the old score.** Add a 2k again with a different time.
+   - [ ] There is still only one 2k in the list, with the new time. A 30′ score is untouched.
+7. **Leaving with changes.** Open the form, type a time, then press **Escape**.
+   - [ ] A box asks **Leave without saving?**. Cancel keeps the form and the time; OK closes it. With nothing typed,
+     Escape and **Cancel** close it straight away. Closing the browser tab with a time typed shows the browser's own
+     warning.
+8. **An error.** Turn the network off in the developer tools, type a time and click Save.
+   - [ ] The message appears under Save, the form stays with what you typed. Turn the network on and Save again: it works.
+9. **From Compare.** Compare → the row of a rower with no erg posts → **Add a test score**.
+   - [ ] The same form opens over that rower's page. After Save, go back to Compare: their 2k now shows the typed time
+     with **Test** beside it.
+10. **Delete.** On the rower's page click **Delete** beside a coach-entered score.
+    - [ ] It asks first (**Delete … It comes off the test board and their prediction.**). Cancel does nothing. OK removes
+      it and the prediction is worked out again.
+11. **A rower you don't coach.** Not testable in the browser; the database refuses with **You can only add scores for
+    rowers you coach.** (covered by the migration's own checks).
+12. **On the iPhone.** Add a 2k for a rower who has the app and a gender set. On their phone open Settings → Your bests.
+    - [ ] The 2k shows the line **Entered by your coach**. The Rankings 2k test board shows them marked **ENTERED**.
+    - [ ] Back on the web, delete the score: on the phone, after reopening Your bests, it's gone from the board too.
+13. **Needs you.** Needs you doesn't have a "No erg posts" line yet (Task 3.8 adds it, with a link to this form).

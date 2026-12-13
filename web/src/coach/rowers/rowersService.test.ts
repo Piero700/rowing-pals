@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { weightChipText } from "../rules/coachingRules";
-import { athleteDetails, photoUrls, rowerPosts, rowerTests } from "./rowersService";
+import { athleteDetails, coachDeleteDeclaredBest, coachEnteredBests, coachSetDeclaredBest, photoUrls, rowerPosts, rowerTests } from "./rowersService";
 
 /** A chainable query that records its calls; `.limit` or a page `.range` resolves. */
 function query(rows: unknown[], error: unknown = null) {
@@ -137,5 +137,34 @@ describe("rowerTests", () => {
   it("showsTheDatabaseMessage", async () => {
     const { q } = query([], { message: "boom" });
     await expect(rowerTests({ from: () => q } as unknown as SupabaseClient, "r1")).rejects.toThrow("boom");
+  });
+});
+
+describe("coach-entered test scores", () => {
+  const rpc = (error: unknown = null) => {
+    const fn = vi.fn().mockResolvedValue({ data: null, error });
+    return { client: { rpc: fn } as unknown as SupabaseClient, fn };
+  };
+
+  it("setCallsTheFunctionWithTheDatabaseNames", async () => {
+    const { client, fn } = rpc();
+    await coachSetDeclaredBest(client, "dan", 2000, 425_200, "2026-10-07");
+    expect(fn).toHaveBeenCalledWith("coach_set_declared_best", { p_user: "dan", p_distance_m: 2000, p_duration_ms: 425_200, p_on: "2026-10-07" });
+  });
+
+  it("databaseMessagesComeBackUnchanged", async () => {
+    await expect(coachSetDeclaredBest(rpc({ message: "The date must be between 1 January 2000 and today." }).client, "d", 2000, 1, "x"))
+      .rejects.toThrow("The date must be between 1 January 2000 and today.");
+    const { client, fn } = rpc({ message: "That score no longer exists." });
+    await expect(coachDeleteDeclaredBest(client, "b1")).rejects.toThrow("That score no longer exists.");
+    expect(fn).toHaveBeenCalledWith("coach_delete_declared_best", { p_id: "b1" });
+  });
+
+  it("readsOnlyScoresACoachEntered", async () => {
+    const { q, calls } = query([{ id: "b1", distance_m: 2000, time_ms: 425_200, set_on: "2026-09-14", entered_by: "coach" }]);
+    const client = { from: vi.fn(() => q) } as unknown as SupabaseClient;
+    expect(await coachEnteredBests(client, "dan")).toEqual([{ id: "b1", distanceM: 2000, timeMs: 425_200, setOn: "2026-09-14", enteredBy: "coach" }]);
+    expect(calls).toContain("eq(user_id,dan)");
+    expect(calls).toContain("not(entered_by,is,)");
   });
 });
