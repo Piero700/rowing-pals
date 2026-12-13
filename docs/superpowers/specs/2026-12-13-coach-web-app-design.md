@@ -1,6 +1,6 @@
 # The coach web app for large screens — design
 
-Written 13 December 2026. Status: **Part 1 approved by the user, 13 Dec (home screen V1, Add a test score kept). Part 2 written, waiting on approval.** Part 2 (each area
+Written 13 December 2026. Status: **Part 1 approved by the user, 13 Dec (home screen V1, Add a test score kept). Part 2 approved by the user, 13 Dec.** Part 2 (each area
 in detail) follows once Part 1 is agreed, area by area, as the user asked ("make a general design of everything
 first then go in detail with everything"). Nothing is built.
 
