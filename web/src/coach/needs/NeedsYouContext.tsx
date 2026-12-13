@@ -36,10 +36,14 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 /** Loads Needs you's data once for the whole shell, so the side bar's count and the home page agree. Only the answer to
  * the latest request applies. Cleared lines are remembered per club and local day (`dismissals`). */
 export function NeedsYouProvider({ clubId, client, now, children }: { clubId: string | null; client?: SupabaseClient; now?: Date; children: ReactNode }) {
-  const today = useMemo(() => startOfDay(now ?? new Date()), [now]);
+  const [today, setToday] = useState(() => startOfDay(now ?? new Date()));
   const [data, setData] = useState<NeedsWeekData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The keys cleared today are kept here; localStorage (`dismissals`) is a best-effort copy so a reload remembers them.
+  // With storage blocked or full, ✓ and Undo still work until the page closes.
   const [cleared, setCleared] = useState<string[]>(() => dismissedKeys(today));
+  const todayRef = useRef(today);
+  todayRef.current = today;
   const request = useRef(0);
   const loadedAt = useRef<number | null>(null);
   const inFlight = useRef(false);
@@ -58,6 +62,7 @@ export function NeedsYouProvider({ clubId, client, now, children }: { clubId: st
         setData(loaded);
       } catch (e) {
         if (mine === request.current) inFlight.current = false;
+        if (mine === request.current) setData(null);
         if (mine === request.current) setError(`Couldn’t load Needs you. ${e instanceof Error ? e.message : ""}`.trim());
       }
     })();
@@ -73,10 +78,32 @@ export function NeedsYouProvider({ clubId, client, now, children }: { clubId: st
     };
   }, [load]);
 
+  /** Moves "today" on when the local day has changed (a tab left open past midnight). True if it did. */
+  const syncDay = useCallback((): boolean => {
+    const day = startOfDay(now ?? new Date());
+    if (day.getTime() === todayRef.current.getTime()) return false;
+    todayRef.current = day;
+    setToday(day);
+    setCleared(dismissedKeys(day));
+    return true;
+  }, [now]);
+
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === "visible" && syncDay()) load();
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [syncDay, load]);
+
   const refresh = useCallback((force = false) => {
+    if (syncDay()) {
+      load();
+      return;
+    }
     if (!force && (inFlight.current || (loadedAt.current !== null && Date.now() - loadedAt.current < NEEDS.staleMs))) return;
     load();
-  }, [load]);
+  }, [load, syncDay]);
 
   const keyOf = useCallback((line: NeedLine) => `${clubId}:${line.key}`, [clubId]);
   const lines = useMemo(() => (data ? weekLines(data, today) : []), [data, today]);
@@ -88,13 +115,13 @@ export function NeedsYouProvider({ clubId, client, now, children }: { clubId: st
       data, error, today, lines, open: data ? lines.filter((l) => !isDone(l)) : null, done,
       clear: (line) => {
         storeDismiss(keyOf(line), today);
-        setCleared(dismissedKeys(today));
+        setCleared((keys) => (keys.includes(keyOf(line)) ? keys : [...keys, keyOf(line)]));
       },
       undoLast: () => {
         const last = done[done.length - 1];
         if (!last) return;
         storeUndo(keyOf(last));
-        setCleared(dismissedKeys(today));
+        setCleared((keys) => keys.filter((k) => k !== keyOf(last)));
       },
       refresh,
     };

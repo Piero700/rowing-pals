@@ -9,7 +9,7 @@ const whatsApp = (text: string) => `https://wa.me/?text=${encodeURIComponent(tex
 
 /** `https://wa.me/?text=` and "Hi Ben, can you say which practices you can make next week? rowingpals.com/go". */
 export const remindLink = (first: string): string =>
-  whatsApp(`Hi ${first}, can you say which practices you can make next week? ${ANSWER_LINK}`);
+  whatsApp(`Hi${first ? ` ${first}` : ""}, can you say which practices you can make next week? ${ANSWER_LINK}`);
 
 /** "Ben", "Ben and Tom", "Ben, Tom and Sam". */
 export function joinNames(names: string[]): string {
@@ -18,5 +18,7 @@ export function joinNames(names: string[]): string {
 }
 
 /** Remind all: one message for the squad's group chat with everyone's first name in it. */
-export const remindAllLink = (firsts: string[]): string =>
-  whatsApp(`Hi ${joinNames(firsts)}, can you say which practices you can make next week? ${ANSWER_LINK}`);
+export const remindAllLink = (firsts: string[]): string => {
+  const names = joinNames(firsts.filter(Boolean));
+  return whatsApp(`Hi${names ? ` ${names}` : ""}, can you say which practices you can make next week? ${ANSWER_LINK}`);
+};

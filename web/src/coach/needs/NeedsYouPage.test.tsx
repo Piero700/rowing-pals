@@ -186,6 +186,59 @@ describe("Needs you", () => {
     expect(loadNeedsWeek).toHaveBeenCalledTimes(1);
   });
 
+  test("aTickStillWorksWhenStorageIsBlocked", async () => {
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("QuotaExceededError"); });
+    try {
+      open();
+      await screen.findByText("Ben Carter");
+      fireEvent.click(screen.getByRole("button", { name: /Mark done: Ben Carter/ }));
+      expect(lines()).toHaveLength(1);
+      expect(screen.getByText("Done today: 1")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      expect(lines()).toHaveLength(2);
+    } finally {
+      set.mockRestore();
+    }
+  });
+
+  test("todayMovesOnWhenTheTabComesBackTheNextDay", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(at(2026, 12, 13, 12));
+      loadNeedsWeek.mockResolvedValue(club());
+      render(<MemoryRouter><NeedsYouProvider clubId="c-1"><NeedsYouPage /></NeedsYouProvider></MemoryRouter>);
+      await screen.findByText("Ben Carter");
+      fireEvent.click(screen.getByRole("button", { name: /Mark done: Ben Carter/ }));
+      expect(lines()).toHaveLength(1);
+      vi.setSystemTime(at(2026, 12, 14, 9));
+      fireEvent(document, new Event("visibilitychange"));
+      await waitFor(() => expect(loadNeedsWeek).toHaveBeenCalledTimes(2));
+      expect(loadNeedsWeek.mock.calls[1][2]).toEqual(at(2026, 12, 14, 9));
+      // Yesterday's tick is gone, and the header is for the new day.
+      await waitFor(() => expect(lines()).toHaveLength(2));
+      expect(screen.getByText(/Mon 14 Dec · planning Mon 21 Dec/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("afterARefreshErrorTheOldLinesAreGone", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(at(2026, 12, 13, 12));
+      loadNeedsWeek.mockResolvedValue(club());
+      render(<MemoryRouter><NeedsYouProvider clubId="c-1"><NeedsYouPage /></NeedsYouProvider></MemoryRouter>);
+      await screen.findByText("Ben Carter");
+      loadNeedsWeek.mockRejectedValueOnce(new Error("offline"));
+      vi.setSystemTime(at(2026, 12, 14, 9));
+      fireEvent(document, new Event("visibilitychange"));
+      expect(await screen.findByRole("alert")).toHaveTextContent("offline");
+      expect(screen.queryByText("Ben Carter")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("onlyTheLatestLoadApplies", async () => {
     let release: (d: NeedsWeekData) => void = () => {};
     loadNeedsWeek.mockReturnValueOnce(new Promise<NeedsWeekData>((r) => { release = r; }));
