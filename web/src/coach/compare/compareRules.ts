@@ -92,7 +92,10 @@ export function attendanceIn(
   now: Date,
 ): WorkoutAttendance {
   const inside = input.practices.filter((p) => inPeriod(period, isoDay(p.startsAt)));
-  const all = attendanceOver({ ...input, practices: inside, since: isoDay(period.from), today: isoDay(period.to), now });
+  // `today` is the real today (a workout counts as missed only once its day is over); the period's end only trims.
+  const lastDay = isoDay(period.to);
+  const workouts = input.workouts.filter((w) => w.workoutDate <= lastDay);
+  const all = attendanceOver({ ...input, workouts, practices: inside, since: isoDay(period.from), today: isoDay(now), now });
   return all.get(userId) ?? { attended: 0, set: 0 };
 }
 

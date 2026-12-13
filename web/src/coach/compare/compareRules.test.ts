@@ -183,6 +183,28 @@ describe("attendance, volume, last set workout", () => {
     expect(attendanceIn(period, input, "a", now)).toEqual({ attended: 2, set: 3 });
   });
 
+  it("aPeriodEndingInTheFutureDoesNotCountAnUnpostedFutureWorkout", () => {
+    const future: Period = { from: at(2026, 12, 7), to: at(2026, 12, 20) };
+    const input = {
+      workouts: [{ id: "w1", workoutDate: "2026-12-10" }, { id: "w2", workoutDate: "2026-12-16" }],
+      audiences: new Map([["w1", new Set(["a"])], ["w2", new Set(["a"])]]), posted: new Map<string, Set<string>>(),
+      practices: [], marks: [],
+    };
+    expect(attendanceIn(future, input, "a", now)).toEqual({ attended: 0, set: 1 });
+  });
+
+  it("aPastPeriodCountsAnUnpostedWorkoutOnItsLastDayAsMissed", () => {
+    const input = {
+      workouts: [{ id: "w1", workoutDate: "2026-12-13" }, { id: "w2", workoutDate: "2026-12-14" }],
+      audiences: new Map([["w1", new Set(["a"])], ["w2", new Set(["a"])]]), posted: new Map<string, Set<string>>(),
+      practices: [], marks: [],
+    };
+    // Now is the 14th, so the 13th is over; the 14th is after the period and trimmed.
+    expect(attendanceIn(period, input, "a", now)).toEqual({ attended: 0, set: 1 });
+    // And in a period that ended well before now.
+    expect(attendanceIn(period, input, "a", at(2027, 1, 20))).toEqual({ attended: 0, set: 1 });
+  });
+
   it("samePercentageThroughTheRowerPageAndCompare", () => {
     const p1 = practice(at(2026, 12, 1, 6, 30)), p2 = practice(at(2026, 12, 3, 6, 30));
     const input = {
