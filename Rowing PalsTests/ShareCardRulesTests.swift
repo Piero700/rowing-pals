@@ -82,15 +82,34 @@ struct ShareCardRulesTests {
         #expect(result.count == 2)
     }
 
-    @Test func waterFollowsItsLinkedPractice() {
+    @Test func linkedWaterFoldsIntoPracticeRow() {
+        let practice = Self.practice(Self.date(2026, 11, 25, 7))
+        let result = Self.rows(practices: [practice], water: [Self.water(practice.startsAt, meet: "06:15", practice: practice.id)])
+        #expect(result.count == 1)
+        #expect(result[0].id == "practice-\(practice.id)")
+        #expect(result[0].detail == "Boathouse · Boats planned · meet 06:15")
+
+        // A practice this audience doesn't see takes its boats with it; a session of its own stays.
         let a = UUID(), b = UUID()
         let forB = Self.practice(Self.date(2026, 11, 25, 7), squads: [b])
-        let result = Self.rows(practices: [forB],
+        let hidden = Self.rows(practices: [forB],
                                water: [Self.water(forB.startsAt, practice: forB.id),
                                        Self.water(Self.date(2026, 11, 27, 7))],
                                audience: .squad(a))
+        #expect(hidden.map(\.title) == ["Water"])
+        #expect(hidden[0].id.hasPrefix("water-"))
+    }
+
+    @Test func standaloneWaterKeepsItsRow() {
+        let result = Self.rows(water: [Self.water(Self.date(2026, 11, 27, 7), meet: "06:45")])
         #expect(result.map(\.title) == ["Water"])
-        #expect(result[0].id.hasPrefix("water-"))
+        #expect(result[0].detail == "meet 06:45")
+    }
+
+    @Test func linkedWaterWithoutMeetTime() {
+        let practice = Self.practice(Self.date(2026, 11, 25, 7))
+        let result = Self.rows(practices: [practice], water: [Self.water(practice.startsAt, practice: practice.id)])
+        #expect(result.map(\.detail) == ["Boathouse · Boats planned"])
     }
 
     @Test func individualWorkoutsAreLeftOut() {

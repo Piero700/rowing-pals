@@ -21,8 +21,10 @@ nonisolated enum ShareCardRules {
 
         for practice in practices where !practice.cancelled
             && keeps(practice.squadIds, audience) && inRange(range, practice.startsAt) {
+            let detail = [practice.place, boatsText(PracticeFold.sessions(in: practice, from: water))].compactMap { $0 }
             rows.append(row(id: "practice-\(practice.id)", start: practice.startsAt, timed: true,
-                            title: practice.displayTitle, detail: practice.place, calendar: calendar))
+                            title: practice.displayTitle, detail: detail.isEmpty ? nil : detail.joined(separator: " · "),
+                            calendar: calendar))
         }
 
         for workout in workouts where workout.audience != .rowers && keeps(workout, audience) {
@@ -38,7 +40,9 @@ nonisolated enum ShareCardRules {
                             detail: extras.isEmpty ? nil : extras.joined(separator: " · "), calendar: calendar))
         }
 
-        for session in water where inRange(range, session.startsAt) && keeps(session, practices, events, audience) {
+        // Boats planned for an open practice are on its row (decision 123); only the rest get their own.
+        for session in PracticeFold.standalone(water, practices: practices)
+        where inRange(range, session.startsAt) && keeps(session, practices, events, audience) {
             rows.append(row(id: "water-\(session.id)", start: session.startsAt, timed: true, title: "Water",
                             detail: session.meetAt.map { "meet \($0)" }, calendar: calendar))
         }
@@ -145,6 +149,13 @@ nonisolated enum ShareCardRules {
         case .club: true
         case .squad(let squad): workout.audience == .club || workout.squadIds.contains(squad)
         }
+    }
+
+    /// "Boats planned", with " · meet 06:15" from the first session that has a meet time; nil with none.
+    private static func boatsText(_ sessions: [WaterSession]) -> String? {
+        guard !sessions.isEmpty else { return nil }
+        guard let meet = sessions.lazy.compactMap(\.meetAt).first else { return "Boats planned" }
+        return "Boats planned · meet \(meet)"
     }
 
     private static func keeps(_ session: WaterSession, _ practices: [Practice], _ events: [ClubEvent],
