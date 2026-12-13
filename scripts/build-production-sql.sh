@@ -47,6 +47,7 @@ MIGRATIONS=(
   2026-12-04-weights-mixed-sessions.sql
   2026-12-11-entered-bests.sql
   2026-12-11-edit-posts.sql
+  2026-12-14-coach-entered-bests.sql
 )
 SKIPPED=(2026-11-05-delete-all-clubs.sql)
 

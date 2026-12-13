@@ -707,3 +707,37 @@ Tell me for each whether to keep it or drop it:
 
 **Not testable yet:** Compare opening the crewing page with rowers at the top of the picker (`?with=`) comes with
 Compare in Phase 3, so it is checked in Phase 3's section.
+
+## 3. Phase 3: rowers, Compare, test scores
+
+This phase needs **one migration** on staging (3.0), then the checks. Later tasks add the rest of this section's checks.
+
+### 3.0 Run the migration on staging
+
+This adds who typed a rower's score, and the function the web page calls when a coach adds a test score. It changes no
+existing data. It is safe to run twice.
+
+1. Open the Supabase dashboard in your browser and click the **staging** project (the one the phone and
+   rowingpals.com use, not production).
+2. In the left column click **SQL Editor**, then click **New query** (top left).
+3. Open the file `docs/migrations/2026-12-14-coach-entered-bests.sql` in your editor, select **all** of it
+   (Cmd+A), copy it (Cmd+C), click in the empty query box in Supabase and paste (Cmd+V). Check the first line begins
+   `-- Coaches can enter a rower's test score`.
+4. Click **Run** (bottom right of the query box, or Cmd+Return).
+   - [ ] The result panel says **Success. No rows returned**.
+5. Click **Run** a second time.
+   - [ ] It says **Success. No rows returned** again (running it twice does no harm).
+
+**Check it afterwards.** Do not paste anything yet. Send me a screenshot of the rower's profile in the app (or of their
+row in Supabase → Table Editor → `profiles`) and of the coach's account (Table Editor → `profiles`, the coach's row), so
+I can fill in the two ids and give you the exact query. It will look like this, with the ids left for me to fill in:
+
+```sql
+-- Run as the coach's session in the web page, not here; this only reads the result.
+select id, user_id, distance_m, time_ms, set_on, entered_by
+from declared_bests
+where user_id = '<ROWER_ID>' and entered_by = '<COACH_ID>';
+```
+
+After you add a score on the web page (3.x checks, added with the screen), this should show one row with the distance,
+time and day you typed, and `entered_by` set to the coach's id.
