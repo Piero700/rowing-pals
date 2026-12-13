@@ -21,13 +21,29 @@ struct BestRow: Identifiable, Equatable {
     var metresText: String
     /// The time taken (a distance best) or how long it lasted (a time best).
     var timeText: String
+    /// The distance and time of the coach's entry this row was loaded from, if the coach entered it.
+    var coachEntry: Entry?
 
-    init(id: UUID = UUID(), kind: Kind = .distance, fixedDistanceM: Int? = nil, metresText: String = "", timeText: String = "") {
+    struct Entry: Equatable {
+        var distanceM: Int
+        var timeMs: Int
+    }
+
+    init(id: UUID = UUID(), kind: Kind = .distance, fixedDistanceM: Int? = nil, metresText: String = "", timeText: String = "",
+         coachEntry: Entry? = nil) {
         self.id = id
         self.kind = kind
         self.fixedDistanceM = fixedDistanceM
         self.metresText = metresText
         self.timeText = timeText
+        self.coachEntry = coachEntry
+    }
+
+    /// The fact that the coach typed this in, while it still is the coach's number: change it and
+    /// it is the rower's own, so the line goes (the database drops `entered_by` the same way).
+    var enteredByNote: String? {
+        guard let entry = coachEntry, let parsed, parsed.distanceM == entry.distanceM, parsed.timeMs == entry.timeMs else { return nil }
+        return "Entered by your coach"
     }
 
     var isEmpty: Bool {
@@ -92,12 +108,17 @@ struct BestRow: Identifiable, Equatable {
         func shown(_ ms: Int) -> String {
             DurationEntry.text(entry: DurationEntry.entry(milliseconds: ms))
         }
+        func entry(_ best: DeclaredBest?) -> Entry? {
+            guard let best, best.enteredBy != nil else { return nil }
+            return Entry(distanceM: best.distanceM, timeMs: best.timeMs)
+        }
         var rows = [2000, 5000].map { metres in
             let best = bests.first { $0.distanceM == metres }
-            return BestRow(fixedDistanceM: metres, timeText: best.map { shown($0.timeMs) } ?? "")
+            return BestRow(fixedDistanceM: metres, timeText: best.map { shown($0.timeMs) } ?? "", coachEntry: entry(best))
         }
         for best in bests where best.distanceM != 2000 && best.distanceM != 5000 {
-            rows.append(BestRow(kind: .distance, metresText: String(best.distanceM), timeText: shown(best.timeMs)))
+            rows.append(BestRow(kind: .distance, metresText: String(best.distanceM), timeText: shown(best.timeMs),
+                               coachEntry: entry(best)))
         }
         return rows
     }

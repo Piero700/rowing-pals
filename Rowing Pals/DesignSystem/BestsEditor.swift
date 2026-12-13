@@ -81,6 +81,11 @@ struct BestsEditor: View {
                     metresField(row, label: "Metres covered")
                 }
             }
+            if let note = value.enteredByNote {
+                Text(note)
+                    .textStyle(Typography.statLabel)
+                    .foregroundStyle(Tokens.Ink.secondary)
+            }
             if let hint = value.missingHint {
                 Text(hint)
                     .textStyle(Typography.statLabel)
