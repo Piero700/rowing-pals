@@ -18,12 +18,14 @@
 --
 -- entered_by records who typed a score (null for the rower's own).
 --   - Only the coach functions can set it (they raise the transaction-local setting rp.coach_entry).
---   - Any other write cannot forge it: an update keeps the old value; an insert gets the mark back only if a
---     row with the same id was just deleted (the rower's app saves bests by deleting all its rows and
---     re-inserting them, keeping the id of each unchanged one). Deleting a row stashes its mark in
---     entered_marks; re-inserting the same id restores and clears it. A changed best gets a new id, so it
---     becomes the rower's own (mark gone). Task 3.2's Swift save therefore needs NO change as long as it keeps
---     the ids of unchanged rows (it does: `kept?.id ?? UUID()`).
+--   - Any other write cannot forge it. An update can set it to null (that is what the foreign key's
+--     "on delete set null" does when a coach's account goes) but never to a different value, and changing
+--     the distance or the time clears it (a changed score is no longer the coach's). An insert gets a mark
+--     back only if a row with the SAME id, distance and time was just deleted and that coach still exists:
+--     the rower's app saves bests by deleting all its rows and re-inserting them, keeping the id of each
+--     unchanged one. Deleting a row stashes its mark (with its distance and time) in entered_marks; the
+--     stash goes when the coach's account does. Task 3.2's Swift save therefore needs NO change as long as it
+--     keeps the ids of unchanged rows (it does: `kept?.id ?? UUID()`).
 --   - A coach's delete (coach_delete_declared_best) removes the row and its mark. Deleting the row also
 --     deletes its entered_results (on delete cascade).
 --
@@ -36,10 +38,13 @@ begin;
 alter table declared_bests
   add column if not exists entered_by uuid null references profiles(id) on delete set null;
 
--- Marks of removed rows, waiting for the same id to be re-inserted. Nobody reads or writes it directly.
+-- Marks of removed rows, waiting for the same row (id, distance, time) to be re-inserted. Nobody reads or
+-- writes it directly. It goes with the coach's account.
 create table if not exists entered_marks (
   declared_best_id uuid primary key,
-  entered_by       uuid not null,
+  entered_by       uuid not null references profiles(id) on delete cascade,
+  distance_m       int,
+  time_ms          bigint,
   created_at       timestamptz not null default now()
 );
 alter table entered_marks enable row level security;
@@ -54,9 +59,19 @@ begin
     return new;
   end if;
   if tg_op = 'UPDATE' then
-    new.entered_by := old.entered_by;
+    if new.entered_by is not null and new.entered_by is distinct from old.entered_by then
+      new.entered_by := old.entered_by;               -- no forging; null is always allowed
+    end if;
+    if new.distance_m is distinct from old.distance_m or new.time_ms is distinct from old.time_ms then
+      new.entered_by := null;                         -- a changed score is the rower's own
+    end if;
   else
-    delete from entered_marks where declared_best_id = new.id returning entered_by into v_by;
+    select entered_by into v_by from entered_marks
+     where declared_best_id = new.id and distance_m = new.distance_m and time_ms = new.time_ms;
+    delete from entered_marks where declared_best_id = new.id;
+    if v_by is not null and not exists (select 1 from profiles where id = v_by) then
+      v_by := null;
+    end if;
     new.entered_by := v_by;
   end if;
   return new;
@@ -71,8 +86,10 @@ begin
   if old.entered_by is not null
      and coalesce(current_setting('rp.coach_entry', true), '') <> 'on'
      and exists (select 1 from profiles where id = old.user_id) then   -- not an account deletion
-    insert into entered_marks (declared_best_id, entered_by) values (old.id, old.entered_by)
-    on conflict (declared_best_id) do update set entered_by = excluded.entered_by;
+    insert into entered_marks (declared_best_id, entered_by, distance_m, time_ms)
+    values (old.id, old.entered_by, old.distance_m, old.time_ms)
+    on conflict (declared_best_id) do update
+      set entered_by = excluded.entered_by, distance_m = excluded.distance_m, time_ms = excluded.time_ms;
   end if;
   return old;
 end $$;
@@ -141,7 +158,7 @@ begin
     raise exception 'That score no longer exists.';
   end if;
   if auth.uid() is null or not coaches_rower(v_user) then
-    raise exception 'You can only add scores for rowers you coach.';
+    raise exception 'You can only delete scores for rowers you coach.';
   end if;
   perform set_config('rp.coach_entry', 'on', true);
   delete from declared_bests where id = p_id;   -- its entered_results go with it (on delete cascade)
