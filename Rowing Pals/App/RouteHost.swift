@@ -21,6 +21,8 @@ struct RouteHost: View {
     @State private var barVisibility = FloatingBarVisibility()
     /// Settings opens as a sheet, as from the rower's Profile (it has its own navigation stack).
     @State private var isShowingSettings = false
+    /// The share picture opens as a sheet too (decision 110).
+    @State private var shareRoute: AppRoute?
     /// The post being edited (decision 119), shown over this area.
     @State private var editingPost: EditingPost?
 
@@ -68,6 +70,8 @@ struct RouteHost: View {
                 isShowingSettings = true
             } else if case .editPost(let sessionId) = route {
                 editingPost = EditingPost(id: sessionId)
+            } else if route.isShareSheet {
+                shareRoute = route
             } else {
                 path.append(route)
             }
@@ -76,6 +80,9 @@ struct RouteHost: View {
             ReviewSheetView(editingSessionId: post.id) { editingPost = nil }
                 .measuresLayoutWidth()
                 .measuresTabBarPlacement()
+        }
+        .sheet(item: $shareRoute) { route in
+            ShareRouteSheet(route: route)
         }
     }
 

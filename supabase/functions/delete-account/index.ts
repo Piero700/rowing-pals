@@ -10,6 +10,7 @@
 // to configure by hand beyond deploying this file.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { withCors } from "../_shared/cors.ts"
 
 const PAGE = 1000
 
@@ -52,7 +53,7 @@ async function listOwnFolder(admin: any, bucket: string, uid: string): Promise<s
   return files
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   const authHeader = req.headers.get("Authorization")
   if (!authHeader) {
     return new Response(JSON.stringify({ error: "Missing Authorization header" }), { status: 401 })
@@ -118,4 +119,4 @@ Deno.serve(async (req) => {
     status: 200,
     headers: { "Content-Type": "application/json" },
   })
-})
+}))

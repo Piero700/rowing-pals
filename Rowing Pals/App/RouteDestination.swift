@@ -41,6 +41,9 @@ struct RouteDestination: View {
         case .settings:
             // Shown as a sheet by `navigate`; never pushed.
             EmptyView()
+        case .shareWeek, .shareWorkout:
+            // Shown as a sheet by `navigate`, or by the root shells; never pushed.
+            ShareRouteSheet(route: route)
         case .editProfile:
             EditProfileHost()
         case .coachRower(let userId):

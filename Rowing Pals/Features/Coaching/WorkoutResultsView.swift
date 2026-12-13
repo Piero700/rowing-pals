@@ -94,6 +94,10 @@ struct WorkoutResultsView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             ScreenHeader(title: "Workout", onBack: { dismiss() }, showsBack: !isDetailPane) {
                 HStack(spacing: Tokens.Spacing.tight) {
+                    GlassIconButton(icon: .share, accessibilityLabel: "Share workout") {
+                        navigate(.shareWorkout(viewModel.workoutId))
+                    }
+                    .disabled(viewModel.workout == nil)
                     Button("Edit") { navigate(.editWorkout(viewModel.workoutId)) }
                         .buttonStyle(.rpText)
                         .disabled(viewModel.workout == nil)

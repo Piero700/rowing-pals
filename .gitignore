@@ -71,3 +71,10 @@ supabase/.temp
 
 # Brainstorming mockups
 .superpowers/
+
+# Web app
+web/.env.*
+!web/.env.example
+web/node_modules
+web/dist
+*.tsbuildinfo

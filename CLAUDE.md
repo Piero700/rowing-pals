@@ -44,6 +44,7 @@ erg/water split or a Water leaderboard filter are superseded.
 - Supabase — Postgres, Auth, Storage, Realtime
 - Vision framework for on-device OCR (no cloud OCR, no per-image cost)
 - No third-party UI libraries. If a component seems to need one, ask first.
+- Web page for rowers without an iPhone (decision 110): React, Vite, TypeScript in `web/`, built to static files for rowingpals.com/go.
 
 ## Hard rules — never do these
 
@@ -181,6 +182,14 @@ After any change:
 
 ## Current focus
 
+**Merged into `main` (2026-12-13, branch `t48-whatsapp-web`): WhatsApp share picture and the rower web page**
+(decision 110). Coach Calendar → Share week and a workout → Share workout make a picture for the WhatsApp group; `web/`
+is the page at rowingpals.com/go where rowers without an iPhone answer Available / Can't, Can you race? and check in. The
+Edge Functions' CORS change is deployed to staging (2026-11-20), not production. rowingpals.com (Netlify site
+`earnest-lokum-3b10a8`) builds with the staging Supabase variables; its branch is to be switched from `t48-whatsapp-web`
+to `main` (see the note at the top of `docs/production/web-launch.md`). Phone checklist
+`docs/testing/whatsapp-share-and-web.md`. Earlier:
+
 **On `main` (2026-12-13): photos swipe with dots** (decision 121). Post, feed card and full-screen viewer swipe
 between every photo (`PostPhotoPager`, `PageDots`); the small photos row under a post is gone. Not on a checklist, at the
 user's wish. Earlier:
@@ -234,7 +243,7 @@ for coaches, starting once while helper text is on, replayed from Settings → H
 
 **On `main` (2026-11-17): in-app club verification for admins** (decision 108, migration run on staging; `piero` is the
 staging admin), **restyled sign-up/reset emails** and why sign-up emails don't arrive (`docs/testing/sign-up-emails.md`:
-Confirm email is off on staging; Resend SMTP is already set up), **minimum age 13** (decision 107, migration run on staging; checklist `docs/testing/minimum-age.md`;
+Confirm email was off on staging then, and is on as of 2026-11-23; Resend SMTP is already set up), **minimum age 13** (decision 107, migration run on staging; checklist `docs/testing/minimum-age.md`;
 website Terms/Privacy updated but not yet uploaded), **private posts** (decision 106, migration run on staging; checklist `docs/testing/private-posts.md`),
 and Settings, Profile and Review session split into small views after Settings crashed the iPhone (`ScreenStackDepthTests`
 fails any screen past 700 KB of stack — build screens from small `View` structs, not deep `some View` helpers). Earlier:

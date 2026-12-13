@@ -42,6 +42,7 @@ struct CoachCalendarView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             CoachTabHeader(title: "Calendar") {
+                GlassIconButton(icon: .share, accessibilityLabel: "Share week") { navigate(.shareWeek) }
                 GlassIconButton(icon: .peopleCheck, accessibilityLabel: "Who’s available") {
                     navigate(.availability)
                 }
