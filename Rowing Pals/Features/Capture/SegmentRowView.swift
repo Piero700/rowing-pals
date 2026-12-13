@@ -126,6 +126,10 @@ struct SegmentRowView: View {
                     .textStyle(Typography.statLabel)
                     .foregroundStyle(Tokens.Accent.brand)
             }
+            if !segment.isManual {
+                // Intervals or one piece, asked like the test suggestion (user, 2026-12-13).
+                ReviewIntervalQuestion(segment: $segment)
+            }
             if segment.isInterval && !segment.isManual {
                 if segment.repsAreComplete {
                     ReviewRepSplits(segment: $segment)

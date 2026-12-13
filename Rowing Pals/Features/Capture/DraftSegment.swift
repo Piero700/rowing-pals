@@ -67,7 +67,11 @@ struct DraftSegment: Identifiable {
     /// A post being edited whose numbers were already changed from the photo's.
     private(set) var wasAlreadyEdited = false
     /// An interval workout: its total never counts for a test, only its reps (decision 104).
+    /// Read off the photos; the rower confirms or changes it on Review (`setInterval`).
     var isInterval = false
+    /// The rower has answered "intervals or one piece?" on Review (user, 2026-12-13), so the
+    /// question gives way to a switch.
+    private(set) var intervalAnswered = false
     /// The reps read so far, joined across the piece's screens in order.
     var repRows: [MonitorRow] = []
     /// The reps as the rower corrected them on Review; nil until one is changed. Re-reading the
@@ -156,21 +160,39 @@ struct DraftSegment: Identifiable {
 
     // MARK: - Screens
 
-    /// Adds the photo of another screen of this workout, then puts every screen in order and joins
-    /// their rows again. Corrections to reps start again from the new reading.
-    mutating func addScreen(_ screen: DraftScreen) {
-        addScreens([screen])
-    }
-
-    /// Adds every screen of another piece found to be the same workout.
-    mutating func addScreens(_ others: [DraftScreen]) {
+    /// Adds every screen of another piece found to be the same workout. When those screens read as
+    /// intervals the piece becomes intervals (unless the rower already said it's one piece): one of
+    /// its screens can read as a continuous piece only because its title or rest row didn't show.
+    mutating func addScreens(_ others: [DraftScreen], interval: Bool = false, repDistanceM: Int? = nil) {
         // Rows set on the piece itself (not read screen by screen) belong to its first screen.
         let current = isInterval ? repRows : splitRows
         if !current.isEmpty, screens.allSatisfy({ $0.rows.isEmpty }), !screens.isEmpty {
             screens[0].rows = current
         }
         screens += others
+        if interval, !isInterval, !intervalAnswered { isInterval = true }
+        if isInterval, self.repDistanceM == nil { self.repDistanceM = repDistanceM ?? inferredRepDistanceM }
+        editedReps = nil
         restitch()
+    }
+
+    /// The rower's answer on Review: intervals (the rows are reps, only they count on the test
+    /// leaderboards, never the total) or one continuous piece (the rows are its splits).
+    /// Corrections to reps start again from what was read.
+    mutating func setInterval(_ interval: Bool) {
+        intervalAnswered = true
+        guard interval != isInterval else { return }
+        isInterval = interval
+        if interval, repDistanceM == nil { repDistanceM = inferredRepDistanceM }
+        editedReps = nil
+        keptSplits500Ms = nil
+        if !screens.isEmpty { restitch() }
+    }
+
+    /// The rep distance from the rows themselves when every row shares one (10 × 500m: 500), for a
+    /// workout whose title didn't give it.
+    var inferredRepDistanceM: Int? {
+        MonitorParser.equalRepDistance(screens.flatMap(\.rows), totalDistanceM: readDistanceM ?? distanceM)
     }
 
     /// Puts the screens in workout order and joins their rows, each row kept once.
@@ -179,7 +201,8 @@ struct DraftSegment: Identifiable {
                                       isInterval: isInterval)
         screens = order.map { screens[$0] }
         let rows = NotepadRules.stitch(screens.map(\.rows))
-        if isInterval { repRows = rows } else { splitRows = rows }
+        // The other kind's rows go: a piece switched between intervals and one piece keeps none.
+        if isInterval { repRows = rows; splitRows = [] } else { splitRows = rows; repRows = [] }
         editedReps = nil
         keptSplits500Ms = nil
     }
@@ -299,6 +322,8 @@ struct DraftSegment: Identifiable {
         lowConfidenceFields = []
         repDistanceM = posted.repDistanceM
         isInterval = posted.isInterval
+        // Settled when it was posted; the switch shows instead of the question.
+        intervalAnswered = true
         wasAlreadyEdited = posted.wasEdited && !posted.photos.isEmpty
         wasEdited = posted.wasEdited
         if posted.photos.isEmpty {

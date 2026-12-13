@@ -15,6 +15,7 @@ struct EditSnapshot: Equatable {
         let distanceM: Int
         let timeMs: Int
         let rate: Double
+        let isInterval: Bool
         let reps: [[Double]]
         /// Each photo's stored path, or its own id while it's new.
         let photos: [String]

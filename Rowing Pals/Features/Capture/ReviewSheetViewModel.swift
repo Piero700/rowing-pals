@@ -54,8 +54,9 @@ final class ReviewSheetViewModel {
 
     /// The open event the main piece matches; manual entries never count (the numbers can't be
     /// checked against a monitor photo), as for tests. A library monitor photo counts.
+    /// An interval workout's total never counts for an event: the rests broke it up (user, 2026-12-13).
     var matchingEvent: ErgEvent? {
-        guard !isManual, let main = mainSegment else { return nil }
+        guard !isManual, let main = mainSegment, !main.isInterval else { return nil }
         return openEvents.first { $0.accepts(distanceM: main.distanceM, timeMs: main.timeMs) }
     }
 
@@ -152,6 +153,8 @@ final class ReviewSheetViewModel {
     var sessionKindProblem: String? {
         guard let test = sessionKind.test else { return nil }
         guard let main = mainSegment else { return "Label one piece as Main to post a \(test.label) test." }
+        // The rests broke it up, so its total isn't a test time (user, 2026-12-13).
+        if main.isInterval { return "Intervals can't be a \(test.label) test: the rests break it up. Choose Training." }
         return sessionKind.problem(distanceM: main.distanceM, timeMs: main.timeMs)
     }
 
@@ -176,8 +179,9 @@ final class ReviewSheetViewModel {
     /// appear, change which distance it names, or disappear again. Only a
     /// suggestion: nothing enters the test rankings until the rower chooses
     /// it.
+    /// Never for an interval workout: 10 × 500m is not a 5k (user, 2026-12-13).
     var detectedTest: StandardTest? {
-        guard !isManual, let main = mainSegment else { return nil }
+        guard !isManual, let main = mainSegment, !main.isInterval else { return nil }
         return StandardTest.match(distanceM: main.distanceM, timeMs: main.timeMs)
     }
 
@@ -318,36 +322,40 @@ final class ReviewSheetViewModel {
     /// every rep counts on the leaderboards (decision 104). The piece's screens are then put in
     /// workout order, whatever order they were added in (`ScreenOrder`), and their rows joined
     /// again, each kept once (`NotepadRules.join`). The photo is kept on the piece, in that order.
+    ///
+    /// The same total joins whether or not each screen read as intervals: one screen's title or
+    /// rest row may not show. Any screen of the workout read as intervals makes the piece intervals
+    /// (user, 2026-12-13: added the other way round, a 10 × 500m became one 5k piece).
     @discardableResult
     func joinNextScreen(_ fields: ParsedMonitorFields, photo: Data, takenAt: Date? = nil) -> Bool {
         guard let time = fields.elapsedTimeMs.value, let distance = fields.distanceM.value else { return false }
         let rows = (fields.isInterval ? fields.repRows : fields.splitRows) ?? []
         guard !rows.isEmpty,
               let index = segments.firstIndex(where: {
-                  $0.isInterval == fields.isInterval && !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
+                  !$0.isManual && $0.readTimeMs == time && $0.readDistanceM == distance
               })
         else { return false }
-        segments[index].addScreen(DraftScreen(photos: [DraftPhoto(jpeg: photo)], rows: rows, takenAt: takenAt))
+        segments[index].addScreens([DraftScreen(photos: [DraftPhoto(jpeg: photo)], rows: rows, takenAt: takenAt)],
+                                   interval: fields.isInterval, repDistanceM: fields.repDistanceM)
         return true
     }
 
     /// Joins a piece onto the one above it by hand, for screens the reader didn't match: this
     /// piece's screens join the earlier piece's, all put in workout order with their rows joined
     /// (`DraftSegment.addScreens`), then this piece is removed. A no-op for the first piece or a
-    /// manual one. If one is an interval workout and the other a continuous piece their rows can't
-    /// be joined: only the photos move, and the rows of the removed piece are dropped.
+    /// manual one. If either was read as intervals the joined piece is intervals, every screen's
+    /// rows kept as reps (user, 2026-12-13): one screen of a workout read as a continuous piece
+    /// only because its title or rest row didn't show.
     func joinWithPrevious(_ id: DraftSegment.ID) {
         guard let index = segments.firstIndex(where: { $0.id == id }), !segments[index].isManual,
               let previous = segments[..<index].lastIndex(where: { !$0.isManual })
         else { return }
         let removed = segments.remove(at: index)
-        let sameKind = segments[previous].isInterval == removed.isInterval
         var screens = removed.screens
-        if screens.allSatisfy({ $0.rows.isEmpty }), sameKind, !screens.isEmpty {
+        if screens.allSatisfy({ $0.rows.isEmpty }), !screens.isEmpty {
             screens[0].rows = removed.isInterval ? removed.repRows : removed.splitRows
         }
-        if !sameKind { screens = screens.map { DraftScreen(photos: $0.photos, rows: [], takenAt: $0.takenAt) } }
-        segments[previous].addScreens(screens)
+        segments[previous].addScreens(screens, interval: removed.isInterval, repDistanceM: removed.repDistanceM)
     }
 
     /// Adds a blank piece to a manual entry, e.g. a warm-up before the main
@@ -439,8 +447,9 @@ final class ReviewSheetViewModel {
         guard let image = UIImage(data: jpeg) else { return empty }
         do {
             let observations = try await OCRService.recognizeText(in: image)
-            var fields = MonitorParser.parse(observations)
             let table = MonitorParser.intervalRows(observations)
+            // Reps on the screen make it an interval workout even when the title didn't read.
+            var fields = MonitorParser.withRepsFromRows(MonitorParser.parse(observations), rows: table)
             if fields.isInterval {
                 // An interval workout's reps, each ranked on its own (decision 104).
                 fields.repRows = table.filter { !$0.isSummary }

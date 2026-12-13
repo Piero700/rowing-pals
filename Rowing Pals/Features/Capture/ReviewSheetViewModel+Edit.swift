@@ -180,7 +180,7 @@ extension ReviewSheetViewModel {
             pieces: segments.map { segment in
                 EditSnapshot.Piece(
                     id: segment.id, label: segment.label, distanceM: segment.distanceM, timeMs: segment.timeMs,
-                    rate: segment.rate,
+                    rate: segment.rate, isInterval: segment.isInterval,
                     reps: segment.isInterval ? segment.reps.map { [Double($0.distanceM), Double($0.timeMs), Double($0.rate)] } : [],
                     photos: segment.draftPhotos.map { $0.storedPath ?? $0.id.uuidString }
                 )

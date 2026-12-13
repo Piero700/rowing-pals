@@ -144,8 +144,63 @@ nonisolated enum MonitorParser {
             rate: rate,
             repDistanceM: repDistance(fromTitle: title)
                 ?? repDistance(fromAmbiguousTitle: title, totalDistanceM: distance.value, rowNumbers: rowNumbers),
-            isIntervalWorkout: isIntervalTitle(title)
+            // A rest row under the reps ("r50", "r3:00 15") is only ever on an interval workout, so it
+            // tells one apart even when the title didn't read (user, 2026-12-13: "r700").
+            isIntervalWorkout: isIntervalTitle(title) || rowsBelow.contains(where: isRestRow)
         )
+    }
+
+    /// A rest row: "r" then the rest's metres or time ("r50", "r621", "r3:00  15", "r :20"), as the
+    /// monitor shows under an interval workout's reps and at the foot of its list. A continuous piece
+    /// never has one.
+    private static func isRestRow(_ row: [RecognizedTextObservation]) -> Bool {
+        let text = row.sorted { $0.boundingBox.minX < $1.boundingBox.minX }.map(\.text).joined(separator: " ")
+        return isRestText(text)
+    }
+
+    static func isRestText(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespaces).range(of: #"^[rR]\s*:?\d"#, options: .regularExpression) != nil
+    }
+
+    /// Fields read off one screen, made an interval workout when its rows show reps even though the
+    /// title didn't read and no rest row is on it: two or more rows of the same metres, their times
+    /// alike (a timed piece's running time doubles and more), the total a whole number of them, and
+    /// more metres in the total than on the screen. A continuous distance piece's metres run up
+    /// (500, 1000, 1500), and one whose list fits on the screen would show the workout's rest row
+    /// if it were intervals. An interval workout with no rep distance from its title gets it from
+    /// such rows, so the reps can be counted (10 × 500m: ten).
+    static func withRepsFromRows(_ fields: ParsedMonitorFields, rows: [MonitorRow]) -> ParsedMonitorFields {
+        var fields = fields
+        let total = fields.distanceM.value ?? 0
+        let repDistance = equalRepDistance(rows.filter { !$0.isSummary }, totalDistanceM: total)
+        if !fields.isInterval, let repDistance {
+            let onScreen = rows.filter { !$0.isSummary }.count * repDistance
+            if onScreen < total, timesAreAlike(rows.filter { !$0.isSummary }) {
+                fields.isIntervalWorkout = true
+            }
+        }
+        if fields.isInterval, fields.repDistanceM == nil, let repDistance {
+            fields.repDistanceM = repDistance
+        }
+        return fields
+    }
+
+    /// The one distance every row shares, when there are two or more rows and the total is a whole
+    /// number (two or more) of it.
+    static func equalRepDistance(_ rows: [MonitorRow], totalDistanceM: Int) -> Int? {
+        let metres = rows.compactMap(\.distanceM)
+        guard rows.count >= 2, metres.count == rows.count, let first = metres.first, first > 0,
+              metres.allSatisfy({ $0 == first }), totalDistanceM > 0,
+              totalDistanceM % first == 0, totalDistanceM / first >= 2
+        else { return nil }
+        return first
+    }
+
+    /// Reps' times are alike; a timed piece's running time is not (5:00, 10:00, 15:00).
+    private static func timesAreAlike(_ rows: [MonitorRow]) -> Bool {
+        let times = rows.compactMap(\.timeMs)
+        guard times.count == rows.count, let low = times.min(), let high = times.max(), low > 0 else { return false }
+        return Double(high) < Double(low) * 1.5
     }
 
     /// Every row of the results table, for the coach notepad's scan (decision 96, phase NP2): the
