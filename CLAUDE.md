@@ -44,7 +44,7 @@ erg/water split or a Water leaderboard filter are superseded.
 - Supabase — Postgres, Auth, Storage, Realtime
 - Vision framework for on-device OCR (no cloud OCR, no per-image cost)
 - No third-party UI libraries. If a component seems to need one, ask first.
-- Web page for rowers without an iPhone (decision 110): React, Vite, TypeScript in `web/`, built to static files for rowingpals.com/go.
+- Web page for rowers without an iPhone (decision 110): React, Vite, TypeScript in `web/`, built to static files for rowingpals.com/go, and the coach web app (decision 124) for rowingpals.com/coach.
 
 ## Hard rules — never do these
 
@@ -181,6 +181,12 @@ After any change:
 3. Never report a task complete on the basis that the code looks right.
 
 ## Current focus
+
+**Being built on branch `claude/wonderful-knuth-680278` (not yet on `main`, 2026-12-13): the coach web app** at
+rowingpals.com/coach (decision 124): the iPhone coach version plus Needs you and Compare, in a laptop or iPad browser.
+Spec `docs/superpowers/specs/2026-12-13-coach-web-app-design.md`, plan `docs/superpowers/plans/2026-12-13-coach-web-app.md`,
+phone-free checklist `docs/testing/coach-web-app.md` (a section per phase; section 0 starts with the staging Redirect
+URL step in `docs/production/web-launch.md`). Earlier:
 
 **Phone-tested by the user, 2026-12-13: all passed.** Every checklist from the WhatsApp/web page, edit posts, library
 tests, erg photos and turns, iPhone Duo, coach Calendar month, race-graphic boats, rower Calendar and weights, first-run

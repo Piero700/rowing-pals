@@ -16,6 +16,20 @@ No keys or project references go in this file: take them from `Staging.xcconfig`
 > After the branch is merged, set the site's branch to `main`. At launch (section 4), change the same site's variables to
 > production and add `WEB_MODE` = `production`, instead of making a new site.
 
+> **Added 13 Dec 2026: the coach web app (decision 124) needs its own Redirect URLs.** Sign-in at
+> rowingpals.com/coach comes back to `/coach/`, which Supabase refuses unless it is listed. Do this once, before
+> testing `docs/testing/coach-web-app.md`:
+> 1. Open https://supabase.com/dashboard and click the **staging** project.
+> 2. In the left bar click **Authentication**, then **URL Configuration**.
+> 3. Under **Redirect URLs** click **Add URL**, type `https://rowingpals.com/coach/` (with the slash at the end) and
+>    click **Save URL**.
+> 4. **Only for local development** (you do not need this to test on rowingpals.com): click **Add URL** again, type
+>    `http://localhost:5173/coach/` and click **Save URL**. 5173 is Vite's default port, and `npm run dev:coach` sets
+>    no other, so that is the port unless 5173 is already taken (for example by `npm run dev` for `/go`); then Vite
+>    prints a different one, such as 5174, and you add that address instead.
+> 5. Click **Save changes** at the bottom. Leave **Site URL** as it is. Keep `https://rowingpals.com/go/` in the list.
+> 6. Google sign-in needs nothing new: `https://rowingpals.com` is already an Authorised JavaScript origin.
+
 ## 1. Deploy the two Edge Functions to staging
 They gained CORS headers so a browser may call them.
 1. **Done 20 Nov 2026:** both are deployed to staging (`username-auth` version 2, `delete-account` version 6,
@@ -77,7 +91,7 @@ Only after the production project exists (`docs/production/app-store-launch.md`)
 2. Production Supabase → **Edge Functions** → **Secrets** → **Add new secret**: `WEB_ORIGINS` is not needed for
    `https://rowingpals.com` (always allowed). Leave it empty unless you add another address.
 3. Production Supabase → **Authentication** → **URL Configuration** → **Redirect URLs** → **Add URL**:
-   `https://rowingpals.com/go/`. Click **Save changes**.
+   `https://rowingpals.com/go/`, then **Add URL** again and add `https://rowingpals.com/coach/`. Click **Save changes**.
 4. Google Cloud → **Credentials** → the **Web** OAuth client → **Authorised JavaScript origins** → **Add URI**:
    `https://rowingpals.com`. Click **Save**.
 5. Make the production Netlify site. One site holds both the website and `/go`: `npm run build:site` builds the page into
