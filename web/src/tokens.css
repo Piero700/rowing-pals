@@ -570,3 +570,8 @@ a {
   color: var(--accent-brand);
   font: inherit;
 }
+
+.duration-field-unreadable,
+.duration-field-unreadable:focus {
+  color: var(--error);
+}
