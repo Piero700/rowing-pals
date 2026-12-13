@@ -114,7 +114,7 @@ describe("the day", () => {
     expect(await screen.findByText("3 available")).toBeInTheDocument();
     expect(screen.getByText("1 can’t")).toBeInTheDocument();
     expect(screen.getByText("2 no answer")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Water · Boathouse/ })).toHaveAttribute("href", `/calendar/practice/${p.id}`);
+    expect(screen.getByRole("link", { name: /Water · Boathouse/ })).toHaveAttribute("href", `/calendar/practice/${p.id}?day=2026-12-04`);
   });
 
   it("todayAndTomorrowShowTogether", async () => {
