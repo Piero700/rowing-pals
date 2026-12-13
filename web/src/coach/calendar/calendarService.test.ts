@@ -449,7 +449,21 @@ describe("land sessions, squads and next week", () => {
   it("monthReadsLandSessionsForTheDaysShown", async () => {
     const f = fake({ clubs: [{ week_starts_on: "monday" }], coach_workouts: [workoutRow] });
     const month = await loadMonth(f.client, "c-1", new Date(2026, 11, 1));
-    expect(month.workouts).toEqual([{ id: "k-1", clubId: "c-1", title: "Steady 6k", workoutDate: "2026-12-02", startTime: "06:30:00", zone: "UT2" }]);
+    expect(month.workouts).toEqual([{ id: "k-1", clubId: "c-1", title: "Steady 6k", workoutDate: "2026-12-02", startTime: "06:30:00", zone: "UT2", testKey: null, pieces: [], audience: "club", squadIds: [] }]);
+  });
+
+  it("monthReadsAWorkoutsPiecesAudienceAndSquads", async () => {
+    const row = {
+      ...workoutRow, test_key: "2k", audience: "squads", coach_workout_targets: [{ squad_id: "s-1", user_id: null }],
+      pieces: [{ kind: "distance", value: 2000, reps: 3, rest_ms: 300000, rate_min: 20, rate_max: 22 }, { kind: "time", value: 1200000 }, { kind: "x" }],
+    };
+    const f = fake({ clubs: [{ week_starts_on: "monday" }], coach_workouts: [row] });
+    const [w] = (await loadMonth(f.client, "c-1", new Date(2026, 11, 1))).workouts;
+    expect(w).toMatchObject({ testKey: "2k", audience: "squads", squadIds: ["s-1"] });
+    expect(w.pieces).toEqual([
+      { kind: "distance", value: 2000, reps: 3, restMs: 300000, rateMin: 20, rateMax: 22, splitMs: null },
+      { kind: "time", value: 1200000, reps: 1, restMs: null, rateMin: null, rateMax: null, splitMs: null },
+    ]);
     const q = f.queries.find((x) => x.tableName === "coach_workouts")!;
     expect(q.calls).toContainEqual(["eq", ["club_id", "c-1"]]);
     // Mon 30 Nov to Sun 3 Jan, both included.

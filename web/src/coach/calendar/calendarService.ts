@@ -7,7 +7,7 @@ import { fetchAllPages } from "../../lib/fetchAllPages";
 import { addDays, dayText, lastChange, monthWeeks, weekStart } from "../rules/calendarRules";
 import type {
   AttendanceMark, AttendanceMarkLogEntry, ClubMember, ClubTerm, CoachWorkout, EventResponse, PlanItem, Practice, PracticeAnswer, PracticeKind, PracticeResponse,
-  RegisterMark, WaterSession, WeekStart,
+  RegisterMark, WaterSession, WeekStart, WorkoutAudience, WorkoutPiece,
 } from "../rules/calendarTypes";
 import { kindHasPlan } from "../rules/calendarTypes";
 import { planColumns } from "../rules/planRules";
@@ -220,9 +220,31 @@ async function workoutsOf(client: SupabaseClient, clubId: string, first: string,
       .order("workout_date").order("id").range(a, b) as unknown as Rows);
   return rows.map((r) => ({
     id: str(r, "id"), clubId: str(r, "club_id"), title: str(r, "title"), workoutDate: str(r, "workout_date"),
-    startTime: optStr(r.start_time), zone: optStr(r.zone),
+    startTime: optStr(r.start_time), zone: optStr(r.zone), testKey: optStr(r.test_key),
+    pieces: decodePieces(r.pieces), audience: decodeAudience(r.audience),
+    squadIds: ((r.coach_workout_targets as Json[] | null) ?? []).map((t) => optStr(t.squad_id)).filter((id): id is string => id !== null),
   }));
 }
+
+const optInt = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
+
+/** A land session's pieces as stored (WorkoutPiece's decoder: reps at least 1; a piece with no kind or value is left out). */
+function decodePieces(value: unknown): WorkoutPiece[] {
+  if (!Array.isArray(value)) return [];
+  const pieces: WorkoutPiece[] = [];
+  for (const raw of value as Json[]) {
+    const kind = raw.kind === "time" ? "time" : raw.kind === "distance" ? "distance" : null;
+    const amount = optInt(raw.value);
+    if (kind === null || amount === null) continue;
+    pieces.push({
+      kind, value: amount, reps: Math.max(1, optInt(raw.reps) ?? 1), restMs: optInt(raw.rest_ms),
+      rateMin: optInt(raw.rate_min), rateMax: optInt(raw.rate_max), splitMs: optInt(raw.split_ms),
+    });
+  }
+  return pieces;
+}
+
+const decodeAudience = (v: unknown): WorkoutAudience => (v === "squads" || v === "rowers" ? v : "club");
 
 /** The club's squads' names by id; a failed read fails the load, as on the iPhone. */
 async function squadNamesOf(client: SupabaseClient, clubId: string): Promise<Record<string, string>> {

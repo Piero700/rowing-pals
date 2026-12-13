@@ -6,6 +6,7 @@ import { EventEditor } from "../calendar/EventEditor";
 import { EventPage } from "../calendar/EventPage";
 import { PracticeEditor } from "../calendar/PracticeEditor";
 import { RegisterPage } from "../calendar/RegisterPage";
+import { ShareWeekPage } from "../share/ShareWeekPage";
 import { WhosAvailablePage } from "../calendar/WhosAvailablePage";
 import { ClubPage } from "../club/ClubPage";
 import { Placeholder } from "./Placeholder";
@@ -54,6 +55,7 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
               <Route path="/calendar/event/:id/edit" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <EventEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/event/:id" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <EventPage key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/available" element={<WhosAvailablePage clubId={clubId} />} />
+              <Route path="/calendar/share" element={<ShareWeekPage clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/attendance" element={<AttendancePage clubId={clubId} />} />
               <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/register/:id" element={<RegisterPage />} />

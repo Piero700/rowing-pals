@@ -2093,3 +2093,88 @@ a {
   color: var(--accent-brand);
   text-decoration: none;
 }
+
+/* Coach web app: Share week (Task 1.10) */
+.share-dialog {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-1);
+}
+
+.share-head h2 {
+  margin: 0;
+}
+
+.share-options {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.share-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  color: var(--ink-primary);
+  font-size: var(--font-body);
+}
+
+.share-option + .share-option {
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.share-select {
+  min-height: var(--row-height);
+  border: 0;
+  background: transparent;
+  color: var(--accent-brand);
+  font: inherit;
+  cursor: pointer;
+}
+
+.share-preview {
+  margin-bottom: var(--space-2);
+  overflow: hidden;
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+}
+
+.share-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.share-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.share-primary {
+  min-height: var(--row-height);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--accent-brand);
+  color: var(--base);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.share-primary:disabled,
+.share-buttons .pe-dialog-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

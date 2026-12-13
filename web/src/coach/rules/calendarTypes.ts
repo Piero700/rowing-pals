@@ -68,6 +68,20 @@ export interface WaterSession {
   createdBy: string | null;
 }
 
+/** Core/Models/WorkoutPiece: one effort of a land session (metres for a distance, milliseconds for a time). */
+export interface WorkoutPiece {
+  kind: "distance" | "time";
+  value: number;
+  reps: number;
+  restMs: number | null;
+  rateMin: number | null;
+  rateMax: number | null;
+  splitMs: number | null;
+}
+
+/** Core/Models/WorkoutAudience. */
+export type WorkoutAudience = "club" | "squads" | "rowers";
+
 export interface CoachWorkout {
   id: string;
   clubId: string;
@@ -78,6 +92,13 @@ export interface CoachWorkout {
   startTime: string | null;
   /** The target zone ("UT2" … "AN"), when it was read. */
   zone?: string | null;
+  /** A standard test's key ("2k") or a club test's on a test day. */
+  testKey?: string | null;
+  pieces?: WorkoutPiece[];
+  /** Who it is for; the whole club when not read. */
+  audience?: WorkoutAudience;
+  /** The squads chosen, when the audience is squads. */
+  squadIds?: string[];
 }
 
 export interface ClubEvent {
