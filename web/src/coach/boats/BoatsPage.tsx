@@ -103,6 +103,8 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   }, [foundKind]);
   // A session made from the new form keeps the same page when the address moves to it.
   const made = useRef<{ key: string; id: string } | null>(null);
+  // Counted into the new form's key once a session has been made from it, so the next New water session mounts a fresh form.
+  const madeCount = useRef(0);
 
   const onChanged = useMemo(() => () => setReloads((n) => n + 1), []);
   if (found === null) return <Navigate to={links.boats} replace />;
@@ -247,9 +249,10 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     eventId: query.get("event"),
   };
   const withIds = (query.get("with") ?? "").split(",").filter((id) => id !== "");
-  const newKey = `new-${location.search}`;
+  const newKey = `new-${location.search}-${madeCount.current}`;
   const created = (id: string) => {
     made.current = { key: newKey, id };
+    madeCount.current += 1;
     navigate(`${links.waterSession(id)}${withIds.length > 0 ? `?with=${withIds.join(",")}` : ""}`, { replace: true });
   };
 

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, water } from "../rules/testFixtures";
 import { BoatsPage } from "./BoatsPage";
@@ -23,7 +23,7 @@ let boatsOf: Record<string, ReturnType<typeof boat>[]> = {};
 
 function Where() {
   const l = useLocation();
-  return <div data-testid="where">{l.pathname + l.search}</div>;
+  return <><div data-testid="where">{l.pathname + l.search}</div><Link to="/boats/new?day=2026-12-20">Another on the 20th</Link></>;
 }
 function open(path = "/boats") {
   render(
@@ -211,7 +211,57 @@ describe("making a new session from the Boats page", () => {
   });
 });
 
+describe("a second new session after the first", () => {
+  beforeEach(() => {
+    svc.sessionsFrom.mockResolvedValue([]);
+    svc.availabilityOf.mockResolvedValue(null);
+    svc.boatsOfSessions.mockResolvedValue([]);
+    let n = 0;
+    svc.saveWaterSession.mockImplementation(async (_c: unknown, id: string | null, d: { title: string; startsAt: Date; endsAt: Date }) =>
+      water(d.startsAt, { id: id ?? `ws-${++n}`, title: d.title, endsAt: d.endsAt }));
+  });
+
+  async function makeFirst(path: string) {
+    open(path);
+    fireEvent.change(await screen.findByLabelText("Title"), { target: { value: "First" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-1"));
+  }
+
+  async function expectFreshForm(link: HTMLElement) {
+    fireEvent.click(link);
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/boats\/new/));
+    await waitFor(() => expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe(""));
+    expect(screen.getByRole("button", { name: "Save session" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Delete session" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Second" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
+    await waitFor(() => expect(svc.saveWaterSession).toHaveBeenCalledTimes(2));
+    expect(svc.saveWaterSession.mock.calls[1][1]).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-2"));
+  }
+
+  it("newWaterSessionAfterOneMadeIsAFreshForm", async () => {
+    await makeFirst("/boats/new");
+    await expectFreshForm(screen.getByRole("link", { name: "New water session" }));
+  });
+
+  it("sameAddressWithADayIsAFreshFormToo", async () => {
+    await makeFirst("/boats/new?day=2026-12-20");
+    await expectFreshForm(screen.getByRole("link", { name: "Another on the 20th" }));
+  });
+});
+
 describe("the address", () => {
+  it("deletingTheOpenSavedBoatGoesToBoats", async () => {
+    open("/boats/saved/s1");
+    await screen.findByText("Novice four");
+    fireEvent.click(screen.getByRole("button", { name: "Delete Novice four" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(svc.deleteSavedBoat).toHaveBeenCalledWith({ tag: "client" }, "s1"));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/boats$/));
+  });
+
   it("theTabFollowsTheAddress", async () => {
     open("/boats/saved/s1");
     expect(await screen.findByRole("radio", { name: "Saved boats" })).toHaveAttribute("aria-checked", "true");
