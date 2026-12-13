@@ -1,0 +1,20 @@
+// Where each thing on the Calendar leads. The editors and pages behind them are built in later tasks (the practice
+// editor 1.5, Who's available 1.6, the register 1.7, events 1.9, Share week 1.10, boats 2.x, land sessions 4.x).
+import { dayText } from "../rules/calendarRules";
+import type { PracticeKind } from "../rules/calendarTypes";
+
+export const links = {
+  day: (day: Date) => `/calendar/${dayText(day)}`,
+  newPractice: (day: Date, kind: PracticeKind = "practice") => `/calendar/practice/new?day=${dayText(day)}&kind=${kind}`,
+  editPractice: (id: string) => `/calendar/practice/${id}`,
+  register: (id: string) => `/calendar/register/${id}`,
+  availability: "/calendar/available",
+  shareWeek: "/calendar/share",
+  event: (id: string) => `/calendar/event/${id}`,
+  newEvent: (day: Date, kind: "race" | "event") => `/calendar/event/new?day=${dayText(day)}&kind=${kind}`,
+  waterSession: (id: string) => `/boats/session/${id}`,
+  newWaterSession: (day: Date) => `/boats/new?day=${dayText(day)}`,
+  workout: (id: string) => `/workouts/${id}`,
+  newWorkout: (day: Date) => `/workouts/new?day=${dayText(day)}`,
+  notepad: (workoutId: string) => `/notepad?workout=${workoutId}`,
+};

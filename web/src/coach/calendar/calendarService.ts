@@ -4,15 +4,15 @@
 // an Error whose message is the database's, so a screen can show it as it comes.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPages } from "../../lib/fetchAllPages";
-import { addDays, dayText, monthWeeks } from "../rules/calendarRules";
+import { addDays, dayText, monthWeeks, weekStart } from "../rules/calendarRules";
 import type {
-  ClubMember, ClubTerm, EventResponse, PlanItem, Practice, PracticeAnswer, PracticeKind, PracticeResponse,
+  ClubMember, ClubTerm, CoachWorkout, EventResponse, PlanItem, Practice, PracticeAnswer, PracticeKind, PracticeResponse,
   RegisterMark, WaterSession, WeekStart,
 } from "../rules/calendarTypes";
 import { kindHasPlan } from "../rules/calendarTypes";
 import { planColumns } from "../rules/planRules";
 import { decodeClubMember } from "../rules/rowerGroup";
-import type { BoatCounts, CalendarEvent, EventDraft, MonthData, PracticeDraft } from "./calendarTypes";
+import type { BoatCounts, CalendarEvent, EventDraft, MonthData, NextWeekData, PracticeDraft } from "./calendarTypes";
 
 type Json = Record<string, unknown>;
 
@@ -212,6 +212,30 @@ async function waterOf(client: SupabaseClient, clubId: string, from: Date, to: D
   return { waterSessions: sessions, waterBoats };
 }
 
+/** The club's land sessions (coach workouts) between two local days, "YYYY-MM-DD", both included. */
+async function workoutsOf(client: SupabaseClient, clubId: string, first: string, last: string): Promise<CoachWorkout[]> {
+  const rows = await paged<Json>((a, b) =>
+    client.from("coach_workouts").select("*, coach_workout_targets(squad_id, user_id)").eq("club_id", clubId)
+      .gte("workout_date", first).lte("workout_date", last)
+      .order("workout_date").order("id").range(a, b) as unknown as Rows);
+  return rows.map((r) => ({
+    id: str(r, "id"), clubId: str(r, "club_id"), title: str(r, "title"), workoutDate: str(r, "workout_date"),
+    startTime: optStr(r.start_time), zone: optStr(r.zone),
+  }));
+}
+
+/** The club's squads' names by id; a failed read leaves them out (the Calendar still shows). */
+async function squadNamesOf(client: SupabaseClient, clubId: string): Promise<Record<string, string>> {
+  try {
+    const rows = await paged<Json>((a, b) =>
+      client.from("squads").select("id, name").eq("club_id", clubId).order("name").order("id").range(a, b) as unknown as Rows);
+    return Object.fromEntries(rows.map((r) => [str(r, "id"), str(r, "name")]));
+  } catch (e) {
+    console.warn("Squads couldn't be read:", toError(e).message);
+    return {};
+  }
+}
+
 /** The month's Calendar as the iPhone's coach calendar loads it: every day its weeks show, with who each practice and
  * event is for and who answered. */
 export async function loadMonth(client: SupabaseClient, clubId: string, month: Date): Promise<MonthData> {
@@ -223,7 +247,7 @@ export async function loadMonth(client: SupabaseClient, clubId: string, month: D
   const today = new Date();
   const eventsFrom = dayText(from < today ? from : today);
 
-  const [practices, events, water, terms] = await Promise.all([
+  const [practices, events, water, terms, workouts, squadNames] = await Promise.all([
     paged<Json>((a, b) =>
       client.from("practices").select("*, practice_squads(squad_id)").eq("club_id", clubId)
         .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString())
@@ -236,6 +260,8 @@ export async function loadMonth(client: SupabaseClient, clubId: string, month: D
       client.from("club_terms").select("id, name, starts_on, ends_on").eq("club_id", clubId)
         .order("starts_on").order("id").range(a, b))
       .then((rows): ClubTerm[] => rows.map((r) => ({ id: str(r, "id"), name: str(r, "name"), startsOn: str(r, "starts_on"), endsOn: str(r, "ends_on") }))),
+    workoutsOf(client, clubId, dayText(from), dayText(addDays(to, -1))),
+    squadNamesOf(client, clubId),
   ]);
 
   const practiceIds = [...new Set(practices.map((p) => p.id))];
@@ -252,8 +278,24 @@ export async function loadMonth(client: SupabaseClient, clubId: string, month: D
     responses: groupBy(answers.map(decodePracticeResponse), (r) => r.practiceId),
     events, eventAudiences,
     eventResponses: groupBy(eventAnswers.map(decodeEventResponse), (r) => r.eventId),
-    terms, ...water,
+    terms, workouts, squadNames, ...water,
   };
+}
+
+/** Next week's practices with who each is for and who answered (the availability card on the Calendar). */
+export async function loadNextWeek(client: SupabaseClient, clubId: string, weekStartsOn: WeekStart, now: Date = new Date()): Promise<NextWeekData> {
+  const from = addDays(weekStart(now, weekStartsOn), 7);
+  const to = addDays(from, 7);
+  const practices = (await paged<Json>((a, b) =>
+    client.from("practices").select("*, practice_squads(squad_id)").eq("club_id", clubId)
+      .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString())
+      .order("starts_at").order("id").range(a, b))).map(decodePractice);
+  const ids = [...new Set(practices.map((p) => p.id))];
+  const [practiceAudiences, answers] = await Promise.all([
+    audiences(client, "practice_audiences", "p_practices", "practice_id", ids),
+    ids.length === 0 ? [] : pagedIn(client, "attendance_responses", "practice_id, user_id, answer, reason, checked_in_at", "practice_id", ids, ["practice_id", "user_id"]),
+  ]);
+  return { practices, audiences: practiceAudiences, responses: groupBy(answers.map(decodePracticeResponse), (r) => r.practiceId) };
 }
 
 // MARK: - Members

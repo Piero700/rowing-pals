@@ -89,4 +89,32 @@ describe("rower calendar rules", () => {
     expect(RowerCalendarRules.defaultDetail([p], [session], [], plus(start, 90))).toBeNull();
     expect(RowerCalendarRules.defaultDetail([p], [session], [], start)).toEqual({ kind: "practice", id: p.id });
   });
+
+  // MARK: Boats inside the practice (decision 123)
+
+  const boat = { name: "M1 four", boatType: "4-" as const };
+
+  it("foldedDetailShowsSeat", () => {
+    const row = { session: { id: "w-1" }, myBoat: boat, mySeat: 4, boatCount: 0 };
+    expect(RowerCalendarRules.foldedDetail(row)).toBe("You’re at stroke in M1 four");
+  });
+
+  it("foldedDetailWithoutSeat", () => {
+    const row = { session: { id: "w-1" }, myBoat: null, mySeat: null, boatCount: 3 };
+    expect(RowerCalendarRules.foldedDetail(row)).toBe("Boats planned");
+  });
+
+  it("theSeatPhraseNamesTheSeat", () => {
+    expect(RowerCalendarRules.seatPhrase(0, "8+")).toBe("You’re coxing");
+    expect(RowerCalendarRules.seatPhrase(1, "1x")).toBe("You’re in");
+    expect(RowerCalendarRules.seatPhrase(1, "4-")).toBe("You’re at bow in");
+    expect(RowerCalendarRules.seatPhrase(2, "4-")).toBe("You’re in seat 2 in");
+  });
+
+  it("theUnfoldedDetailCountsBoats", () => {
+    const row = (boatCount: number) => ({ session: { id: "w" }, myBoat: null, mySeat: null, boatCount });
+    expect(RowerCalendarRules.waterDetail(row(0))).toBe("No boats yet");
+    expect(RowerCalendarRules.waterDetail(row(1))).toBe("1 boat");
+    expect(RowerCalendarRules.waterDetail(row(3))).toBe("3 boats");
+  });
 });

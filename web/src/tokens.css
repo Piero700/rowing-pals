@@ -575,3 +575,540 @@ a {
 .duration-field-unreadable:focus {
   color: var(--error);
 }
+
+/* Coach web app: the Calendar page (Task 1.4) */
+:root {
+  --cal-day-column: 440px;
+  --cal-chip-radius: 8px;
+  --cal-chip-height: 44px;
+  --cal-day-number: 28px;
+  --cal-dot: 6px;
+  --cal-icon: 20px;
+  --cal-chip-icon: 14px;
+  --cal-today-ring: 2px;
+  --cal-week-gap: 4px;
+  --cal-time-column: 56px;
+  --cal-menu-width: 420px;
+  --cal-past-opacity: 0.55;
+  --cal-faint-opacity: 0.4;
+  --accent-rank-tint: rgba(239, 195, 124, 0.16);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent-rank-tint: rgba(132, 80, 11, 0.12);
+  }
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.cal-head h1 {
+  margin: 0;
+  font-size: var(--font-large-title);
+}
+
+.cal-head-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.cal-head-button,
+.cal-pill-button,
+.cal-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--accent-brand);
+  font: inherit;
+  font-size: var(--font-subhead);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cal-text-button {
+  border: 0;
+  background: transparent;
+}
+
+.cal-icon {
+  flex: 0 0 var(--cal-icon);
+  width: var(--cal-icon);
+  height: var(--cal-icon);
+}
+
+.cal-icon-brand {
+  color: var(--accent-brand);
+}
+
+.cal-icon-secondary {
+  color: var(--ink-secondary);
+}
+
+.cal-icon-faint {
+  color: var(--ink-faint);
+}
+
+.cal-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--row-height);
+  width: var(--row-height);
+  height: var(--row-height);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--accent-brand);
+  cursor: pointer;
+}
+
+.cal-error {
+  color: var(--error);
+  font-size: var(--font-footnote);
+}
+
+.cal-note {
+  margin: var(--space-1) 0;
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.cal-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.cal-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--cal-day-column);
+  align-items: start;
+}
+
+.cal-month {
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.cal-month-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--row-height);
+}
+
+.cal-month-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-title);
+  font-weight: var(--weight-title);
+}
+
+.cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--cal-week-gap);
+}
+
+.cal-weeks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cal-week-gap);
+}
+
+.cal-initials {
+  padding: var(--cal-week-gap) 0;
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-medium);
+  text-align: center;
+}
+
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--row-height);
+  padding: var(--cal-week-gap) 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--ink-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cal-week-open .cal-day {
+  background: var(--surface-raised);
+}
+
+.cal-day-selected {
+  background: var(--surface-raised);
+}
+
+.cal-day-faint {
+  opacity: var(--cal-faint-opacity);
+}
+
+.cal-day-past .cal-day-number {
+  color: var(--ink-faint);
+}
+
+.cal-day-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cal-day-number);
+  height: var(--cal-day-number);
+  border-radius: 50%;
+  font-size: var(--font-subhead);
+}
+
+.cal-day-today .cal-day-number {
+  box-shadow: inset 0 0 0 var(--cal-today-ring) var(--accent-brand);
+  color: var(--accent-brand);
+}
+
+.cal-day-selected .cal-day-number {
+  background: var(--accent-brand);
+  box-shadow: none;
+  color: var(--base);
+  font-weight: var(--weight-title);
+}
+
+.cal-dots {
+  display: flex;
+  gap: var(--cal-week-gap);
+  min-height: var(--cal-dot);
+  margin-top: var(--cal-week-gap);
+}
+
+.cal-dot {
+  display: inline-block;
+  width: var(--cal-dot);
+  height: var(--cal-dot);
+  border-radius: 50%;
+  background: var(--accent-brand);
+}
+
+.cal-dot-race {
+  background: var(--accent-rank);
+}
+
+.cal-chips {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--cal-week-gap);
+  width: 100%;
+  margin-top: var(--cal-week-gap);
+}
+
+.cal-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--cal-chip-height);
+  border-radius: var(--cal-chip-radius);
+  background: var(--accent-brand-tint);
+  color: var(--ink-primary);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-medium);
+}
+
+.cal-chip-race {
+  background: var(--accent-rank-tint);
+}
+
+.cal-chip-past {
+  opacity: var(--cal-past-opacity);
+}
+
+.cal-chip-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cal-week-gap);
+}
+
+.cal-chip-icon {
+  width: var(--cal-chip-icon);
+  height: var(--cal-chip-icon);
+  color: var(--accent-brand);
+}
+
+.cal-chip-race .cal-chip-icon {
+  color: var(--accent-rank);
+}
+
+.cal-chip-count {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-success);
+}
+
+.cal-chip-tick,
+.cal-key-tick {
+  width: var(--cal-chip-icon);
+  height: var(--cal-chip-icon);
+  color: var(--accent-success);
+}
+
+.cal-chip-note {
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
+  text-align: center;
+}
+
+.cal-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.cal-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cal-week-gap);
+}
+
+.cal-days,
+.cal-below {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cal-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.cal-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+.cal-day-title,
+.cal-section-title {
+  margin: 0;
+  font-size: var(--font-body);
+  font-weight: var(--weight-title);
+}
+
+.cal-section-title {
+  margin-bottom: var(--space-1);
+}
+
+.cal-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cal-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.cal-card-link,
+.cal-card-row {
+  flex-direction: row;
+  align-items: center;
+}
+
+.cal-card-tint {
+  background: var(--accent-brand-tint);
+}
+
+.cal-card-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--row-height);
+  color: inherit;
+  text-decoration: none;
+}
+
+.cal-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cal-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-body);
+  font-weight: var(--weight-medium);
+}
+
+.cal-struck {
+  color: var(--ink-secondary);
+  text-decoration: line-through;
+}
+
+.cal-card-sub {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.cal-time {
+  display: flex;
+  flex: 0 0 var(--cal-time-column);
+  flex-direction: column;
+  width: var(--cal-time-column);
+}
+
+.cal-time-start {
+  font-size: var(--font-body);
+  font-weight: var(--weight-medium);
+}
+
+.cal-time-end {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.cal-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--row-height);
+  width: var(--row-height);
+  height: var(--row-height);
+  border-radius: var(--cal-chip-radius);
+  background: var(--surface-raised);
+}
+
+.cal-tile-brand {
+  background: var(--accent-brand-tint);
+  color: var(--accent-brand);
+}
+
+.cal-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.cal-pill {
+  padding: var(--cal-week-gap) var(--space-1);
+  border-radius: var(--space-3);
+  background: var(--surface-raised);
+  font-size: var(--font-footnote);
+}
+
+.cal-inside {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--row-height);
+  border-top: var(--hairline) solid var(--surface-line);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.cal-inside-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cal-inside-title {
+  font-size: var(--font-subhead);
+}
+
+.cal-inside-detail {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.cal-add {
+  position: relative;
+}
+
+.cal-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  width: var(--cal-menu-width);
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.cal-menu-heading {
+  margin: var(--space-1) 0;
+  font-weight: var(--weight-title);
+}
+
+.cal-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  padding: var(--space-1) 0;
+  border-top: var(--hairline) solid var(--surface-line);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.cal-menu-icon {
+  flex: 0 0 var(--cal-icon);
+  width: var(--cal-icon);
+  height: var(--cal-icon);
+  color: var(--accent-brand);
+}
+
+.cal-menu-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.cal-menu-title {
+  font-weight: var(--weight-medium);
+}
+
+.cal-menu-detail {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}

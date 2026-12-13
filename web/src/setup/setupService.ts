@@ -91,10 +91,10 @@ export async function searchClubs(client: SupabaseClient, text: string): Promise
 }
 
 /** A signed-in rower's own setup state: username, birth date, club status and coach role. */
-export async function loadSetupState(client: SupabaseClient): Promise<SetupState & { clubRole: ClubRole | null; requestClub: ClubSummary | null; requestDeclined: boolean; clubName: string | null }> {
+export async function loadSetupState(client: SupabaseClient): Promise<SetupState & { clubRole: ClubRole | null; requestClub: ClubSummary | null; requestDeclined: boolean; clubName: string | null; clubId: string | null }> {
   const id = await userId(client);
   if (!id) {
-    return { signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false, clubName: null };
+    return { signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false, clubName: null, clubId: null };
   }
   // A first Google sign-in comes back here (/go/) without passing through sign in, so make the profile now.
   await ensureProfileExists(client);
@@ -127,6 +127,7 @@ export async function loadSetupState(client: SupabaseClient): Promise<SetupState
     requestClub,
     requestDeclined,
     clubName: row.clubs?.name ?? null,
+    clubId: row.club_id ?? null,
   };
 }
 

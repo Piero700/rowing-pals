@@ -76,3 +76,40 @@ export function defaultDetail(
   if (session) return { kind: "rowerWaterSession", id: session.id };
   return null;
 }
+
+// MARK: - Boats inside the practice (decision 123; RowerCalendarViewModel.WaterRow, BoatRules.seatPhrase)
+
+/** Boat types by their code ("4-", "8+"): rowers in the boat, not counting a cox. */
+export type BoatType = "1x" | "2x" | "2-" | "4-" | "4+" | "4x" | "4x+" | "8+";
+const ROWERS: Record<BoatType, number> = { "1x": 1, "2x": 2, "2-": 2, "4-": 4, "4+": 4, "4x": 4, "4x+": 4, "8+": 8 };
+
+/** "You’re at stroke in", "You’re in seat 2 in", "You’re coxing". */
+export function seatPhrase(seat: number, type: BoatType): string {
+  if (seat === 0) return "You’re coxing";
+  const rowers = ROWERS[type];
+  if (rowers === 1) return "You’re in";
+  if (seat === rowers) return "You’re at stroke in";
+  if (seat === 1) return "You’re at bow in";
+  return `You’re in seat ${seat} in`;
+}
+
+/** A water session with the viewer's boat and seat in it, if they have one. */
+export interface WaterRow {
+  session: Pick<WaterSession, "id">;
+  myBoat: { name: string; boatType: BoatType } | null;
+  mySeat: number | null;
+  /** Boats in it (0 when only the viewer's own are loaded). */
+  boatCount: number;
+}
+
+/** "You’re at stroke in M1 four", "3 boats", "No boats yet". */
+export function waterDetail(row: WaterRow): string {
+  if (row.myBoat && row.mySeat !== null) return `${seatPhrase(row.mySeat, row.myBoat.boatType)} ${row.myBoat.name}`;
+  if (row.boatCount === 0) return "No boats yet";
+  return row.boatCount === 1 ? "1 boat" : `${row.boatCount} boats`;
+}
+
+/** Inside its practice: your seat, else "Boats planned". */
+export function foldedDetail(row: WaterRow): string {
+  return row.myBoat === null ? "Boats planned" : waterDetail(row);
+}

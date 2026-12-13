@@ -76,6 +76,8 @@ export interface CoachWorkout {
   workoutDate: string;
   /** "HH:mm" or "HH:mm:ss". */
   startTime: string | null;
+  /** The target zone ("UT2" … "AN"), when it was read. */
+  zone?: string | null;
 }
 
 export interface ClubEvent {
@@ -133,7 +135,7 @@ export interface WorkoutAttendance {
 }
 
 /** One chip in a day of the open week (decision 115). */
-export type RowerChipKind = { type: "session"; icon: "dumbbell" | "water" | "stopwatch" } | { type: "race" };
+export type RowerChipKind = { type: "session"; icon: "dumbbell" | "water" | "stopwatch" | "calendar" } | { type: "race" };
 export type RowerChipMark =
   | { type: "available" | "cant" | "open" | "attended" | "missed" | "none" }
   | { type: "availableCount"; count: number };

@@ -1,7 +1,7 @@
 // What the calendar's service reads and writes: the drafts a coach fills in (CalendarService.PracticeDraft and
 // EventDraft) and the month as it is loaded. The row shapes themselves are in `../rules/calendarTypes`.
 import type {
-  ClubEvent, ClubTerm, EventResponse, Practice, PracticeKind, PracticeResponse, WaterSession, WeekStart,
+  ClubEvent, CoachWorkout, ClubTerm, EventResponse, Practice, PracticeKind, PracticeResponse, WaterSession, WeekStart,
 } from "../rules/calendarTypes";
 
 /** What a coach fills in on New or Edit practice. The plan itself goes to `savePracticeWithPlan` beside it. */
@@ -64,4 +64,15 @@ export interface MonthData {
   /** Boat, rower and sent counts by water session id; a session with no boats has no entry. */
   waterBoats: Record<string, BoatCounts>;
   terms: ClubTerm[];
+  /** Land sessions (coach workouts) on the days shown. */
+  workouts: CoachWorkout[];
+  /** Squad names by id, for "Whole club" or the squads a practice is for. */
+  squadNames: Record<string, string>;
+}
+
+/** Next week's practices, for the availability card (CoachCalendarViewModel.nextWeekPractices). */
+export interface NextWeekData {
+  practices: Practice[];
+  audiences: Record<string, Set<string>>;
+  responses: Record<string, PracticeResponse[]>;
 }

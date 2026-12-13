@@ -1,0 +1,247 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { beforeEach, vi } from "vitest";
+import type { Practice } from "../rules/calendarTypes";
+import { at, event, practice, water, workout } from "../rules/testFixtures";
+import { CalendarPage } from "./CalendarPage";
+import type { MonthData, NextWeekData } from "./calendarTypes";
+
+vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({}) }));
+const loadMonth = vi.fn();
+const loadNextWeek = vi.fn();
+vi.mock("./calendarService", () => ({
+  loadMonth: (...a: unknown[]) => loadMonth(...a),
+  loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
+}));
+let wide = true;
+vi.mock("../shell/useWide", () => ({ useWide: () => wide }));
+
+// Today is Friday 4 December 2026, 12:00.
+const NOW = at(2026, 12, 4, 12);
+const emptyMonth = (): MonthData => ({
+  weekStartsOn: "monday", from: at(2026, 11, 30), to: at(2027, 1, 4), practices: [], practiceAudiences: {}, responses: {},
+  events: [], eventAudiences: {}, eventResponses: {}, waterSessions: [], waterBoats: {}, terms: [], workouts: [], squadNames: {},
+});
+const answers = (p: Practice, going: number, cant: number, none: number) => {
+  const ids = (n: number, tag: string) => Array.from({ length: n }, (_, i) => `${tag}${i}`);
+  const [g, c, n] = [ids(going, "g"), ids(cant, "c"), ids(none, "n")];
+  return {
+    audience: new Set([...g, ...c, ...n]),
+    responses: [...g.map((u) => ({ practiceId: p.id, userId: u, answer: "going" as const, reason: null, checkedInAt: null })),
+      ...c.map((u) => ({ practiceId: p.id, userId: u, answer: "cant" as const, reason: null, checkedInAt: null }))],
+  };
+};
+const withCounts = (m: MonthData, p: Practice, going: number, cant: number, none: number): MonthData => {
+  const a = answers(p, going, cant, none);
+  return { ...m, practiceAudiences: { ...m.practiceAudiences, [p.id]: a.audience }, responses: { ...m.responses, [p.id]: a.responses } };
+};
+
+function Where() {
+  const l = useLocation();
+  return <div data-testid="where">{l.pathname}</div>;
+}
+
+async function open(month: MonthData, path = "/calendar/2026-12-04", next: NextWeekData = { practices: [], audiences: {}, responses: {} }) {
+  loadMonth.mockResolvedValue(month);
+  loadNextWeek.mockResolvedValue(next);
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/calendar" element={<CalendarPage clubId="c-1" now={NOW} />} />
+        <Route path="/calendar/:day" element={<CalendarPage clubId="c-1" now={NOW} />} />
+      </Routes>
+      <Where />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("heading", { name: "Calendar" });
+  await waitFor(() => expect(loadMonth).toHaveBeenCalled());
+}
+
+beforeEach(() => {
+  wide = true;
+  loadMonth.mockReset();
+  loadNextWeek.mockReset();
+});
+
+describe("the month", () => {
+  it("chosenWeekOpensIntoChips", async () => {
+    const p = practice(at(2026, 12, 4, 6, 30), { title: "Water" });
+    await open(withCounts({ ...emptyMonth(), practices: [p] }, p, 3, 1, 2));
+    const chip = await screen.findByLabelText("06:30, 3 available");
+    expect(chip).toHaveTextContent("06:30");
+    expect(chip).toHaveTextContent("3");
+    expect(chip.querySelector("svg")).not.toBeNull();
+  });
+
+  it("cancelledPracticeHasNoChip", async () => {
+    const p = practice(at(2026, 12, 4, 7, 0), { title: "Water", cancelled: true });
+    await open({ ...emptyMonth(), practices: [p] });
+    await screen.findByText("Cancelled");
+    expect(screen.queryByLabelText(/^07:00/)).not.toBeInTheDocument();
+  });
+
+  it("aDayOutsideTheOpenWeekHasDotsNotChips", async () => {
+    const p = practice(at(2026, 12, 15, 6, 30));
+    await open({ ...emptyMonth(), practices: [p] });
+    await screen.findByRole("button", { name: /^Tue 15 Dec/ });
+    expect(screen.queryByLabelText(/^06:30/)).not.toBeInTheDocument();
+  });
+
+  it("tappingADayOpensItsWeek", async () => {
+    await open(emptyMonth());
+    fireEvent.click(await screen.findByRole("button", { name: /^Wed 9 Dec/ }));
+    expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-09");
+  });
+
+  it("theArrowsLoadTheOtherMonth", async () => {
+    await open(emptyMonth());
+    fireEvent.click(await screen.findByRole("button", { name: "Next month" }));
+    expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2027-01-01");
+    await waitFor(() => expect(loadMonth).toHaveBeenLastCalledWith(expect.anything(), "c-1", new Date(2027, 0, 1)));
+  });
+
+  it("todayButtonShowsOnlyAwayFromThisWeek", async () => {
+    await open(emptyMonth());
+    await screen.findByRole("heading", { name: "December 2026" });
+    expect(screen.queryByRole("button", { name: "Today" })).not.toBeInTheDocument();
+  });
+});
+
+describe("the day", () => {
+  it("practiceCardShowsCounts", async () => {
+    const p = practice(at(2026, 12, 4, 6, 30), { title: "Water", place: "Boathouse" });
+    await open(withCounts({ ...emptyMonth(), practices: [p] }, p, 3, 1, 2));
+    expect(await screen.findByText("3 available")).toBeInTheDocument();
+    expect(screen.getByText("1 can’t")).toBeInTheDocument();
+    expect(screen.getByText("2 no answer")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Water · Boathouse/ })).toHaveAttribute("href", `/calendar/practice/${p.id}`);
+  });
+
+  it("todayAndTomorrowShowTogether", async () => {
+    await open(emptyMonth());
+    expect(await screen.findByText("Today · Fri 4 Dec")).toBeInTheDocument();
+    expect(screen.getByText("Tomorrow · Sat 5 Dec")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Nothing on\./)).toHaveLength(2);
+  });
+
+  it("landSessionShowsInsidePractice", async () => {
+    const p = practice(at(2026, 12, 4, 6, 30), { title: "Water", minutes: 90 });
+    const w = { ...workout("07:00:00", "2026-12-04"), title: "Steady 6k", zone: "UT2" };
+    await open({ ...emptyMonth(), practices: [p], workouts: [w] });
+    const land = await screen.findAllByText(/Land session · Steady 6k/);
+    expect(land).toHaveLength(1);
+    // It sits in the practice's card: one card, not two.
+    const card = land[0].closest(".cal-card") as HTMLElement;
+    expect(within(card).getByRole("link", { name: /Water/ })).toBeInTheDocument();
+    expect(card.querySelectorAll(".cal-card")).toHaveLength(0);
+    expect(screen.getAllByRole("link", { name: /Land session/ })).toHaveLength(1);
+  });
+
+  it("boatsPlannedShowInsideThePracticeToo", async () => {
+    const p = practice(at(2026, 12, 4, 6, 30), { title: "Water", minutes: 90 });
+    const s = water(at(2026, 12, 4, 6, 30), { practiceId: p.id });
+    await open({ ...emptyMonth(), practices: [p], waterSessions: [s], waterBoats: { [s.id]: { boats: 4, rowers: 12, sent: 0 } } });
+    const link = await screen.findByRole("link", { name: /Boats/ });
+    expect(link).toHaveTextContent("4 boats crewed · 12 rowers · not sent");
+    expect(link).toHaveAttribute("href", `/boats/session/${s.id}`);
+    expect(screen.queryByText(/^Water · Water$/)).not.toBeInTheDocument();
+  });
+
+  it("aLandSessionOutsideAPracticeHasItsOwnCardWithNotepad", async () => {
+    const w = { ...workout("18:00:00", "2026-12-04"), title: "Pyramid" };
+    await open({ ...emptyMonth(), workouts: [w] });
+    expect(await screen.findByRole("link", { name: /Land session · Pyramid/ })).toHaveAttribute("href", `/workouts/${w.id}`);
+    expect(screen.getByRole("link", { name: "Notepad for Pyramid" })).toBeInTheDocument();
+  });
+
+  it("aWaterSessionOnItsOwnHasABoatsLine", async () => {
+    const s = water(at(2026, 12, 4, 9, 0), { title: "Sunday row" });
+    await open({ ...emptyMonth(), waterSessions: [s] });
+    const link = await screen.findByRole("link", { name: /Water · Sunday row/ });
+    expect(link).toHaveTextContent("No boats yet");
+  });
+
+  it("aRaceShowsHowManyCanRace", async () => {
+    const e = { ...event("2026-12-04"), place: "Putney", note: null, asksAvailability: true, squadIds: [] };
+    const m = { ...emptyMonth(), events: [e], eventAudiences: { [e.id]: new Set(["a", "b", "c"]) }, eventResponses: { [e.id]: [{ eventId: e.id, userId: "a", canCome: true, reason: null }] } };
+    await open(m);
+    expect((await screen.findAllByText("1 can race · 0 can’t · 2 no answer")).length).toBeGreaterThan(0);
+  });
+
+  it("takeRegisterOnlyTodayOrEarlier", async () => {
+    const today = practice(at(2026, 12, 4, 17, 0), { title: "Erg" });
+    const tomorrow = practice(at(2026, 12, 5, 9, 0), { title: "Water" });
+    const cancelled = practice(at(2026, 12, 4, 6, 0), { title: "Early", cancelled: true });
+    await open({ ...emptyMonth(), practices: [cancelled, today, tomorrow] });
+    const links = await screen.findAllByRole("link", { name: "Take register" });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", `/calendar/register/${today.id}`);
+  });
+
+  it("anEarlierDayHasTakeRegister", async () => {
+    const past = practice(at(2026, 12, 2, 6, 30), { title: "Water" });
+    await open({ ...emptyMonth(), practices: [past] }, "/calendar/2026-12-02");
+    expect(await screen.findByRole("link", { name: "Take register" })).toBeInTheDocument();
+    expect(screen.queryByText(/^Tomorrow/)).not.toBeInTheDocument();
+  });
+});
+
+describe("Add", () => {
+  it("addMenuListsSevenKinds", async () => {
+    await open(emptyMonth());
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Add/ }))[0]);
+    const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
+    expect(items.map((i) => i.querySelector(".cal-menu-title")?.textContent)).toEqual([
+      "Practice", "Weights session", "Mixed session", "Land session", "Water session", "Race or regatta", "Other event",
+    ]);
+    expect(items[1]).toHaveAttribute("href", "/calendar/practice/new?day=2026-12-04&kind=weights");
+    expect(items[6]).toHaveAttribute("href", "/calendar/event/new?day=2026-12-04&kind=event");
+  });
+
+  it("escapeClosesTheMenu", async () => {
+    await open(emptyMonth());
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Add/ }))[0]);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+});
+
+describe("the page", () => {
+  it("headerButtonsLinkToTheirPages", async () => {
+    await open(emptyMonth());
+    expect(screen.getByRole("link", { name: "Share week" })).toHaveAttribute("href", "/calendar/share");
+    expect(screen.getByRole("link", { name: "Who’s available" })).toHaveAttribute("href", "/calendar/available");
+  });
+
+  it("nextWeekAndUpcomingEventsSitUnderTheMonth", async () => {
+    const e = { ...event("2026-12-12"), name: "Head of the River", place: null, note: null, asksAvailability: false, squadIds: [] };
+    const next = practice(at(2026, 12, 8, 6, 30), { title: "Water" });
+    const a = answers(next, 1, 0, 1);
+    await open({ ...emptyMonth(), events: [e] }, "/calendar/2026-12-04", { practices: [next], audiences: { [next.id]: a.audience }, responses: { [next.id]: a.responses } });
+    expect(await screen.findByText("Next week’s availability")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2 rowers have answered. Tue 06:30 Water: 1 available.")).toBeInTheDocument();
+    expect(screen.getByText("Races and events coming up")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Head of the River/ })).toHaveAttribute("href", `/calendar/event/${e.id}`);
+  });
+
+  it("announcementsAndChallengesHaveHeadings", async () => {
+    await open(emptyMonth());
+    expect(await screen.findByRole("heading", { name: "Announcements" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Challenges" })).toBeInTheDocument();
+  });
+
+  it("aFailedLoadSaysSo", async () => {
+    loadMonth.mockRejectedValue(new Error("offline"));
+    loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
+    render(<MemoryRouter initialEntries={["/calendar"]}><Routes><Route path="/calendar" element={<CalendarPage clubId="c-1" now={NOW} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load the calendar. offline");
+  });
+
+  it("narrowStacksTheSameThings", async () => {
+    wide = false;
+    const p = practice(at(2026, 12, 4, 6, 30), { title: "Water" });
+    await open({ ...emptyMonth(), practices: [p] });
+    expect(await screen.findByLabelText(/^06:30/)).toBeInTheDocument();
+    expect(document.querySelector(".cal-layout")).not.toHaveClass("cal-wide");
+  });
+});

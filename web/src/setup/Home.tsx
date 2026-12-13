@@ -26,7 +26,7 @@ export function Home() {
     } catch {
       /* ignored */
     }
-    setState({ signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false, clubName: null });
+    setState({ signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false, clubName: null, clubId: null });
     setFailed(false);
   }, []);
 

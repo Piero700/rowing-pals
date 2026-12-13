@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { vi } from "vitest";
 import {
-  PlanNotSavedError, cancelPractice, createPractice, deleteEvent, deleteTerm, loadMembers, loadMonth, saveEvent,
+  PlanNotSavedError, cancelPractice, createPractice, deleteEvent, deleteTerm, loadMembers, loadMonth, loadNextWeek, saveEvent,
   savePracticeWithPlan, saveTerm, setMarks, setPracticePlan, setWeekStart, updatePractice,
 } from "./calendarService";
 import type { PracticeDraft } from "./calendarTypes";
@@ -18,6 +18,7 @@ class Query implements PromiseLike<Result> {
   eq(...a: unknown[]) { return this.note("eq", a); }
   gte(...a: unknown[]) { return this.note("gte", a); }
   lt(...a: unknown[]) { return this.note("lt", a); }
+  lte(...a: unknown[]) { return this.note("lte", a); }
   in(...a: unknown[]) { return this.note("in", a); }
   order(...a: unknown[]) { return this.note("order", a); }
   private result(): Result {
@@ -433,5 +434,47 @@ describe("members", () => {
   it("aMemberWithoutAnIdFailsTheRead", async () => {
     const f = fake({ profiles: [{ display_name: "Kate" }] });
     await expect(loadMembers(f.client, "c-1")).rejects.toThrow();
+  });
+});
+
+describe("land sessions, squads and next week", () => {
+  const practiceRow = (i: number): Row => ({
+    id: `p-${i}`, club_id: "c-1", series_id: null, starts_at: "2026-12-09T06:30:00+00:00", ends_at: "2026-12-09T08:00:00+00:00",
+    title: "Water", place: null, remind: true, cancelled: false, created_by: null, practice_squads: [],
+  });
+  const workoutRow = { id: "k-1", club_id: "c-1", title: "Steady 6k", workout_date: "2026-12-02", start_time: "06:30:00", zone: "UT2" };
+
+  it("monthReadsLandSessionsForTheDaysShown", async () => {
+    const f = fake({ clubs: [{ week_starts_on: "monday" }], coach_workouts: [workoutRow] });
+    const month = await loadMonth(f.client, "c-1", new Date(2026, 11, 1));
+    expect(month.workouts).toEqual([{ id: "k-1", clubId: "c-1", title: "Steady 6k", workoutDate: "2026-12-02", startTime: "06:30:00", zone: "UT2" }]);
+    const q = f.queries.find((x) => x.tableName === "coach_workouts")!;
+    expect(q.calls).toContainEqual(["eq", ["club_id", "c-1"]]);
+    // Mon 30 Nov to Sun 3 Jan, both included.
+    expect(q.calls).toContainEqual(["gte", ["workout_date", "2026-11-30"]]);
+    expect(q.calls).toContainEqual(["lte", ["workout_date", "2027-01-03"]]);
+  });
+
+  it("squadNamesAreReadAndAFailureLeavesThemOut", async () => {
+    const f = fake({ clubs: [{ week_starts_on: "monday" }], squads: [{ id: "s-1", name: "Novice men" }] });
+    expect((await loadMonth(f.client, "c-1", new Date(2026, 11, 1))).squadNames).toEqual({ "s-1": "Novice men" });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const g = fake({ clubs: [{ week_starts_on: "monday" }], squads: () => ({ data: null, error: db("no squads") }) });
+    expect((await loadMonth(g.client, "c-1", new Date(2026, 11, 1))).squadNames).toEqual({});
+  });
+
+  it("nextWeekIsTheWeekAfterThisOne", async () => {
+    const f = fake(
+      { practices: [practiceRow(1)], attendance_responses: [{ practice_id: "p-1", user_id: "u-1", answer: "going", reason: null, checked_in_at: null }] },
+      { practice_audiences: [{ practice_id: "p-1", user_id: "u-1" }] },
+    );
+    // Wednesday 2 Dec 2026: this week starts Mon 30 Nov, next week Mon 7 Dec to Mon 14 Dec.
+    const next = await loadNextWeek(f.client, "c-1", "monday", new Date(2026, 11, 2, 9, 0));
+    const q = f.queries.find((x) => x.tableName === "practices")!;
+    expect(q.calls).toContainEqual(["gte", ["starts_at", new Date(2026, 11, 7).toISOString()]]);
+    expect(q.calls).toContainEqual(["lt", ["starts_at", new Date(2026, 11, 14).toISOString()]]);
+    expect(next.practices.map((p) => p.id)).toEqual(["p-1"]);
+    expect(next.audiences["p-1"]).toEqual(new Set(["u-1"]));
+    expect(next.responses["p-1"][0].answer).toBe("going");
   });
 });
