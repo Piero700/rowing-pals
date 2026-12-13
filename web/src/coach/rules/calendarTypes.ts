@@ -155,3 +155,22 @@ export const markAttended = (m: RegisterMark): boolean => m === "present" || m =
 
 /** Core/Models/PracticeKind.hasPlan. */
 export const kindHasPlan = (k: PracticeKind): boolean => k !== "practice";
+
+/** Core/Models/RowingSide, RowerGender ("M"/"F" on the wire) and RowerCategory. */
+export type RowingSide = "stroke" | "bow" | "both" | "cox";
+export type RowerGender = "M" | "F";
+export type RowerCategory = "novice" | "senior";
+
+/** Core/Models/RowingSide.label. */
+export const ROWING_SIDE_LABELS: Record<RowingSide, string> = {
+  stroke: "Stroke side", bow: "Bow side", both: "Both", cox: "Cox",
+};
+
+/** Core/Models/ClubMember. */
+export interface ClubMember {
+  id: string;
+  displayName: string;
+  side: RowingSide | null;
+  gender: RowerGender | null;
+  category: RowerCategory | null;
+}
