@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import { AttendancePage } from "../calendar/AttendancePage";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { PracticeEditor } from "../calendar/PracticeEditor";
 import { RegisterPage } from "../calendar/RegisterPage";
 import { WhosAvailablePage } from "../calendar/WhosAvailablePage";
+import { ClubPage } from "../club/ClubPage";
 import { Placeholder } from "./Placeholder";
 import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
@@ -38,7 +40,7 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
       <SideBar name={name} clubName={clubName} wide={wide} />
       <main className="coach-main">
         <Routes>
-          {SCREENS.filter((s) => !(clubId && s.path === "/calendar")).map((s) => (
+          {SCREENS.filter((s) => !(clubId && (s.path === "/calendar" || s.path === "/club"))).map((s) => (
             <Route key={s.path} path={s.path} element={<Placeholder title={s.title} />} />
           ))}
           {clubId && (
@@ -47,6 +49,8 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
               <Route path="/calendar/practice/new" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/available" element={<WhosAvailablePage clubId={clubId} />} />
+              <Route path="/calendar/attendance" element={<AttendancePage clubId={clubId} />} />
+              <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/register/:id" element={<RegisterPage />} />
               <Route path="/calendar/:day" element={<CalendarPage clubId={clubId} />} />
             </>

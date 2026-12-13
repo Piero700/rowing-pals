@@ -178,7 +178,7 @@ function groupBy<T>(items: T[], key: (t: T) => string): Record<string, T[]> {
 // MARK: - The month
 
 /** The club's week start; Monday with no club row to read, or before the calendar migration has run. */
-async function weekStartOf(client: SupabaseClient, clubId: string): Promise<WeekStart> {
+export async function weekStartOf(client: SupabaseClient, clubId: string): Promise<WeekStart> {
   const { data, error } = await client.from("clubs").select("week_starts_on").eq("id", clubId).single();
   if (error || !data) return "monday";
   return (data as Json).week_starts_on === "sunday" ? "sunday" : "monday";
@@ -530,6 +530,29 @@ export async function loadRegister(client: SupabaseClient, practiceId: string): 
 }
 
 // MARK: - Terms
+
+/** The club's terms, first to last (CalendarService.terms). */
+export async function loadTerms(client: SupabaseClient, clubId: string): Promise<ClubTerm[]> {
+  const rows = await paged<Json>((a, b) =>
+    client.from("club_terms").select("id, name, starts_on, ends_on").eq("club_id", clubId)
+      .order("starts_on").order("id").range(a, b) as unknown as Rows);
+  return rows.map((r) => ({ id: str(r, "id"), name: str(r, "name"), startsOn: str(r, "starts_on"), endsOn: str(r, "ends_on") }));
+}
+
+/** The club's practices starting in [from, to), cancelled ones included (CalendarService.clubPractices). */
+export async function loadClubPractices(client: SupabaseClient, clubId: string, from: Date, to: Date): Promise<Practice[]> {
+  const rows = await paged<Json>((a, b) =>
+    client.from("practices").select("*, practice_squads(squad_id)").eq("club_id", clubId)
+      .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString())
+      .order("starts_at").order("id").range(a, b) as unknown as Rows);
+  return rows.map(decodePractice);
+}
+
+/** The coach's marks for these practices (CalendarService.marks(forPractices:)). */
+export async function loadMarksFor(client: SupabaseClient, practiceIds: string[]): Promise<AttendanceMark[]> {
+  if (practiceIds.length === 0) return [];
+  return (await pagedIn(client, "attendance_marks", "practice_id, user_id, mark, set_by, set_at", "practice_id", practiceIds, ["practice_id", "user_id"])).map(decodeMark);
+}
 
 /** Makes a term, or saves changes to the one with `id`; returns its id. */
 export async function saveTerm(client: SupabaseClient, id: string | null, name: string, startsOn: Date, endsOn: Date): Promise<string> {

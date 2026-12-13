@@ -1915,3 +1915,86 @@ a {
   opacity: 0.4;
   cursor: default;
 }
+
+/* Coach web app: attendance totals and Club → Season (Task 1.8) */
+:root {
+  --att-columns-gap: var(--space-3);
+}
+
+.att-columns {
+  display: flex;
+  flex-direction: column;
+}
+
+.att-columns-wide {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--att-columns-gap);
+}
+
+.att-column {
+  flex: 1;
+  min-width: 0;
+}
+
+.att-column-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.att-column-head .att-detail {
+  margin-right: var(--space-2);
+}
+
+.att-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.att-line + .att-line {
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.att-row,
+.att-term {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.att-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.att-name {
+  font-size: var(--font-body);
+}
+
+.att-detail {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.att-percent {
+  font-size: var(--font-body);
+}
+
+.season-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-body);
+}
+
+.club-section + .club-section {
+  margin-top: var(--space-4);
+}

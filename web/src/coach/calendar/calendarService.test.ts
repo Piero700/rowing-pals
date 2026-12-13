@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { vi } from "vitest";
 import {
-  PlanNotSavedError, cancelPractice, createPractice, deleteEvent, deleteTerm, lastInSeries, loadMembers, loadAvailabilityWeek, loadMonth, loadPractice, loadSquads, loadNextWeek, saveEvent,
+  PlanNotSavedError, cancelPractice, loadClubPractices, loadMarksFor, loadTerms, createPractice, deleteEvent, deleteTerm, lastInSeries, loadMembers, loadAvailabilityWeek, loadMonth, loadPractice, loadSquads, loadNextWeek, saveEvent,
   savePracticeWithPlan, saveTerm, setMarks, setPracticePlan, setWeekStart, updatePractice,
 } from "./calendarService";
 import type { PracticeDraft } from "./calendarTypes";
@@ -545,5 +545,22 @@ describe("the editor's reads", () => {
     expect(calls).toContainEqual(["order", ["starts_at", { ascending: false }]]);
     expect(calls).toContainEqual(["limit", [1]]);
     expect(await lastInSeries(fake({ practices: [] }).client, "ser-1")).toBeNull();
+  });
+});
+
+describe("attendance reads", () => {
+  it("termsClubPracticesAndMarksAreReadForTheClub", async () => {
+    const f = fake({
+      club_terms: [{ id: "t-1", name: "Michaelmas", starts_on: "2026-10-05", ends_on: "2026-12-11" }],
+      practices: [{ id: "p-1", club_id: "c-1", starts_at: "2026-12-01T06:30:00Z", ends_at: "2026-12-01T08:00:00Z", cancelled: true }],
+      attendance_marks: [{ practice_id: "p-1", user_id: "u-1", mark: "late", set_by: null, set_at: "2026-12-01T09:00:00Z" }],
+    });
+    expect(await loadTerms(f.client, "c-1")).toEqual([{ id: "t-1", name: "Michaelmas", startsOn: "2026-10-05", endsOn: "2026-12-11" }]);
+    const practices = await loadClubPractices(f.client, "c-1", new Date(2026, 11, 1), new Date(2026, 11, 2));
+    expect(practices.map((p) => [p.id, p.cancelled])).toEqual([["p-1", true]]);
+    const practiceCalls = f.queries.find((q) => q.tableName === "practices")!.calls;
+    expect(practiceCalls).toContainEqual(["eq", ["club_id", "c-1"]]);
+    expect((await loadMarksFor(f.client, ["p-1"])).map((m) => [m.userId, m.mark])).toEqual([["u-1", "late"]]);
+    expect(await loadMarksFor(f.client, [])).toEqual([]);
   });
 });

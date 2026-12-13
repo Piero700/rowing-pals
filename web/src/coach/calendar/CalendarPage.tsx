@@ -90,6 +90,10 @@ export function CalendarPage({ clubId, client, now, editor }: { clubId: string; 
             <CalIcon name="peopleCheck" />
             Who’s available
           </Link>
+          <Link className="cal-head-button" to={links.attendance}>
+            <CalIcon name="peopleCheck" />
+            Attendance
+          </Link>
         </div>
       </div>
       {error && (
