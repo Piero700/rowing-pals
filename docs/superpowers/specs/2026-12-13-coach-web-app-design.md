@@ -170,7 +170,7 @@ For the two decisions the user named: **who goes in which boat, and who to push.
   rower's predicted 2k split over the period, in seconds per 500 m, green when faster. The prediction already learns
   from every erg post at any distance or time (decision 105), so a 5k or a 30-minute piece counts. Opening it shows
   where it came from: the rower's best at each distance or time early in the period against now.
-- **Compare chart.** Any two measures against each other, one dot per rower, coloured by squad: for example
+- **Compare chart.** Any two measures against each other, one dot per rower, coloured by group (senior men / senior women / novice men / novice women): for example
   attendance across and improvement up, showing who comes and doesn't improve, or improves and doesn't come.
 - **Over time.** The ticked rowers' predicted 2k across the period, one line each.
 - **Pieces.** The ticked rowers on the same set workouts, piece by piece.

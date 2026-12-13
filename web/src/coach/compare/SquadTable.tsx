@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { links } from "../calendar/calendarLinks";
 import { durationMsText } from "../rules/coachingRules";
 import { NEEDS } from "../tokens";
-import { PENDING, SORT_COLUMNS, type CompareRow, type SortKey } from "./compareModel";
+import { PENDING, SORT_COLUMNS, measureText, type CompareRow, type SortKey } from "./compareModel";
 import { changeText, improvedBreakdown, improvedTone, type Period } from "./compareRules";
 
 export interface SortState {
@@ -82,7 +82,9 @@ export function SquadTable(
               <Fragment key={r.id}>
                 <tr className={on ? "cmp-row cmp-row-ticked" : "cmp-row"}>
                   <td className="cmp-tick-cell">
-                    <input type="checkbox" className="cmp-tick" checked={on} onChange={() => onTick(r.id)} aria-label={`Tick ${r.name}`} />
+                    <label className="cmp-tick-label">
+                      <input type="checkbox" className="cmp-tick" checked={on} onChange={() => onTick(r.id)} aria-label={`Tick ${r.name}`} />
+                    </label>
                   </td>
                   <th scope="row" className="cmp-name-cell">
                     <span className={`cmp-dot cmp-group-${r.group}`} aria-hidden="true" />
@@ -109,8 +111,11 @@ export function SquadTable(
                   <td className="cmp-td">
                     <span className={low ? "num cmp-att cmp-att-low" : "num cmp-att"}>{r.attendancePercent === null ? "—" : `${r.attendancePercent}%`}</span>
                   </td>
-                  <td className="cmp-td num">{r.volumeM > 0 ? `${(r.volumeM / 1000).toFixed(1)} km` : "—"}</td>
-                  <td className="cmp-td num">{r.setWorkoutMs === null ? "—" : durationMsText(r.setWorkoutMs)}</td>
+                  <td className="cmp-td num">{measureText(r, "volume")}</td>
+                  <td className="cmp-td">
+                    <span className={r.setWorkoutMs === null ? "num cmp-faint" : "num"}>{r.setWorkoutMs === null ? "—" : durationMsText(r.setWorkoutMs)}</span>
+                    {r.setWorkoutPart && <span className="cmp-part num">{`${r.setWorkoutPart.rowed} of ${r.setWorkoutPart.total}`}</span>}
+                  </td>
                 </tr>
                 {open && r.improved !== null && (
                   <tr className="cmp-breakdown-row">

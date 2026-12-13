@@ -6,7 +6,7 @@ import { links } from "../calendar/calendarLinks";
 import { messageLink } from "../needs/remind";
 import { isoDay } from "../predictions/predictionHistory";
 import { type PredictionRunner, usePredictions } from "../predictions/usePredictions";
-import { parseDay } from "../rules/calendarRules";
+import { dayLabel, parseDay } from "../rules/calendarRules";
 import type { ClubTerm } from "../rules/calendarTypes";
 import { CompareChart } from "./CompareChart";
 import {
@@ -22,13 +22,15 @@ import { SquadTable, type SortState } from "./SquadTable";
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
-/** Your dates as a period: both real days, the first not after the last, and nothing after today. */
-function datesPeriod(from: string, to: string, today: Date): Period | null {
+/** Your dates as a period, or why not. A last day after today is counted to today (and the page says so); a first day
+ *  after today, or after the last, is no period. */
+function datesPeriod(from: string, to: string, today: Date): { period: Period | null; problem: string | null; clamped: boolean } {
   const a = parseDay(from);
   const b = parseDay(to);
-  if (!a || !b) return null;
-  const end = b > today ? today : b;
-  return a > end ? null : periodOf(a, end);
+  if (!a || !b) return { period: null, problem: "Choose a first and a last day.", clamped: false };
+  if (a > today) return { period: null, problem: "The first day can’t be after today.", clamped: false };
+  if (a > b) return { period: null, problem: "Choose a first day on or before the last.", clamped: false };
+  return { period: periodOf(a, b > today ? today : b), problem: null, clamped: b > today };
 }
 
 /**
@@ -47,10 +49,13 @@ export function ComparePage(
 
   const [choice, setChoice] = useState<PeriodChoice>("weeks");
   const [terms, setTerms] = useState<ClubTerm[] | null>(null);
+  const [termsError, setTermsError] = useState<string | null>(null);
+  const [termTries, setTermTries] = useState(0);
   const weeks = weeksPeriod(today);
   const [dates, setDates] = useState({ from: isoDay(weeks.from), to: isoDay(weeks.to) });
+  const yours = datesPeriod(dates.from, dates.to, today);
   const period: Period | null =
-    choice === "weeks" ? weeks : choice === "term" ? (terms === null ? null : termPeriod(terms, today)) : datesPeriod(dates.from, dates.to, today);
+    choice === "weeks" ? weeks : choice === "term" ? (terms === null ? null : termPeriod(terms, today)) : yours.period;
   const periodKey = period ? `${isoDay(period.from)}..${isoDay(period.to)}` : "";
 
   const [loaded, setLoaded] = useState<{ key: string; value: CompareData } | null>(null);
@@ -69,9 +74,13 @@ export function ComparePage(
 
   useEffect(() => {
     let current = true;
-    compareTerms(client ?? getSupabase(), clubId).then((t) => { if (current) setTerms(t); });
+    setTermsError(null);
+    compareTerms(client ?? getSupabase(), clubId).then(
+      (t) => { if (current) setTerms(t); },
+      (e: unknown) => { if (current) setTermsError(`Couldn’t load your club’s terms. ${message(e)}`.trim()); },
+    );
     return () => { current = false; };
-  }, [client, clubId]);
+  }, [client, clubId, termTries]);
 
   // Only the latest load applies: a slower answer for an earlier period or try is dropped.
   useEffect(() => {
@@ -140,13 +149,20 @@ export function ComparePage(
             </label>
             <label className="cmp-field">
               <span className="cmp-field-label">To</span>
-              <input type="date" className="cmp-select num" value={dates.to} max={isoDay(today)} onChange={(e) => setDates({ ...dates, to: e.target.value })} />
+              <input type="date" className="cmp-select num" value={dates.to} onChange={(e) => setDates({ ...dates, to: e.target.value })} />
             </label>
           </>
         )}
       </div>
 
-      {choice === "dates" && period === null && <p className="cal-error" role="alert">Choose a first day on or before the last.</p>}
+      {choice === "dates" && yours.problem && <p className="cal-error" role="alert">{yours.problem}</p>}
+      {choice === "dates" && yours.clamped && <p className="cal-note num">{`Counted to today, ${dayLabel(today)}: nothing after today is in yet.`}</p>}
+      {choice === "term" && termsError && (
+        <div className="cal-error-row">
+          <p className="cal-error" role="alert">{termsError}</p>
+          <button type="button" className="cal-text-button" onClick={() => setTermTries(termTries + 1)}>Try again</button>
+        </div>
+      )}
       {choice === "term" && terms !== null && period === null && (
         <p className="cal-note">Your club has no term yet. Add one in <Link to="/club">Club</Link> → Season.</p>
       )}
@@ -156,7 +172,7 @@ export function ComparePage(
           <button type="button" className="cal-text-button" onClick={() => setTries(tries + 1)}>Try again</button>
         </div>
       )}
-      {((period !== null && !fresh) || (choice === "term" && terms === null)) && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {((period !== null && !fresh) || (choice === "term" && terms === null && !termsError)) && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
 
       {fresh && period && (
         <>
@@ -179,7 +195,7 @@ export function ComparePage(
               </>
             )}
           </div>
-          <CompareChart rows={shown} x={x} y={y} onX={setX} onY={setY} ticked={ticked} onTick={onTick} />
+          <CompareChart rows={shown} x={x} y={y} onX={setX} onY={setY} ticked={ticked} onTick={onTick} pending={!settled && !predictionError} />
           <OverTimeChart lines={overTime(tickedRows, predictions, days)} days={days} pending={!settled && tickedRows.length > 0 && !predictionError} />
           <PiecesView tables={piecesTables(fresh.reads, period, tickedRows)} tickedCount={tickedRows.length} />
         </>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorkoutPiece } from "../rules/calendarTypes";
 import type { LinkedSegment } from "../rules/workoutRules";
-import { domain, predictionDays, sortRows, termPeriod, workoutAverageMs, type CompareRow } from "./compareModel";
+import { domain, localDayOf, predictionDays, sortRows, termPeriod, workoutResult, type CompareRow } from "./compareModel";
 import { periodOf } from "./compareRules";
 
 const seg = (o: Partial<LinkedSegment> = {}): LinkedSegment => ({
@@ -37,12 +37,38 @@ describe("compareModel", () => {
     expect(sortRows(rows, "twoK", false).map((x) => x.name)).toEqual(["Di", "Bo", "Ed", "Al", "Cy"]);
   });
 
-  it("aWorkoutsAverageIsItsRepsOrWithoutPiecesItsMainMetres", () => {
+  it("aWorkoutsResultIsTotalTimeOverTotalDistanceSoAPyramidIsWeighted", () => {
+    // 1,000m at 1:40 then 500m at 1:30: 100 s + 45 s over 1,500 m is 1:36.7, not the plain mean 1:35.
+    const pyramid = [piece({ value: 1000 }), piece({ value: 500 })];
+    const reps = [seg({ distanceM: 1000, timeMs: 200_000, splitMs: 100_000 }), seg({ position: 1, distanceM: 500, timeMs: 90_000, splitMs: 90_000 })];
+    expect(workoutResult({ pieces: pyramid }, reps)).toEqual({ ms: 96_667, rowed: 2, total: 2 });
+    // A time piece's metres come from its split: 20:00 at 2:00 is 5,000 m.
+    const timed = [piece({ kind: "time", value: 1_200_000 }), piece({ value: 5000 })];
+    const both = [seg({ distanceM: 5000, timeMs: 1_200_000, splitMs: 120_000 }), seg({ position: 1, distanceM: 5000, timeMs: 1_000_000, splitMs: 100_000 })];
+    expect(workoutResult({ pieces: timed }, both)?.ms).toBe(110_000);
+  });
+
+  it("someRepsRowedSaysHowManyOfHowMany", () => {
     const reps = [seg({ splitMs: 102_000 }), seg({ position: 1, splitMs: 104_000 })];
-    expect(workoutAverageMs({ pieces: [piece({ reps: 3 })] }, reps)).toBe(103_000);
-    expect(workoutAverageMs({ pieces: [piece({ reps: 3 })] }, [])).toBeNull();
+    expect(workoutResult({ pieces: [piece({ reps: 3 })] }, reps)).toEqual({ ms: 103_000, rowed: 2, total: 3 });
+    expect(workoutResult({ pieces: [piece({ reps: 3 })] }, [])).toBeNull();
+    // Without pieces: the main pieces' time over their metres.
     const steady = [seg({ label: "warmup", distanceM: 2000, timeMs: 600_000 }), seg({ distanceM: 10_000, timeMs: 2_400_000 })];
-    expect(workoutAverageMs({ pieces: [] }, steady)).toBe(120_000);
+    expect(workoutResult({ pieces: [] }, steady)).toEqual({ ms: 120_000, rowed: 1, total: 1 });
+  });
+
+  it("aPartResultSortsAfterEveryFullResult", () => {
+    const r = (name: string, setWorkoutMs: number | null, part: boolean) =>
+      ({ id: name, name, setWorkoutMs, setWorkoutPart: part ? { rowed: 2, total: 3 } : null } as CompareRow);
+    const rows = [r("Al", 99_000, true), r("Bo", 104_000, false), r("Cy", null, false), r("Di", 101_000, false)];
+    expect(sortRows(rows, "setWorkout", true).map((x) => x.name)).toEqual(["Di", "Bo", "Al", "Cy"]);
+    expect(sortRows(rows, "setWorkout", false).map((x) => x.name)).toEqual(["Bo", "Di", "Al", "Cy"]);
+  });
+
+  it("aTestsDayIsTheLocalDay", () => {
+    expect(localDayOf("2026-09-01")).toBe("2026-09-01");
+    // 23:30 UTC on 30 Sep is 00:30 on 1 Oct in London (the tests run in Europe/London).
+    expect(localDayOf("2026-09-30T23:30:00+00:00")).toBe("2026-10-01");
   });
 
   it("gettingFasterAlwaysShowsNoChangeAndTheGreenLine", () => {

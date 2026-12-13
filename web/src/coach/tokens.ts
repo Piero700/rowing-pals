@@ -177,11 +177,16 @@ export const COMPARE_CHART = {
   bottom: 352,
   /** A dot this close to the right edge has its name on its left, so the name isn't cut off. */
   nameFlip: 120,
+  /** Dots stay inside this share of the plot from each edge (the board's 3-97%), clear of the corner names. */
+  band: 0.03,
+  /** Each axis runs this share past its highest and lowest value. */
+  domainPad: 0.08,
+  /** On screen, whatever the chart's size: every dot's tap target (px across) and the chart text (px). */
+  hitPx: 44,
+  fontPx: 13,
   dot: 6,
   dotTicked: 8,
   ring: 2,
-  /** A dot's tap target, at least half the 44 px least tap at the chart's usual size. */
-  hit: 16,
   nameGap: 10,
   cornerInset: 10,
   labelOffset: 8,
@@ -201,7 +206,6 @@ export const OVER_TIME_CHART = {
   bottom: 276,
   line: 2.5,
   dot: 4,
-  hit: 14,
   nameGap: 10,
   /** Names closer than this (vertically) are pushed apart so none sit on another. */
   nameSpacing: 16,
@@ -211,4 +215,14 @@ export const OVER_TIME_CHART = {
   gridDash: [3, 5],
   /** Horizontal grid lines. */
   gridLines: 4,
+  /** The time axis runs this share past the fastest and slowest prediction, and at least this many seconds either side
+   *  when all are the same. */
+  pad: 0.1,
+  minSpanSeconds: 5,
+  /** On screen, whatever the chart's size: each point's tap target (px across) and the chart text (px). */
+  hitPx: 44,
+  fontPx: 13,
 } as const;
+
+/** Compare's predictions: one each this many days through the period (plus its last day). */
+export const PREDICTION_STEP_DAYS = 7;

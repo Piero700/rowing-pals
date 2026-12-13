@@ -881,3 +881,103 @@ behind this week's target, and one with a 2k test. Compare each line with the **
     **Age** or kg chips and no red message.
 
 **Not on the web (the iPhone has it):** the Squads button beside the title (it comes with Squads in Task 5.2).
+
+### 3.6 Compare
+
+No migration. Use a club with rowers in at least two groups (senior men, senior women, novice men, novice women), one cox,
+one rower without an iPhone (no erg posts), a set workout in the last four weeks that some rowers posted for (ideally one
+who rowed only part of it), and at least one term in Club → Season.
+
+1. Click **Compare** in the side bar (a window at least 1,024 pixels wide).
+   - [ ] The title is **Compare** with **Every rower in one table · sort any column · tick rowers to compare or crew**
+     under it, and on the right three buttons **4 weeks · This term · Your dates**, with **4 weeks** chosen.
+   - [ ] While the page loads it says **Loading…**; the table then shows straight away with **…** in the **2k** and
+     **Improved** columns and **Working out predictions…** above it (and in the chart). A moment later the **…** fill in.
+2. **The table.** Check each column against the rower's own page and the iPhone.
+   - [ ] **Rower**: a coloured dot for their group and the name. Click a name: the rower's page opens. Go back.
+   - [ ] **2k**: their predicted 2k (for example **7:01**), or a test time with a purple **Test** tag when they did a 2k
+     test after their last erg post. A cox says **Cox**. The rower without an iPhone says **No erg posts** and **Add a test
+     score**.
+   - [ ] **Improved**: the change in their predicted 2k split over the period, for example **−1.0 s** in green (faster by
+     0.3 s or more) or **+0.3 s** in amber. A cox says **Cox**, the rower without an iPhone **No erg posts**, never blank.
+   - [ ] **Attendance**: a percentage; under 70% it sits on an amber patch. It matches the rower's page counted over the
+     same four weeks.
+   - [ ] **Volume**: their erg kilometres in the period with one decimal (**52.0 km**); nobody with none shows a blank
+     (**0.0 km**).
+   - [ ] The last column is named after the latest set workout and its day (for example **3 × 2k · Thu**). Each cell is
+     the rower's average split over the reps they rowed (total time over total distance), and **2 of 3** beside it for a
+     rower who rowed only some reps. A dash for anyone who didn't post for it.
+3. **Sorting.** Click each heading in turn: **Rower, 2k, Improved, Attendance, Volume** and the set workout.
+   - [ ] An arrow shows beside the heading; the rows reorder (2k fastest first, Improved most faster first). Click the same
+     heading again: the order turns round.
+   - [ ] Rows with no number in that column (**Cox**, **No erg posts**, a dash) stay at the bottom both ways. In the set
+     workout column, the **2 of 3** rower comes after everyone who rowed it all.
+   - [ ] Reload, click **2k** at once while the cells still say **…**: the rows don't jump about when the numbers arrive
+     (they go into order once).
+4. **Improved, opened.** Click a green or amber Improved number.
+   - [ ] A line opens under the row: **Where <name>’s Improved came from: best split early in the period against late in
+     it**, then each distance or time rowed in both halves (for example **2k −3.0 s**), or a line saying none was rowed in
+     both halves. Click the number again: it closes.
+5. **Choose the period.**
+   - [ ] **This term**: the numbers change to the term so far (the term's first day to today). With no term in Club →
+     Season it says **Your club has no term yet. Add one in Club → Season.** with a link to Club.
+   - [ ] **Your dates**: **From** and **To** boxes appear. Pick a From after To: **Choose a first day on or before the
+     last.** Pick a From after today: **The first day can’t be after today.** Pick a To after today: the page counts to
+     today and says **Counted to today, <day>: nothing after today is in yet.**
+   - [ ] Switch quickly between **4 weeks** and **This term** several times: the table always shows the numbers of the
+     button that is chosen, never the previous one's.
+   - [ ] **Squad**: pick a squad; only its rowers stay, in the table and on the chart. **All squads** brings everyone back.
+6. **Tick rowers.** Tick two rowers (click anywhere in the tick's cell, not only the small box).
+   - [ ] Their rows turn faintly blue and **2 ticked** shows under the table with **Crew a boat with these**, **Message
+     them** and **Clear**.
+   - [ ] **Crew a boat with these**: a new water session form opens (address `/coach/boats/new?with=…`); make the session
+     and add a boat: the two rowers are at the top of the picker. Go back to Compare.
+   - [ ] **Message them**: WhatsApp (or WhatsApp Web) opens in a new tab with **Hi Ann and Ben,** written and asks which
+     chat to send it to. Nothing is sent until you pick a chat and press send.
+   - [ ] **Clear**: no one is ticked, **0 ticked**.
+   - [ ] From a rower's page, **Compare this rower** opens Compare with that rower already ticked.
+7. **The compare chart.**
+   - [ ] **Across** and **Up** each offer **Attendance, Erg volume, 2k speed, Getting faster, Set workout**. The one chosen
+     on the other axis is greyed out and can't be picked.
+   - [ ] Try every pair (20 in all, for example Attendance × Getting faster, Erg volume × 2k speed, Set workout ×
+     Attendance): each shows one dot per rower in their group's colour with their first name beside it.
+   - [ ] Only **Attendance × Getting faster** (either way round) shows the dashed lines and the four corner names: **Coming
+     and getting faster** (green), **Getting faster, missing practice**, **Coming but not getting faster** and **Push:
+     missing and not faster** (amber). A rower's corner matches their table colours (70% attendance, 0.3 s faster).
+   - [ ] Under the chart: the group names with their colours, **Ringed = ticked.**, and **Left off:** with each rower who
+     isn't on it and why (cox, no erg posts, no showable prediction, no set workout result).
+   - [ ] Click a dot: that rower is ticked in the table and the dot grows with a blue ring; click it again to untick.
+     Press Tab to reach the dots and Enter to tick.
+8. **Over time.** With two or three rowers ticked:
+   - [ ] One line each across the period, faster higher, each line ending with the rower's first name and their latest
+     predicted time (for example **Ann 7:01**). Days under the ends. Tab reaches each point and reads the rower, day and
+     time. With nobody ticked it says **Tick rowers in the table to see their predicted 2k across the period.**
+9. **Pieces.** With the ticked rowers including some who posted for a set workout:
+   - [ ] One table per set workout in the period (newest first) with its name and day, a column per rep (**1 · 2,000m,
+     2 · 2,000m…**) and each ticked rower's split per rep; **Not posted** for a ticked rower who didn't post; a dash for a
+     rep not rowed.
+10. **No erg posts → Add a test score.** Click **Add a test score** in the row of the rower without an iPhone.
+    - [ ] The address becomes `/coach/rowers/<id>/test/new`. Until Task 3.7 it shows the title **Add a test score** only;
+      from 3.7 it is the form.
+11. **Errors.** Turn the network off in the browser's developer tools and reload Compare.
+    - [ ] **Couldn’t load your rowers.** with the reason and **Try again**. Turn the network on and click it: the table
+      appears.
+    - [ ] With the network off, click **This term** on a freshly loaded page: **Couldn’t load your club’s terms.** with
+      **Try again** (never **no term yet**).
+12. **At 1,024 pixels.** Make the window about 1,024 pixels wide.
+    - [ ] The table scrolls sideways inside its card when it doesn't fit; the chart, Over time and Pieces fit the width
+      and their text stays readable (about the size of the table's small text).
+13. **iPad.** Open Compare on an iPad, held sideways and then upright.
+    - [ ] Tapping a tick's cell ticks the rower; tapping a dot ticks it (no need to hit it exactly); the chart text is
+      readable; the period buttons and the **Across / Up** buttons are easy to tap.
+14. **Dark and light.** Switch the computer between dark and light mode: the group colours, the green and amber numbers,
+    the amber attendance patch and the chart stay readable in both.
+
+**Added beyond the board: keep or drop?**
+- The set workout column is one workout for everyone: the latest in the period with any result. A rower's result is their
+  true average split, total time over total distance of the reps they rowed (so a long rep counts more than a short one),
+  with **2 of 3** beside it when they rowed only some reps; those sort after full results.
+- **Over time** and **Pieces** (in the spec, not drawn on the board) sit under the chart.
+- **Set workout** is also offered as a chart measure (the spec's "any two measures").
+- The **Left off** line under the chart, and **Counted to today** for a To date after today.
+- Ticked dots have a blue ring (the board's was white); the default order is by name, not by Improved.

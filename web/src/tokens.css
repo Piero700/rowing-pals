@@ -4732,6 +4732,13 @@ a {
   --cmp-pill-radius: 999px;
   --cmp-ink-on-brand: #09090b;
   --cmp-plot: rgba(255, 255, 255, 0.02);
+  --cmp-weight: 600;
+  --cmp-weight-heading: 700;
+  --cmp-tracking: 0.02em;
+  --cmp-round: 50%;
+  --cmp-focus-line: 2px;
+  --cmp-head-min: 260px;
+  --cmp-section-title-min: 200px;
 }
 
 @media (prefers-color-scheme: light) {
@@ -4756,7 +4763,7 @@ a {
 
 .cmp-head-text {
   flex: 1;
-  min-width: 260px;
+  min-width: var(--cmp-head-min);
 }
 
 .coach-page.cmp-page h1 {
@@ -4786,7 +4793,7 @@ a {
   color: var(--ink-secondary);
   font: inherit;
   font-size: var(--font-subhead);
-  font-weight: 600;
+  font-weight: var(--cmp-weight);
   cursor: pointer;
 }
 
@@ -4858,10 +4865,11 @@ a {
   padding: 0 var(--space-2);
   color: var(--ink-secondary);
   font-size: var(--font-footnote);
-  font-weight: 700;
+  font-weight: var(--cmp-weight-heading);
 }
 
 .cmp-sort {
+  font-variant-numeric: tabular-nums;
   width: 100%;
   min-height: var(--row-height);
   padding: 0 var(--space-2);
@@ -4870,8 +4878,8 @@ a {
   color: var(--ink-secondary);
   font: inherit;
   font-size: var(--font-footnote);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: var(--cmp-weight-heading);
+  letter-spacing: var(--cmp-tracking);
   text-align: inherit;
   text-transform: uppercase;
   cursor: pointer;
@@ -4891,6 +4899,27 @@ a {
   text-align: center;
 }
 
+/* The whole cell is the tick's target: at least 44 px each way. */
+.cmp-tick-cell {
+  padding: 0;
+}
+
+.cmp-tick-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--row-height);
+  min-height: var(--row-height);
+  cursor: pointer;
+}
+
+.cmp-part {
+  margin-left: var(--space-1);
+  color: var(--accent-rank);
+  font-size: var(--font-footnote);
+  font-weight: var(--cmp-weight);
+}
+
 .cmp-tick {
   width: var(--cmp-tick);
   height: var(--cmp-tick);
@@ -4903,7 +4932,7 @@ a {
   min-height: var(--row-height);
   padding: 0 var(--space-2) 0 0;
   font-size: var(--font-subhead);
-  font-weight: 600;
+  font-weight: var(--cmp-weight);
   text-align: left;
   white-space: nowrap;
 }
@@ -4926,7 +4955,7 @@ a {
   width: var(--cmp-dot);
   height: var(--cmp-dot);
   margin-right: var(--space-1);
-  border-radius: 50%;
+  border-radius: var(--cmp-round);
   background: var(--ink-faint);
   vertical-align: middle;
 }
@@ -4940,12 +4969,13 @@ a {
   min-height: var(--row-height);
   padding: 0 var(--space-2);
   font-size: var(--font-subhead);
-  font-weight: 600;
+  font-weight: var(--cmp-weight);
   text-align: right;
   white-space: nowrap;
 }
 
 .cmp-faint {
+  font-variant-numeric: tabular-nums;
   color: var(--ink-faint);
   font-weight: 400;
 }
@@ -4954,7 +4984,7 @@ a {
   margin-left: var(--space-1);
   color: var(--accent-records);
   font-size: var(--font-footnote);
-  font-weight: 600;
+  font-weight: var(--cmp-weight);
 }
 
 .cmp-add-test {
@@ -5034,7 +5064,7 @@ a {
   color: var(--ink-primary);
   font: inherit;
   font-size: var(--font-subhead);
-  font-weight: 600;
+  font-weight: var(--cmp-weight);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -5059,12 +5089,12 @@ a {
 
 .cmp-section-title {
   flex: 1;
-  min-width: 200px;
+  min-width: var(--cmp-section-title-min);
   margin: 0;
   color: var(--ink-secondary);
   font-size: var(--font-footnote);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: var(--cmp-weight);
+  letter-spacing: var(--cmp-tracking);
   text-transform: uppercase;
 }
 
@@ -5089,7 +5119,7 @@ a {
   color: var(--ink-primary);
   font: inherit;
   font-size: var(--font-footnote);
-  font-weight: 600;
+  font-weight: var(--cmp-weight);
   cursor: pointer;
 }
 
@@ -5123,7 +5153,7 @@ a {
 
 .cmp-point { cursor: pointer; }
 .cmp-point:focus-visible,
-.cmp-line-point:focus-visible { outline: 2px solid var(--accent-brand); }
+.cmp-line-point:focus-visible { outline: var(--cmp-focus-line) solid var(--accent-brand); }
 
 .cmp-hit { fill: transparent; }
 
@@ -5141,7 +5171,7 @@ a {
 .cmp-dot-name {
   fill: var(--ink-faint);
   font-size: var(--font-footnote);
-  font-weight: 600;
+  font-weight: var(--cmp-weight);
 }
 
 .cmp-dot-name-on { fill: var(--ink-primary); }
@@ -5164,7 +5194,7 @@ a {
 .cmp-line-name {
   fill: var(--ink-primary);
   font-size: var(--font-footnote);
-  font-weight: 600;
+  font-weight: var(--cmp-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -5187,6 +5217,7 @@ a {
 }
 
 .cmp-pieces-title {
+  font-variant-numeric: tabular-nums;
   margin: 0 0 var(--space-1);
   font-size: var(--font-subhead);
 }

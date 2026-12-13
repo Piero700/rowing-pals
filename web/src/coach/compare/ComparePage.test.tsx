@@ -220,6 +220,57 @@ describe("ComparePage", () => {
     fireEvent.click(within(screen.getByRole("group", { name: "Across" })).getByRole("button", { name: "Attendance" }));
     fireEvent.click(within(screen.getByRole("group", { name: "Up" })).getByRole("button", { name: "2k speed" }));
     expect(screen.queryByTestId("cmp-quadrants")).not.toBeInTheDocument();
+    // The other way round: Getting faster across, attendance up, still names the corners.
+    fireEvent.click(within(screen.getByRole("group", { name: "Across" })).getByRole("button", { name: "Getting faster" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Up" })).getByRole("button", { name: "Attendance" }));
+    expect(screen.getByTestId("cmp-quadrants")).toBeInTheDocument();
+    expect(screen.getByText("Push: missing and not faster")).toBeInTheDocument();
+  });
+
+  test("everyPairOfMeasuresCanBeChosenButNeverOneTwice", async () => {
+    open();
+    await settledTable();
+    const names = ["Attendance", "Erg volume", "2k speed", "Getting faster", "Set workout"];
+    const across = () => within(screen.getByRole("group", { name: "Across" }));
+    const up = () => within(screen.getByRole("group", { name: "Up" }));
+    expect(across().getAllByRole("button").map((b) => b.textContent)).toEqual(names);
+    expect(up().getAllByRole("button").map((b) => b.textContent)).toEqual(names);
+    for (const a of names) {
+      for (const u of names) {
+        if (a === u) continue;
+        // Move Up out of the way first when it holds the measure wanted across.
+        if (up().getByRole("button", { name: a }).getAttribute("aria-pressed") === "true") {
+          fireEvent.click(up().getByRole("button", { name: names.find((n) => n !== a && n !== u) as string }));
+        }
+        fireEvent.click(across().getByRole("button", { name: a }));
+        fireEvent.click(up().getByRole("button", { name: u }));
+        expect(across().getByRole("button", { name: a })).toHaveAttribute("aria-pressed", "true");
+        expect(up().getByRole("button", { name: u })).toHaveAttribute("aria-pressed", "true");
+        // The measure across can't also be chosen up, and the other way round.
+        expect(up().getByRole("button", { name: a })).toBeDisabled();
+        expect(across().getByRole("button", { name: u })).toBeDisabled();
+      }
+    }
+  });
+
+  test("chartSaysWhoIsLeftOffAndWhy", async () => {
+    open();
+    await settledTable();
+    expect(screen.getByText("Left off: Cat Cole (cox), Dan Dale (no erg posts).")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Up" })).getByRole("button", { name: "Set workout" }));
+    expect(screen.getByText("Left off: Ben Brook (no set workout result), Cat Cole (cox), Dan Dale (no erg posts).")).toBeInTheDocument();
+  });
+
+  test("tapTargetsAre44px", async () => {
+    open();
+    await settledTable();
+    const tick = screen.getByRole("checkbox", { name: "Tick Ann Archer" });
+    // The label fills the cell (at least 44 px each way in the stylesheet), so the whole cell ticks.
+    expect(tick.closest("label")).toHaveClass("cmp-tick-label");
+    fireEvent.click(tick.closest("label") as HTMLElement);
+    expect(tick).toBeChecked();
+    // A dot's target is 44 px across on screen: 22 chart units at the chart's own size (no ResizeObserver here).
+    expect(screen.getAllByTestId("cmp-hit")[0]).toHaveAttribute("r", "22");
   });
 
   test("overTimeNamesLineEnds", async () => {
@@ -256,10 +307,95 @@ describe("ComparePage", () => {
     expect(within(row("Ann Archer")).getAllByText("…")).toHaveLength(2); // 2k and Improved
     expect(within(row("Ann Archer")).getByText("100%")).toBeInTheDocument();
     expect(within(row("Dan Dale")).getAllByText("No erg posts")).toHaveLength(2);
-    expect(screen.getByText("Working out predictions…")).toBeInTheDocument();
+    // Above the table, and in the chart, which plots predictions by default.
+    expect(screen.getAllByText("Working out predictions…")).toHaveLength(2);
+    expect(within(screen.getByRole("region", { name: "Compare chart · one dot per rower" })).getByText("Working out predictions…")).toBeInTheDocument();
     // Sorted by 2k while those cells are "…": nothing jumps, waiting rows go last in name order.
     fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /^2k$/ }));
     expect(bodyNames()).toEqual(["Ann Archer", "Ben Brook", "Cat Cole", "Dan Dale"]);
+  });
+
+  test("setWorkoutPartSaysHowManyOfHowManyAndSortsAfterFullResults", async () => {
+    const value = compareData();
+    const rep = (position: number) => ({ sessionDate: "2026-10-01", position, label: "main", distanceM: 2000, timeMs: 400_000, splitMs: 100_000, rate: 27, repDistanceM: null });
+    value.reads.linked.push({ userId: ben, workoutId: "w1", segments: [rep(0), rep(1)] });
+    value.reads.posted.get("w1")?.add(ben);
+    loadCompare.mockResolvedValue(value);
+    render(
+      <MemoryRouter initialEntries={["/compare"]}>
+        <Routes><Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
+      </MemoryRouter>,
+    );
+    await settledTable();
+    expect(within(row("Ben Brook")).getByText("1:40.0")).toBeInTheDocument();
+    expect(within(row("Ben Brook")).getByText("2 of 3")).toBeInTheDocument();
+    // Ben's 1:40.0 is faster than Ann's 1:42.5 but only two of three reps: his comes after hers.
+    fireEvent.click(within(screen.getAllByRole("table")[0]).getByRole("button", { name: /^3 × 2k · Thu/ }));
+    expect(bodyNames().slice(0, 2)).toEqual(["Ann Archer", "Ben Brook"]);
+  });
+
+  test("volumeReadsZeroLikeTheChart", async () => {
+    open();
+    await settledTable();
+    expect(within(row("Dan Dale")).getByText("0.0 km")).toBeInTheDocument();
+  });
+
+  test("yourDatesSayWhatIsWrongAndCountToToday", async () => {
+    open();
+    await settledTable();
+    fireEvent.click(screen.getByRole("button", { name: "Your dates" }));
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-10-09" } });
+    expect(await screen.findByText("The first day can’t be after today.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-09-20" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-10-30" } });
+    expect(await screen.findByText("Counted to today, Wed 7 Oct: nothing after today is in yet.")).toBeInTheDocument();
+    await waitFor(() => expect(loadCompare.mock.calls[loadCompare.mock.calls.length - 1][2]).toEqual({ from: new Date(2026, 8, 20), to: new Date(2026, 9, 7) }));
+  });
+
+  test("aFailedMembersReadFailsTheLoadWithTryAgain", async () => {
+    // loadCompare rejects when the members can't be read (compareService.test covers that it does).
+    loadCompare.mockRejectedValueOnce(new Error("members: permission denied"));
+    render(
+      <MemoryRouter initialEntries={["/compare"]}>
+        <Routes><Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Couldn’t load your rowers. members: permission denied")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  test("aFailedTermsReadSaysSoNotNoTerm", async () => {
+    compareTerms.mockRejectedValueOnce(new Error("club_terms: permission denied"));
+    open();
+    await settledTable();
+    fireEvent.click(screen.getByRole("button", { name: "This term" }));
+    expect(await screen.findByText("Couldn’t load your club’s terms. club_terms: permission denied")).toBeInTheDocument();
+    expect(screen.queryByText(/no term yet/)).not.toBeInTheDocument();
+    compareTerms.mockResolvedValue([{ id: "t1", name: "Michaelmas", startsOn: "2026-09-28", endsOn: "2026-12-12" }]);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(loadCompare.mock.calls[loadCompare.mock.calls.length - 1][2]).toEqual({ from: new Date(2026, 8, 28), to: new Date(2026, 9, 7) }));
+  });
+
+  test("changingThePeriodMidLoadNeverShowsTheOldPeriodsNumbers", async () => {
+    let finishWeeks: (v: CompareData) => void = () => {};
+    const old = compareData();
+    old.data.totals = [{ user_id: ann, day: "2026-10-05", distance_m: 99_000, session_count: 9 }];
+    loadCompare.mockImplementationOnce(() => new Promise<CompareData>((resolve) => { finishWeeks = resolve; }));
+    compareTerms.mockResolvedValue([{ id: "t1", name: "Michaelmas", startsOn: "2026-09-28", endsOn: "2026-12-12" }]);
+    loadCompare.mockResolvedValue(compareData());
+    render(
+      <MemoryRouter initialEntries={["/compare"]}>
+        <Routes><Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(loadCompare).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "This term" }));
+    await settledTable();
+    // The four weeks' load answers late: its 99.0 km never shows.
+    finishWeeks(old);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText("99.0 km")).not.toBeInTheDocument();
+    expect(within(row("Ann Archer")).getByText("52.0 km")).toBeInTheDocument();
   });
 
   test("withPreselectsThatRower", async () => {
