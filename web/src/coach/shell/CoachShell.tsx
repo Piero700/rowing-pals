@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { PracticeEditor } from "../calendar/PracticeEditor";
+import { WhosAvailablePage } from "../calendar/WhosAvailablePage";
 import { Placeholder } from "./Placeholder";
 import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
@@ -44,6 +45,7 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
               <Route path="/calendar" element={<CalendarPage clubId={clubId} />} />
               <Route path="/calendar/practice/new" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
+              <Route path="/calendar/available" element={<WhosAvailablePage clubId={clubId} />} />
               <Route path="/calendar/:day" element={<CalendarPage clubId={clubId} />} />
             </>
           )}

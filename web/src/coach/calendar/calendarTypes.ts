@@ -77,6 +77,20 @@ export interface NextWeekData {
   responses: Record<string, PracticeResponse[]>;
 }
 
+/** Who's available's week (AvailabilityViewModel): the practices that aren't cancelled with who each is for and who
+ * answered, and the races and events that ask who can come. */
+export interface AvailabilityWeekData {
+  weekStartsOn: WeekStart;
+  /** The week's seven days, local midnights. */
+  days: Date[];
+  practices: Practice[];
+  audiences: Record<string, Set<string>>;
+  responses: Record<string, PracticeResponse[]>;
+  events: CalendarEvent[];
+  eventAudiences: Record<string, Set<string>>;
+  eventResponses: Record<string, EventResponse[]>;
+}
+
 /** A squad with its members (Core/Models/Squad). */
 export interface Squad {
   id: string;

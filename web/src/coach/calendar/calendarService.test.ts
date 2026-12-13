@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { vi } from "vitest";
 import {
-  PlanNotSavedError, cancelPractice, createPractice, deleteEvent, deleteTerm, lastInSeries, loadMembers, loadMonth, loadPractice, loadSquads, loadNextWeek, saveEvent,
+  PlanNotSavedError, cancelPractice, createPractice, deleteEvent, deleteTerm, lastInSeries, loadMembers, loadAvailabilityWeek, loadMonth, loadPractice, loadSquads, loadNextWeek, saveEvent,
   savePracticeWithPlan, saveTerm, setMarks, setPracticePlan, setWeekStart, updatePractice,
 } from "./calendarService";
 import type { PracticeDraft } from "./calendarTypes";
@@ -476,6 +476,34 @@ describe("land sessions, squads and next week", () => {
     expect(next.practices.map((p) => p.id)).toEqual(["p-1"]);
     expect(next.audiences["p-1"]).toEqual(new Set(["u-1"]));
     expect(next.responses["p-1"][0].answer).toBe("going");
+  });
+
+  it("availabilityWeekLeavesOutCancelledPracticesAndRacesThatDontAsk", async () => {
+    const f = fake(
+      {
+        clubs: [{ week_starts_on: "monday" }],
+        practices: [{ ...practiceRow(2), starts_at: "2026-12-10T06:30:00+00:00" }, practiceRow(1), { ...practiceRow(3), cancelled: true }],
+        club_events: [
+          { id: "e-1", club_id: "c-1", kind: "race", name: "Head", first_day: "2026-12-12", last_day: "2026-12-12", asks_availability: true, event_squads: [] },
+          { id: "e-2", club_id: "c-1", kind: "event", name: "Social", first_day: "2026-12-12", last_day: "2026-12-12", asks_availability: false, event_squads: [] },
+        ],
+        event_responses: [{ event_id: "e-1", user_id: "u-1", answer: "yes", reason: null }],
+      },
+      { practice_audiences: [{ practice_id: "p-1", user_id: "u-1" }], event_audiences: [{ event_id: "e-1", user_id: "u-1" }] },
+    );
+    // Wednesday 2 Dec 2026: next week is Mon 7 to Sun 13 Dec.
+    const week = await loadAvailabilityWeek(f.client, "c-1", "next", new Date(2026, 11, 2, 9, 0));
+    const q = f.queries.find((x) => x.tableName === "practices")!;
+    expect(q.calls).toContainEqual(["gte", ["starts_at", new Date(2026, 11, 7).toISOString()]]);
+    expect(q.calls).toContainEqual(["lt", ["starts_at", new Date(2026, 11, 14).toISOString()]]);
+    expect(week.days).toHaveLength(7);
+    expect(week.days[0]).toEqual(new Date(2026, 11, 7));
+    expect(week.practices.map((p) => p.id)).toEqual(["p-1", "p-2"]);
+    expect(week.events.map((e) => e.id)).toEqual(["e-1"]);
+    expect(week.eventAudiences["e-1"]).toEqual(new Set(["u-1"]));
+    expect(week.eventResponses["e-1"][0].canCome).toBe(true);
+    const thisWeek = await loadAvailabilityWeek(f.client, "c-1", "this", new Date(2026, 11, 2, 9, 0));
+    expect(thisWeek.days[0]).toEqual(new Date(2026, 10, 30));
   });
 });
 

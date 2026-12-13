@@ -13,6 +13,9 @@ export const links = {
   shareWeek: "/calendar/share",
   event: (id: string) => `/calendar/event/${id}`,
   newEvent: (day: Date, kind: "race" | "event") => `/calendar/event/new?day=${dayText(day)}&kind=${kind}`,
+  /** Plan boats for a practice: a water session made from it (or the one already planned; Task 2.6). */
+  planBoats: (practiceId: string) => `/boats/new?practice=${practiceId}`,
+  rower: (id: string) => `/rowers/${id}`,
   waterSession: (id: string) => `/boats/session/${id}`,
   newWaterSession: (day: Date) => `/boats/new?day=${dayText(day)}`,
   workout: (id: string) => `/workouts/${id}`,

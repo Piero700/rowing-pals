@@ -12,7 +12,7 @@ import type {
 import { kindHasPlan } from "../rules/calendarTypes";
 import { planColumns } from "../rules/planRules";
 import { decodeClubMember } from "../rules/rowerGroup";
-import type { BoatCounts, CalendarEvent, EventDraft, MonthData, NextWeekData, PracticeDraft, Squad } from "./calendarTypes";
+import type { AvailabilityWeekData, BoatCounts, CalendarEvent, EventDraft, MonthData, NextWeekData, PracticeDraft, Squad } from "./calendarTypes";
 
 type Json = Record<string, unknown>;
 
@@ -277,10 +277,8 @@ export async function loadMonth(client: SupabaseClient, clubId: string, month: D
   };
 }
 
-/** Next week's practices with who each is for and who answered (the availability card on the Calendar). */
-export async function loadNextWeek(client: SupabaseClient, clubId: string, weekStartsOn: WeekStart, now: Date = new Date()): Promise<NextWeekData> {
-  const from = addDays(weekStart(now, weekStartsOn), 7);
-  const to = addDays(from, 7);
+/** The practices starting in [from, to) with who each is for and who answered. */
+async function practicesWithAnswers(client: SupabaseClient, clubId: string, from: Date, to: Date): Promise<NextWeekData> {
   const practices = (await paged<Json>((a, b) =>
     client.from("practices").select("*, practice_squads(squad_id)").eq("club_id", clubId)
       .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString())
@@ -291,6 +289,38 @@ export async function loadNextWeek(client: SupabaseClient, clubId: string, weekS
     ids.length === 0 ? [] : pagedIn(client, "attendance_responses", "practice_id, user_id, answer, reason, checked_in_at", "practice_id", ids, ["practice_id", "user_id"]),
   ]);
   return { practices, audiences: practiceAudiences, responses: groupBy(answers.map(decodePracticeResponse), (r) => r.practiceId) };
+}
+
+/** Next week's practices with who each is for and who answered (the availability card on the Calendar). */
+export async function loadNextWeek(client: SupabaseClient, clubId: string, weekStartsOn: WeekStart, now: Date = new Date()): Promise<NextWeekData> {
+  const from = addDays(weekStart(now, weekStartsOn), 7);
+  return practicesWithAnswers(client, clubId, from, addDays(from, 7));
+}
+
+/** Who's available's week (AvailabilityViewModel.load): this week's or next week's practices that aren't cancelled, with
+ * who each is for and who answered, and the races and events from today on that ask who can come, with the same. */
+export async function loadAvailabilityWeek(client: SupabaseClient, clubId: string, which: "this" | "next", now: Date = new Date()): Promise<AvailabilityWeekData> {
+  const weekStartsOn = await weekStartOf(client, clubId);
+  const start = weekStart(now, weekStartsOn);
+  const first = which === "this" ? start : addDays(start, 7);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
+  const [week, allEvents] = await Promise.all([
+    practicesWithAnswers(client, clubId, first, addDays(first, 7)),
+    paged<Json>((a, b) =>
+      client.from("club_events").select("*, event_squads(squad_id)").eq("club_id", clubId)
+        .gte("last_day", dayText(now)).order("first_day").order("id").range(a, b)).then((rows) => rows.map(decodeEvent)),
+  ]);
+  const practices = week.practices.filter((p) => !p.cancelled).sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime());
+  const events = allEvents.filter((e) => e.asksAvailability);
+  const eventIds = events.map((e) => e.id);
+  const [eventAudiences, eventAnswers] = await Promise.all([
+    audiences(client, "event_audiences", "p_events", "event_id", eventIds),
+    eventIds.length === 0 ? [] : pagedIn(client, "event_responses", "event_id, user_id, answer, reason", "event_id", eventIds, ["event_id", "user_id"]),
+  ]);
+  return {
+    weekStartsOn, days, practices, audiences: week.audiences, responses: week.responses, events, eventAudiences,
+    eventResponses: groupBy(eventAnswers.map(decodeEventResponse), (r) => r.eventId),
+  };
 }
 
 // MARK: - Members
