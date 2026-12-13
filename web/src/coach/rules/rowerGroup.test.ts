@@ -34,4 +34,10 @@ describe("rower group", () => {
     expect(rowerGroupOf(full)).toBe("seniorWomen");
     expect(full.side).toBe("cox");
   });
+
+  it("decodeThrowsWithoutIdOrName", () => {
+    expect(() => decodeClubMember({ display_name: "Kate" })).toThrow();
+    expect(() => decodeClubMember({ id: "a", display_name: null })).toThrow();
+    expect(() => decodeClubMember({ id: 5, display_name: "Kate" })).toThrow();
+  });
 });

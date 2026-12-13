@@ -28,9 +28,12 @@ const asSide = (v: unknown) => (v === "stroke" || v === "bow" || v === "both" ||
 
 /** ClubMember's decoder: side, gender and category may be absent or unrecognised (older database). */
 export function decodeClubMember(json: Record<string, unknown>): ClubMember {
+  // Swift's decode throws when either is missing or isn't a string.
+  if (typeof json.id !== "string") throw new Error("A member has no id.");
+  if (typeof json.display_name !== "string") throw new Error("A member has no display name.");
   return {
-    id: String(json.id),
-    displayName: String(json.display_name),
+    id: json.id,
+    displayName: json.display_name,
     side: asSide(json.side),
     gender: asGender(json.gender),
     category: asCategory(json.category),

@@ -1,0 +1,403 @@
+// Port of Core/Services/CalendarService.swift (and the water-session reads the coach's Calendar makes in
+// CoachCalendarViewModel.load): the month the coach's Calendar shows, and every write as the iPhone makes it.
+// Every write is the database function the iPhone calls, with its parameter names; a database error is thrown as
+// an Error whose message is the database's, so a screen can show it as it comes.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllPages } from "../../lib/fetchAllPages";
+import { addDays, dayText, monthWeeks } from "../rules/calendarRules";
+import type {
+  ClubMember, ClubTerm, EventResponse, PlanItem, Practice, PracticeAnswer, PracticeKind, PracticeResponse,
+  RegisterMark, WaterSession, WeekStart,
+} from "../rules/calendarTypes";
+import { kindHasPlan } from "../rules/calendarTypes";
+import { planColumns } from "../rules/planRules";
+import { decodeClubMember } from "../rules/rowerGroup";
+import type { BoatCounts, CalendarEvent, EventDraft, MonthData, PracticeDraft } from "./calendarTypes";
+
+type Json = Record<string, unknown>;
+
+// MARK: - Errors and encodings
+
+/** A database error as an Error carrying the database's own message. */
+export function toError(e: unknown): Error {
+  if (e instanceof Error) return e;
+  const message = (e as { message?: unknown } | null)?.message;
+  return new Error(typeof message === "string" && message ? message : "Something went wrong.");
+}
+
+/** The save of a practice worked but the save of its plan after it didn't: the practice exists, with its id. */
+export class PlanNotSavedError extends Error {
+  readonly practiceId: string;
+  constructor(practiceId: string, message: string) {
+    super(message);
+    this.name = "PlanNotSavedError";
+    this.practiceId = practiceId;
+  }
+}
+
+/** An instant as the database takes it, e.g. "2026-10-20T05:30:00Z" (CalendarService.iso: no milliseconds). */
+export const iso = (d: Date): string => d.toISOString().replace(/\.\d+Z$/, "Z");
+
+/** What the iPhone sends as `TimeZone.current.identifier`. */
+export const browserZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const trimmed = (text: string): string | null => (text.trim() === "" ? null : text.trim());
+
+async function call(client: SupabaseClient, name: string, params: Json): Promise<unknown> {
+  const { data, error } = await client.rpc(name, params);
+  if (error) throw toError(error);
+  return data;
+}
+
+// MARK: - Reading rows
+
+const str = (row: Json, key: string): string => {
+  const v = row[key];
+  if (typeof v !== "string") throw new Error(`A row has no ${key}.`);
+  return v;
+};
+const optStr = (v: unknown): string | null => (typeof v === "string" ? v : null);
+const date = (row: Json, key: string): Date => new Date(str(row, key));
+
+/** A query whose columns are chosen at run time reads as plain rows. */
+type Rows = PromiseLike<{ data: Json[] | null; error: unknown }>;
+
+/** Every row of a query, a thousand at a time. */
+async function paged<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  try {
+    return await fetchAllPages<T>(page);
+  } catch (e) {
+    throw toError(e);
+  }
+}
+
+/** `values` in groups the address of a request can hold. */
+function chunks<T>(values: T[], size = 100): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < values.length; i += size) out.push(values.slice(i, i + size));
+  return out;
+}
+
+async function pagedIn(
+  client: SupabaseClient, table: string, columns: string, column: string, ids: string[], order: string[],
+): Promise<Json[]> {
+  const rows: Json[] = [];
+  for (const group of chunks(ids)) {
+    rows.push(...await paged<Json>((from, to) => {
+      let q = client.from(table).select(columns).in(column, group);
+      for (const o of order) q = q.order(o);
+      return q.range(from, to) as unknown as Rows;
+    }));
+  }
+  return rows;
+}
+
+/** Who each practice or event is for: its rows (id, user) grouped by id. */
+async function audiences(client: SupabaseClient, fn: string, param: string, idColumn: string, ids: string[]): Promise<Record<string, Set<string>>> {
+  const out: Record<string, Set<string>> = {};
+  if (ids.length === 0) return out;
+  const rows = await paged<Json>((from, to) => client.rpc(fn, { [param]: ids }).order(idColumn).order("user_id").range(from, to));
+  for (const r of rows) (out[str(r, idColumn)] ??= new Set()).add(str(r, "user_id"));
+  return out;
+}
+
+function decodePractice(r: Json): Practice {
+  const squads = Array.isArray(r.practice_squads) ? (r.practice_squads as Json[]) : [];
+  return {
+    id: str(r, "id"),
+    clubId: str(r, "club_id"),
+    seriesId: optStr(r.series_id),
+    startsAt: date(r, "starts_at"),
+    endsAt: date(r, "ends_at"),
+    title: optStr(r.title),
+    place: optStr(r.place),
+    remind: typeof r.remind === "boolean" ? r.remind : true,
+    cancelled: typeof r.cancelled === "boolean" ? r.cancelled : false,
+    createdBy: optStr(r.created_by),
+    squadIds: squads.map((s) => str(s, "squad_id")),
+    ...planColumns(r),
+  };
+}
+
+function decodePracticeResponse(r: Json): PracticeResponse {
+  const answer = r.answer === "going" || r.answer === "cant" ? (r.answer as PracticeAnswer) : null;
+  return {
+    practiceId: str(r, "practice_id"),
+    userId: str(r, "user_id"),
+    answer,
+    reason: optStr(r.reason),
+    checkedInAt: typeof r.checked_in_at === "string" ? new Date(r.checked_in_at) : null,
+  };
+}
+
+function decodeEvent(r: Json): CalendarEvent {
+  const kind = str(r, "kind");
+  if (kind !== "race" && kind !== "event") throw new Error(`${kind} isn't a kind of event.`);
+  const squads = Array.isArray(r.event_squads) ? (r.event_squads as Json[]) : [];
+  return {
+    id: str(r, "id"),
+    clubId: str(r, "club_id"),
+    kind,
+    name: str(r, "name"),
+    firstDay: str(r, "first_day"),
+    lastDay: str(r, "last_day"),
+    place: optStr(r.place),
+    note: optStr(r.note),
+    asksAvailability: typeof r.asks_availability === "boolean" ? r.asks_availability : true,
+    squadIds: squads.map((s) => str(s, "squad_id")),
+  };
+}
+
+function decodeEventResponse(r: Json): EventResponse {
+  return { eventId: str(r, "event_id"), userId: str(r, "user_id"), canCome: str(r, "answer") === "yes", reason: optStr(r.reason) };
+}
+
+function decodeWater(r: Json): WaterSession {
+  const startsAt = date(r, "starts_at");
+  return {
+    id: str(r, "id"),
+    clubId: str(r, "club_id"),
+    practiceId: optStr(r.practice_id),
+    eventId: optStr(r.event_id),
+    title: str(r, "title"),
+    startsAt,
+    // Before the end-time migration a session has none: two hours, as a new one defaults to.
+    endsAt: typeof r.ends_at === "string" ? new Date(r.ends_at) : new Date(startsAt.getTime() + 2 * 60 * 60 * 1000),
+    meetAt: optStr(r.meet_at),
+    plan: optStr(r.plan),
+    createdBy: optStr(r.created_by),
+  };
+}
+
+function groupBy<T>(items: T[], key: (t: T) => string): Record<string, T[]> {
+  const out: Record<string, T[]> = {};
+  for (const item of items) (out[key(item)] ??= []).push(item);
+  return out;
+}
+
+// MARK: - The month
+
+/** The club's week start; Monday with no club row to read, or before the calendar migration has run. */
+async function weekStartOf(client: SupabaseClient, clubId: string): Promise<WeekStart> {
+  const { data, error } = await client.from("clubs").select("week_starts_on").eq("id", clubId).single();
+  if (error || !data) return "monday";
+  return (data as Json).week_starts_on === "sunday" ? "sunday" : "monday";
+}
+
+/** The club's water sessions in the window and their boats, counted. They're extra: before the boats migration the
+ * Calendar still shows, so a failed read leaves them out. */
+async function waterOf(client: SupabaseClient, clubId: string, from: Date, to: Date): Promise<Pick<MonthData, "waterSessions" | "waterBoats">> {
+  try {
+    const sessions = (await paged<Json>((a, b) =>
+      client.from("water_sessions").select("*").eq("club_id", clubId)
+        .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString())
+        .order("starts_at").order("id").range(a, b))).map(decodeWater);
+    const boats = await pagedIn(client, "session_boats", "id, session_id, sent_at, session_boat_seats(user_id)", "session_id", sessions.map((s) => s.id), ["session_id", "position", "id"]);
+    const waterBoats: Record<string, BoatCounts> = {};
+    for (const [id, group] of Object.entries(groupBy(boats, (b) => str(b, "session_id")))) {
+      const rowers = new Set(group.flatMap((b) => ((b.session_boat_seats as Json[] | null) ?? []).map((s) => optStr(s.user_id)).filter((u): u is string => u !== null)));
+      waterBoats[id] = { boats: group.length, rowers: rowers.size, sent: group.filter((b) => typeof b.sent_at === "string").length };
+    }
+    return { waterSessions: sessions, waterBoats };
+  } catch {
+    return { waterSessions: [], waterBoats: {} };
+  }
+}
+
+/** The month's Calendar as the iPhone's coach calendar loads it: every day its weeks show, with who each practice and
+ * event is for and who answered. */
+export async function loadMonth(client: SupabaseClient, clubId: string, month: Date): Promise<MonthData> {
+  const weekStartsOn = await weekStartOf(client, clubId);
+  const weeks = monthWeeks(month, weekStartsOn);
+  const from = weeks[0][0];
+  const to = addDays(weeks[weeks.length - 1][6], 1);
+  // Races ending on or after the first day shown, or today when that is earlier (as the iPhone asks).
+  const today = new Date();
+  const eventsFrom = dayText(from < today ? from : today);
+
+  const [practices, events, water, terms] = await Promise.all([
+    paged<Json>((a, b) =>
+      client.from("practices").select("*, practice_squads(squad_id)").eq("club_id", clubId)
+        .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString())
+        .order("starts_at").order("id").range(a, b)).then((rows) => rows.map(decodePractice)),
+    paged<Json>((a, b) =>
+      client.from("club_events").select("*, event_squads(squad_id)").eq("club_id", clubId)
+        .gte("last_day", eventsFrom).order("first_day").order("id").range(a, b)).then((rows) => rows.map(decodeEvent)),
+    waterOf(client, clubId, from, to),
+    paged<Json>((a, b) =>
+      client.from("club_terms").select("id, name, starts_on, ends_on").eq("club_id", clubId)
+        .order("starts_on").order("id").range(a, b))
+      .then((rows): ClubTerm[] => rows.map((r) => ({ id: str(r, "id"), name: str(r, "name"), startsOn: str(r, "starts_on"), endsOn: str(r, "ends_on") }))),
+  ]);
+
+  const practiceIds = [...new Set(practices.map((p) => p.id))];
+  const eventIds = events.map((e) => e.id);
+  const [practiceAudiences, answers, eventAudiences, eventAnswers] = await Promise.all([
+    audiences(client, "practice_audiences", "p_practices", "practice_id", practiceIds),
+    practiceIds.length === 0 ? [] : pagedIn(client, "attendance_responses", "practice_id, user_id, answer, reason, checked_in_at", "practice_id", practiceIds, ["practice_id", "user_id"]),
+    audiences(client, "event_audiences", "p_events", "event_id", eventIds),
+    eventIds.length === 0 ? [] : pagedIn(client, "event_responses", "event_id, user_id, answer, reason", "event_id", eventIds, ["event_id", "user_id"]),
+  ]);
+
+  return {
+    weekStartsOn, from, to, practices, practiceAudiences,
+    responses: groupBy(answers.map(decodePracticeResponse), (r) => r.practiceId),
+    events, eventAudiences,
+    eventResponses: groupBy(eventAnswers.map(decodeEventResponse), (r) => r.eventId),
+    terms, ...water,
+  };
+}
+
+// MARK: - Members
+
+/** The club's rowing members, by name (coach-only accounts aren't rowers; decision 34). Before the coach-version
+ * migration there's no side column, and gender and category give Who's available its groups (decision 123). */
+export async function loadMembers(client: SupabaseClient, clubId: string): Promise<ClubMember[]> {
+  const fetch = async (columns: string): Promise<ClubMember[]> =>
+    (await paged<Json>((a, b) =>
+      client.from("profiles").select(columns).eq("club_id", clubId).eq("is_rower", true)
+        .order("display_name").order("id").range(a, b) as unknown as Rows)).map(decodeClubMember);
+  try {
+    return await fetch("id, display_name, side, gender, category");
+  } catch {
+    try {
+      return await fetch("id, display_name, side");
+    } catch {
+      return fetch("id, display_name");
+    }
+  }
+}
+
+// MARK: - Practices
+
+function practiceParams(d: PracticeDraft): Json {
+  return {
+    p_title: trimmed(d.title), p_place: trimmed(d.place), p_starts_at: iso(d.startsAt), p_ends_at: iso(d.endsAt),
+    p_squads: d.squadIds,
+  };
+}
+
+/** Makes a practice, or a weekly series when `repeatUntil` is set; returns its id. */
+export async function createPractice(client: SupabaseClient, d: PracticeDraft): Promise<string> {
+  const data = await call(client, "create_practice", {
+    ...practiceParams(d),
+    p_repeat_until: d.repeatUntil ? dayText(d.repeatUntil) : null,
+    p_remind: d.remind,
+    p_time_zone: browserZone(),
+  });
+  return data as string;
+}
+
+/** Saves one practice, or it and the rest of its series (each keeps its own day). */
+export async function updatePractice(client: SupabaseClient, id: string, restOfSeries: boolean, d: PracticeDraft): Promise<void> {
+  await call(client, "update_practice", {
+    p_practice: id, p_rest_of_series: restOfSeries, ...practiceParams(d), p_remind: d.remind, p_time_zone: browserZone(),
+  });
+}
+
+export async function cancelPractice(client: SupabaseClient, id: string, restOfSeries: boolean): Promise<void> {
+  await call(client, "cancel_practice", { p_practice: id, p_rest_of_series: restOfSeries });
+}
+
+/** A plan item as it is stored: flat, with the fields it hasn't left out (Swift encodes a nil as nothing). */
+function encodePlanItem(item: PlanItem): Json {
+  const out: Json = { ...item };
+  for (const key of Object.keys(out)) if (out[key] === null || out[key] === undefined) delete out[key];
+  if (item.type === "exercise" && item.load) {
+    out.load = item.load.value === null ? { kind: item.load.kind } : { kind: item.load.kind, value: item.load.value };
+  }
+  return out;
+}
+
+/** Sets a practice's kind, plan and rounds (decision 116), or those of it and the rest of its series. */
+export async function setPracticePlan(
+  client: SupabaseClient, id: string, restOfSeries: boolean, kind: PracticeKind, plan: PlanItem[], rounds: number,
+): Promise<void> {
+  await call(client, "set_practice_plan", {
+    p_practice: id, p_rest_of_series: restOfSeries, p_kind: kind, p_plan: plan.map(encodePlanItem), p_rounds: rounds,
+  });
+}
+
+/** What the iPhone's New and Edit practice save does: the practice, then a weights or mixed session's plan. A new
+ * series gets the plan whole. If the plan can't be saved the practice still is, and the error says which. */
+export async function savePracticeWithPlan(
+  client: SupabaseClient, id: string | null, restOfSeries: boolean, d: PracticeDraft, plan: PlanItem[], rounds: number,
+): Promise<string> {
+  let practiceId: string;
+  let planScope: boolean;
+  if (id === null) {
+    practiceId = await createPractice(client, d);
+    planScope = true;
+  } else {
+    await updatePractice(client, id, restOfSeries, d);
+    practiceId = id;
+    planScope = restOfSeries;
+  }
+  if (kindHasPlan(d.kind)) {
+    try {
+      await setPracticePlan(client, practiceId, planScope, d.kind, plan, rounds);
+    } catch (e) {
+      throw new PlanNotSavedError(practiceId, toError(e).message);
+    }
+  }
+  return practiceId;
+}
+
+// MARK: - The register
+
+/** Saves the register: a mark for each rower given, null clearing one. With `previous` (the marks as they were
+ * loaded) only the rowers whose mark changed are sent, and nothing is sent when none did. */
+export async function setMarks(
+  client: SupabaseClient, practiceId: string, marks: Record<string, RegisterMark | null>,
+  previous?: Record<string, RegisterMark | null>,
+): Promise<void> {
+  const changed = Object.entries(marks).filter(([user, mark]) => !previous || (previous[user] ?? null) !== mark);
+  if (changed.length === 0) return;
+  await call(client, "set_attendance_marks", {
+    p_practice: practiceId, p_marks: changed.map(([user, mark]) => ({ user_id: user, mark })),
+  });
+}
+
+// MARK: - Terms
+
+/** Makes a term, or saves changes to the one with `id`; returns its id. */
+export async function saveTerm(client: SupabaseClient, id: string | null, name: string, startsOn: Date, endsOn: Date): Promise<string> {
+  const data = await call(client, "save_club_term", {
+    p_term: id, p_name: name.trim(), p_starts_on: dayText(startsOn), p_ends_on: dayText(endsOn),
+  });
+  return data as string;
+}
+
+export async function deleteTerm(client: SupabaseClient, id: string): Promise<void> {
+  await call(client, "delete_club_term", { p_term: id });
+}
+
+// MARK: - Races and events
+
+/** Makes a race or event (`id` null) or saves changes to one; returns its id. A race never ends before it starts. */
+export async function saveEvent(client: SupabaseClient, id: string | null, d: EventDraft): Promise<string | null> {
+  const params: Json = {
+    ...(id === null ? {} : { p_event: id }),
+    p_kind: d.kind,
+    p_name: d.name.trim(),
+    p_first_day: dayText(d.firstDay),
+    p_last_day: dayText(d.lastDay < d.firstDay ? d.firstDay : d.lastDay),
+    p_place: trimmed(d.place),
+    p_note: trimmed(d.note),
+    p_asks_availability: d.asksAvailability,
+    p_squads: d.squadIds,
+  };
+  if (id === null) return (await call(client, "create_event", params)) as string | null;
+  await call(client, "update_event", params);
+  return id;
+}
+
+export async function deleteEvent(client: SupabaseClient, id: string): Promise<void> {
+  await call(client, "delete_event", { p_event: id });
+}
+
+// MARK: - The club's week
+
+export async function setWeekStart(client: SupabaseClient, day: WeekStart): Promise<void> {
+  await call(client, "set_club_week_start", { p_day: day });
+}
