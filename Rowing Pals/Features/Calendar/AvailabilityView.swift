@@ -61,6 +61,8 @@ struct AvailabilityView: View {
             .padding(.horizontal, Tokens.Spacing.screen)
             .padding(.top, 4)
             .padding(.bottom, 40)
+            // Wide (decision 118): the same content in the capped, centred column.
+            .readableColumn()
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) { ScreenHeader(title: "Who’s available") { dismiss() } }
@@ -198,7 +200,8 @@ struct AvailabilityView: View {
                 .foregroundStyle(Tokens.Ink.secondary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            Text("\(viewModel.counts(for: practice).available)")
+            // The people listed below, so the number always matches the list.
+            Text("\(groups.reduce(0) { $0 + $1.people.count })")
                 .textStyle(Typography.statLabel)
                 .tabularNumerals()
                 .foregroundStyle(Tokens.Ink.secondary)

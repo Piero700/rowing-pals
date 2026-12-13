@@ -125,9 +125,12 @@ struct CalendarDaySection: View {
                     chip("\(counts.noAnswer) no answer")
                 }
             }
-            PracticeCardLinks(practice: practice, viewModel: viewModel)
-                // The last row's own height is the room under it.
-                .padding(.bottom, canRegister || !viewModel.hasInside(practice) ? 0 : -Tokens.Spacing.card)
+            // Only when something is planned inside, so other cards keep their spacing.
+            if viewModel.hasInside(practice) {
+                PracticeCardLinks(practice: practice, viewModel: viewModel)
+                    // The last row's own height is the room under it.
+                    .padding(.bottom, canRegister ? 0 : -Tokens.Spacing.card)
+            }
             if canRegister {
                 CardLinkRow(icon: .check, title: "Take register") { navigate(.register(practice.id)) }
                     .padding(.bottom, -Tokens.Spacing.card)
