@@ -1,7 +1,7 @@
 // Needs you (spec §2.2): the lines the coach has to deal with, as plain functions of what was loaded: the
 // week's lines (not answered, coming less), the boat lines (`boatLines`) and the progress lines (`progressLines`: no
 // faster in 4 weeks, no erg posts), all in the same `NeedLine` list.
-import { addDays, counts, dayLabel, dayText, percentText, share, time, totalsOf, weekStart } from "../rules/calendarRules";
+import { addDays, counts, dayLabel, dayText, parseDay, percentText, share, time, totalsOf, weekStart } from "../rules/calendarRules";
 import type { Totals } from "../rules/calendarRules";
 import type { AttendanceMark, ClubMember, Practice, WeekStart } from "../rules/calendarTypes";
 import { seats } from "../rules/boatRules";
@@ -45,6 +45,11 @@ export interface NeedLine {
   /** The rower's group (its colour); null for a boat. */
   group: RowerGroup | null;
   facts: NeedFact[];
+  /** The new version's context line: the session the line is about (its day and time), and what kind it is. */
+  aboutDay?: Date;
+  aboutKind?: "practice" | "water" | "land";
+  /** When the line's reason began, or "never" for a rower with no erg post at all. */
+  openSince?: Date | "never";
 }
 
 export const FIX_LABELS: Record<NeedFix, string> = {
@@ -128,9 +133,13 @@ export function weekLines(data: NeedsWeekData, today: Date): NeedLine[] {
   };
   const openPractices = data.nextWeek.practices.filter((p) => !p.cancelled);
   const base = (m: ClubMember) => ({ rowerId: m.id, name: m.displayName, group: rowerGroupOf(m) });
+  const planningStart = weekStart(today, data.weekStartsOn);
+  const firstPractice = (m: ClubMember): Practice | undefined =>
+    [...openPractices].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()).find((p) => data.nextWeek.audiences[p.id]?.has(m.id));
 
   const notAnswered = data.members.filter((m) => audience.has(m.id) && !answered.has(m.id)).map((m): NeedLine => ({
     ...base(m), kind: "notAnswered", fix: "remind", key: `notAnswered:${m.id}`,
+    aboutDay: firstPractice(m)?.startsAt, aboutKind: firstPractice(m)?.kind === "practice" ? "practice" : "land", openSince: planningStart,
     text: "Hasn’t said if they can come next week",
     facts: [{ label: "Practices next week", value: String(openPractices.filter((p) => data.nextWeek.audiences[p.id]?.has(m.id)).length) }, ...factsOf(m)],
   }));
@@ -138,7 +147,7 @@ export function weekLines(data: NeedsWeekData, today: Date): NeedLine[] {
     const t = attendance.get(m.id);
     if (!t || t.counted < NEEDS.minPractices) return [];
     if ((share(t) ?? 1) >= NEEDS.attendanceBelow) return [];
-    return [{ ...base(m), kind: "comingLess", fix: "openRower", key: `comingLess:${m.id}`, text: `Came to ${pct(t)} of practices in the last ${NEEDS.weeks} weeks`, facts: [
+    return [{ ...base(m), kind: "comingLess", fix: "openRower", key: `comingLess:${m.id}`, openSince: addDays(startOfDay(today), 1 - NEEDS.weeks * 7), text: `Came to ${pct(t)} of practices in the last ${NEEDS.weeks} weeks`, facts: [
       ...factsOf(m), { label: "Practices counted", value: String(t.counted) },
     ] }];
   });
@@ -156,7 +165,7 @@ export function boatLines(data: NeedsWeekData, today: Date): NeedLine[] {
     const when = `${dayLabel(session.startsAt)} ${time(session.startsAt)}`;
     const boats = data.water.boats.filter((b) => b.sessionId === session.id).sort((a, b) => a.position - b.position);
     if (boats.length === 0) {
-      lines.push({ kind: "notCrewed", sessionId: session.id, name: session.title, group: null, fix: "crewBoat", key: `notCrewed:${session.id}`,
+      lines.push({ kind: "notCrewed", sessionId: session.id, name: session.title, group: null, fix: "crewBoat", key: `notCrewed:${session.id}`, aboutDay: session.startsAt, aboutKind: "water",
         text: "Not crewed yet", facts: [{ label: "When", value: when }] });
       continue;
     }
@@ -168,7 +177,7 @@ export function boatLines(data: NeedsWeekData, today: Date): NeedLine[] {
       if (empty === 0 && !notSent) continue;
       const reasons = [empty > 0 ? `${empty} empty seat${empty === 1 ? "" : "s"}` : null, notSent ? "not sent to the crew yet" : null].filter(Boolean).join(", ");
       lines.push({
-        kind: "boatUnfinished", sessionId: session.id, boatId: boat.id, emptySeats: empty, name: boat.name || "Boat", group: null, fix: "crewBoat", key: `boatUnfinished:${boat.id}`,
+        kind: "boatUnfinished", sessionId: session.id, boatId: boat.id, emptySeats: empty, name: boat.name || "Boat", group: null, fix: "crewBoat", key: `boatUnfinished:${boat.id}`, aboutDay: session.startsAt, aboutKind: "water",
         text: `${session.title}: ${reasons.charAt(0).toUpperCase()}${reasons.slice(1)}`,
         facts: [
           { label: "When", value: when },
@@ -235,7 +244,7 @@ export function progressLines(input: ProgressInput, today: Date): NeedLine[] {
   for (const { profile: p, change, end } of changes(input, today)) {
     if (change === null || improvedTone(change) !== "notFaster") continue;
     lines.push({
-      ...base(p), kind: "notFaster", fix: "seePieces", key: `notFaster:${p.id}`,
+      ...base(p), kind: "notFaster", fix: "seePieces", key: `notFaster:${p.id}`, openSince: addDays(startOfDay(today), 1 - NEEDS.weeks * 7),
       text: `No faster in ${NEEDS.weeks} weeks (${changeText(change)}/500m)`,
       facts: [
         { label: `Predicted 2k split · ${NEEDS.weeks} wks`, value: `${changeText(change)}/500m`, tone: "warn" },
@@ -251,8 +260,9 @@ export function progressLines(input: ProgressInput, today: Date): NeedLine[] {
     const posted = input.roster.sessions.some((s) => s.user_id === p.id && s.session_date >= earliest && s.session_date <= last);
     const declared = input.roster.declaredBests.some((b) => b.user_id === p.id);
     if (posted || declared) continue;
+    const lastPost = input.roster.sessions.filter((s) => s.user_id === p.id).map((s) => s.session_date).sort().pop();
     lines.push({
-      ...base(p), kind: "noErgPosts", fix: "addTestScore", key: `noErgPosts:${p.id}`,
+      ...base(p), kind: "noErgPosts", fix: "addTestScore", key: `noErgPosts:${p.id}`, openSince: (lastPost && parseDay(lastPost)) || "never",
       text: "No erg posts", facts: [{ label: "Erg sessions · 90 days", value: "0" }],
     });
   }

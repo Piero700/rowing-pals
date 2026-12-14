@@ -15,7 +15,7 @@ import { remindAllLink, remindLink } from "./remind";
 
 /** The line's fix: Remind opens WhatsApp with the message written; Open rower opens the rower. Crew boat opens the boat or its
  * session; See pieces opens Compare with that rower ticked and Pieces in view; Add a test score opens the test score form. */
-function FixButton({ line }: { line: NeedLine }) {
+export function FixButton({ line }: { line: NeedLine }) {
   if (line.fix === "remind") {
     return (
       <a className="ny-fix" href={remindLink(firstName(line.name))} target="_blank" rel="noopener noreferrer">
@@ -64,7 +64,7 @@ function LineRow({ line, expanded, onToggle, onClear }: { line: NeedLine; expand
   );
 }
 
-function TotalCard({ total, picked, onPick }: { total: NeedTotal; picked: boolean; onPick: () => void }) {
+export function TotalCard({ total, picked, onPick }: { total: NeedTotal; picked: boolean; onPick: () => void }) {
   return (
     <button type="button" className={picked ? "ny-total ny-total-picked" : "ny-total"} aria-pressed={picked} onClick={onPick}>
       <span className="ny-total-label">{total.label}</span>

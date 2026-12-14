@@ -6470,6 +6470,22 @@
   max-width: var(--wide-panel);
 }
 
+.coach-v2 .ny-line-context {
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
+}
+
+.coach-v2 .ny-tick-hide {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0 var(--space-2);
+  border-radius: var(--ny-radius-pill);
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+  font-weight: normal;
+  white-space: nowrap;
+}
+
 .coach-v2 .reg-page,
 .coach-v2 .np-page {
   max-width: none;

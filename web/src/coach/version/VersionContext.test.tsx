@@ -2,16 +2,13 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { CoachShell } from "../shell/CoachShell";
-import { ByVersion } from "./ByVersion";
 import { useVersion } from "./VersionContext";
 
 vi.mock("../shell/useWide", () => ({ useWide: () => true }));
 vi.mock("../needs/NeedsYouContext", () => ({ NeedsYouProvider: ({ children }: { children: React.ReactNode }) => children, useNeedsYou: () => ({}) }));
-vi.mock("../needs/NeedsYouPage", () => ({
-  NeedsYouPage: () => (
-    <ByVersion old={<h1>Old page</h1>} new={<h1>New page</h1>} />
-  ),
-}));
+// The shell picks the page by version itself, so each version's page is mocked on its own.
+vi.mock("../needs/NeedsYouPage", () => ({ NeedsYouPage: () => <h1>Old page</h1> }));
+vi.mock("../needs/v2/NeedsYouPageV2", () => ({ NeedsYouPageV2: () => <h1>New page</h1> }));
 
 beforeEach(() => {
   localStorage.clear();

@@ -325,3 +325,43 @@ describe("progress lines", () => {
     expect(fasterTally(input({ predictions: null }), TODAY)).toBeNull();
   });
 });
+
+describe("context fields", () => {
+  test("notAnsweredHasTheFirstPracticeAndThePlanningWeekStart", () => {
+    const { nextWeek, practice: p } = nextWeekFor(["ben"]);
+    const [line] = weekLines(weekData({ members: [member("ben", "Ben Carter")], nextWeek }), TODAY);
+    expect(line.aboutDay).toEqual(p.startsAt);
+    expect(line.aboutKind).toBe("practice");
+    expect(line.openSince).toEqual(at(2026, 12, 7)); // the Monday of TODAY's week
+  });
+
+  test("comingLessStartsFourWeeksBack", () => {
+    const past = pastFour();
+    const data = weekData({ members: [member("amy", "Amy Moss")], practices: past, marks: past.map((p) => mark(p, "amy", "absent")) });
+    const line = weekLines(data, TODAY).find((l) => l.kind === "comingLess");
+    expect(line?.openSince).toEqual(at(2026, 11, 16));
+    expect(line?.aboutDay).toBeUndefined();
+  });
+
+  test("boatLinesAreAboutTheirWaterSession", () => {
+    const s = { id: "s1", clubId: "c", practiceId: null, eventId: null, title: "Water", startsAt: at(2026, 12, 15, 6, 30), endsAt: at(2026, 12, 15, 8), meetAt: null, plan: null, createdBy: null };
+    const [line] = boatLines(weekData({ water: { sessions: [s], boats: [] } }), TODAY);
+    expect(line.aboutDay).toEqual(s.startsAt);
+    expect(line.aboutKind).toBe("water");
+    expect(line.openSince).toBeUndefined();
+  });
+
+  test("notFasterStartsFourWeeksBack", () => {
+    const [line] = progressLines(input({
+      roster: roster({ profiles: [profile("ben", "Ben")], sessions: [erg("ben", "2026-12-10")] }), predictions: preds("ben", pred(104), pred(104.4)),
+    }), TODAY);
+    expect(line.openSince).toEqual(at(2026, 11, 16));
+  });
+
+  test("noErgPostsHasTheLastPostDateOrNever", () => {
+    const lines = progressLines(input({
+      roster: roster({ profiles: [profile("ben", "Ben"), profile("old", "Old")], sessions: [erg("old", "2026-09-01")] }), predictions: null,
+    }), TODAY);
+    expect(lines.map((l) => [l.rowerId, l.openSince])).toEqual([["ben", "never"], ["old", at(2026, 9, 1)]]);
+  });
+});
