@@ -4,7 +4,7 @@ Decision 124 in `docs/design/v2-decisions.md`. Spec `docs/superpowers/specs/2026
 `docs/superpowers/plans/2026-12-13-coach-web-app.md`.
 
 You asked for everything to be built and then tested once, so this is **one file with a section per phase**. Each phase
-adds its section when it is built. Section 0 is the setup (Redirect URL, signing in) and Phase 0's checks. No iPhone is
+has its section here. Section 0 is the setup (Redirect URL, signing in) and Phase 0's checks. Everything is built, so nothing below is a "comes later" page. No iPhone is
 needed: everything here runs in a browser on a laptop or an iPad. The data is the **staging** data, the same as the
 phone.
 
@@ -77,26 +77,25 @@ next to the steps. Write **keep** or **drop** beside each (anything you don't me
 
 **Announcements, members, club (section 5)**
 - An **Announcement**, a **Challenge** and an **Erg event** row in the Calendar's **Add** menu (the iPhone has them in its "+" sheet).
-- Announcements has its own side-bar page; **Try again**; ended announcements are paler.
+- Announcements has its own side-bar page; **Try again**; ended announcements are paler; a card you have open has a blue edge.
 - The Club page's **Members** is a read-only list with **Leave club** for plain members and coaches; **You are the owner of** line; **Verified club**
   in the invite search; invite search lists people before you type and re-reads when you return to the tab; **Copy** copies the invitation wording;
-  the **Squads** button on Rowers is text; **Cancel** and **Escape** close the member, squad and invite boxes.
+  a red line shows when the browser will not let the page copy; the **Squads** button on Rowers is text; **Cancel** and **Escape** close the member, squad and invite boxes.
 - Club page lists challenges and club tests; **Club details** shows to every coach; **Edit club** is one box with the name in it;
   a challenge opens as a page with **Back**; **Distance: fastest time ranks first** lines under each club test.
-- **New erg event** beside **New challenge** on the Club page; an event's page with **Back**; browser-clock 24-hour times; two iPhone dashes
+- **New erg event** beside **New challenge** on the Club page; an event's page with **Back** (opened cold, **Back** goes to the Club page); browser-clock 24-hour times; two iPhone dashes
   became colons; the card **Row your 2k and post it** says "Post it from the Rowing Pals app as usual." and keeps showing after seven days.
 - Metres always shown as metres (the iPhone follows its metres/km setting); splits never shown as watts.
 
 **Profile (section 5)**
 - **Club** as a read-only row; the photo is checked for type and size before it is read (no on-device photo check on the web).
-- **Log out** and **Delete account** on the web profile page (the iPhone has them in Settings); the iPhone's word, **Log out**, is used.
 - **No Helper text switch** on the web (it is stored on each iPhone, not in your account). If you want a shared setting, it needs a
   profile column and a small iPhone change: say so.
 - No **Leave club**, **Switch to rowing**, **Squads** or **Attendance totals** rows on the web profile.
 
 **/go (section 5.5)**
-- The **Coach tools** link on `/go` is a plain link to `/coach/` shown only to coaches; nothing else links to the coach app and it is not
-  hidden from search engines (the spec has no noindex).
+- **Question: should rowingpals.com/coach be hidden from Google? Answer yes or no.** Yes adds a noindex tag and a `robots.txt` line.
+- The **Coach tools** link on `/go` is a plain link to `/coach/` shown only to coaches; nothing else links to the coach app.
 
 ## Not on the web
 
@@ -187,7 +186,7 @@ There is no sign-out button until the Profile phase, so between each one use a p
      **Calendar**, **Boats**, **Workouts**, **Rowers**, **Compare**, then a gap, then **Announcements**, **Notepad**,
      **Club**, and your name (**Profile**) at the foot.
    - [ ] The item you are on is tinted blue. Click each one: the title at the top changes to match, and the address
-     in the bar changes (`/coach/calendar` and so on). Each is an empty placeholder for now.
+     in the bar changes (`/coach/calendar` and so on). Every one opens its real page (the checks for each are in the sections below).
 2. Drag the window narrower than 1,024 pixels.
    - [ ] The side bar shrinks to icons only; the names are gone but each icon still works and is tinted when picked.
 3. On the iPad held **sideways** (landscape):
@@ -215,9 +214,9 @@ There is no sign-out button until the Profile phase, so between each one use a p
 - Use a club that has at least: four or more rowers across two groups (for example senior men and novice women), one
   rower who is a cox, a week of practices this week and next week, and some saved registers from the last four weeks.
   If the club is empty, make some with 1.4 and 1.7 first, then come back to 1.1 and 1.3.
-- **Links to later phases.** Buttons such as **Plan boats for this session**, **Crew boats for this race**, **Open
-  rower**, a rower's name in a list, **Water session**, **Land session** and the Notepad pencil open pages that are
-  built in Phase 2, 3 or 4. Today they show the plain "Needs you" or an empty page. Don't test them here.
+- **Links to other pages.** Buttons such as **Plan boats for this session**, **Crew boats for this race**, **Open
+  rower**, a rower's name in a list, **Water session**, **Land session** and the Notepad pencil open the Boats, Rowers,
+  Workouts and Notepad pages. Each one is checked where it is used below: just confirm it opens the right page.
 - Where this section says **laptop**, use a window at least 1,024 pixels wide. **Narrow** means a window dragged under
   1,024 pixels, or the iPad upright.
 
@@ -247,7 +246,7 @@ There is no sign-out button until the Profile phase, so between each one use a p
      **Attendance · 4 wks** with a percentage. Click again: it closes.
 7. On a **Coming less** line:
    - [ ] The reason reads **Came to 50% of practices in the last 4 weeks** (the real percentage).
-   - [ ] The fix button is **Open rower** (opens a later phase's page: skip).
+   - [ ] The fix button is **Open rower**. Click it: the rower's page opens (**Rowers** in the side bar, that rower picked).
    - [ ] Its facts show **Attendance · 4 wks** in amber and **Practices counted**.
    - [ ] A rower with fewer than 4 counted practices, or 70% or more, is not listed.
 8. **Remind.** On the **Not answered** chip click **Remind** on one rower (Ben Carter, say).
@@ -319,7 +318,7 @@ There is no sign-out button until the Profile phase, so between each one use a p
    - [ ] Its title is struck through and its pill is **Cancelled**, with no counts and no **Take register**.
 7. A practice that has boats or a land session planned inside it:
    - [ ] They show as a row inside that practice's card (**Boats** with a line of how many boats, **Land session ·**
-     the title with its time and zone), not as a second item on the day. (The links open Phase 2/4 pages: skip them.)
+     the title with its time and zone), not as a second item on the day. Click **Boats** and **Land session**: the water session page and the land session's page open.
 8. **Take register** (the row at the bottom of a practice's card).
    - [ ] It shows on practices today and earlier that aren't cancelled.
    - [ ] It does **not** show on a practice tomorrow or later.
@@ -338,18 +337,25 @@ There is no sign-out button until the Profile phase, so between each one use a p
 12. **Narrow window:** drag the window under 1,024 pixels.
     - [ ] The month card sits above the day sections, and Announcements and the rest sit last. Nothing is cut off.
 
-### 1.3 Add menu: seven kinds
+### 1.3 Add menu: ten kinds
 
 1. Click **Add** on a day's section (on **Needs you** it's top right).
-   - [ ] A menu **Add to Fri 4 Dec** (the day's name) opens with eight rows, each with an icon, a bold name, a line
-     under it and a chevron: **Practice**, **Weights session**, **Mixed session**, **Announcement** (new on the web: the iPhone has it in its "+" menu, not in the Calendar's Add), **Land session**, **Water session**,
-     **Race or regatta**, **Other event**.
+   - [ ] A menu **Add to Fri 4 Dec** (the day's name) opens with ten rows, each with an icon, a bold name, a line
+     under it and a chevron, in this order: **Practice**, **Weights session**, **Mixed session**, **Announcement**, **Challenge**,
+     **Erg event**, **Land session**, **Water session**, **Race or regatta**, **Other event**. (**Announcement**, **Challenge**
+     and **Erg event** are new on the web: the iPhone has them in its "+" menu, not in the Calendar's Add.)
    - [ ] **Escape** or clicking outside closes it.
 2. Click **Practice**.
    - [ ] The editor opens (1.4) for that day. For **Weights session** and **Mixed session** the editor starts as a
      weights or mixed session (1.5). **Race or regatta** and **Other event** open the race editor (1.9).
-   - [ ] **Land session** and **Water session** go to Phase 4 and 2's pages: skip them here. **Announcement**, the eighth row and new on the web,
-     opens a new announcement (5.1).
+3. Click **Add** again, then **Announcement**.
+   - [ ] A new announcement opens (5.1).
+4. Click **Add**, then **Challenge**.
+   - [ ] The **New challenge** editor opens (5.3). Go back without saving.
+5. Click **Add**, then **Erg event**.
+   - [ ] The **New erg event** editor opens (5.3b). Go back without saving.
+6. Click **Add**, then **Land session**, then **Add**, **Water session**.
+   - [ ] The land session editor (4.2) and the new water session (2.1) open.
 
 ### 1.4 Practice editor: a practice, new and edit
 
@@ -483,7 +489,7 @@ On a **narrow window** (under 1,024 pixels, or the iPad upright):
    - [ ] A cox has a **COX** pill. A rower with a side shows it in grey (**Stroke side**, **Bow side** or their usual).
    - [ ] **Nobody yet.** shows when nobody has said Available.
    - [ ] Click a group header: that group's list closes.
-   - [ ] **Plan boats for this session** (a Phase 2 page: skip) and the note about only available rowers being offered.
+   - [ ] **Plan boats for this session** opens the water session for that practice (crewing is in section 2), and the note about only available rowers being offered.
 7. **This week** / **Next week**: click **This week**.
    - [ ] The cards change to this week's practices and answers. The one you had picked clears.
 8. **Races** lists races (and events that ask) in that week with `N can race · N can’t · N no answer`; each opens
@@ -555,7 +561,7 @@ pixels. On a narrow window it is one column; check that too.
 6. Add up one rower by hand from the registers (for example 3 present, 1 late, 1 absent, 1 excused):
    - [ ] They show `4 of 5` (80%).
 7. **iPhone (coach):** Calendar → Attendance for the same dates shows the same percentages.
-8. Click a rower's name in **By rower**: it opens a rower's page, built in Phase 3. Skip.
+8. Click a rower's name in **By rower**: it opens that rower's page (the Rowers page, as in 3.4).
 
 ### 1.9 Club → Season: terms and Week starts on
 
@@ -601,7 +607,7 @@ pixels. On a narrow window it is one column; check that too.
      race**, **can’t**, **no answer**). Lists **Can race**, **Can’t race**, **No answer yet** (each with a number;
      **Nobody.** when empty). Rowers show their side or, for can't, their reason in quotes.
    - [ ] A list over eight shows **and N more**; click it for the rest.
-   - [ ] Buttons **Crew boats for this race** (opens Phase 2: skip) and **Edit race**.
+   - [ ] Buttons **Crew boats for this race** (opens the water session for that race, section 2) and **Edit race**.
 4. **iPhone (rower):** answer **Can’t** with a reason "Exam", then reload the web race page.
    - [ ] The rower moves to **Can’t race** with `“Exam”`.
 5. **Edit race**: change the **Name**, click **Save**.
@@ -800,12 +806,11 @@ Tell me for each whether to keep it or drop it:
 - **Give the boat a name.** under the disabled **Save boat**.
 - The label **Any colour** in the colour picker.
 
-**Not testable yet:** Compare opening the crewing page with rowers at the top of the picker (`?with=`) comes with
-Compare in Phase 3, so it is checked in Phase 3's section.
+Compare opening the crewing page with rowers at the top of the picker (`?with=`) is checked in 3.6.
 
 ## 3. Phase 3: rowers, Compare, test scores
 
-This phase needs **one migration** on staging (3.0), then the checks. Later tasks add the rest of this section's checks.
+This phase needs **one migration** on staging (3.0), then the checks. 
 
 ### 3.0 Run the migration on staging
 
@@ -907,7 +912,7 @@ behind this week's target, and one with a 2k test. Compare each line with the **
    - [ ] **Posts**: up to 30 photo squares. Private posts of that rower are not there. A post with no photo is an empty
      square.
 5. Click **Compare this rower**.
-   - [ ] The address becomes `/coach/compare?with=<id>`. (Compare itself comes in 3.6; today it shows its plain title.)
+   - [ ] The address becomes `/coach/compare?with=<id>`. Compare opens with that rower ticked (3.6).
 6. Make the window narrower than 1,024 pixels.
    - [ ] The list fills the window. Clicking a card shows that rower's page with **Back** above it; **Back** returns to
      the list. On a window about 750 pixels wide the page's sections sit in two columns.
@@ -975,7 +980,8 @@ behind this week's target, and one with a 2k test. Compare each line with the **
 15. **Without details.** If the rower's age and weight can't be read (the iPhone shows none either), the page shows with no
     **Age** or kg chips and no red message.
 
-**Not on the web (the iPhone has it):** the Squads button beside the title (it comes with Squads in Task 5.2).
+**Squads.** Click the **Squads** button beside the title.
+   - [ ] It opens the Club page at **Squads** (5.2).
 
 ### 3.6 Compare
 
@@ -1777,7 +1783,7 @@ names below are examples; use yours. The iPhone cross-check is at the end.
 - **Copy** copies the invitation wording with the code, in place of the iPhone's share sheet; and a line under it says so. A red
   line shows when the browser will not let the page copy.
 - The **Members** section starts with a line **You are the owner of** the club (the iPhone has this on its summary card, which
-  comes with Club details in 5.3).
+  is **Club details**, 5.3).
 - **Verified club** is written after a club's name in the invite search (the iPhone shows a badge).
 - The invite search lists people before you type (as the iPhone does) and also reads again when you come back to the tab (the
   iPhone updates live).
@@ -2180,14 +2186,14 @@ You need a coach account and a rower account (not a coach), both on staging, and
      **Needs you**. You are not asked to sign in again.
 3. Press the browser's **Back** button.
    - [ ] You are back on **Your week**.
-4. Sign out of `/go` (**Account**, then **Log out** or **Sign out**), then sign in as the **rower**.
+4. Sign out of `/go` (**Account**, then **Sign out**), then sign in as the **rower**.
    - [ ] **Your week** has no **Coach tools** anywhere.
 5. In the same window, type https://rowingpals.com/coach/ in the address bar.
    - [ ] You are told you are not a coach and sent to `/go` (as in 0.4).
-6. **Hidden?** The spec says only that `/coach` was not linked from `/go` until the last phase: there is no "noindex" step. Check there is
-   no other link to it:
-   - [ ] https://rowingpals.com (the website's home page), **/privacy**, **/terms** and **/support** have no link to the coach pages.
-   If you also want it kept out of search engines, say so (it is a one-line page tag and a `robots.txt`).
+6. **Links to the coach app.** Open https://rowingpals.com, then **/privacy**, **/terms** and **/support**.
+   - [ ] None of them has a link to the coach pages.
+7. **Question for you: should rowingpals.com/coach be hidden from Google? Answer yes or no.** Yes adds a noindex tag and a
+   `robots.txt` line; no leaves it as it is (it is not linked from anywhere but `/go`). The spec has no noindex, so today it is **no**.
 
 ## 6. A whole week with no iPhone
 
@@ -2199,8 +2205,7 @@ if you have only one browser, use a private window.
 ### 6.1 Make the club and become its coach (laptop)
 1. Open https://rowingpals.com/coach/ in a **private window**, click **Create account** and make a new account with an email you can reach
    (a plus address works). Enter the code from the email, then finish the steps (username, date of birth).
-2. On the club screen click **Create a club**. Name it **Web Test Club**, pick the type, click **Create**.
-3. When asked **Do you coach this club?** leave **Yes** ticked and click **Continue**.
+2. On the club screen click **Create a club**. Name it **Web Test Club**, fill in the other fields, tick **I coach this club** and click **Create**.
    - [ ] You land on **Needs you** with a club name on the side bar and nothing alarming (an empty club says what to do first).
 
 ### 6.2 Invite rowers (laptop)
@@ -2219,42 +2224,41 @@ if you have only one browser, use a private window.
 
 ### 6.4 Practices (laptop, then iPad)
 1. Click **Calendar**, pick tomorrow in the month, click **Add**, then **Practice**.
-2. Give it a title (**Tuesday erg**), a time, and under **Squads** pick **Whole club**. Turn **Repeat weekly** on for 4 weeks. Click **Save**.
+2. Give it a title (**Tuesday erg**), a time, and under **Squads** pick **Whole club**. Turn **Every week** on and set **Until** about four weeks on. Click **Save**.
    - [ ] The practice appears on that day and, 4 times, on the same weekday after it. The footer says how many rowers were told.
 3. **Add** again: **Weights session** (an exercise or two) and **Mixed session** (an erg piece and an exercise) on other days.
-4. Add a **Race or regatta** for next Saturday and a **Land session** (see 6.7) on another day.
+4. Add a **Race or regatta** for next Saturday.
 5. On the **iPad**: open https://rowingpals.com/coach/ , sign in, click **Calendar** and check the month and the week list fit without
    side-scrolling, and open a practice.
    - [ ] Everything is tappable and the editor opens beside the month.
 
 ### 6.5 The rowers answer, and the coach sees it (two windows)
-1. In the rower's window (`/go/`), open **Your week** and click **Available** on tomorrow's practice; click **Can't** on another and give a reason.
-   For the race, click **Yes** or **Can race**.
+1. In the rower's window (`/go/`), open **Your week** and click **Available** on tomorrow's practice; click **Can’t** on another and give a reason.
+   For the race, under **Can you race?** click **Yes**.
 2. In the coach window click **Calendar**, open **Who's available** for the practice.
    - [ ] The rower's answers show, by group, with the reason for **Can't**. **Needs you** shows the same people under its lines.
 
 ### 6.6 Register (laptop; iPad sideways if you have one)
-1. Open a practice for today (or edit one to today), click **Take register**, mark one rower **Attended** and another **Missed**, click **Save**.
+1. Open a practice for today (or edit one to today), click **Take register**, mark one rower **Present** and another **Absent** (the buttons are **Present**, **Late**, **Absent**, **Excused**), click **Save register**.
    - [ ] **Attendance** (Calendar, **Attendance**) counts them. Leaving the register with unsaved marks asks first.
 
 ### 6.7 Workouts and results
-1. Click **Workouts**, then **New workout**. Make **4×500m** with a rest, **For** a squad, pick **Save**.
-2. Open the workout. Its page shows **Results** with no scores yet. Click **Notepad** in the side bar, pick the workout, and type a split
-   for each rower on each piece (section 4.4 shows how: click a box, type, **Return**).
-   - [ ] The rowers' splits show on the workout's results page, with the targets, and **Share workout** makes a picture (compare it with
-     the iPhone's if you have one).
+1. Click **Workouts**, then **New land session**. Give it a title, make **4×500m** with a rest, set **For** to a squad, a date of today, and click **Set**.
+   - [ ] The workout card appears, and **N rowers get “New workout from your coach”** was shown before you set it.
+2. On today's workout card click **Open notepad** (the same button is on the workout's results page). Type a split for each rower on each
+   piece (section 4.4 shows how: click a box, type, **Return**).
+   - [ ] The workout's results page shows the splits and targets, and **Share workout** makes a picture (compare it with the iPhone's if you have one).
 
 ### 6.8 Boats (laptop, then the iPad)
 1. **Boats**, **New water session**. Pick the practice, set the time, and click **Save**.
-2. Click **Add a boat**, pick **Eight**, give it a name, click each seat and pick a rower (tap-then-tap on the iPad), and click **Save boat**.
+2. Click **Add a boat**, then **New boat**, pick **Eight**, give it a name, click each seat and pick a rower (tap-then-tap on the iPad), and click **Save boat**.
    - [ ] The boat shows at the right size, every seat has a name, and **Save boat** is not greyed.
 3. Click **Send to N rowers**.
    - [ ] The rowers get the alert (second window, on `/go` the week shows their seat).
 
 ### 6.9 Compare and progress
-1. **Compare**. Pick two measures (for example **2k** and **Improved**), tick a few rowers.
-   - [ ] The chart draws, dots coloured by group, with the table beneath. With a rower with no erg posts the cell reads **No erg posts**,
-     never **NaN**.
+1. **Compare**. Under **Compare chart**, pick **2k speed** for **Across** and **Getting faster** for **Up**, and tick a few rowers in the table.
+   - [ ] The chart draws, dots coloured by group, with the table beneath. A rower with no erg posts shows blank cells, never **NaN**.
 2. Click **Add a test score** on a rower's page and enter a 2k time.
    - [ ] **Needs you** drops the "No erg posts" line for that rower.
 
@@ -2267,8 +2271,8 @@ if you have only one browser, use a private window.
    - [ ] It shows on the Calendar and on the Club page.
 
 ### 6.11 Notepad and notebook
-1. **Notepad**, pick the workout, then **Notebook**. Check yesterday's notes are there.
-   - [ ] Notes persist after a reload. A failed save says so and keeps your typing.
+1. On the workout from 6.7, click **Open notepad** and type a note in the notepad. Click **Notebook** in the side bar (the side bar's **Notepad** opens the Notebook).
+   - [ ] The workout's notepad is listed in the Notebook, and its note is still there after a reload. A failed save says so and keeps your typing.
 
 ### 6.12 Profile and logging out
 1. Click your name at the bottom of the side bar. Change your name and your photo, then save.
