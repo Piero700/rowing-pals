@@ -5392,3 +5392,165 @@ a {
   text-align: left;
   resize: vertical;
 }
+
+/* Coach web app: a workout's results (Task 4.3) */
+:root {
+  --rs-rep-min: 76px;
+  --rs-stat-min: 72px;
+}
+
+.rs-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rs-card {
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.rs-card-row,
+.rs-section-head,
+.rs-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.rs-when,
+.rs-line,
+.rs-target,
+.rs-legend,
+.rs-stat-label {
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+}
+
+.rs-title {
+  margin: var(--space-1) 0 0;
+}
+
+.rs-line {
+  margin: 0;
+}
+
+.rs-notes {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-subhead);
+}
+
+.rs-stats {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.rs-stat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: var(--rs-stat-min);
+}
+
+.rs-stat-value {
+  font-size: var(--font-title);
+  font-weight: var(--weight-title);
+}
+
+.rs-actions {
+  flex-wrap: wrap;
+}
+
+.rs-filter {
+  align-self: flex-start;
+}
+
+.rs-section-head .pe-heading {
+  margin: 0;
+}
+
+.rs-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.rs-row {
+  padding: var(--space-1) var(--space-2);
+}
+
+.rs-row + .rs-row {
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.rs-row-head {
+  justify-content: flex-start;
+  min-height: var(--row-height);
+  color: inherit;
+  text-decoration: none;
+}
+
+.rs-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rs-name {
+  font-weight: var(--weight-medium);
+}
+
+.rs-done {
+  background: var(--bt-accent-success-tint);
+  color: var(--accent-success);
+}
+
+.rs-reps {
+  margin-top: var(--space-1);
+}
+
+.rs-reps-row {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+}
+
+.rs-reps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+}
+
+.rs-rep {
+  display: flex;
+  flex-direction: column;
+  min-width: var(--rs-rep-min);
+}
+
+.rs-rep-none {
+  color: var(--ink-secondary);
+}
+
+.rs-rep-split {
+  font-weight: var(--weight-medium);
+}
+
+.rs-rep-delta {
+  font-size: var(--font-footnote);
+}
+
+.rs-ahead {
+  color: var(--accent-success);
+}
+
+.rs-behind {
+  color: var(--error);
+}

@@ -1,0 +1,88 @@
+// Port of WorkoutResultsViewModel's rows (decisions 49, 51): everyone a workout is for, done / partly / not yet / absent,
+// each rep's split against that rower's own target. Pure: no DOM, no network.
+import type { Prediction } from "../../paceEngine/prediction";
+import { splitOf } from "../compare/compareRules";
+import type { RosterData } from "../predictions/rosterData";
+import type { CoachWorkout } from "../rules/calendarTypes";
+import {
+  rateText, rowedReps, splitTenthsText, statuses, targetSplitMs, zone, type WorkoutLinkedSession, type WorkoutStatus,
+} from "../rules/workoutRules";
+
+export interface RepCell {
+  index: number;
+  /** Null when the rep wasn't rowed. */
+  splitMs: number | null;
+  targetMs: number | null;
+}
+
+export interface ResultRow {
+  id: string;
+  name: string;
+  status: WorkoutStatus;
+  /** "Target 1:42.0 /500m · rate 26–28". */
+  targetText: string;
+  reps: RepCell[];
+}
+
+export type ResultFilter = "all" | "done" | "notYet";
+
+const order = (s: WorkoutStatus): number => (s.kind === "done" ? 0 : s.kind === "partly" ? 1 : s.kind === "notYet" ? 2 : 3);
+
+/** The first piece's target for this rower, and the workout's rate band. A rower with no showable prediction has "—". */
+function targetText(workout: CoachWorkout, twoK: number | null): string {
+  const pieces = workout.pieces ?? [];
+  const parts: string[] = [];
+  if (pieces.length > 0) {
+    const target = targetSplitMs(pieces[0], zone(workout), twoK);
+    parts.push(`Target ${target === null ? "—" : splitTenthsText(target)} /500m`);
+  }
+  const rate = rateText(pieces);
+  if (rate !== null) parts.push(`rate ${rate}`);
+  return parts.length === 0 ? "No target set" : parts.join(" · ");
+}
+
+/** One row per rower the workout is for: done first, then partly, not yet, absent, each by name. `predictions` are the
+ *  roster's (rower → day → showable prediction or null) at the workout's own day. */
+export function resultRows(o: {
+  workout: CoachWorkout;
+  audience: ReadonlySet<string>;
+  sessions: readonly WorkoutLinkedSession[];
+  roster: RosterData;
+  predictions: ReadonlyMap<string, ReadonlyMap<string, Prediction | null>>;
+  today: string;
+}): ResultRow[] {
+  const { workout, audience, sessions, roster, predictions, today } = o;
+  const pieces = workout.pieces ?? [];
+  const wanted = pieces.flatMap((p) => Array.from({ length: Math.max(1, p.reps) }, () => p));
+  const marks = statuses(workout, audience, sessions, today);
+  const zoneName = zone(workout);
+  const rows = roster.profiles.filter((p) => audience.has(p.id)).map((rower): ResultRow => {
+    const prediction = predictions.get(rower.id)?.get(workout.workoutDate) ?? null;
+    const twoK = splitOf(prediction);
+    const mine = sessions.filter((s) => s.workoutId === workout.id && s.userId === rower.id).flatMap((s) => s.segments);
+    const rowed = rowedReps(pieces, mine);
+    return {
+      id: rower.id,
+      name: rower.display_name,
+      status: marks.get(rower.id) ?? { kind: "notYet" },
+      targetText: targetText(workout, twoK),
+      reps: wanted.map((piece, index) => ({
+        index, splitMs: rowed[index]?.splitMs ?? null, targetMs: targetSplitMs(piece, zoneName, twoK),
+      })),
+    };
+  });
+  return rows.sort((a, b) => order(a.status) - order(b.status) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+}
+
+/** What a filter keeps: Done is the done; Not yet (Absent once the day is over) is everyone who isn't done. */
+export function shownRows(rows: readonly ResultRow[], filter: ResultFilter): ResultRow[] {
+  if (filter === "done") return rows.filter((r) => r.status.kind === "done");
+  if (filter === "notYet") return rows.filter((r) => r.status.kind !== "done");
+  return [...rows];
+}
+
+export const counts = (rows: readonly ResultRow[]) => ({
+  done: rows.filter((r) => r.status.kind === "done").length,
+  partly: rows.filter((r) => r.status.kind === "partly").length,
+  notYet: rows.filter((r) => r.status.kind === "notYet" || r.status.kind === "absent").length,
+});

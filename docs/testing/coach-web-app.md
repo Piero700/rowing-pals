@@ -1204,4 +1204,72 @@ Use a club that has rowers in at least two squads.
 **Added beyond the iPhone / the board for 4.2: keep or drop?**
 - **Delete** is a red button on each card (the iPhone swipes the card), and Delete also sits on the workout's page.
 - **Try again** on a failed list or editor load.
-- The workout's own page is only **Edit** and **Delete** for now; the results page replaces it in Task 4.3.
+- The workout's own page was only **Edit** and **Delete** in 4.2; 4.3's results page replaces it (below).
+
+### 4.3 Results and Share workout
+
+You need a workout whose day has passed with at least three rowers it was for: one who has posted every rep with **Link
+this session** on, one who posted some reps, and one who posted nothing. Set one up on the iPhone if you have none.
+
+1. **The page.** Click **Workouts** in the sidebar, then click that workout's card.
+   - [ ] The page shows the day and time at the top left, the zone (or **Test**) at the top right, the title, a line
+     with who it is for, then (if the pieces have them) **rest** and **rate**, and your notes for rowers.
+   - [ ] Three figures sit under it: **done**, **partly** and **absent** (on a workout that is today or later the third
+     reads **not yet**).
+   - [ ] Below are three buttons: **Share workout**, **Edit** and **Delete**, then a switch with **All <n>**, **Done** and
+     **Absent**.
+2. **A row per rower.** Look at **Splits against target** and **− faster · + slower** beside it.
+   - [ ] Done rowers are first, then partly (shown as **2 of 4**), then not yet / **Absent**, each group by name. Each row
+     has the rower's initials, their name, and **Target 1:42.0 /500m · rate 26–28**.
+   - [ ] A rower who posted nothing has no cells, only **Absent**.
+   - [ ] On the laptop every rep of a rower is in **one row**, side by side (with a sideways scroll if there are too many
+     for the width). Narrow the window below 1,024 px: the cells wrap into three columns, as on the phone.
+3. **Against target.** Look at a rower's cells.
+   - [ ] Each cell shows the rep's split to the tenth (**1:41.0**) and under it how far from target: **−1.0** in green when
+     faster or on target (**+0.0**), **+1.0** in red when slower. A rep they didn't row is **—**.
+   - [ ] Compare one rower on the iPhone (Workouts, the same workout): the same splits, targets and colours.
+4. **Auto targets.** Open a workout whose piece has **Split** on **Auto**.
+   - [ ] Each rower has their own target, worked out from their predicted 2k at that workout's day: a faster rower's target
+     is lower than a slower rower's. A rower with no predicted 2k shows **Target — /500m** and cells with no figure under
+     the split.
+   - [ ] While it works the page shows **Working out targets…** and the rows appear after.
+5. **Filters.** Press **Done**.
+   - [ ] Only done rowers stay, and **Showing 1 of <n>.** changes. Press **Absent** (**Not yet** on today's): everyone who
+     isn't done stays, partly included. **All <n>** brings everyone back.
+6. **Absent after the day.** Open a workout set for today, then one from last week.
+   - [ ] Today's says **not yet** and **Not yet**. Last week's says **absent** and **Absent**. (Leave the page open past
+     midnight, then switch to another tab and back: today's turns to **absent**.)
+7. **Open a rower.** Click a rower's name.
+   - [ ] Their page opens (**Rowers**).
+8. **Delete asks first.** Click **Delete**.
+   - [ ] A box asks **Delete <title>?**. **Cancel** leaves it. **Delete** removes it and you land on the Workouts list.
+9. **Errors.** Turn the laptop's Wi-Fi off and click a workout's card.
+   - [ ] A red message says **Couldn’t load this workout.** with the reason, and a **Try again** button which works once
+     Wi-Fi is back.
+10. **Share workout, on the laptop.** Click **Share workout**.
+   - [ ] A box shows a dark card: the workout's title, then **<club or squad> · Wed 25 Nov · 06:30 · UT2**, one row per
+     piece (**2,000m × 3** with **rate 26–28 · split 1:42 · 5:00 rest** under it), the line **Attendance can be done at
+     rowingpals.com/go** and **ROWING PALS**. No rower's name is on it.
+   - [ ] Click **Download picture**: a file called **rowing-pals-workout-<date>.png** downloads. Open it: it is 1080
+     pixels wide.
+   - [ ] On the iPhone open the same workout's **Share** and look at the picture beside the downloaded one: the same
+     rows, wording and order, and the same dark colours. (Spacing and line breaks may differ by a pixel or two.)
+   - [ ] Click **Copy picture**, then paste into WhatsApp Web: the picture appears, and **Picture copied.** shows. In a
+     browser that can't copy pictures the **Copy picture** button isn't shown.
+   - [ ] **Close** (or the Esc key) closes the box.
+11. **Share workout, on the iPad.** Open the page on the iPad and press **Share workout**, then **Share**.
+   - [ ] The iPad's share sheet opens with the picture and the link **https://rowingpals.com/go**. Choose WhatsApp: the
+     picture arrives. Open **Share** again and dismiss the sheet without choosing: no red message appears.
+12. **A workout for chosen rowers.** Share a workout set for named rowers.
+   - [ ] The card names your club, not the rowers.
+13. **iPad.** Hold the iPad sideways, then upright.
+   - [ ] **Share workout**, **Edit**, **Delete** and the filter buttons are at least 44 px tall, and nothing needs hovering.
+
+**Added beyond the iPhone / the board for 4.3: keep or drop?**
+- **Share workout** is a button on the page (the iPhone has an icon top right), and the Share box has **Download picture**
+  and **Copy picture** as well as **Share**.
+- A rower's row opens their page (the iPhone does the same).
+- **Try again** on a failed load, and **Working out targets…** while the targets are worked out.
+- A rower with no predicted 2k reads **Target — /500m** (the iPhone says **No target yet: not enough sessions for a
+  prediction**).
+- Targets use each rower's prediction as of the workout's own day (the iPhone uses today's).

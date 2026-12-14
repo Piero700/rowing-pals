@@ -17,7 +17,7 @@ import { useToday } from "../shared/useToday";
 import { useWide } from "../shell/useWide";
 import { LandSessionEditor } from "./LandSessionEditor";
 import { WorkoutCard, type WorkoutItem } from "./WorkoutCard";
-import { WorkoutResultsPlaceholder } from "./WorkoutResultsPlaceholder";
+import { ResultsPage } from "./ResultsPage";
 import { clubWorkouts, deleteWorkout, linkedSessions, workoutAudiences } from "./workoutService";
 
 type Open = { kind: "none" } | { kind: "new" } | { kind: "edit"; id: string } | { kind: "results"; id: string };
@@ -41,7 +41,7 @@ const whenKey = (i: WorkoutItem) => `${i.workout.workoutDate} ${i.workout.startT
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
-export function WorkoutsPage({ clubId, client, now }: { clubId: string; client?: SupabaseClient; now?: Date }) {
+export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId: string; clubName?: string | null; client?: SupabaseClient; now?: Date }) {
   const location = useLocation();
   const navigate = useNavigate();
   const wide = useWide();
@@ -161,7 +161,7 @@ export function WorkoutsPage({ clubId, client, now }: { clubId: string; client?:
   } else if (open.kind === "edit") {
     detail = <LandSessionEditor key={open.id} workoutId={open.id} clubId={clubId} client={client} />;
   } else if (open.kind === "results") {
-    detail = <WorkoutResultsPlaceholder key={open.id} workoutId={open.id} client={client} onChanged={onChanged} />;
+    detail = <ResultsPage key={open.id} workoutId={open.id} clubId={clubId} clubName={clubName} client={client} now={now} onChanged={onChanged} />;
   }
 
   return (

@@ -14,6 +14,11 @@ const svc = vi.hoisted(() => ({
 }));
 vi.mock("./workoutService", async (importActual) => ({ ...(await importActual<typeof import("./workoutService")>()), ...svc }));
 
+vi.mock("../predictions/rosterData", async (importActual) => ({
+  ...(await importActual<typeof import("../predictions/rosterData")>()),
+  loadRosterData: async () => ({ profiles: [], squads: [], totals: [], sessions: [], twoKs: [], privateDetails: {}, declaredBests: [] }),
+}));
+
 const now = new Date(2026, 11, 16, 9, 0);
 const piece = { kind: "distance" as const, value: 500, reps: 4, restMs: null, rateMin: null, rateMax: null, splitMs: null };
 const make = (id: string, title: string, day: string, startTime: string | null = null, extra: Partial<CoachWorkout> = {}): CoachWorkout =>
@@ -143,7 +148,7 @@ describe("the Workouts page", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Today" })).toBeInTheDocument();
   });
 
-  it("a workout opens its page with Edit and Delete until the results page is built", async () => {
+  it("a workout opens its results page with Edit", async () => {
     await open("/workouts/w-today");
     expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute("href", "/workouts/w-today/edit");
   });

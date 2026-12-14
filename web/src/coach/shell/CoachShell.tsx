@@ -66,7 +66,7 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
               <Route path="/calendar/share" element={<ShareWeekPage clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/attendance" element={<AttendancePage clubId={clubId} />} />
               <Route path="/boats/*" element={<BoatsPage clubId={clubId} />} />
-              <Route path="/workouts/*" element={<WorkoutsPage clubId={clubId} />} />
+              <Route path="/workouts/*" element={<WorkoutsPage clubId={clubId} clubName={clubName} />} />
               <Route path="/rowers/*" element={<RowersPage clubId={clubId} clubName={clubName} />} />
               <Route path="/compare" element={<ComparePage clubId={clubId} />} />
               <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} />} />
