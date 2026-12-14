@@ -1,0 +1,4 @@
+# Deep links (bookmarks, refreshes, shared links) open the right app. Netlify reads this file from the published
+# folder before netlify.toml; both hold the same rules.
+/go/*     /go/index.html     200
+/coach/*  /coach/index.html  200
