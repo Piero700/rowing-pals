@@ -2,13 +2,14 @@ import { useId, useRef, useState } from "react";
 import { GroupedCard } from "../../components/GroupedCard";
 import { SeriesChoice } from "../calendar/SeriesChoice";
 import { RowerAvatar } from "../rowers/RowerAvatar";
+import { capitalised } from "../rules/capitalised";
 import { assignableRoles, canMakeCoach, canRemove, clubRoleLabel, type ClubRole } from "../rules/clubRole";
 import { useDialog } from "../shared/useDialog";
 import type { ClubPerson } from "./clubService";
 
 /** "Senior · joined Sep 2025" (ClubMemberSheet.detail). */
 export function memberDetail(person: ClubPerson): string {
-  const parts = [person.isRower ? person.category.charAt(0).toUpperCase() + person.category.slice(1) : "Doesn’t row"];
+  const parts = [person.isRower ? capitalised(person.category) : "Doesn’t row"];
   if (person.clubJoinedAt) {
     const joined = new Date(person.clubJoinedAt);
     if (!Number.isNaN(joined.getTime())) parts.push(`joined ${joined.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}`);

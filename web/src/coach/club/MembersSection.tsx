@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { SeriesChoice } from "../calendar/SeriesChoice";
 import { RowerAvatar } from "../rowers/RowerAvatar";
+import { capitalised } from "../rules/capitalised";
 import { canMakeCoach, canManageMembers, canRemove, assignableRoles, clubRoleLabel, type ClubRole } from "../rules/clubRole";
 import {
   clubInviteCode, deleteClub, inviteCodeMessage, inviteRower, leaveClub, loadClubMembers, loadInvitations, loadJoinRequests, loadMyClubRole,
@@ -44,6 +46,7 @@ export function MembersSection({ clubId, clubName, client, onClubGone }: { clubI
   const [ask, setAsk] = useState<Ask>(null);
   const latest = useRef(0);
   const mounted = useRef(true);
+  const home = useRef<HTMLDivElement>(null);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -100,13 +103,15 @@ export function MembersSection({ clubId, clubName, client, onClubGone }: { clubI
       if (mounted.current) setBusy(false);
     }
     await load();
+    // The button that was pressed may have gone, or been disabled while the change ran: focus falls back to the section.
+    if (mounted.current && (!document.activeElement || document.activeElement === document.body)) home.current?.focus();
   }
 
   async function copyCode(code: string) {
     setNotice(null);
     setErrors((all) => ({ ...all, invite: null }));
     try {
-      await navigator.clipboard.writeText(inviteCodeMessage(clubName ?? "your club", code));
+      await navigator.clipboard.writeText(inviteCodeMessage(clubName ?? "the club", code));
       setNotice("Copied.");
     } catch {
       setErrors((all) => ({ ...all, invite: "Couldn’t copy. Select the code and copy it by hand." }));
@@ -130,12 +135,13 @@ export function MembersSection({ clubId, clubName, client, onClubGone }: { clubI
   const others = members.filter((m) => m.id !== myId);
   const club = clubName ?? "the club";
   const err = (area: Area) => errors[area] && <p className="cal-error" role="alert">{errors[area]}</p>;
-  const personRow = (p: ClubPerson, detail: string, actions: React.ReactNode) => (
+  // A member who rows has a page of their own; a requester, an invitee or a coach who doesn't row is only a name.
+  const personRow = (p: ClubPerson, detail: string, actions: React.ReactNode, linked = false, detailClass = "cm-detail") => (
     <li key={p.id} className="cm-row">
       <RowerAvatar name={p.displayName} />
       <div className="cm-who">
-        <div className="cm-name">{p.displayName}</div>
-        <div className="cm-detail">{detail}</div>
+        {linked ? <Link className="cm-name cm-link" to={`/rowers/${p.id}`}>{p.displayName}</Link> : <div className="cm-name">{p.displayName}</div>}
+        <div className={detailClass}>{detail}</div>
       </div>
       <div className="cm-actions">{actions}</div>
     </li>
@@ -143,7 +149,7 @@ export function MembersSection({ clubId, clubName, client, onClubGone }: { clubI
   const empty = (text: string) => <p className="cm-empty">{text}</p>;
 
   return (
-    <div className="members">
+    <div className="members" ref={home} tabIndex={-1}>
       {loadError && (
         <div className="cal-error-row">
           <p className="form-error" role="alert">{loadError}</p>
@@ -157,7 +163,7 @@ export function MembersSection({ clubId, clubName, client, onClubGone }: { clubI
             <h3 className="pe-heading num">{`Join requests · ${requests.length}`}</h3>
             {requests.length === 0 ? empty("No pending requests.") : (
               <ul className="cm-list">
-                {requests.map((p) => personRow(p, p.category.charAt(0).toUpperCase() + p.category.slice(1), (
+                {requests.map((p) => personRow(p, capitalised(p.category), (
                   <>
                     <button type="button" className="cal-text-button" aria-label={`Decline ${p.displayName}`} onClick={() => void perform("requests", () => respondToJoinRequest(sb, p.id, false))}>Decline</button>
                     <button type="button" className="cal-pill-button" aria-label={`Accept ${p.displayName}`} onClick={() => void perform("requests", () => respondToJoinRequest(sb, p.id, true))}>Accept</button>
@@ -175,7 +181,7 @@ export function MembersSection({ clubId, clubName, client, onClubGone }: { clubI
                   <div className="cm-name">Invite code</div>
                   <code className="cm-code num">{code}</code>
                 </div>
-                <button type="button" className="cal-text-button" onClick={() => setAsk("newCode")}>New code</button>
+                <button type="button" className="cal-text-button" onClick={() => setAsk("newCode")}>New</button>
                 <button type="button" className="cal-pill-button" onClick={() => void copyCode(code)}>Copy</button>
               </div>
             )}
@@ -194,7 +200,7 @@ export function MembersSection({ clubId, clubName, client, onClubGone }: { clubI
                     </>
                   ) : (
                     <button type="button" className="cal-text-button" aria-label={`Withdraw invitation to ${person.displayName}`} onClick={() => void perform("invite", () => withdrawInvitation(sb, person.id))}>Withdraw</button>
-                  )))}
+                  ), false, isDeclined ? "cm-detail cm-declined" : "cm-detail"))}
                 </ul>
               </>
             )}
@@ -213,7 +219,7 @@ export function MembersSection({ clubId, clubName, client, onClubGone }: { clubI
               ) : canRemove(myRole, p.role) || assignableRoles(myRole, p.role).length > 0 ? (
                 <button type="button" className="cal-text-button" aria-label={`Manage ${p.displayName}`} onClick={() => setManaged(p)}>Manage</button>
               ) : null
-            )))}
+            ), p.isRower))}
           </ul>
         )}
         {err("members")}

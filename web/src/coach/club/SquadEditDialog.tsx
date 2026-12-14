@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { getSupabase } from "../../lib/supabase";
 import { SeriesChoice } from "../calendar/SeriesChoice";
 import { RowerAvatar } from "../rowers/RowerAvatar";
+import { capitalised } from "../rules/capitalised";
 import { useDialog } from "../shared/useDialog";
 import { createSquad, deleteSquad, renameSquad, setSquadMembers, type ClubPerson, type ClubSquad } from "./clubService";
 
@@ -31,7 +32,13 @@ export function SquadEditDialog({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // A new squad made by a Save whose member step then failed: a second Save must not make it again.
   const createdId = useRef<string | null>(null);
-  useDialog(root, onClose, { busy, active: !confirmingDelete, initial: nameField });
+  const createdName = useRef<string | null>(null);
+  // Closing after a Save that made the squad but not its members: the page reads the squads again so the list shows it.
+  const close = () => {
+    if (createdId.current) void onSaved();
+    onClose();
+  };
+  useDialog(root, close, { busy, active: !confirmingDelete, initial: nameField });
 
   const allSelected = rowers.length > 0 && rowers.every((r) => memberIds.has(r.id));
   const toggle = (id: string) =>
@@ -56,9 +63,15 @@ export function SquadEditDialog({
         if (squad.name !== trimmed) await renameSquad(sb, id, trimmed);
         if (!sameMembers(memberIds, squad.memberIds)) await setSquadMembers(sb, id, [...memberIds]);
       } else if (id) {
+        // The squad was made by an earlier Save: a name edited since is sent too.
+        if (createdName.current !== trimmed) {
+          await renameSquad(sb, id, trimmed);
+          createdName.current = trimmed;
+        }
         await setSquadMembers(sb, id, [...memberIds]);
       } else {
         createdId.current = await createSquad(sb, trimmed);
+        createdName.current = trimmed;
         await setSquadMembers(sb, createdId.current, [...memberIds]);
       }
     } catch (e) {
@@ -96,7 +109,7 @@ export function SquadEditDialog({
     <div className="pe-scrim">
       <div ref={root} className="pe-dialog cm-dialog" role="dialog" aria-modal="true" aria-labelledby={heading}>
         <div className="bt-add-head">
-          <button type="button" className="pe-text-button" disabled={busy} onClick={onClose}>Cancel</button>
+          <button type="button" className="pe-text-button" disabled={busy} onClick={close}>Cancel</button>
           <h2 id={heading}>{squad ? "Edit squad" : "New squad"}</h2>
           <button type="button" className="pe-text-button pe-text-button-bold" disabled={busy || name.trim() === ""} onClick={() => void save()}>
             {busy ? "Saving…" : "Save"}
@@ -127,7 +140,7 @@ export function SquadEditDialog({
                     <RowerAvatar name={r.displayName} />
                     <span className="cm-who">
                       <span className="cm-name">{r.displayName}</span>
-                      <span className="cm-detail">{r.category.charAt(0).toUpperCase() + r.category.slice(1)}</span>
+                      <span className="cm-detail">{capitalised(r.category)}</span>
                     </span>
                     <input type="checkbox" aria-label={r.displayName} checked={memberIds.has(r.id)} onChange={() => toggle(r.id)} />
                   </label>

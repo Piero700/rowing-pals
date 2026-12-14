@@ -101,6 +101,34 @@ describe("SquadsSection", () => {
     expect(svc.setSquadMembers).toHaveBeenCalledTimes(2);
   });
 
+  it("aSecondSaveAfterAFailedMemberStepAlsoSendsAnEditedName", async () => {
+    svc.setSquadMembers.mockRejectedValueOnce(new Error("offline"));
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "New squad" }));
+    const dialog = screen.getByRole("dialog", { name: "New squad" });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Juniors" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await within(dialog).findByText("offline");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Under 18" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(svc.renameSquad).toHaveBeenCalledWith(expect.anything(), "s-new", "Under 18");
+    expect(svc.createSquad).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancellingAfterAHalfMadeSquadReadsTheListAgain", async () => {
+    svc.setSquadMembers.mockRejectedValueOnce(new Error("offline"));
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "New squad" }));
+    const dialog = screen.getByRole("dialog", { name: "New squad" });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Juniors" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await within(dialog).findByText("offline");
+    expect(svc.loadSquads).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(svc.loadSquads).toHaveBeenCalledTimes(2));
+  });
+
   it("deleteSquadKeepsRowers", async () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: /Seniors/ }));

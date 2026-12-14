@@ -1531,6 +1531,8 @@ names below are examples; use yours. The iPhone cross-check is at the end.
 1. **Club page.** As the owner, click **Club** in the sidebar.
    - [ ] The page shows **Squads**, **Members** and **Season**, in that order, each with its own heading.
    - [ ] Under **Members** the first line reads **You are the owner of** and your club's name.
+   - [ ] A member who rows has their name as a link: click it and their page opens under **Rowers**. A coach who doesn't row, a
+     person asking to join and a person invited show only a name (no link).
    - [ ] The sub-headings are **Join requests · N**, **Invite**, **Invited · N** (only when there are some), **Members · N**
      and **Ownership**.
 2. **Join requests.** On Rhea's iPhone, find the club and ask to join (the club must be **Request approval**). On the
@@ -1557,20 +1559,20 @@ names below are examples; use yours. The iPhone cross-check is at the end.
 4. **Withdraw and Invite again.** Click **Withdraw** beside Dee.
    - [ ] Dee goes from the list and her iPhone no longer shows the invitation.
    1. On Sam's iPhone, decline the invitation, then look at the owner's page (switch away and back).
-   - [ ] Sam reads **Declined the invitation** (in red) with **Clear** and **Invite again**.
+   - [ ] Sam reads **Declined the invitation** (in red, the error colour) with **Clear** and **Invite again**.
    2. Click **Invite again**.
    - [ ] Sam reads **Hasn’t answered yet** again, and the invitation is back on his iPhone.
    3. Decline again, click **Clear**.
    - [ ] Sam goes from the list.
 5. **Invite code.**
-   - [ ] **Invite code** shows an eight-character code in large type, with **New code** and **Copy**.
+   - [ ] **Invite code** shows an eight-character code in large type, with **New** and **Copy**.
    1. Click **Copy**.
    - [ ] **Copied.** appears. Paste into a note: it reads **Join** your club **on Rowing Pals: go to Your crew › Find a club to join
      › Have an invite code?, and enter** the code **.**
-   2. Click **New code**.
+   2. Click **New**.
    - [ ] A box asks **Make a new invite code?** with **The old code will stop working.**, **New code** and **Cancel**.
      Click **Cancel**: the code does not change.
-   3. Click **New code** again, then **New code** in the box.
+   3. Click **New** again, then **New code** in the box.
    - [ ] The code changes. Entering the old code on an iPhone says it does not work; the new one does.
    4. In the browser's settings, block clipboard access for the site (or open the page where copying is not allowed), click **Copy**.
    - [ ] A red line reads **Couldn’t copy. Select the code and copy it by hand.** Clicking the code selects all of it.
@@ -1685,6 +1687,7 @@ names below are examples; use yours. The iPhone cross-check is at the end.
 - **Verified club** is written after a club's name in the invite search (the iPhone shows a badge).
 - The invite search lists people before you type (as the iPhone does) and also reads again when you come back to the tab (the
   iPhone updates live).
-- The web does not open a member's profile from their name (the iPhone does).
 - The **Squads** button on the Rowers page is a text button; the iPhone's is an icon.
 - **Cancel** and **Escape** close the member, squad and invite boxes with nothing asked; the iPhone's squad editor does the same.
+
+**Not on the web yet for 5.2:** the iPhone opens a profile from a person asking to join, a person invited, or a coach who doesn't row. The web links only members who row (to their Rowers page); the others are plain names.

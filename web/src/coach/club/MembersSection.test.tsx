@@ -57,6 +57,17 @@ describe("MembersSection", () => {
     expect(within(dialog).queryByRole("radiogroup", { name: "Club role" })).toBeNull();
   });
 
+  it("actionsFollowRoleForACoOwner", async () => {
+    // A co-owner also sees Accept/Decline and Remove, and Make coach as well.
+    setup("co_owner", "u-ines");
+    await open();
+    expect(screen.getByRole("button", { name: "Accept Rhea Patel" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Manage Marcus Reilly" }));
+    const dialog = screen.getByRole("dialog", { name: "Member" });
+    expect(within(dialog).getByLabelText(/Make coach/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Remove from club" })).toBeInTheDocument();
+  });
+
   it("aCoOwnerSeesMakeCoachAndManagesEveryone", async () => {
     setup("co_owner", "u-ines");
     await open();
@@ -103,17 +114,47 @@ describe("MembersSection", () => {
     await waitFor(() => expect(svc.withdrawInvitation).toHaveBeenCalledWith(expect.anything(), "u-no"));
   });
 
+  it("onlyMembersWhoRowLinkToTheirRowerPage", async () => {
+    setup("admin", "u-marcus");
+    await open();
+    expect(screen.getByRole("link", { name: "Nina Bergstrom" })).toHaveAttribute("href", "/rowers/u-nina");
+    expect(screen.getByRole("link", { name: "Joe Fenwick" })).toHaveAttribute("href", "/rowers/u-joe");
+    // A coach who doesn't row, a requester and an invitee are plain names.
+    for (const name of ["Pat Doyle", "Rhea Patel", "Sam Waiting", "Dee Declined"]) {
+      expect(screen.getByText(name)).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
+  });
+
+  it("declinedInvitationsShowInTheErrorColour", async () => {
+    setup("admin", "u-marcus");
+    await open();
+    expect(screen.getByText("Declined the invitation")).toHaveClass("cm-declined");
+    expect(screen.getByText("Hasn’t answered yet")).not.toHaveClass("cm-declined");
+  });
+
+  it("focusFallsBackToTheSectionWhenThePressedButtonHasGone", async () => {
+    setup("admin", "u-marcus");
+    await open();
+    const accept = screen.getByRole("button", { name: "Accept Rhea Patel" });
+    accept.focus();
+    svc.loadJoinRequests.mockResolvedValue([]);
+    fireEvent.click(accept);
+    await waitFor(() => expect(screen.getByText("No pending requests.")).toBeInTheDocument());
+    await waitFor(() => expect(document.querySelector(".members")).toHaveFocus());
+  });
+
   it("newCodeWarns", async () => {
     setup("admin", "u-marcus");
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "New code" }));
+    fireEvent.click(screen.getByRole("button", { name: "New" }));
     const ask = screen.getByRole("dialog", { name: "Make a new invite code?" });
     expect(within(ask).getByText("The old code will stop working.")).toBeInTheDocument();
     // Nothing happens until it is confirmed; Cancel leaves the code alone.
     expect(svc.clubInviteCode).toHaveBeenCalledTimes(1);
     fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "New code" }));
+    fireEvent.click(screen.getByRole("button", { name: "New" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "New code" }));
     await waitFor(() => expect(svc.clubInviteCode).toHaveBeenCalledWith(expect.anything(), true));
   });

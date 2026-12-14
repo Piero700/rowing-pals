@@ -41,3 +41,15 @@ component tests were written after the components and were green first time apar
 
 ## Concerns
 - None blocking. Package.resolved shows modified in the worktree from before this task; not committed.
+
+## Fix round 1
+- Important 1: members who row link to `/rowers/:id` (id built from the person, no useParams); requesters, invitees and non-rowing
+  coaches stay plain text. Checklist: moved to a "Not on the web yet for 5.2" note, link check added to step 1.
+- Important 2: `cm-declined` class (error colour) on "Declined the invitation"; test `declinedInvitationsShowInTheErrorColour`.
+- Important 3: `SeriesChoice` and `AddTestScoreDialog` now use `useDialog` (trap, Escape on the document, focus back). All 11
+  `SeriesChoice` callers' tests stay green (full suite).
+- Minor 1: a retry after a failed member step also renames an edited name; Cancel after a half-made squad reloads the list.
+- Minor 2: focus falls back to the Members / Squads section when the pressed button is gone or disabled.
+- Minor 4: button label "New" (confirm choice stays "New code"). Minor 6: shared `rules/capitalised.ts`, `--cal-faint-opacity`
+  token, "the club" in the Copy fallback, co-owner case added (`actionsFollowRoleForACoOwner`).
+- Run: `npm test` 117 files, 1354 tests pass; `npm run build` ok.

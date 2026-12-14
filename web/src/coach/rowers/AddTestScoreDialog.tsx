@@ -7,6 +7,7 @@ import { DurationField } from "../../components/DurationField";
 import { GroupedCard } from "../../components/GroupedCard";
 import { getSupabase } from "../../lib/supabase";
 import { dayText } from "../rules/calendarRules";
+import { useDialog } from "../shared/useDialog";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { enteredTestKey, limitMessage, standardDistanceName, testChoices } from "./declaredBests";
 import { clubTests, coachSetDeclaredBest, type ClubTestRow } from "./rowersService";
@@ -16,7 +17,6 @@ export const earliestDay = "2000-01-01";
 /** The most metres typed (the database's limit is 100,000). */
 const metresDigits = 6;
 
-const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 export interface AddTestScoreDialogProps {
   rowerId: string;
@@ -70,46 +70,8 @@ export function AddTestScoreDialog({ rowerId, rowerName, clubId, client, today, 
     };
   }, [client, clubId]);
 
-  // Focus goes to the Test choice, and back to what opened the dialog (if it is still there).
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    select.current?.focus();
-    return () => {
-      if (opener && opener.isConnected) opener.focus();
-    };
-  }, []);
-
-  // Escape and Tab are heard on the whole page while the dialog is open, so a click on the card behind or on the
-  // dialog's own background doesn't let focus or Escape get away.
-  const busyRef = useRef(busy);
-  busyRef.current = busy;
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        if (!busyRef.current) closeRef.current();
-        return;
-      }
-      if (e.key !== "Tab" || !root.current) return;
-      const items = [...root.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      const inside = root.current.contains(active);
-      if (e.shiftKey && (active === first || !inside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (active === last || !inside)) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  // Focus goes to the Test choice and back to what opened the dialog; Tab stays inside; Escape closes unless saving.
+  useDialog(root, onClose, { busy, initial: select });
 
   async function save() {
     if (!complete || busy || durationMs === null || distanceM === null) return;

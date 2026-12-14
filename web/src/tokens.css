@@ -6278,7 +6278,7 @@ a {
 }
 
 .cm-card-button:disabled {
-  opacity: 0.4;
+  opacity: var(--cal-faint-opacity);
   cursor: default;
 }
 
@@ -6332,4 +6332,23 @@ a {
 
 .cm-members-head {
   margin-top: var(--space-2);
+}
+
+.members:focus,
+.squads:focus {
+  outline: none;
+}
+
+.cm-link {
+  display: block;
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.cm-link:hover {
+  text-decoration: underline;
+}
+
+.cm-detail.cm-declined {
+  color: var(--error);
 }

@@ -14,6 +14,7 @@ export function SquadsSection({ clubId, client }: { clubId: string; client?: Sup
   // The squad being edited: null for none, "new" for a new one.
   const [editing, setEditing] = useState<ClubSquad | "new" | null>(null);
   const latest = useRef(0);
+  const home = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     const token = ++latest.current;
@@ -39,7 +40,7 @@ export function SquadsSection({ clubId, client }: { clubId: string; client?: Sup
   const names = (squad: ClubSquad) => rowers.filter((r) => squad.memberIds.includes(r.id)).map((r) => r.displayName);
 
   return (
-    <div className="squads">
+    <div className="squads" ref={home} tabIndex={-1}>
       {error && (
         <div className="cal-error-row">
           <p className="form-error" role="alert">{error}</p>
@@ -73,7 +74,11 @@ export function SquadsSection({ clubId, client }: { clubId: string; client?: Sup
           rowers={[...rowers].sort((a, b) => a.displayName.localeCompare(b.displayName, "en-GB", { sensitivity: "base" }))}
           client={client}
           onSaved={load}
-          onClose={() => setEditing(null)}
+          onClose={() => {
+            setEditing(null);
+            // A squad that was deleted leaves no button to take focus back: it falls to the section.
+            setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) home.current?.focus(); }, 0);
+          }}
         />
       )}
     </div>
