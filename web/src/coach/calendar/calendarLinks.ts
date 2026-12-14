@@ -45,8 +45,10 @@ export const links = {
   workouts: "/workouts",
   workout: (id: string) => `/workouts/${id}`,
   editWorkout: (id: string) => `/workouts/${id}/edit`,
-  /** The notebook of past notepads (Task 4.4 builds the page). */
+  /** The notebook of past notepads. */
   notebook: "/notepad/notebook",
+  /** One rower's line across the notebook. */
+  notebookRower: (id: string) => `/notepad/notebook/rower/${id}`,
   newWorkout: (day: Date) => `/workouts/new?day=${dayText(day)}`,
   notepad: (workoutId: string) => `/notepad?workout=${workoutId}`,
 };

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import { Navigate, Route, Routes, useParams, useSearchParams } from "react-router-dom";
 import { AttendancePage } from "../calendar/AttendancePage";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { EventEditor } from "../calendar/EventEditor";
@@ -15,6 +15,9 @@ import { WorkoutsPage } from "../workouts/WorkoutsPage";
 import { RowersPage } from "../rowers/RowersPage";
 import { NeedsYouProvider } from "../needs/NeedsYouContext";
 import { NeedsYouPage } from "../needs/NeedsYouPage";
+import { NotebookPage } from "../notepad/NotebookPage";
+import { NotebookRowerPage } from "../notepad/NotebookRowerPage";
+import { NotepadPage } from "../notepad/NotepadPage";
 import { Placeholder } from "./Placeholder";
 import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
@@ -41,6 +44,17 @@ function InCalendarSlot({ clubId, wide, children }: { clubId: string; wide: bool
   return wide ? <CalendarPage clubId={clubId} editor={editor} /> : <>{editor}</>;
 }
 
+/** `/notepad?workout=<id>` is that workout's notepad, keyed by it; `/notepad` alone opens the Notebook of past pages. */
+function NotepadRoute({ clubId }: { clubId: string }) {
+  const workoutId = useSearchParams()[0].get("workout");
+  return workoutId ? <NotepadPage key={workoutId} workoutId={workoutId} clubId={clubId} /> : <Navigate to="/notepad/notebook" replace />;
+}
+
+function NotebookRowerRoute({ clubId }: { clubId: string }) {
+  const id = useParams().id ?? "";
+  return <NotebookRowerPage key={id} rowerId={id} clubId={clubId} />;
+}
+
 /** The signed-in coach's frame: side bar on the left, the chosen screen in the main area. */
 export function CoachShell({ name, clubName = null, clubId = null }: { name: string; clubName?: string | null; clubId?: string | null }) {
   const wide = useWide();
@@ -50,7 +64,7 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
       <SideBar name={name} clubName={clubName} wide={wide} />
       <main className="coach-main">
         <Routes>
-          {SCREENS.filter((s) => !(clubId && (s.path === "/" || s.path === "/calendar" || s.path === "/club" || s.path === "/boats" || s.path === "/rowers" || s.path === "/compare" || s.path === "/workouts"))).map((s) => (
+          {SCREENS.filter((s) => !(clubId && (s.path === "/" || s.path === "/calendar" || s.path === "/club" || s.path === "/boats" || s.path === "/rowers" || s.path === "/compare" || s.path === "/workouts" || s.path === "/notepad"))).map((s) => (
             <Route key={s.path} path={s.path} element={<Placeholder title={s.title} />} />
           ))}
           {clubId && (
@@ -69,6 +83,9 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
               <Route path="/workouts/*" element={<WorkoutsPage clubId={clubId} clubName={clubName} />} />
               <Route path="/rowers/*" element={<RowersPage clubId={clubId} clubName={clubName} />} />
               <Route path="/compare" element={<ComparePage clubId={clubId} />} />
+              <Route path="/notepad" element={<NotepadRoute clubId={clubId} />} />
+              <Route path="/notepad/notebook" element={<NotebookPage clubId={clubId} />} />
+              <Route path="/notepad/notebook/rower/:id" element={<NotebookRowerRoute clubId={clubId} />} />
               <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/register/:id" element={<RegisterPage />} />
               <Route path="/calendar/:day" element={<CalendarPage clubId={clubId} />} />

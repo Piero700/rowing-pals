@@ -1127,8 +1127,8 @@ Use a club that has rowers in at least two squads.
      workouts), and each card shows the day and time, a small **UT2** (or other zone) tag or **Test**, the title, who it is
      for, and **Completed N of M** with a bar. The bar turns green when everyone has done it.
    - [ ] Today's card has **Open notepad** on it, and cards under Past or Upcoming do not.
-   - [ ] **Notebook** shows beside **Past**. (Both links lead to pages built in Task 4.4: until then they bring you back to
-     Needs you.)
+   - [ ] **Notebook** shows beside **Past**. **Open notepad** opens that workout's notepad and **Notebook** opens the
+     Notebook (both checked in 4.4).
    - [ ] On the laptop the first workout opens in the right-hand column beside the list. Narrow the window below 1,024 px:
      the list goes full width, a card opens on its own with a **Back** button.
 2. **Set a land session.** Click **New land session**.
@@ -1216,7 +1216,7 @@ this session** on, one who posted some reps, and one who posted nothing. Set one
      with who it is for, then (if the pieces have them) **rest** and **rate**, and your notes for rowers.
    - [ ] Three figures sit under it: **done**, **partly** and **absent** (on a workout that is today or later the third
      reads **not yet**).
-   - [ ] Below are four buttons: **Share workout**, **Edit**, **Open notepad** (it opens the notepad page, built in 4.4) and **Delete**, then a switch with **All <n>**, **Done** and
+   - [ ] Below are four buttons: **Share workout**, **Edit**, **Open notepad** (it opens the workout's notepad, see 4.4) and **Delete**, then a switch with **All <n>**, **Done** and
      **Absent**.
 2. **A row per rower.** Look at **Splits against target** and **− faster · + slower** beside it.
    - [ ] Done rowers are first, then partly (shown as **2 of 4**), then not yet / **Absent**, each group by name. Each row
@@ -1273,3 +1273,140 @@ this session** on, one who posted some reps, and one who posted nothing. Set one
   and **Copy picture** as well as **Share**.
 - A rower's row opens their page (the iPhone does the same).
 - **Try again** on a failed load, and **Working out targets…** while the targets are worked out.
+
+### 4.4 Notepad and notebook
+
+You need the laptop (a window at least 1,024 px wide), the coach's iPhone signed in as a coach of the same club, and a
+workout set for today for at least three rowers, with pieces **500m × 3**, one of them having posted it with **Link this
+session** on. A second coach of the club on another laptop or phone helps for step 9.
+
+1. **Open the notepad.** Sidebar → **Workouts** → today's card → **Open notepad**.
+   - [ ] The page is headed **Notepad**, with **‹ Workouts** on the left and **Erg order** on the right.
+   - [ ] Under it: the workout's title, and a line such as **Mon 14 Dec · 06:30 · Senior men · rest 2:00 · rate 26–28**.
+   - [ ] **Scores** shows **split /500m** on its right, then one row per rower (**#**, the short name such as **Ann A.**,
+     then a box for each of **1**, **2**, **3**). Rowers come in the saved erg order, then by name.
+   - [ ] The rower who posted has their splits in their boxes with a small blue dot before each. Every other box shows **–**.
+   - [ ] Under the table: **● from their own post · choose a box to type · scores scanned on the iPhone show here**.
+   - [ ] There is **no camera or Scan button** anywhere on the page.
+2. **Type a split.** Click the first rower's box under **1**.
+   - [ ] A bar appears at the foot of the page with **<name> · piece 1**, **Type it off the monitor.**, **Split** and **Time**
+     buttons (**Split** chosen), a **Split** box with **0:00.0** in grey, a **Rate** box, **Sat out**, and **Next · <next
+     rower's short name>**. The cursor is already in the Split box.
+   1. Type 1 4 4 . 6: it reads **1:44.6** as you type, and the box in the table shows **1:44.6** too.
+   2. Click **Rate** and type 27. Press Return (or click **Next · …**).
+   - [ ] The box keeps **1:44.6** with no dot, and the bar moves to the next rower on piece 1. A box that already has a
+     posted split says **From their own post: 1:44.0. Yours changes only this page.**
+3. **Time instead of the split.** On the next box click **Time**, type 6 5 8 . 4 (on a 2,000 m piece) or the time off the
+   monitor for your piece.
+   - [ ] Under the box it says **= 1:44.6 /500m** (for 6:58.4 over 2,000 m). Press Return: the table shows the split.
+4. **Sat out and Clear.**
+   - [ ] On a box click **Sat out**: the box shows **out** and the bar moves on. Next skips that rower on that piece.
+   - [ ] Click a box you typed, then **Clear**: the box goes back to the rower's own post (with its dot) or **–**.
+   - [ ] Type 1 5 into a Split box: it says **That isn’t a split a rower could hold.** in red, and Return shows **Type a split
+     between 0:30.0 and 10:00.0.** and saves nothing.
+   - [ ] After the last rower on piece 1, the button reads **Next · piece 2** and goes to the first empty box of piece 2.
+     When every box is full it reads **Done** and closes the bar. **Close** closes it too.
+5. **A timed piece.** Set (or open) a workout of **10:00 × 2** for today and open its notepad.
+   - [ ] **Scores** shows **metres · split /500m**. Click a box: the bar has **Split** and **Metres**. Click **Metres**, type
+     2830: it says **= 1:46.0 /500m**. Press Return: the box shows **2,830** with **1:46.0** under it.
+6. **Many pieces.** Open the notepad of a workout with more than four reps (for example 6 × 500m).
+   - [ ] Two buttons, **Summary** (chosen) and **Every piece**. Summary has one line per rower: **Done** (such as **6/6**),
+     **Avg**, **Best** and **Fade** (in red when 1.5 s or more slower at the end), and the line **Splits /500m. Fade is the
+     last 3 pieces against the first 3. Choose a name for every piece.**
+   - [ ] Click a name: every piece opens as tiles; click a tile to type it.
+   - [ ] **Every piece** shows the table with a box per piece, which scrolls sideways while the names stay put, and the line
+     **Scroll sideways for pieces 1–6. Names stay put.**
+7. **A test.** Open the notepad of a 2k test day (set with **Test day** on, no pieces).
+   - [ ] A **Test** tag beside the title, and **3 rowers** (or your number) in the line under it.
+   - [ ] One line per rower with **Time**, **Split** and **Rate**. Click a time with nothing in it: the bar opens on
+     **Time**. Type 6 5 8 . 4 and press Return: Time **6:58.4**, Split **1:44.6**.
+   - [ ] Click a name that has a result: it opens. A typed one says **You typed the time. Scan the monitor in the iPhone app
+     to add 500m splits.** A posted one shows its 500 m splits as tiles (**500m**, **1,000m**, …) or says the post has none.
+   - [ ] The footer says **● from their own post. The club’s 2k board only takes rowers’ own posts; numbers you type or scan
+     stay on this page.**
+8. **Text, tables and Notes.**
+   1. Click **Add text** and type a line. Click **Add table**: a table named **Table** with headings **Rower**, **Technique**,
+      **Next time** and two empty rows. Click **+ Row** and **+ Column** (it adds **Column 4**; at five columns **+ Column**
+      greys out). Type in a few boxes.
+   2. Type in **Notes** at the bottom. Under it: **Only your club’s coaches see this page. None of it counts towards
+      anyone’s volume, pieces or PBs.**
+   - [ ] Wait a second, then reload the page: everything you typed is still there.
+   - [ ] Click **✕** on the text box and the table: they go. Reload: they stay gone.
+   - [ ] Type in Notes and at once close the tab: the browser asks whether to leave. Type a split in the bar (don't press
+     Return) and click **Workouts** in the sidebar: **Leave without saving?** appears.
+9. **Erg order.** Click **Erg order**.
+   - [ ] A box lists the rowers numbered. Click one rower, then another: the first moves to that place. **Done** closes it,
+     and the Scores table follows the new order. Next walks down it.
+   - [ ] On the iPhone open the same workout's notepad: the same erg order.
+10. **Typed on the web, scanned on the iPhone.** With the same workout's notepad open on the laptop and on the iPhone:
+    1. On the laptop type a split for rower A on piece 2.
+    2. On the iPhone, pull down to refresh the notepad: rower A's piece 2 shows the split you typed.
+    3. On the iPhone press the camera beside rower B and scan their monitor (or a photo of one), and save.
+    4. On the laptop switch to another tab and back (the page reloads its scores when you come back to it).
+    - [ ] Rower B's boxes show the scanned splits, with no dot (they are the coach's, not the rower's post). On a test page
+      clicking rower B's name shows **500m splits read from the monitor on the iPhone. The photo wasn’t kept.** and the tiles.
+    - [ ] With a second coach, both type different boxes at the same time: both scores stay (each box saves on its own).
+11. **Errors.** Turn the laptop's Wi-Fi off.
+    - [ ] Type a split and press Return: the box goes back to what it was and the database's (or the browser's) message shows
+      in red under the bar. Turn Wi-Fi on and press Return again: it saves.
+    - [ ] Reload the notepad with Wi-Fi off: **Couldn’t load the notepad.** with the reason and **Try again**, which works
+      once Wi-Fi is back.
+12. **The Notebook.** Sidebar → **Notepad** (or **Workouts** → **Notebook ›**).
+    - [ ] The page is headed **Notebook** with a squad picker (**All squads**) on the right, and **Splits** / **Against
+      target** under it.
+    - [ ] It opens on the newest past workout that has a post, a score or a notepad: the day, the title, and a line such as
+      **AT · target 1:42.0 · rate 26–28** (a test says **Test · results on the club board**). Today's and upcoming workouts
+      are not pages.
+    - [ ] A table: **Rower**, a column per piece and **Avg** (a test: **Time** and **Split**), then a **Squad** line of
+      averages. Sat out shows **out**; nothing yet shows **–**. The scores you typed in step 2 show here (once the day has
+      passed) and win over the rower's own post.
+    - [ ] Under it: **Notes** (if any), then **1 posted · 2 you noted · 1 sat out** (only the parts that aren't nought) and
+      **Edit page**, which opens that workout's notepad.
+    - [ ] **‹** and **›** turn the page (greyed out at the ends); the dots and **Page 3 of 4 · …** follow.
+    - [ ] Click **Against target**: each cell shows how far off the rower's target it was, **−0.4** in green or **+1.2** in red.
+      A rower without a predicted 2k shows **–**. Compare one page with the iPhone's Notebook: the same figures.
+    - [ ] Pick a squad: only its rowers show, and only workouts any of them were in. Back to **All squads**.
+13. **A rower's line.** Click a rower's name on a Notebook page.
+    - [ ] Their page: **In the notebook**, **<squads> · last N pages**, and three figures: **N of N sessions**, **avg vs
+      target** (green or red) and **fastest piece**.
+    - [ ] **Page by page**, newest first: each line has the title (today's ends **· today**), the average and how far off
+      target, then the day and zone and the pieces (**1:43.4 · 1:43.5 · –**). Click one: its notepad opens.
+    - [ ] Under the list: **Averages are /500m. Choose a session to open its page.** (plus **Today’s session is still being
+      written.** when today's is there). Compare with the iPhone (Notebook → the same name): the same figures.
+14. **iPad.** Open a notepad on the iPad, held sideways then upright.
+    - [ ] Every box, button and field is at least 44 px tall, nothing needs hovering, and the bar stays at the foot of the
+      screen above the keyboard while you type.
+
+**Added beyond the iPhone / the board for 4.4: keep or drop?**
+- **Return** in the bar does **Next** (the laptop's keyboard has no Next key).
+- **Erg order** is tap a rower, then tap their place (the iPhone drags); the box says so.
+- **Notepad** in the sidebar opens the Notebook (the iPhone has no notepad tab; a notepad belongs to a workout).
+- The notepad reloads its scores when you come back to the tab (the iPhone reloads when you come back to the page, and
+  on pull to refresh).
+- The words about scanning say **in the iPhone app** (the web has no camera button).
+- **‹ Workouts** and **‹ Notebook** back links at the top of the pages.
+
+### 4.5 Phase 4 cross-checks
+
+1. **Set a workout on the web, rowers see it on the iPhone, results fill in.**
+   1. On the laptop: **Workouts** → **New land session**. Add a piece **500m × 3**, rest 2:00, rate 26–28, **For** one
+      squad, today's date and a time later today. Click **Set**.
+   2. On a rower's iPhone in that squad (signed in as the rower): the alert arrives, and the Calendar and Feed show the
+      workout with the same title, time, pieces, rate and rest.
+   3. On that rower's iPhone, row (or log) three 500 m pieces and post them with **Link this session** on.
+   - [ ] On the laptop open the workout's results: that rower is **Done** with three splits against target, and the counts
+     at the top say **1 done**.
+   - [ ] Open its notepad: that rower's boxes show the posted splits with the blue dot.
+   - [ ] On the coach's iPhone, Workouts → the same workout: the same rower is done with the same splits.
+2. **A notepad typed on the web and scanned on the iPhone shows on both.**
+   1. On the laptop type piece 1 for a rower who hasn't posted.
+   2. On the coach's iPhone open the same notepad and scan another rower's monitor for piece 1.
+   - [ ] Reload both: both scores are on both, the typed one and the scanned one, neither with a dot.
+   - [ ] On the laptop, **Clear** the typed one; reload the iPhone's notepad: it is gone there too.
+3. **Edit and delete reach the iPhone.** Edit the workout on the web (change the time) and save.
+   - [ ] The rower's iPhone shows the new time, and no second alert arrives for the edit.
+   - [ ] Delete a test workout from its card on the web: it goes from the rower's iPhone Calendar and Feed.
+
+**Added beyond the iPhone for Phase 4: keep or drop?**
+- The **Delete** button on each workout card in the Workouts list (the iPhone deletes from the workout's own page).
+- Everything listed under 4.3 and 4.4 above.
