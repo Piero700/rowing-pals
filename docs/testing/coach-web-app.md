@@ -1229,9 +1229,9 @@ this session** on, one who posted some reps, and one who posted nothing. Set one
      faster or on target (**+0.0**), **+1.0** in red when slower. A rep they didn't row is **—**.
    - [ ] Compare one rower on the iPhone (Workouts, the same workout): the same splits, targets and colours.
 4. **Auto targets.** Open a workout whose piece has **Split** on **Auto**.
-   - [ ] Each rower has their own target, worked out from their predicted 2k at that workout's day: a faster rower's target
-     is lower than a slower rower's. A rower with no predicted 2k shows **Target — /500m** and cells with no figure under
-     the split.
+   - [ ] Each rower has their own target, worked out from their predicted 2k today (as on the iPhone): a faster rower's target
+     is lower than a slower rower's. A rower with no predicted 2k shows **No target yet: not enough sessions for a
+     prediction** and cells with no figure under the split.
    - [ ] While it works the page shows **Working out targets…** and the rows appear after.
 5. **Filters.** Press **Done**.
    - [ ] Only done rowers stay, and **Showing 1 of <n>.** changes. Press **Absent** (**Not yet** on today's): everyone who
@@ -1270,6 +1270,3 @@ this session** on, one who posted some reps, and one who posted nothing. Set one
   and **Copy picture** as well as **Share**.
 - A rower's row opens their page (the iPhone does the same).
 - **Try again** on a failed load, and **Working out targets…** while the targets are worked out.
-- A rower with no predicted 2k reads **Target — /500m** (the iPhone says **No target yet: not enough sessions for a
-  prediction**).
-- Targets use each rower's prediction as of the workout's own day (the iPhone uses today's).

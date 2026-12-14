@@ -71,7 +71,7 @@ describe("a workout's results", () => {
     expect(screen.queryByText("Zed Outsider")).toBeNull();
     const stats = document.querySelector(".rs-stats")!.textContent;
     expect(stats).toBe("1done1partly2absent");
-    expect(roster.loadRosterData).toHaveBeenCalledWith({ tag: "client" }, "c-1", new Date(2026, 11, 14));
+    expect(roster.loadRosterData).toHaveBeenCalledWith({ tag: "client" }, "c-1", new Date(2026, 11, 16));
   });
 
   it("filtersAllDoneNotYet", async () => {
@@ -139,7 +139,7 @@ describe("a workout's results", () => {
     expect(screen.getAllByText("Target 1:42.0 /500m · rate 26–28").length).toBe(4);
   });
 
-  it("Auto targets come from each rower's own showable prediction, and are — without one", async () => {
+  it("Auto targets come from each rower's own showable prediction, and say No target yet without one", async () => {
     open(workout({ pieces: [{ ...piece, splitMs: null }] }));
     await screen.findByText("Showing 4 of 4.");
     const zone = "UT2" as const;
@@ -149,14 +149,14 @@ describe("a workout's results", () => {
     const [annRow, benRow, catRow, danRow] = screen.getAllByRole("listitem");
     expect(within(annRow).getByText(`Target ${splitTenthsText(annTarget)} /500m · rate 26–28`)).toBeInTheDocument();
     expect(within(benRow).getByText(`Target ${splitTenthsText(benTarget)} /500m · rate 26–28`)).toBeInTheDocument();
-    expect(within(catRow).getByText("Target — /500m · rate 26–28")).toBeInTheDocument();
-    expect(within(danRow).getByText("Target — /500m · rate 26–28")).toBeInTheDocument();
+    expect(within(catRow).getByText("No target yet: not enough sessions for a prediction · rate 26–28")).toBeInTheDocument();
+    expect(within(danRow).getByText("No target yet: not enough sessions for a prediction · rate 26–28")).toBeInTheDocument();
     expect(annRow.querySelector(".rs-rep-delta")).toHaveTextContent(deltaText(101_000, annTarget));
     // Ben rowed 1:44.0, against his own target.
     expect(benRow.querySelector(".rs-rep-delta")).toHaveTextContent(deltaText(104_000, benTarget));
   });
 
-  it("asks predictions for the workout's own day", async () => {
+  it("asks predictions for today, as the iPhone does", async () => {
     const asked: string[] = [];
     svc.loadWorkout.mockResolvedValue(workout());
     render(
@@ -166,7 +166,7 @@ describe("a workout's results", () => {
       </MemoryRouter>,
     );
     await screen.findByText("Showing 4 of 4.");
-    expect(asked).toEqual(["2026-12-14"]);
+    expect(asked).toEqual(["2026-12-16"]);
   });
 
   it("shows an error from the database with Try again, which reads again", async () => {

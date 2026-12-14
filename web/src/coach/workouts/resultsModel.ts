@@ -28,13 +28,13 @@ export type ResultFilter = "all" | "done" | "notYet";
 
 const order = (s: WorkoutStatus): number => (s.kind === "done" ? 0 : s.kind === "partly" ? 1 : s.kind === "notYet" ? 2 : 3);
 
-/** The first piece's target for this rower, and the workout's rate band. A rower with no showable prediction has "—". */
+/** The first piece's target for this rower, and the workout's rate band. A rower with no showable prediction has the iPhone's "No target yet" wording. */
 function targetText(workout: CoachWorkout, twoK: number | null): string {
   const pieces = workout.pieces ?? [];
   const parts: string[] = [];
   if (pieces.length > 0) {
     const target = targetSplitMs(pieces[0], zone(workout), twoK);
-    parts.push(`Target ${target === null ? "—" : splitTenthsText(target)} /500m`);
+    parts.push(target === null ? "No target yet: not enough sessions for a prediction" : `Target ${splitTenthsText(target)} /500m`);
   }
   const rate = rateText(pieces);
   if (rate !== null) parts.push(`rate ${rate}`);
@@ -42,7 +42,7 @@ function targetText(workout: CoachWorkout, twoK: number | null): string {
 }
 
 /** One row per rower the workout is for: done first, then partly, not yet, absent, each by name. `predictions` are the
- *  roster's (rower → day → showable prediction or null) at the workout's own day. */
+ *  roster's (rower → day → showable prediction or null) as of today (as on the iPhone). */
 export function resultRows(o: {
   workout: CoachWorkout;
   audience: ReadonlySet<string>;
@@ -57,7 +57,7 @@ export function resultRows(o: {
   const marks = statuses(workout, audience, sessions, today);
   const zoneName = zone(workout);
   const rows = roster.profiles.filter((p) => audience.has(p.id)).map((rower): ResultRow => {
-    const prediction = predictions.get(rower.id)?.get(workout.workoutDate) ?? null;
+    const prediction = predictions.get(rower.id)?.get(today) ?? null;
     const twoK = splitOf(prediction);
     const mine = sessions.filter((s) => s.workoutId === workout.id && s.userId === rower.id).flatMap((s) => s.segments);
     const rowed = rowedReps(pieces, mine);

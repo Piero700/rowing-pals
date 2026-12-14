@@ -55,7 +55,7 @@ export function ResultsPage({
       try {
         const db = client ?? getSupabase();
         const workout = await loadWorkout(db, workoutId);
-        const asOf = parseDay(workout.workoutDate) ?? new Date();
+        const asOf = parseDay(today) ?? new Date();
         const [audiences, sessions, roster] = await Promise.all([
           workoutAudiences(db, [workoutId]), linkedSessions(db, [workoutId]), loadRosterData(db, clubId, asOf),
         ]);
@@ -67,11 +67,11 @@ export function ResultsPage({
     return () => {
       current = false;
     };
-  }, [workoutId, clubId, client, tries]);
+  }, [workoutId, clubId, client, tries, today]);
 
   const fresh = loaded !== null && loaded.id === workoutId ? loaded.value : null;
-  const day = fresh ? parseDay(fresh.workout.workoutDate) : null;
-  const asOfs = useMemo(() => (day ? [day] : []), [fresh?.workout.workoutDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Targets come from today's prediction, as on the iPhone.
+  const asOfs = useMemo(() => [parseDay(today) ?? new Date()], [today]);
   const { predictions, error: predictionError, settledFor } = usePredictions(fresh?.roster ?? null, asOfs, runner);
   const settled = fresh !== null && settledFor === fresh.roster;
 
