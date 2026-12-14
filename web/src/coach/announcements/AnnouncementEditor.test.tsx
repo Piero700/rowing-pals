@@ -3,6 +3,8 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at } from "../rules/testFixtures";
 import { AnnouncementEditor } from "./AnnouncementEditor";
+import { VersionProvider } from "../version/VersionContext";
+import { loadMembers } from "../calendar/calendarService";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const guard = vi.hoisted(() => vi.fn());
@@ -12,6 +14,7 @@ vi.mock("../shared/useUnsavedGuard", async (importActual) => {
 });
 const svc = vi.hoisted(() => ({ loadAnnouncement: vi.fn(), loadAuthorNames: vi.fn(), postAnnouncement: vi.fn(), updateAnnouncement: vi.fn(), deleteAnnouncement: vi.fn() }));
 vi.mock("./announcementService", () => svc);
+vi.mock("../calendar/calendarService", () => ({ loadMembers: vi.fn() }));
 
 const NOW = at(2026, 12, 14, 12, 0);
 const stored = {
@@ -172,5 +175,27 @@ describe("an existing announcement", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t delete the announcement. Not allowed.");
     expect(done).not.toHaveBeenCalled();
+  });
+});
+
+describe("who is notified", () => {
+  function openIn(version: "old" | "new") {
+    localStorage.setItem("rp.coach.version", version);
+    vi.mocked(loadMembers).mockResolvedValue(Array.from({ length: 27 }, (_, i) => ({ id: `m${i}`, displayName: `m${i}`, side: null, gender: null, category: null })));
+    const router = createMemoryRouter([{ path: "/", element: <AnnouncementEditor clubId="c-1" announcementId={null} onDone={vi.fn()} now={NOW} /> }]);
+    render(<VersionProvider><RouterProvider router={router} /></VersionProvider>);
+  }
+
+  it("oldVersionShowsNoSummary", () => {
+    openIn("old");
+    expect(document.querySelector(".notify-summary")).toBeNull();
+    expect(loadMembers).not.toHaveBeenCalled();
+  });
+
+  it("newVersionSaysWhoGetsTheAlert", async () => {
+    openIn("new");
+    expect(await screen.findByText("Notifies 27 rowers now")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Send an alert" }));
+    expect(screen.getByText("No one is notified")).toBeInTheDocument();
   });
 });

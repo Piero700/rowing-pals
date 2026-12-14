@@ -21,6 +21,7 @@ const svc = vi.hoisted(() => ({
 }));
 vi.mock("./calendarService", async (importActual) => ({ ...(await importActual<typeof import("./calendarService")>()), ...svc }));
 import { PlanNotSavedError } from "./calendarService";
+import { VersionProvider } from "../version/VersionContext";
 
 const squads = [{ id: "s-1", name: "Senior men", memberIds: ["m1", "m2"] }, { id: "s-2", name: "Novice women", memberIds: ["m3"] }];
 const members = ["m1", "m2", "m3", "m4"].map((id) => ({ id, displayName: id, side: null, gender: null, category: null }));
@@ -391,5 +392,39 @@ describe("the shell", () => {
     await screen.findByLabelText("Starts");
     expect(await screen.findByText("March 2027")).toBeInTheDocument();
     expect(router.state.location.search).toBe("?day=2027-03-09");
+  });
+});
+
+describe("who is notified", () => {
+  async function openIn(version: "old" | "new") {
+    localStorage.setItem("rp.coach.version", version);
+    const router = createMemoryRouter(
+      [{ path: "/calendar/practice/new", element: <PracticeEditor clubId="c-1" /> }, { path: "/calendar/:day", element: <Where /> }],
+      { initialEntries: ["/calendar/practice/new?day=2026-12-15"] },
+    );
+    render(<VersionProvider><RouterProvider router={router} /></VersionProvider>);
+    await screen.findByLabelText("Starts");
+  }
+
+  it("oldVersionShowsNoSummary", async () => {
+    await openIn("old");
+    expect(document.querySelector(".notify-summary")).toBeNull();
+  });
+
+  it("newVersionSaysWhoIsNotifiedAndFollowsTheReminder", async () => {
+    await openIn("new");
+    const summary = () => document.querySelector(".notify-summary") as HTMLElement;
+    expect(summary()).toHaveTextContent("Notifies 4 rowers (whole club) · Tue 15 Dec 06:30");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Remind rowers" }));
+    expect(summary()).toHaveTextContent("No one is notified");
+    // It sits in the form column before the error and cancel area, after the Remind rowers card.
+    expect(screen.getByLabelText("Remind rowers").compareDocumentPosition(summary()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("newVersionCountsTheSeries", async () => {
+    await openIn("new");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Every week" }));
+    fireEvent.change(field("Until"), { target: { value: "2027-03-30" } });
+    expect(document.querySelector(".notify-summary")).toHaveTextContent("every Tuesday until 30 Mar (16 practices)");
   });
 });

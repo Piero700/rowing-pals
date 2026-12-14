@@ -17,7 +17,10 @@ import {
   KIND_WORDS, audienceCount, endRange, newState, problem, repeatDayText, snapshot, stateFrom, titles, toDraft, withStart,
   type EditorState,
 } from "./practiceEditorModel";
+import { NotifySummary } from "./NotifySummaryCard";
+import { changeNotifySummary, practiceNotifySummary, seriesDates } from "./notifySummary";
 import { SeriesChoice } from "./SeriesChoice";
+import { useVersion } from "../version/VersionContext";
 
 const KINDS: PracticeKind[] = ["practice", "weights", "mixed"];
 
@@ -39,6 +42,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   const navigate = useNavigate();
   const isNew = id === undefined;
   const supabase = () => client ?? getSupabase();
+  const isNewVersion = useVersion().version === "new";
 
   const [state, setState] = useState<EditorState | null>(null);
   const [initial, setInitial] = useState("");
@@ -120,6 +124,11 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   const stopper = problem(state, isNew);
   const range = endRange(state);
   const count = audienceCount(state, squads, rowers);
+  const squadNames = squads.filter((q) => state.squadIds.includes(q.id)).map((q) => q.name);
+  // How many practices a change or cancel reaches: this one, or this day to the series' last.
+  const restCount = state.repeats ? seriesDates(state.day, state.repeatUntil).length : 1;
+  const changeSummary = (action: "change" | "cancel", practices: number) =>
+    isNewVersion ? changeNotifySummary({ action, practices, rowers: count, remind: state.remind }) : undefined;
 
   async function save(restOfSeries: boolean) {
     if (!state) return;
@@ -283,6 +292,11 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
 
       </fieldset>
 
+      <NotifySummary text={practiceNotifySummary({
+        remind: state.remind, rowers: count, squadNames, day: state.day, start: state.start,
+        repeats: isNew && state.repeats, repeatUntil: state.repeats ? state.repeatUntil : null,
+      })} />
+
       {stopper && <p className="form-error" role="alert">{stopper}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {planFailure && (
@@ -310,6 +324,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
 
       {asking === "save" && (
         <SeriesChoice title="Save the change for" message="Each practice in the series keeps its own day."
+          summary={changeSummary("change", restCount)}
           choices={[
             { label: "This practice only", onChoose: () => void save(false) },
             { label: "This and the rest of the series", onChoose: () => void save(true) },
@@ -323,6 +338,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
             ? "This practice and every later one in the series come off the calendar. Everyone they’re for is notified."
             : "It comes off the calendar. Everyone it’s for is notified."}
           choices={[{ label: asking === "series" ? "Cancel series" : "Cancel practice", destructive: true, onChoose: () => void cancel(asking === "series") }]}
+          summary={changeSummary("cancel", asking === "series" ? restCount : 1)}
           dismissLabel="Keep it" onDismiss={() => setAsking(null)} />
       )}
     </section>

@@ -7,7 +7,11 @@ import {
   ANNOUNCEMENT_DURATIONS, durationLabel, expiry, expiryText, fromLocalInput, postedLine, problem, toLocalInput,
   type Announcement, type AnnouncementDuration,
 } from "../rules/announcementRules";
+import { loadMembers } from "../calendar/calendarService";
+import { NotifySummary } from "../calendar/NotifySummaryCard";
+import { announcementNotifySummary } from "../calendar/notifySummary";
 import { SeriesChoice } from "../calendar/SeriesChoice";
+import { useVersion } from "../version/VersionContext";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { deleteAnnouncement, loadAnnouncement, loadAuthorNames, postAnnouncement, updateAnnouncement } from "./announcementService";
 import { useNow } from "./useNow";
@@ -35,6 +39,9 @@ export function AnnouncementEditor(
 ) {
   const isNew = announcementId === null;
   const now = useNow(fixedNow);
+  const isNewVersion = useVersion().version === "new";
+  // The club's rowing members: who an alert reaches. Only the new version says so, so only it asks.
+  const [rowers, setRowers] = useState<number | null>(null);
   const supabase = () => client ?? getSupabase();
 
   const [state, setState] = useState<FormState | null>(null);
@@ -81,6 +88,23 @@ export function AnnouncementEditor(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clubId, announcementId, tries]);
+
+  useEffect(() => {
+    if (!isNewVersion || !isNew) return;
+    let current = true;
+    (async () => {
+      try {
+        const members = await loadMembers(client ?? getSupabase(), clubId);
+        if (current) setRowers(members.length);
+      } catch {
+        if (current) setRowers(null);
+      }
+    })();
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clubId, isNewVersion, isNew]);
 
   const dirty = state !== null && !finished && snapshot(state) !== initial;
   useUnsavedGuard(dirty);
@@ -200,6 +224,8 @@ export function AnnouncementEditor(
           <p className="form-notice">{`Rowers also get “New announcement: ${state.heading === "" ? "…" : state.heading}”. Every rower in your club sees it on their Feed.`}</p>
         </div>
       )}
+
+      {isNew && rowers !== null && <NotifySummary text={announcementNotifySummary({ alert: state.sendsAlert, rowers })} />}
 
       {stopper && state.heading !== "" && <p className="form-error" role="alert">{stopper}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}

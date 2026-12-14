@@ -6818,3 +6818,11 @@
   display: flex;
   flex-direction: column;
 }
+
+/* The line saying who is notified, above Save / Post (new version). */
+.coach-v2 .notify-summary {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--ink-primary);
+  font-size: var(--font-subhead);
+}

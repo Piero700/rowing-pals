@@ -10,8 +10,8 @@ export interface Choice {
 /** A small question over the page (the iPhone's confirmationDialog and alert): a title, a line of explanation, the
  * choices, and a way out. Used for "Save the change for…" on a series and for the two cancel confirmations. */
 export function SeriesChoice({
-  title, message, choices, dismissLabel, onDismiss,
-}: { title: string; message: string; choices: Choice[]; dismissLabel: string; onDismiss: () => void }) {
+  title, message, choices, dismissLabel, onDismiss, summary,
+}: { title: string; message: string; choices: Choice[]; dismissLabel: string; onDismiss: () => void; summary?: string }) {
   const heading = useId();
   const root = useRef<HTMLDivElement>(null);
   const dismissButton = useRef<HTMLButtonElement>(null);
@@ -22,6 +22,7 @@ export function SeriesChoice({
       <div ref={root} className="pe-dialog" role="dialog" aria-modal="true" aria-labelledby={heading}>
         <h2 id={heading}>{title}</h2>
         {message !== "" && <p>{message}</p>}
+        {summary && <p className="notify-summary num">{summary}</p>}
         <div className="pe-dialog-buttons">
           {choices.map((c) => (
             <button
