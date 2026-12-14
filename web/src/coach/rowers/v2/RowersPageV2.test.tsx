@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import type { PredictionRunner } from "../../predictions/usePredictions";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { SquadPredictions } from "../../predictions/computePredictions";
 import { ByVersion } from "../../version/ByVersion";
@@ -33,14 +34,17 @@ function Where() {
   return <p data-testid="where">{l.pathname + l.search}</p>;
 }
 
-function open(version: "old" | "new", path = "/rowers") {
+function open(
+  version: "old" | "new", path = "/rowers",
+  o: { benSide?: string; runnerOverride?: PredictionRunner; nextWeekFails?: boolean } = {},
+) {
   localStorage.setItem("rp.coach.version", version);
   const data = rosterData();
   loadCompare.mockResolvedValue({
     data, readsError: null,
     members: [
       { id: ann, displayName: "Ann Archer", side: "stroke", gender: "F", category: "novice" },
-      { id: ben, displayName: "Ben Brook", side: "cox", gender: "M", category: "senior" },
+      { id: ben, displayName: "Ben Brook", side: o.benSide ?? "cox", gender: "M", category: "senior" },
     ],
     // Five workouts set for Ann in the period; she posted for four.
     reads: {
@@ -52,7 +56,8 @@ function open(version: "old" | "new", path = "/rowers") {
   });
   loadRosterData.mockResolvedValue(data);
   const practiceA = { id: "p1", cancelled: false, startsAt: new Date(2026, 9, 12, 7) };
-  loadNextWeek.mockResolvedValue({
+  if (o.nextWeekFails) loadNextWeek.mockRejectedValue(new Error("down"));
+  else loadNextWeek.mockResolvedValue({
     practices: [practiceA], audiences: { p1: new Set([ann]) }, responses: { p1: [{ userId: ann, answer: "available" }] },
   });
   render(
@@ -62,7 +67,7 @@ function open(version: "old" | "new", path = "/rowers") {
         <Routes>
           <Route path="/rowers/*" element={
             <ByVersion old={<RowersPage clubId="c-1" clubName="Riverside BC" now={ASOF} runner={runner} />}
-              new={<RowersPageV2 clubId="c-1" clubName="Riverside BC" now={ASOF} runner={runner} />} />
+              new={<RowersPageV2 clubId="c-1" clubName="Riverside BC" now={ASOF} runner={o.runnerOverride ?? runner} />} />
           } />
         </Routes>
       </MemoryRouter>
@@ -146,5 +151,39 @@ describe("RowersPageV2", () => {
   test("anAddressForARowerOpensThePanelOnLoad", async () => {
     open("new", "/rowers/ann");
     expect(await screen.findByText("Rower page for Ann Archer")).toBeInTheDocument();
+  });
+
+  const cellsOf = (name: string) => within(screen.getByRole("link", { name }).closest("tr") as HTMLElement).getAllByRole("cell").map((c) => c.textContent);
+
+  test("aNonCoxWithNoErgPostsSaysNoErgPostsInPredictedAndChange", async () => {
+    open("new", "/rowers", { benSide: "bow" });
+    await screen.findByRole("table");
+    const cells = cellsOf("Ben Brook");
+    expect(cells.slice(2, 4)).toEqual(["No erg posts yet", "No erg posts yet"]);
+  });
+
+  test("aRowerWithPostsButNoPredictionSaysNotRecorded", async () => {
+    open("new", "/rowers", { runnerOverride: async () => new Map() });
+    await screen.findByRole("table");
+    expect(cellsOf("Ann Archer").slice(2, 4)).toEqual(["Not recorded", "Not recorded"]);
+  });
+
+  test("whenNextWeekCannotBeReadTheAnsweredCellsSayNotLoaded", async () => {
+    open("new", "/rowers", { nextWeekFails: true });
+    await screen.findByRole("table");
+    expect(cellsOf("Ann Archer")[6]).toBe("Not loaded");
+    expect(cellsOf("Ben Brook")[6]).toBe("Not loaded");
+  });
+
+  test("clickingAnywhereOnARowOpensThatRower", async () => {
+    open("new");
+    const cell = within((await screen.findByRole("link", { name: "Ben Brook" })).closest("tr") as HTMLElement).getAllByRole("cell")[0];
+    fireEvent.click(cell);
+    expect(screen.getByTestId("where").textContent).toBe("/rowers/ben");
+  });
+
+  test("aRowerInTheAddressWhoIsNotInTheRosterSaysSo", async () => {
+    open("new", "/rowers/nobody");
+    expect(await screen.findByText("That rower isn’t in your club.")).toBeInTheDocument();
   });
 });

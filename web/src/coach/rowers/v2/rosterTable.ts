@@ -45,7 +45,7 @@ function keyOf(row: RosterRow, column: RosterColumn): number | string | null {
     case "name":
       return row.name;
     case "group":
-      return ROWER_GROUPS.indexOf(row.group);
+      return row.group === "notSet" ? null : ROWER_GROUPS.indexOf(row.group);
     case "side":
       return row.side;
     case "predicted2k":
@@ -61,7 +61,7 @@ function keyOf(row: RosterRow, column: RosterColumn): number | string | null {
   }
 }
 
-const byName = (a: RosterRow, b: RosterRow) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+const byName = (a: RosterRow, b: RosterRow) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || a.id.localeCompare(b.id);
 
 /** A new list in order: a row with no value in the column goes last in either direction, ties by name. */
 export function sortRoster(rows: RosterRow[], by: RosterColumn, dir: "asc" | "desc"): RosterRow[] {

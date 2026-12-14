@@ -28,6 +28,7 @@ describe("display helpers", () => {
     expect(missingText("none")).toBe("Nothing yet");
     expect(missingText("notRecorded")).toBe("Not recorded");
     expect(missingText("na")).toBe("—");
+    expect(missingText("notLoaded")).toBe("Not loaded");
   });
 
   it("periodText uses a day range within one month and full dates across months", () => {

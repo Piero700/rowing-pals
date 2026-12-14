@@ -4,7 +4,7 @@
 import { roundHalfAway } from "../rules/coachingRules";
 
 /** Why a value is absent: nothing has happened yet, it was never recorded, or it doesn't apply to this row. */
-export type MissingReason = "none" | "notRecorded" | "na";
+export type MissingReason = "none" | "notRecorded" | "na" | "notLoaded";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
@@ -36,6 +36,8 @@ export function missingText(reason: MissingReason, what?: string): string {
       return "Not recorded";
     case "na":
       return "—";
+    case "notLoaded":
+      return "Not loaded";
   }
 }
 

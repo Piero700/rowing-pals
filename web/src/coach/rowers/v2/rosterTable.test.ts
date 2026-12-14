@@ -16,10 +16,10 @@ describe("sortRoster", () => {
     expect(ids(sortRoster(rows, "name", "desc"))).toEqual(["c", "b", "a"]);
   });
 
-  test("groupSortsInTheGroupOrderBothWays", () => {
+  test("groupSortsInTheGroupOrderBothWaysWithNotSetLast", () => {
     const rows = [row("n", "Nia", { group: "noviceWomen" }), row("s", "Sam", { group: "seniorMen" }), row("x", "Xan", { group: "notSet" })];
     expect(ids(sortRoster(rows, "group", "asc"))).toEqual(["s", "n", "x"]);
-    expect(ids(sortRoster(rows, "group", "desc"))).toEqual(["x", "n", "s"]);
+    expect(ids(sortRoster(rows, "group", "desc"))).toEqual(["n", "s", "x"]);
   });
 
   test("sideSortsBothWaysWithNoSideLast", () => {
@@ -66,6 +66,12 @@ describe("sortRoster", () => {
     const rows = [row("b", "Ben", { ergM: 10_000 }), row("a", "Ann", { ergM: 10_000 }), row("c", "Cal", { ergM: 10_000 })];
     expect(ids(sortRoster(rows, "ergKm", "asc"))).toEqual(["a", "b", "c"]);
     expect(ids(sortRoster(rows, "ergKm", "desc"))).toEqual(["a", "b", "c"]);
+  });
+
+  test("namesAndTiesIgnoreCase", () => {
+    const rows = [row("b", "ben"), row("a", "Ann"), row("c", "Cal", { ergM: 5 }), row("d", "ANN", { ergM: 5 })];
+    expect(ids(sortRoster(rows, "name", "asc"))).toEqual(["a", "d", "b", "c"]);
+    expect(ids(sortRoster(rows.filter((r) => r.ergM === 5), "ergKm", "asc"))).toEqual(["d", "c"]);
   });
 
   test("sortingDoesNotChangeTheRowsGiven", () => {

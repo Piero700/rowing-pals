@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { links } from "../../calendar/calendarLinks";
 import { changeText } from "../../compare/compareRules";
 import { durationMsText } from "../../rules/coachingRules";
@@ -10,8 +10,11 @@ export type RosterSortState = { by: RosterColumn; dir: "asc" | "desc" };
 
 const sideText = (side: string | null) => (side === null ? missingText("na") : side.charAt(0).toUpperCase() + side.slice(1));
 
+/** Why a non-cox rower has no predicted 2k or change: no erg posts yet, or posts but nothing to show. */
+const unknown = (row: RosterRow) => (row.hasErgPosts ? missingText("notRecorded") : missingText("none", "erg posts"));
+
 /** What each column's cell says for a row. */
-function cellText(row: RosterRow, column: RosterColumn): string {
+function cellText(row: RosterRow, column: RosterColumn, answersLoaded: boolean): string {
   switch (column) {
     case "name":
       return row.name;
@@ -20,22 +23,23 @@ function cellText(row: RosterRow, column: RosterColumn): string {
     case "side":
       return sideText(row.side);
     case "predicted2k":
-      return row.cox || row.predicted2kMs === null ? missingText("na") : durationMsText(row.predicted2kMs);
+      return row.cox ? missingText("na") : row.predicted2kMs !== null ? durationMsText(row.predicted2kMs) : unknown(row);
     case "change":
-      return row.cox || row.changeSeconds === null ? missingText("na") : changeText(row.changeSeconds);
+      return row.cox ? missingText("na") : row.changeSeconds !== null ? changeText(row.changeSeconds) : unknown(row);
     case "attendance":
       return partsText(row.attendance.attended, row.attendance.set);
     case "ergKm":
       return row.hasErgPosts ? kmText(row.ergM) : missingText("none", "erg posts");
     case "answered":
-      return row.answered === null ? missingText("na") : row.answered ? "Yes" : "No";
+      return !answersLoaded ? missingText("notLoaded") : row.answered === null ? missingText("na") : row.answered ? "Yes" : "No";
   }
 }
 
 /** The Rowers table (new version): a sortable heading is a button; a row's name opens that rower in the panel. */
 export function RosterTable(
-  { rows, sort, onSort, selectedId }: { rows: readonly RosterRow[]; sort: RosterSortState; onSort: (column: RosterColumn) => void; selectedId: string | null },
+  { rows, sort, onSort, selectedId, answersLoaded = true }: { rows: readonly RosterRow[]; sort: RosterSortState; onSort: (column: RosterColumn) => void; selectedId: string | null; answersLoaded?: boolean },
 ) {
+  const navigate = useNavigate();
   return (
     <div className="cmp-card cmp-table-scroll">
       <table className="cmp-table rt-table">
@@ -59,13 +63,14 @@ export function RosterTable(
           {rows.map((r) => {
             const selected = r.id === selectedId;
             return (
-              <tr key={r.id} className={selected ? "cmp-row rt-row rt-row-selected" : "cmp-row rt-row"} aria-current={selected ? "true" : undefined}>
+              <tr key={r.id} className={selected ? "cmp-row rt-row rt-row-selected" : "cmp-row rt-row"} aria-current={selected ? "true" : undefined}
+                onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) navigate(links.rower(r.id)); }}>
                 <th scope="row" className="cmp-name-cell">
                   <Link className="cmp-name" to={links.rower(r.id)}>{r.name}</Link>
                   {r.cox && <span className="cmp-tag">Cox</span>}
                 </th>
                 {ROSTER_COLUMNS.slice(1).map((c) => (
-                  <td key={c} className="cmp-td num">{cellText(r, c)}</td>
+                  <td key={c} className="cmp-td num">{cellText(r, c, answersLoaded)}</td>
                 ))}
               </tr>
             );

@@ -144,7 +144,7 @@ export function RowersPageV2(
           {rows.length === 0 ? (
             <p className="cal-note">{activeSquad === null ? "Nobody who rows is in your club yet." : "Nobody is in this squad yet."}</p>
           ) : (
-            <RosterTable rows={rows} sort={sort} onSort={onSort} selectedId={openId || null} />
+            <RosterTable rows={rows} sort={sort} onSort={onSort} selectedId={openId || null} answersLoaded={loaded.nextWeek !== null} />
           )}
           <p className="cal-note rc-centre">Predictions and flags come from the Pace Engine.</p>
         </>
