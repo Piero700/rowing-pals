@@ -191,6 +191,64 @@ describe("a workout's results", () => {
     expect(screen.queryByText("Workout old")).toBeNull();
   });
 
+  it("says No target yet only once the predictions have settled", async () => {
+    let settle: (v: Awaited<ReturnType<typeof runner>>) => void = () => {};
+    svc.loadWorkout.mockResolvedValue(workout({ pieces: [{ ...piece, splitMs: null }] }));
+    render(
+      <MemoryRouter>
+        <ResultsPage workoutId="w1" clubId="c-1" clubName={null} now={NOW} onChanged={() => {}}
+          runner={() => new Promise((r) => { settle = r; })} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Working out targets…")).toBeInTheDocument();
+    expect(screen.queryByText(/No target yet/)).toBeNull();
+    settle(await runner(rosterData(), [new Date(2026, 11, 16)]));
+    expect((await screen.findAllByText(/No target yet/)).length).toBe(2);
+  });
+
+  it("a failed prediction run shows the alert and — for Auto targets, not No target yet", async () => {
+    svc.loadWorkout.mockResolvedValue(workout({ pieces: [{ ...piece, splitMs: null }] }));
+    render(
+      <MemoryRouter>
+        <ResultsPage workoutId="w1" clubId="c-1" clubName={null} now={NOW} onChanged={() => {}}
+          runner={() => Promise.reject(new Error("engine broke"))} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Targets couldn’t be worked out. engine broke");
+    expect((await screen.findAllByText("Target — /500m · rate 26–28")).length).toBe(4);
+    expect(screen.queryByText(/No target yet/)).toBeNull();
+  });
+
+  it("twentyRepsStayInOneFocusableRow", async () => {
+    const many = { ...piece, reps: 20 };
+    svc.linkedSessions.mockResolvedValue([{ userId: ann, workoutId: "w1", segments: Array.from({ length: 20 }, (_, i) => seg(i, 101_000)) }]);
+    open(workout({ pieces: [many] }));
+    await screen.findByText("Showing 4 of 4.");
+    const row = screen.getByRole("group", { name: "Ann Archer’s reps" });
+    expect(row).toHaveAttribute("tabindex", "0");
+    expect(row).toHaveClass("rs-reps-row");
+    expect(row.querySelectorAll(".rs-rep")).toHaveLength(20);
+  });
+
+  it("Try again shows with the alert after a failed reload and after a failed delete", async () => {
+    open();
+    await screen.findByText("Showing 4 of 4.");
+    svc.deleteWorkout.mockRejectedValueOnce(new Error("not allowed"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t delete the workout. not allowed");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(svc.deleteWorkout).toHaveBeenCalledTimes(2));
+  });
+
+  it("Delete says what the iPhone says, and Open notepad goes to the notepad", async () => {
+    open();
+    await screen.findByText("Showing 4 of 4.");
+    expect(screen.getByRole("link", { name: "Open notepad" })).toHaveAttribute("href", "/notepad?workout=w1");
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("It disappears for everyone it was set for. Sessions already linked to it stay, unlinked.");
+  });
+
   it("keeps Edit and asks before deleting", async () => {
     const onChanged = open();
     await screen.findByText("Showing 4 of 4.");

@@ -46,11 +46,13 @@ export function ResultsPage({
   const [asking, setAsking] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<"load" | "delete">("load");
 
   // Only the latest load applies: an answer for another workout, or an earlier try, is dropped.
   useEffect(() => {
     let current = true;
     setError(null);
+    setFailed("load");
     (async () => {
       try {
         const db = client ?? getSupabase();
@@ -77,9 +79,9 @@ export function ResultsPage({
 
   const rows = useMemo(
     () => (fresh && settled
-      ? resultRows({ workout: fresh.workout, audience: fresh.audience, sessions: fresh.sessions, roster: fresh.roster, predictions, today })
+      ? resultRows({ workout: fresh.workout, audience: fresh.audience, sessions: fresh.sessions, roster: fresh.roster, predictions, today, predictionsFailed: predictionError !== null })
       : null),
-    [fresh, settled, predictions, today],
+    [fresh, settled, predictions, today, predictionError],
   );
 
   async function remove() {
@@ -90,6 +92,7 @@ export function ResultsPage({
       onChanged();
       navigate(links.workouts);
     } catch (e) {
+      setFailed("delete");
       setError(`Couldn’t delete the workout. ${message(e)}`.trim());
     } finally {
       setBusy(false);
@@ -108,7 +111,9 @@ export function ResultsPage({
     <section className="coach-page pe-page rs-page">
       {error && <p className="form-error" role="alert">{error}</p>}
       {!workout && !error && <p className="form-notice" aria-busy="true">Loading…</p>}
-      {!workout && error && <button type="button" className="cal-pill-button" onClick={() => setTries((n) => n + 1)}>Try again</button>}
+      {error && (
+        <button type="button" className="cal-pill-button" onClick={() => (failed === "delete" ? void remove() : setTries((n) => n + 1))}>Try again</button>
+      )}
       {workout && (
         <>
           <div className="rs-card">
@@ -129,6 +134,7 @@ export function ResultsPage({
           <div className="wk-actions rs-actions">
             <button type="button" className="cal-pill-button" onClick={() => setSharing(true)}>Share workout</button>
             <Link className="cal-pill-button" to={links.editWorkout(workout.id)}>Edit</Link>
+            <Link className="cal-pill-button" to={links.notepad(workout.id)}>Open notepad</Link>
             <button type="button" className="bt-delete" disabled={busy} onClick={() => setAsking(true)}>Delete</button>
           </div>
 
@@ -154,7 +160,7 @@ export function ResultsPage({
         </>
       )}
       {asking && workout && (
-        <SeriesChoice title={`Delete ${workout.title}?`} message="It comes off the list, and off every rower’s Feed."
+        <SeriesChoice title={`Delete ${workout.title}?`} message="It disappears for everyone it was set for. Sessions already linked to it stay, unlinked."
           choices={[{ label: "Delete", destructive: true, onChoose: () => void remove() }]}
           dismissLabel="Cancel" onDismiss={() => setAsking(false)} />
       )}
@@ -204,7 +210,10 @@ function RowerResult({ row, hasPieces, wide }: { row: ResultRow; hasPieces: bool
         <StatusChip row={row} />
       </Link>
       {showsReps && (
-        <div className={wide ? "rs-reps rs-reps-row" : "rs-reps rs-reps-grid"}>
+        <div
+          className={wide ? "rs-reps rs-reps-row" : "rs-reps rs-reps-grid"}
+          {...(wide ? { role: "group", tabIndex: 0, "aria-label": `${row.name}’s reps` } : {})}
+        >
           {row.reps.map((rep) => <Rep key={rep.index} rep={rep} />)}
         </div>
       )}

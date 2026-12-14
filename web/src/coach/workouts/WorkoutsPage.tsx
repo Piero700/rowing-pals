@@ -171,7 +171,7 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
         <Link className="cal-pill-button" to={links.newWorkout(parseDay(todayText) ?? new Date())}>New land session</Link>
       </div>
       {asking && (
-        <SeriesChoice title={`Delete ${asking.workout.title}?`} message="It comes off the list, and off every rower’s Feed."
+        <SeriesChoice title={`Delete ${asking.workout.title}?`} message="It disappears for everyone it was set for. Sessions already linked to it stay, unlinked."
           choices={[{ label: "Delete", destructive: true, onChoose: () => void remove(asking) }]}
           dismissLabel="Cancel" onDismiss={() => setAsking(null)} />
       )}

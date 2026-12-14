@@ -1216,14 +1216,14 @@ this session** on, one who posted some reps, and one who posted nothing. Set one
      with who it is for, then (if the pieces have them) **rest** and **rate**, and your notes for rowers.
    - [ ] Three figures sit under it: **done**, **partly** and **absent** (on a workout that is today or later the third
      reads **not yet**).
-   - [ ] Below are three buttons: **Share workout**, **Edit** and **Delete**, then a switch with **All <n>**, **Done** and
+   - [ ] Below are four buttons: **Share workout**, **Edit**, **Open notepad** (it opens the notepad page, built in 4.4) and **Delete**, then a switch with **All <n>**, **Done** and
      **Absent**.
 2. **A row per rower.** Look at **Splits against target** and **− faster · + slower** beside it.
    - [ ] Done rowers are first, then partly (shown as **2 of 4**), then not yet / **Absent**, each group by name. Each row
      has the rower's initials, their name, and **Target 1:42.0 /500m · rate 26–28**.
    - [ ] A rower who posted nothing has no cells, only **Absent**.
    - [ ] On the laptop every rep of a rower is in **one row**, side by side (with a sideways scroll if there are too many
-     for the width). Narrow the window below 1,024 px: the cells wrap into three columns, as on the phone.
+     for the width; click in the row and use the left and right arrow keys). Narrow the window below 1,024 px: the cells wrap into three columns, as on the phone.
 3. **Against target.** Look at a rower's cells.
    - [ ] Each cell shows the rep's split to the tenth (**1:41.0**) and under it how far from target: **−1.0** in green when
      faster or on target (**+0.0**), **+1.0** in red when slower. A rep they didn't row is **—**.
@@ -1239,10 +1239,13 @@ this session** on, one who posted some reps, and one who posted nothing. Set one
 6. **Absent after the day.** Open a workout set for today, then one from last week.
    - [ ] Today's says **not yet** and **Not yet**. Last week's says **absent** and **Absent**. (Leave the page open past
      midnight, then switch to another tab and back: today's turns to **absent**.)
+6a. **A long workout.** Open a workout with 20 or more reps (for example 20 × 250 m) that a rower has rowed.
+   - [ ] That rower's reps are in one row, which scrolls sideways; press Tab until the row is outlined, then the arrow
+     keys scroll it. Narrow the window: the cells wrap into three columns and none run off the edge.
 7. **Open a rower.** Click a rower's name.
    - [ ] Their page opens (**Rowers**).
 8. **Delete asks first.** Click **Delete**.
-   - [ ] A box asks **Delete <title>?**. **Cancel** leaves it. **Delete** removes it and you land on the Workouts list.
+   - [ ] A box asks **Delete <title>?** and says **It disappears for everyone it was set for. Sessions already linked to it stay, unlinked.** **Cancel** leaves it. **Delete** removes it and you land on the Workouts list.
 9. **Errors.** Turn the laptop's Wi-Fi off and click a workout's card.
    - [ ] A red message says **Couldn’t load this workout.** with the reason, and a **Try again** button which works once
      Wi-Fi is back.

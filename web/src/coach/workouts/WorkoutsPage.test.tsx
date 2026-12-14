@@ -91,7 +91,7 @@ describe("the Workouts page", () => {
 
   it("Open notepad is on today's workout only, and Notebook sits under Past", async () => {
     await open();
-    const links = screen.getAllByRole("link", { name: "Open notepad" });
+    const links = within(document.querySelector(".wk-list") as HTMLElement).getAllByRole("link", { name: "Open notepad" });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute("href", "/notepad?workout=w-today");
     expect(screen.getByRole("link", { name: /Notebook/ })).toHaveAttribute("href", "/notepad/notebook");
@@ -199,7 +199,7 @@ describe("the Workouts page", () => {
       document.dispatchEvent(new Event("visibilitychange"));
       await waitFor(() => expect(screen.queryByRole("heading", { level: 2, name: "Today" })).toBeNull());
       expect(titles("Past")).toContain("Today’s steady");
-      expect(screen.queryByRole("link", { name: "Open notepad" })).toBeNull();
+      expect(within(document.querySelector(".wk-list") as HTMLElement).queryByRole("link", { name: "Open notepad" })).toBeNull();
     } finally {
       vi.useRealTimers();
     }

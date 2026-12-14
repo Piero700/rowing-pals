@@ -29,12 +29,14 @@ export type ResultFilter = "all" | "done" | "notYet";
 const order = (s: WorkoutStatus): number => (s.kind === "done" ? 0 : s.kind === "partly" ? 1 : s.kind === "notYet" ? 2 : 3);
 
 /** The first piece's target for this rower, and the workout's rate band. A rower with no showable prediction has the iPhone's "No target yet" wording. */
-function targetText(workout: CoachWorkout, twoK: number | null): string {
+function targetText(workout: CoachWorkout, twoK: number | null, predictionsFailed: boolean): string {
   const pieces = workout.pieces ?? [];
   const parts: string[] = [];
   if (pieces.length > 0) {
     const target = targetSplitMs(pieces[0], zone(workout), twoK);
-    parts.push(target === null ? "No target yet: not enough sessions for a prediction" : `Target ${splitTenthsText(target)} /500m`);
+    // When the run itself failed the missing target is the failure's, not a lack of sessions.
+    if (target !== null) parts.push(`Target ${splitTenthsText(target)} /500m`);
+    else parts.push(predictionsFailed ? "Target — /500m" : "No target yet: not enough sessions for a prediction");
   }
   const rate = rateText(pieces);
   if (rate !== null) parts.push(`rate ${rate}`);
@@ -50,8 +52,10 @@ export function resultRows(o: {
   roster: RosterData;
   predictions: ReadonlyMap<string, ReadonlyMap<string, Prediction | null>>;
   today: string;
+  /** The prediction run failed: Auto targets show "—" (the page shows why). */
+  predictionsFailed?: boolean;
 }): ResultRow[] {
-  const { workout, audience, sessions, roster, predictions, today } = o;
+  const { workout, audience, sessions, roster, predictions, today, predictionsFailed = false } = o;
   const pieces = workout.pieces ?? [];
   const wanted = pieces.flatMap((p) => Array.from({ length: Math.max(1, p.reps) }, () => p));
   const marks = statuses(workout, audience, sessions, today);
@@ -65,7 +69,7 @@ export function resultRows(o: {
       id: rower.id,
       name: rower.display_name,
       status: marks.get(rower.id) ?? { kind: "notYet" },
-      targetText: targetText(workout, twoK),
+      targetText: targetText(workout, twoK, predictionsFailed),
       reps: wanted.map((piece, index) => ({
         index, splitMs: rowed[index]?.splitMs ?? null, targetMs: targetSplitMs(piece, zoneName, twoK),
       })),
