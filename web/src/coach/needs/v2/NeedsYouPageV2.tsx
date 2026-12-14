@@ -126,6 +126,12 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
   })();
   const shown = linesFor(scoped, filter);
 
+  // The totals count only the rowers in view (the Getting faster tally comes from the shared context and stays club-wide).
+  const totalsData = data && view !== null ? { ...data, members: data.members.filter((m) => team.squadsOf(m.id).some((id) => view.has(id))) } : data;
+  const coachName = effective.coach === "me" ? "Me" : team.coaches.find((c) => c.id === effective.coach)?.name;
+  const squadName = team.squads.find((x) => x.id === effective.squad)?.name;
+  const showing = [coachName, squadName].filter((x): x is string => !!x).join(" · ") || null;
+
   async function change(line: NeedLine, write: (sb: SupabaseClient) => Promise<void>) {
     if (!clubId) return;
     setAssignError(null);
@@ -173,8 +179,9 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
         <>
           {progress.note && <p className="cal-error" role="alert">{progress.note}</p>}
           {progress.status === "loading" && <p className="cal-note" aria-busy="true">Working out who isn’t getting faster…</p>}
+          {showing !== null && <p className="cal-note ny-showing">{`Showing: ${showing}`}</p>}
           <div className="ny-totals">
-            {totals(data, needs.lines, today, { status: progress.status, tally: progress.tally }).map((t) => (
+            {totals(totalsData, filterLines(needs.lines, view, team.squadsOf), today, { status: progress.status, tally: progress.tally }).map((t) => (
               <TotalCard key={t.filter} total={{ ...t, value: t.value === "–" ? "—" : t.value }} picked={filter === t.filter} onPick={() => setFilter(filter === t.filter ? "all" : t.filter)} />
             ))}
           </div>

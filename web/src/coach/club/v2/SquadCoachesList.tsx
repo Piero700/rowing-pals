@@ -37,7 +37,6 @@ export function SquadCoachesList({ clubId, client }: { clubId: string; client?: 
           key={squad.id}
           squadId={squad.id} squadName={squad.name} coaches={team.coaches}
           chosen={team.squadCoaches.get(squad.id) ?? []}
-          kept={(team.storedSquadCoaches.get(squad.id) ?? []).filter((id) => !nameOf.has(id))}
           client={client} onSaved={team.reload} onClose={() => setEditing(null)}
         />
       )}

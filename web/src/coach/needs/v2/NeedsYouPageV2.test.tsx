@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { NeedsYouProvider } from "../NeedsYouContext";
@@ -231,5 +231,26 @@ describe("Needs you coach and squad filters and assigned follow-ups", () => {
     fireEvent.change(await screen.findByRole("combobox", { name: "Assign Ben Carter to…" }), { target: { value: "u-sam" } });
     expect(await screen.findByRole("alert")).toHaveTextContent("This needs the latest database update.");
     expect(screen.getByText("Ben Carter")).toBeInTheDocument();
+  });
+
+  test("theTotalsFollowTheFilterAndASmallLineSaysWhatIsShown", async () => {
+    team.loadSquads.mockResolvedValue([squad("s1", "Senior men", ["ben"]), squad("s2", "Novice women", ["amy"])]);
+    openAt("/");
+    await screen.findByText("Ben Carter");
+    const attendance = () => screen.getByRole("button", { name: /Attendance/ });
+    expect(within(attendance()).getByText("0%")).toBeInTheDocument();
+    expect(screen.queryByText(/^Showing:/)).toBeNull();
+    cleanup();
+    openAt("/?squad=s1");
+    await screen.findByText("Ben Carter");
+    await waitFor(() => expect(within(attendance()).getByText("—")).toBeInTheDocument());
+    expect(screen.getByText("Showing: Senior men")).toBeInTheDocument();
+  });
+
+  test("theShowingLineNamesTheCoachAndTheSquad", async () => {
+    team.loadClubMembers.mockResolvedValue(people);
+    team.loadSquads.mockResolvedValue([squad("s1", "Senior men", ["ben"])]);
+    openAt("/?coach=me&squad=s1");
+    expect(await screen.findByText("Showing: Me · Senior men")).toBeInTheDocument();
   });
 });

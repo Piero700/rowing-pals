@@ -184,8 +184,8 @@ describe("Squad coaches in the Squads card", () => {
     expect(within(dialog).queryByRole("checkbox", { name: ines.displayName })).toBeNull();
     fireEvent.click(within(dialog).getByRole("checkbox", { name: joe.displayName }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    // Someone stored for the squad who isn't a coach now is kept, not dropped.
-    await waitFor(() => expect(coachSvc.setSquadCoaches).toHaveBeenCalledWith(expect.anything(), "s1", ["u-sam", joe.id, "u-gone"]));
+    // The database refuses anyone who isn't a coach now, so the stored ex-coach (u-gone) is not sent.
+    await waitFor(() => expect(coachSvc.setSquadCoaches).toHaveBeenCalledWith(expect.anything(), "s1", ["u-sam", joe.id]));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Coaches of Seniors" })).toBeNull());
   });
 

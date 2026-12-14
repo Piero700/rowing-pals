@@ -7,16 +7,15 @@ import type { Named } from "../../shared/useCoachingTeam";
 import { setSquadCoaches } from "../coachingTeamService";
 
 /** Which coaches look after a squad (decision 125): the club's coaches as checkboxes, saved through `set_squad_coaches`
- * (owners and co-owners only). `kept` are coach ids stored for the squad who aren't coaches now: the database holds those
- * rows on purpose, so a save sends them along. The choice stays on screen when the database refuses the save. */
+ * (owners and co-owners only). Only current coaches are sent: the database refuses anyone else, so saving a squad that still
+ * had a former coach's row drops that row. The choice stays on screen when the database refuses the save. */
 export function SquadCoachesDialog({
-  squadId, squadName, coaches, chosen, kept, client, onSaved, onClose,
+  squadId, squadName, coaches, chosen, client, onSaved, onClose,
 }: {
   squadId: string;
   squadName: string;
   coaches: readonly Named[];
   chosen: readonly string[];
-  kept: readonly string[];
   client?: SupabaseClient;
   /** Runs after a save, before the dialog closes: the page reads again. */
   onSaved: () => void;
@@ -40,7 +39,7 @@ export function SquadCoachesDialog({
     setBusy(true);
     setError(null);
     try {
-      await setSquadCoaches(client ?? getSupabase(), squadId, [...picked, ...kept.filter((id) => !picked.has(id))]);
+      await setSquadCoaches(client ?? getSupabase(), squadId, [...picked]);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Couldn’t save the coaches.");
       setBusy(false);

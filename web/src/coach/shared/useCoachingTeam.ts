@@ -23,8 +23,6 @@ export interface CoachingTeam {
   squads: ClubSquad[];
   /** Squad id → current coaches only: a coach id that isn't a coach now is dropped. */
   squadCoaches: Map<string, string[]>;
-  /** The same as stored, former coaches included: what a save must keep (the database holds those rows on purpose). */
-  storedSquadCoaches: Map<string, string[]>;
   followUps: Map<string, FollowUpAssignment>;
   /** Squad ids by rower. */
   squadsOf: (rowerId: string) => string[];
@@ -68,7 +66,7 @@ export function useCoachingTeam(clubId: string | null | undefined, client?: Supa
       }
       setState({
         ready: true, myId: me?.id ?? "", canManage: me?.role === "owner" || me?.role === "co_owner", coaches,
-        people: new Map(members.map((m) => [m.id, m.displayName])), squads, squadCoaches, storedSquadCoaches: rawCoaches, followUps,
+        people: new Map(members.map((m) => [m.id, m.displayName])), squads, squadCoaches, followUps,
       });
     })();
     return () => {
@@ -79,7 +77,7 @@ export function useCoachingTeam(clubId: string | null | undefined, client?: Supa
   const reload = useCallback(() => setTries((n) => n + 1), []);
   return useMemo<CoachingTeam>(() => {
     const base = state ?? {
-      ready: false, myId: "", canManage: false, coaches: [], people: new Map(), squads: [], squadCoaches: new Map(), storedSquadCoaches: new Map(), followUps: new Map(),
+      ready: false, myId: "", canManage: false, coaches: [], people: new Map(), squads: [], squadCoaches: new Map(), followUps: new Map(),
     };
     const memberOf = new Map<string, string[]>();
     for (const s of base.squads) for (const id of s.memberIds) memberOf.set(id, [...(memberOf.get(id) ?? []), s.id]);
