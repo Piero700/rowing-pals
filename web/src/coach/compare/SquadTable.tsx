@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { links } from "../calendar/calendarLinks";
 import { durationMsText } from "../rules/coachingRules";
 import type { RosterData } from "../predictions/rosterData";
+import { dayMonth } from "../rowers/dayMonth";
 import { PredictionExplainer } from "../rowers/v2/PredictionExplainer";
 import type { SquadPredictions } from "../predictions/computePredictions";
 import { NEEDS } from "../tokens";
@@ -36,7 +37,7 @@ function Breakdown({ row, period, predictions, data }: { row: CompareRow; period
         </ul>
       )}
       {prediction && (
-        <PredictionExplainer prediction={prediction} history={row.history} today={period.to} rowerId={row.id}
+        <PredictionExplainer prediction={prediction} history={row.history} today={period.to} rowerId={row.id} prefix={`On ${dayMonth(period.to)}: `}
           postIds={new Set((data?.sessions ?? []).filter((s) => s.user_id === row.id).map((s) => s.id))} />
       )}
     </div>

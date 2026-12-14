@@ -120,7 +120,7 @@ export function RowerPageV2(
           <button type="button" className="cal-text-button" onClick={() => setTries(tries + 1)}>Try again</button>
         </div>
       )}
-      {!extras && !error && tab !== "notes" && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {!extras && !error && (tab === "overview" || tab === "tests") && <p className="cal-note" aria-busy="true">Loading…</p>}
 
       {tab === "overview" && (
         <>
@@ -160,6 +160,7 @@ export function RowerPageV2(
           <div className="rp-column">
             <Section title="Effort trend"><EffortCard rower={rower} detail={detail} /></Section>
             {extras && <Section title="Posts"><PostsGrid posts={extras.posts} rowerId={rower.id} /></Section>}
+            {!extras && !error && <p className="cal-note" aria-busy="true">Loading posts…</p>}
           </div>
         </div>
       )}

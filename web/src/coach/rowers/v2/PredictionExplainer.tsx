@@ -22,13 +22,13 @@ const sizeText = (p: SessionInput): string => {
 /** What a predicted 2k is made from (decision 125): one line, opening to the pieces behind it. `postIds` are the
  *  rower's sessions, so a piece can link to its post; a typed-in score links to the Tests tab. */
 export function PredictionExplainer(
-  { prediction, history, today, rowerId, postIds }:
-  { prediction: Prediction; history: SessionInput[]; today: Date; rowerId: string; postIds: ReadonlySet<string> },
+  { prediction, history, today, rowerId, postIds, prefix = "" }:
+  { prediction: Prediction; history: SessionInput[]; today: Date; rowerId: string; postIds: ReadonlySet<string>; prefix?: string },
 ) {
   const [open, setOpen] = useState(false);
   const listId = useId();
   const explanation = explainPrediction(prediction, history, today);
-  const text = explanationText(explanation);
+  const text = `${prefix}${explanationText(explanation)}`;
   if (explanation.pieces === 0) return <p className="rc-meta pe-explain">{text}</p>;
   const pieces = explainedPieces(history, today);
   return (

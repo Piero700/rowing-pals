@@ -94,6 +94,14 @@ describe("RowerPageV2", () => {
     expect(screen.getByText("Posts")).toBeInTheDocument();
   });
 
+  test("theTrainingTabShowsItsChartsAtOnceAndOnlyPostsWaitToLoad", async () => {
+    rowerPosts.mockReset().mockReturnValue(new Promise(() => {}));
+    open("/rowers/ann/training");
+    expect(screen.getByText("Weekly volume · 8 weeks")).toBeInTheDocument();
+    expect(screen.getByText("Loading posts…")).toBeInTheDocument();
+    expect(screen.queryByText("Loading…")).toBeNull();
+  });
+
   test("anUnknownTabGoesToOverview", async () => {
     open("/rowers/ann/bogus");
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/rowers/ann"));

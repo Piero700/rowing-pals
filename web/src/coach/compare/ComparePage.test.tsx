@@ -317,7 +317,7 @@ describe("ComparePage", () => {
       return document.getElementById("cmp-breakdown-ann") as HTMLElement;
     };
     const newBreakdown = within(await inVersion("new"));
-    fireEvent.click(newBreakdown.getByRole("button", { name: /^From \d+ pieces?, .* · High confidence$/ }));
+    fireEvent.click(newBreakdown.getByRole("button", { name: /^On 7 Oct: From \d+ pieces?, .* · High confidence$/ }));
     const hrefs = newBreakdown.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/rowers/ann/post/s1");
     cleanup();
