@@ -10,6 +10,7 @@ import { RegisterPage } from "../calendar/RegisterPage";
 import { ShareWeekPage } from "../share/ShareWeekPage";
 import { WhosAvailablePage } from "../calendar/WhosAvailablePage";
 import { BoatsPage } from "../boats/BoatsPage";
+import { ChallengesPage } from "../challenges/ChallengesPage";
 import { ClubPage } from "../club/ClubPage";
 import { ComparePage } from "../compare/ComparePage";
 import { WorkoutsPage } from "../workouts/WorkoutsPage";
@@ -88,7 +89,8 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
               <Route path="/notepad" element={<NotepadRoute clubId={clubId} />} />
               <Route path="/notepad/notebook" element={<NotebookPage clubId={clubId} />} />
               <Route path="/notepad/notebook/rower/:id" element={<NotebookRowerRoute clubId={clubId} />} />
-              <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} onClubGone={onClubChanged} />} />
+              <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} onClubGone={onClubChanged} onClubChanged={onClubChanged} />} />
+              <Route path="/challenges/*" element={<ChallengesPage clubId={clubId} />} />
               <Route path="/calendar/register/:id" element={<RegisterPage />} />
               <Route path="/calendar/:day" element={<CalendarPage clubId={clubId} />} />
             </>

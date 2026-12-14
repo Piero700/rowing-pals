@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalised as normalisedUsername } from "../../rules/username";
-import { clubRoleFromDatabase, clubRoleRank, type ClubRole } from "../rules/clubRole";
+import { clubFocusFromDatabase, clubRoleFromDatabase, clubRoleRank, type ClubRole } from "../rules/clubRole";
+import { tidied } from "../rules/clubNameRules";
 
 export type JoinPolicy = "open" | "approval" | "invite";
 
@@ -237,3 +238,58 @@ export async function createSquad(client: SupabaseClient, name: string): Promise
 
 export const renameSquad = (client: SupabaseClient, squadId: string, name: string) => call(client, "rename_squad", { p_squad: squadId, p_name: name }).then(() => undefined);
 export const deleteSquad = (client: SupabaseClient, squadId: string) => call(client, "delete_squad", { p_squad: squadId }).then(() => undefined);
+
+// MARK: - Club details and verification (ClubService.swift; decisions 25, 98)
+
+/** The club's own row (Club.swift): what Edit club shows and changes. */
+export interface ClubDetails {
+  id: string;
+  name: string;
+  description: string | null;
+  location: string | null;
+  policy: JoinPolicy;
+  focus: string;
+  isVerified: boolean;
+}
+
+export async function loadClubDetails(client: SupabaseClient, clubId: string): Promise<ClubDetails> {
+  const { data, error } = await client.from("clubs").select("*").eq("id", clubId).single();
+  if (error) throw error;
+  const r = data as { id: string; name: string; description: string | null; location: string | null; join_policy: string | null; focus: string | null; is_verified: boolean | null };
+  return {
+    id: r.id,
+    name: r.name,
+    description: r.description ?? null,
+    location: r.location ?? null,
+    policy: joinPolicyChoices.find((c) => c.value === r.join_policy)?.value ?? "open",
+    // A focus the app no longer offers reads as All rowing (Club.swift).
+    focus: clubFocusFromDatabase(r.focus ?? "") ?? clubFocusChoices[0],
+    isVerified: r.is_verified ?? false,
+  };
+}
+
+/** Edit club: every field at once, as `update_club` takes them (co-owners and the owner). */
+export const updateClub = (client: SupabaseClient, c: NewClub) =>
+  call(client, "update_club", { p_name: tidied(c.name), p_description: c.description, p_location: c.location, p_policy: c.policy, p_focus: c.focus }).then(() => undefined);
+
+export type Verification = "none" | "pending" | "declined" | "verified";
+
+/** Where the caller's club stands on verification. */
+export async function verificationStatus(client: SupabaseClient): Promise<Verification> {
+  const raw = await call(client, "club_verification_status");
+  return (["none", "pending", "declined", "verified"] as const).find((v) => v === raw) ?? "none";
+}
+
+/** The owner asks for the verified tag, with an optional note (at most 500 characters) for whoever checks it. */
+export const applyForVerification = (client: SupabaseClient, message: string) =>
+  call(client, "apply_for_club_verification", { p_message: message }).then(() => undefined);
+
+// MARK: - Club tests (ClubTestService.swift; decision 28)
+
+/** Exactly one of `distanceM` or `seconds`; both keys are always sent, one of them null. Returns the new test's id. */
+export async function createClubTest(client: SupabaseClient, distanceM: number | null, seconds: number | null): Promise<string> {
+  return (await call(client, "create_club_test", { p_distance_m: distanceM, p_duration_ms: seconds === null ? null : seconds * 1000 })) as string;
+}
+
+/** Deletes the test and every result posted to it. */
+export const deleteClubTest = (client: SupabaseClient, testId: string) => call(client, "delete_club_test", { p_test: testId }).then(() => undefined);

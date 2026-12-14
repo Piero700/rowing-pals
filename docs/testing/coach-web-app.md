@@ -237,8 +237,8 @@ There is no sign-out button until the Profile phase, so between each one use a p
     - [ ] It says **Nothing on. Use Add to set a practice, a land or water session, a race or an event.**
 11. Under the month (laptop: under the month card; narrow: at the foot):
     - [ ] **Announcements** lists those on rowers’ Feeds and those that came off in the last two weeks (checked in 5.1) and
-      is left out when there are none. **Challenges** has a one-line note (**Challenges will show here.**: it comes in
-      Phase 5).
+      is left out when there are none. **Challenges** lists those on now and coming up, and is left out when there are none
+      (checked in 5.3).
     - [ ] A card **Next week’s availability** with a summary, which opens Who's available.
     - [ ] **Races and events coming up** lists the next ones.
     - [ ] The last line: **Weekly practices fill in by themselves until their end date.**
@@ -1529,7 +1529,8 @@ iPhone with no club, who can ask to join; and **Sam** and **Dee**, two more stag
 names below are examples; use yours. The iPhone cross-check is at the end.
 
 1. **Club page.** As the owner, click **Club** in the sidebar.
-   - [ ] The page shows **Squads**, **Members** and **Season**, in that order, each with its own heading.
+   - [ ] The page shows **Club details**, **Squads**, **Members**, **Season**, **Challenges** and **Club tests**, in that order,
+     each with its own heading (the first and last two are checked in 5.3).
    - [ ] Under **Members** the first line reads **You are the owner of** and your club's name.
    - [ ] A member who rows has their name as a link: click it and their page opens under **Rowers**. A coach who doesn't row, a
      person asking to join and a person invited show only a name (no link).
@@ -1691,3 +1692,200 @@ names below are examples; use yours. The iPhone cross-check is at the end.
 - **Cancel** and **Escape** close the member, squad and invite boxes with nothing asked; the iPhone's squad editor does the same.
 
 **Not on the web yet for 5.2:** the iPhone opens a profile from a person asking to join, a person invited, or a coach who doesn't row. The web links only members who row (to their Rowers page); the others are plain names.
+
+### 5.3 Club details, verification, challenges, club tests
+
+You need the same three accounts as 5.2 in one staging club: **Owner** (the owner and a coach), **Co-owner** (a co-owner who is a
+coach), **Member** (a plain member who is a coach), each in their own browser. Also have a spare **Admin** who is a coach (make
+the Member an admin when told to). The club needs at least two squads (5.2 makes them) and some rowers with erg posts this month.
+Keep an iPhone signed in as the Owner (and one signed in as a rower in the club) for the cross-check. Names below are examples.
+
+1. **Club details.** As the owner, click **Club** in the sidebar.
+   - [ ] **Club details** is the first section: the club's name in large type (with a small shield and tick, in blue, only if the
+     club is verified), its description (or **Your rowing community** if it has none), and small tags: **Approval required** /
+     **Open membership** / **Invitation only**, the focus (**All rowing**, **Indoor rowing** or **University crew**) and the
+     location if there is one. The same words as Manage club on the iPhone.
+   - [ ] **Edit club** is a button under it.
+   1. Click **Edit club**.
+   - [ ] A box titled **Edit club** opens with the focus in **Club name**, with **Club name**, **Location**, **Who can join**
+     (**Anyone can join**, **Request approval**, **Invitation only**), **Club focus** and **Description** already filled in,
+     **Cancel** and **Save**, and a line under them that changes with **Who can join** (for example **Only rowers you invite, or who have
+     the club's code, can join.**).
+   2. Click **Cancel** after changing the location.
+   - [ ] Nothing changes on the page.
+   3. Click **Edit club**, add a space inside the name (**Tyne  RC**) and type nothing else.
+   - [ ] **Save** stays usable: your own name, and a change of capitals or spaces, is never "taken".
+   4. Type the name of another club that exists (ask someone for one, or make one on another account), then stop typing.
+   - [ ] After a short pause a red line reads **There’s already a club called** the name**. Club names have to be different (capitals
+     don’t count), so choose another name.** and **Save** is greyed out. Clear the name: **Save** is greyed out too. Type 61
+     characters: the box stops at 60.
+   5. Change the name, location, **Who can join** and description, then click **Save**.
+   - [ ] The box closes, the section shows the new words, and the sidebar shows the new club name straight away. On the iPhone,
+     Manage club shows the same (pull to refresh).
+   6. With the iPhone's **Edit club** open on the same club, change something; on the web press **Save** with an older value.
+   - [ ] The later save wins (as on the iPhone); no error.
+2. **Who sees what (club details).**
+   - [ ] As the **Co-owner**: **Edit club** is there. There is no **Verification** (step 3).
+   - [ ] As the **Member** (a coach, not an admin) and as an **Admin**: the card shows the club but there is **no Edit club** button.
+     (The iPhone's Edit club is for co-owners and the owner.)
+3. **Verification (owner only).** As the owner, scroll to **Verification** under **Edit club**.
+   - [ ] A card with **Club** (your club's name) and **Status**: **Not verified**, and the line **Verified clubs show a tag beside their
+     name everywhere it appears, so people joining know it’s the real club.**
+   - [ ] **A note for us · optional** with a box (**Your club’s website, British Rowing code, or your role**), the line **We check that
+     the club is real and that you run it, then add the tag. It usually takes a few days.**, and **Apply for verification**.
+   - [ ] The Co-owner, the Admin and the Member see **no Verification** at all.
+   1. Type 600 characters into the note.
+   - [ ] The box stops at 500.
+   2. Type **Our site is example.org** and click **Apply for verification**.
+   - [ ] **Status** reads **Waiting to be checked** and the line **We’ve got your application. The tag appears by itself once it’s
+     approved.** The note box and the button are gone. On the iPhone: Settings → Your club → Verification reads **Waiting**.
+   3. Reload the page.
+   - [ ] It still reads **Waiting to be checked** (and clicking Apply is impossible: the button is gone).
+   4. (You, in the SQL editor) `select decline_club_verification('<club id>');` then reload.
+   - [ ] **Status** reads **Not approved**, with **We couldn’t confirm the club this time. You can add more detail and apply again.**
+     and the button now reads **Apply again**. Click it: it goes to **Waiting** again.
+   5. (You, in the SQL editor) `select approve_club_verification('<club id>');` then reload.
+   - [ ] **Status** reads **Verified** in green, with **The tag shows beside** the club **in search, on the club and on every member’s
+     profile.**, and the note and button are gone. The small shield and tick (in blue) now follow the club name in **Club details**
+     and in **Verification**.
+   6. To test the database's own refusals, open the page in two tabs while the club is **Not verified**, and apply in both.
+   - [ ] The second tab shows the database's words in red, such as **Your application is already waiting to be looked at.**
+4. **Challenges list.** Click **Club**, scroll to **Challenges**.
+   - [ ] The heading, then every challenge the club has, latest-ending first, each with its name and a line such as **Personal
+     target · 1 – 30 Nov · 3 days left**, **Club total · 1 – 31 Oct · Finished 31 Oct** or **Squad vs squad · 20 Dec – 10 Jan ·
+     Starts Sun 20 Dec**, and a **›**. With none it reads **No challenges yet.**
+   - [ ] The line **Every rower in the club is in a challenge. It shows in Rankings and on their Feed while it’s on.** and a **New
+     challenge** button, at least 44 px tall.
+5. **A personal target.** Click **New challenge**.
+   - [ ] A page **New challenge** with **Set** (greyed out), **Kind** (**Personal target**, **Club total**, **Squad vs squad**),
+     **Name**, **Metres each**, **Starts** (today) and **Ends** (29 days later), and the lines **Every rower aims for the same metres by the
+     end. Erg metres on the leaderboards count, as in Rankings.** and **Both days count. Every rower in your club is in it; it shows
+     in Rankings and on their Feed while it’s on.** The words and defaults match the iPhone's New challenge.
+   1. Type **100km in November** as the name.
+   - [ ] A red line reads **Set the metres to aim for: 1,000 or more.** and **Set** stays greyed out.
+   2. Type **999** in **Metres each**, then **100000**.
+   - [ ] With 999 the same red line shows; with 100000 it goes and a note reads **That’s 100,000m (100.0km).** and **Set** works. The
+     box takes digits only (letters do nothing) and stops at nine.
+   3. Move **Starts** to a day after **Ends**.
+   - [ ] **Ends** moves to the same day. **Ends** cannot be set before **Starts**. Set the range to more than a year.
+   - [ ] A red line reads **A challenge can last up to a year.** and **Set** is greyed out.
+   4. Put the dates back (1 to 30 of this month, or any), click **Set**.
+   - [ ] The challenge page opens, showing **Personal target**, the name, the days and **N days left**, and the explanation
+     **Everyone aims for 100,000m on the erg. Metres on the leaderboards count, as in Rankings.** On the iPhone: Rankings → Challenges
+     (and the Calendar's challenges, as a coach) shows the same challenge, and the rowers see it on their Feed.
+6. **Reading a challenge.** On the challenge page:
+   - [ ] If you also row in the club, a card **You** with **N m of 100,000m** and a bar (blue); once you pass it the card says **You’ve
+     done it** in green and the bar is green. If you do not row, there is no **You** card.
+   - [ ] **Rowers** with **N of N done**, every rower in the club ranked by metres (most first, ties by name), a number, the name
+     (you read **You**), their metres and a bar; a tick on those who are done; the first place number in the gold colour. Click a
+     rower: their page opens under **Rowers**.
+   - [ ] The metres match the iPhone's challenge page (compare two rowers' totals), and the same rowers are ranked in the same order.
+   - [ ] **Back** (top left) returns to the page you came from; **Edit** (top right) is shown.
+7. **A club total.** Make a **Club total** challenge with a target of 2000000.
+   - [ ] **Metres together** is the label; the page shows **The club** with **N m of 2,000,000m**, a bar, **Your share: N m** (only if you
+     row), and **Who’s rowed it** listing only rowers with metres above 0, with **N rowers**. With nobody it reads **Nobody’s rowed any
+     of it yet.**
+8. **Squad against squad.** Click **New challenge**, **Kind**: **Squad vs squad**.
+   - [ ] **Metres each** disappears and a **Squads** card lists every squad with **N rowers** and a tick box. The line reads **Ranked
+     on metres per rower, so a bigger squad doesn’t win by size. Someone in two of them counts for both.**
+   1. Type a name, tick one squad.
+   - [ ] A red line reads **Choose at least two squads.** and **Set** is greyed out. Tick a second: **Set** works.
+   2. Click **Set**.
+   - [ ] The page lists the squads ranked on **N m a rower** (a bigger squad does not win by size), with **N m in all · N rowers**,
+     and your own squad in blue with **· your squad** if you are in one. Click a squad: its rowers and their metres open; click again:
+     they close. Compare the order with the iPhone's.
+   3. In a club with only one squad, choose **Squad vs squad**.
+   - [ ] The red line reads **Squad against squad needs two squads: make them in Squads first.** and the card reads **Your club has no
+     squads yet.** only if there are none (**Coaches, the owner and co-owners make them in Squads.**).
+9. **Change and delete.** On a challenge page click **Edit**.
+   - [ ] The editor opens with its values; **Save** instead of **Set**; **Delete challenge** in red at the foot, and the line
+     **Coaches, the owner, co-owners and admins can set, change and delete challenges.**
+   1. Change the name and the end date, then click **Save**.
+   - [ ] The challenge page shows the change; the iPhone shows it too.
+   2. Click **Edit**, change the name, then click another item in the sidebar without saving.
+   - [ ] The browser asks **Leave without saving?** Stay. Close the tab with a change made: the browser's own warning shows.
+   3. Click **Delete challenge**.
+   - [ ] A box asks **Delete this challenge?** with **It goes from Rankings and every Feed. Nobody’s metres change.**, **Delete** and
+     **Cancel**. Click **Cancel**: nothing happens. Click **Delete challenge** and **Delete**: you land on **Club** and the challenge
+     is gone from the list and from the iPhone.
+   4. In a second browser, as the **Member** (a coach), make a challenge.
+   - [ ] It works: coaches can set challenges whatever their club role. If the database refuses, its words show in red under the
+     form (**Couldn’t save the challenge.** then the reason) and your edits stay.
+10. **Challenges on the Calendar.** Click **Calendar**, scroll under the month.
+    - [ ] **Challenges** lists those on now and coming up (not finished ones), soonest start first, each with its flag, name and a
+      line like **Personal target · 1 – 30 Nov · 3 days left**, and the note **Tap one to see how it’s going, change it or delete it. New
+      ones come from Add.** Click one: its page opens.
+    - [ ] With no challenge on now or coming up, the whole **Challenges** section is missing (as on the iPhone).
+    - [ ] Click **Add** on a day: a **Challenge** row (after **Announcement**) opens **New challenge**.
+11. **Club tests.** Click **Club**, scroll to **Club tests**.
+    - [ ] Each club test by its name (**750m**, **3k**, **20min**, **30s**), shortest distance tests first, then the timed ones,
+      with **Distance: fastest time ranks first** or **Time: furthest distance ranks first**. With none: **Your club has no tests of its
+      own yet.** The line **Every member of your club sees these under Test results next to the nine standard tests.**
+    - [ ] As the **Owner**, **Co-owner** and **Admin**: **Add a club test** and a red **Delete** on each test.
+    - [ ] As the **Member** (a coach who is not an admin): the tests are listed but there is **no Add a club test** and **no Delete**.
+      (On the iPhone, a plain member sees no + tile and no trash button either.)
+    1. As the owner, click **Add a club test**.
+    - [ ] A box **Add a club test** with **Every member of your club will see it under Test results and can post to it.**, a **Distance**
+      / **Time** choice (Distance chosen), a **Distance** box with **m**, the hint **A whole number of metres, e.g. 750 or 3000.**
+      and **Add test** (greyed out).
+    2. Type **750**.
+    - [ ] **Shown as 750m. Results rank by fastest time.** and the button reads **Add 750m test**.
+    3. Type **2000**, then **3000** (when a 3k exists), then **50**, then **200000**.
+    - [ ] **That's already a standard test.**, **Your club already has a 3k test.**, **A distance test must be between 100m and 100,000m.**
+      (twice), each in red with the button greyed out. Digits only, six at most.
+    4. Click **Time**.
+    - [ ] The box is cleared and reads **Time**, hint **Minutes and seconds, e.g. 20:00 or 0:30.** Type **3 0**: it reads **0:30** (the
+      colon put in as you type) and **Shown as 30s. Results rank by furthest distance.** Type **2 0 0 0**: **20:00** and **Shown as 20min.**
+      Type **4 0 0**: **4:00** and **That's already a standard test.** Type **5**: **0:05** and **A timed test must be from 10 seconds
+      to 120 minutes.** Type **2 0 0 0 0 0** (20:00:00): the same message (over 120 minutes).
+    5. Type **750** under **Distance** and click **Add 750m test**.
+    - [ ] The box closes, **750m** is in the list, and on the iPhone Rankings → Tests shows a **750m** tile (an empty board). As a rower,
+      you can post a 750m test.
+    6. Add a timed test of **30s**.
+    - [ ] It works, and is listed after the distance tests.
+    7. With the database rejecting (for example make the Member an admin, add the same test in two tabs at once).
+    - [ ] The second add shows the database's words in red in the box, such as **Your club already has a 750m test.**, and the box stays.
+    8. Click **Delete** beside **750m**.
+    - [ ] A box asks **Delete the 750m test?** with **Its leaderboard and every result posted to it are deleted for the whole club. The
+      sessions stay on the feed.**, **Delete** and **Cancel**. **Cancel** does nothing. **Delete** removes it from the list and from the
+      iPhone (and the results posted to it).
+    9. **Add a test score** (Rowers → a rower → Add a test score) lists the club's tests in **Test**.
+    - [ ] A test just added appears; a deleted one does not.
+12. **Keyboard, narrow window, errors.**
+    - [ ] Every box above: focus is inside when it opens, **Tab** stays inside, **Escape** closes it (not while saving), and focus
+      returns to the button that opened it.
+    - [ ] Under 1,024 px: the sections are full width, the boxes fit and scroll if tall, and every button, tick box and row is at
+      least 44 px tall.
+    - [ ] Wi-Fi off, open **Club**: each section that failed says **Couldn’t load the …** with **Try again** (club, challenges, club
+      tests); **Try again** works once Wi-Fi is on. Click **Save**/**Set**/**Add** with Wi-Fi off: a red line gives the reason and your
+      edits stay.
+    - [ ] Dark and light: the shield and tick, the bars, ticks and tags are readable in both.
+
+**iPhone cross-check for 5.3.** Do the same on the iPhone (Manage club → Edit club; Settings → Your club → Verification; Rankings →
+Challenges and Tests) and compare:
+- [ ] Edit club has the same fields and words (**Club name**, **Location**, **Who can join**, **Club focus**, **Description**, and the
+  same note under it), and the same rule for a taken name.
+- [ ] Verification: the same **Not verified / Waiting to be checked / Not approved / Verified** words and detail lines; the owner's
+  note is optional and stops at 500 characters; **Apply for verification** becomes **Apply again** when it was not approved.
+- [ ] A challenge set on the web shows on the iPhone with the same kind, name, days, state and standings; a change or delete either way
+  shows on the other (the iPhone after pulling to refresh).
+- [ ] Add a club test: the same limits and messages; a test made on the web appears on the iPhone and one made on the iPhone appears
+  on the web; deleting asks the same question and deletes the results.
+- [ ] A plain member (coach) sees no Add a club test on either.
+
+**Added beyond the iPhone for 5.3: keep or drop?**
+- A **Challenge** row in the Calendar's **Add** menu, after **Announcement**. The iPhone has Challenge in its "+" sheet; the web
+  menu is the Calendar's **Add**, so the row is here too. (Kept so a coach can set a challenge from the Calendar as on the phone.)
+- The club's challenges and tests are listed on the **Club** page (all challenges, finished ones too, latest first). The iPhone lists
+  challenges in Rankings (which the coach version has no tab for) and club tests on the Tests screen.
+- **Club details** shows the club card to every coach, including a plain member. On the iPhone the card is on Manage club (admins and
+  up), and members see the club in the hub. Only co-owners and the owner can **Edit club** and only the owner sees **Verification**, as
+  on the iPhone.
+- **Edit club** is one box with the name included (as the iPhone's Edit club). The iPhone also has a separate **Club name** row in
+  Settings for the owner; the web has no second place to rename.
+- Metres are always shown as metres (**42,000m**), with the km line only under the target box. The iPhone follows its Rankings
+  metres/km setting.
+- A club's challenge opens as a page with **Back**, not a pushed screen; **Back** goes to where you came from.
+
+**Not on the web yet for 5.3:** erg events (the iPhone's Calendar lists them beside challenges, and Rankings has their editor and
+boards); the web has none. The checks `ChallengeRules` has for events are ported but have no screen.

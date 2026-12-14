@@ -6352,3 +6352,206 @@ a {
 .cm-detail.cm-declined {
   color: var(--error);
 }
+
+/* Coach web app: club details, verification, challenges and club tests (Task 5.3) */
+:root {
+  --cd-badge-size: 16px;
+  --ch-bar-height: 8px;
+  --ch-place-width: 24px;
+}
+
+.club-details,
+.challenges,
+.club-tests,
+.ch-page {
+  max-width: var(--pe-max-width);
+}
+
+.cd-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.cd-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-title);
+}
+
+.cd-description {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+}
+
+.cd-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cd-verified {
+  flex: 0 0 var(--cd-badge-size);
+  width: var(--cd-badge-size);
+  height: var(--cd-badge-size);
+  color: var(--accent-verified);
+}
+
+.cd-club {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.cd-success {
+  color: var(--accent-success);
+}
+
+.cd-unit {
+  margin-left: var(--space-1);
+  color: var(--ink-secondary);
+}
+
+.cd-delete {
+  color: var(--error);
+}
+
+.cd-verification {
+  margin-top: var(--space-2);
+}
+
+.ct-kind {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.ct-kind .cal-pill-button[aria-pressed="true"] {
+  background: var(--accent-brand-tint);
+  color: var(--accent-brand);
+}
+
+.ch-kind {
+  align-self: flex-start;
+  width: fit-content;
+  margin: 0;
+}
+
+.ch-title {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-large-title);
+}
+
+.ch-overline {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  text-transform: uppercase;
+}
+
+.ch-big {
+  margin: 0;
+  font-size: var(--font-title);
+}
+
+.ch-bar {
+  display: block;
+  height: var(--ch-bar-height);
+  overflow: hidden;
+  border-radius: var(--ch-bar-height);
+  background: var(--surface-raised);
+}
+
+.ch-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--ch-bar-height);
+  background: var(--ink-secondary);
+}
+
+.ch-bar-fill.ch-mine {
+  background: var(--accent-brand);
+}
+
+.ch-bar-fill.ch-done {
+  background: var(--accent-success);
+}
+
+.ch-person {
+  list-style: none;
+}
+
+.ch-person-link,
+.ch-squad-button {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--row-height);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ch-person-top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.ch-place {
+  flex: 0 0 var(--ch-place-width);
+  color: var(--ink-secondary);
+}
+
+.ch-place.ch-first {
+  color: var(--accent-rank);
+}
+
+.ch-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ch-mine-text {
+  color: var(--accent-brand);
+}
+
+.ch-tick {
+  color: var(--accent-success);
+}
+
+.ch-squads,
+.ch-members {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ch-member {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}

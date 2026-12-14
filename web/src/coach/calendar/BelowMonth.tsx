@@ -5,6 +5,9 @@ import { getSupabase } from "../../lib/supabase";
 import { loadAnnouncements, loadAuthorNames } from "../announcements/announcementService";
 import { useNow } from "../announcements/useNow";
 import { isLive, listLine, type Announcement } from "../rules/announcementRules";
+import { day, kindLabel, status, type Challenge } from "../rules/challengeRules";
+import { days as challengeDays, when as challengeWhen } from "../rules/challengeText";
+import { loadChallenges } from "../club/challengeService";
 import { CalIcon } from "./CalIcons";
 import { links } from "./calendarLinks";
 import { nextWeekSummary, upcomingEvents } from "./calendarModel";
@@ -60,8 +63,51 @@ function AnnouncementsSection({ clubId, client, now: fixed }: { clubId: string; 
   );
 }
 
-/** Under the month: Announcements, Challenges (built in Task 5.3, so for now a heading with a line), next week's
+/** Under the month: Announcements, Challenges, next week's
  * availability as one card that opens Who's available, and the races and events coming up. */
+/** Challenges on now and coming up, soonest first (CalendarChallengesSection, CoachChallengesModel; decision 91), so a coach can
+ * follow and change them. Extra on the Calendar: if they can't be read, or there are none, the section is left out. The iPhone
+ * also lists erg events here; the web app has no erg events yet. */
+function ChallengesSection({ clubId, client, now: fixed }: { clubId: string; client?: SupabaseClient; now?: Date }) {
+  const now = useNow(fixed);
+  const [rows, setRows] = useState<Challenge[]>([]);
+  useEffect(() => {
+    let current = true;
+    (async () => {
+      try {
+        const found = await loadChallenges(client ?? getSupabase(), clubId);
+        if (current) setRows(found);
+      } catch {
+        if (current) setRows([]);
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [client, clubId]);
+  const today = day(now);
+  const live = rows.filter((c) => status(c, today) !== "finished").sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  if (live.length === 0) return null;
+  return (
+    <section>
+      <h2 className="cal-section-title">Challenges</h2>
+      <div className="cal-cards">
+        {live.map((c) => (
+          <Link key={c.id} to={`/challenges/${c.id}`} className="cal-card cal-card-link">
+            <span className="cal-tile cal-tile-brand"><CalIcon name="flag" className="cal-icon" /></span>
+            <span className="cal-card-text">
+              <span className="cal-card-title">{c.title}</span>
+              <span className="cal-card-sub num">{`${kindLabel(c.kind)} · ${challengeDays(c)} · ${challengeWhen(c, now)}`}</span>
+            </span>
+            <CalIcon name="chevronRight" className="cal-icon cal-icon-faint" />
+          </Link>
+        ))}
+      </div>
+      <p className="cal-note">Tap one to see how it’s going, change it or delete it. New ones come from Add.</p>
+    </section>
+  );
+}
+
 export function BelowMonth(
   { clubId, data, nextWeek, today, client, now }: { clubId: string; data: MonthData | null; nextWeek: NextWeekData | null; today: Date; client?: SupabaseClient; now?: Date },
 ) {
@@ -70,10 +116,7 @@ export function BelowMonth(
   return (
     <div className="cal-below">
       <AnnouncementsSection clubId={clubId} client={client} now={now} />
-      <section>
-        <h2 className="cal-section-title">Challenges</h2>
-        <p className="cal-note">Challenges will show here.</p>
-      </section>
+      <ChallengesSection clubId={clubId} client={client} now={now} />
       {summary && (
         <Link className="cal-card cal-card-link cal-card-tint" to={links.availability}>
           <span className="cal-tile cal-tile-brand"><CalIcon name="peopleCheck" className="cal-icon" /></span>

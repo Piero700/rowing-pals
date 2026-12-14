@@ -254,11 +254,14 @@ export interface ClubTestRow {
 }
 
 /** The club's own tests, distance tests shortest first and then timed tests shortest first (ClubTest.sorted). A failed
- *  read is no club tests, as on the iPhone (`try?`). */
-export async function clubTests(client: SupabaseClient, clubId: string): Promise<ClubTestRow[]> {
+ *  read is no club tests, as on the iPhone (`try?`); the Club page passes `strict` so it can say so and offer Try again. */
+export async function clubTests(client: SupabaseClient, clubId: string, strict = false): Promise<ClubTestRow[]> {
   try {
     const { data, error } = await client.from("club_tests").select("id, label, distance_m, duration_ms").eq("club_id", clubId);
-    if (error) return [];
+    if (error) {
+      if (strict) throw error;
+      return [];
+    }
     const rows = ((data ?? []) as { id: string; label: string; distance_m: number | null; duration_ms: number | null }[])
       .map((r) => ({ id: r.id, label: r.label, distanceM: r.distance_m, durationMs: r.duration_ms }));
     return rows.sort((a, b) => {
@@ -267,7 +270,8 @@ export async function clubTests(client: SupabaseClient, clubId: string): Promise
       if (b.distanceM !== null) return 1;
       return (a.durationMs ?? 0) - (b.durationMs ?? 0);
     });
-  } catch {
+  } catch (e) {
+    if (strict) throw e;
     return [];
   }
 }

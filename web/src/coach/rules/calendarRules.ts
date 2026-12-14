@@ -312,7 +312,7 @@ export function eventDays(event: Pick<ClubEvent, "firstDay" | "lastDay">): strin
 
 // MARK: - Text (en-GB)
 
-const shortDay = (d: Date) => `${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
+export const shortDay = (d: Date) => `${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
 
 /** "Fri 16 Oct". */
 export function dayLabel(date: Date): string {

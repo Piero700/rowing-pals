@@ -18,6 +18,8 @@ vi.mock("./calendarService", () => ({
   loadMonth: (...a: unknown[]) => loadMonth(...a),
   loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
 }));
+const loadChallenges = vi.fn();
+vi.mock("../club/challengeService", () => ({ loadChallenges: (...a: unknown[]) => loadChallenges(...a) }));
 let wide = true;
 vi.mock("../shell/useWide", () => ({ useWide: () => wide }));
 
@@ -68,6 +70,8 @@ beforeEach(() => {
   loadNextWeek.mockReset();
   loadAnnouncements.mockReset();
   loadAnnouncements.mockResolvedValue([]);
+  loadChallenges.mockReset();
+  loadChallenges.mockResolvedValue([]);
 });
 
 describe("the month", () => {
@@ -201,16 +205,17 @@ describe("the day", () => {
 });
 
 describe("Add", () => {
-  it("addMenuListsEightKinds", async () => {
+  it("addMenuListsNineKinds", async () => {
     await open(emptyMonth());
     fireEvent.click((await screen.findAllByRole("button", { name: /^Add/ }))[0]);
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
     expect(items.map((i) => i.querySelector(".cal-menu-title")?.textContent)).toEqual([
-      "Practice", "Weights session", "Mixed session", "Announcement", "Land session", "Water session", "Race or regatta", "Other event",
+      "Practice", "Weights session", "Mixed session", "Announcement", "Challenge", "Land session", "Water session", "Race or regatta", "Other event",
     ]);
     expect(items[1]).toHaveAttribute("href", "/calendar/practice/new?day=2026-12-04&kind=weights");
     expect(items[3]).toHaveAttribute("href", "/announcements/new");
-    expect(items[7]).toHaveAttribute("href", "/calendar/event/new?day=2026-12-04&kind=event");
+    expect(items[4]).toHaveAttribute("href", "/challenges/new");
+    expect(items[8]).toHaveAttribute("href", "/calendar/event/new?day=2026-12-04&kind=event");
   });
 
   it("escapeClosesTheMenu", async () => {
@@ -239,9 +244,35 @@ describe("the page", () => {
     expect(screen.getByRole("link", { name: /Head of the River/ })).toHaveAttribute("href", `/calendar/event/${e.id}`);
   });
 
-  it("challengesHaveAHeading", async () => {
+  const challenge = (id: string, title: string, startsOn: string, endsOn: string) =>
+    ({ id, clubId: "c-1", kind: "target", title, targetM: 100_000, squadIds: [], startsOn, endsOn });
+
+  it("challengesOnNowAndComingUpListSoonestFirstAndLinkToTheChallenge", async () => {
+    loadChallenges.mockResolvedValue([
+      challenge("ch-2", "Squad battle", "2026-12-20", "2027-01-10"),
+      challenge("ch-1", "100km in December", "2026-12-01", "2026-12-31"),
+      challenge("ch-0", "November", "2026-11-01", "2026-11-30"),
+    ]);
     await open(emptyMonth());
     expect(await screen.findByRole("heading", { name: "Challenges" })).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: /100km in December|Squad battle|November/ });
+    // Finished ones are left out; the one on now comes before the one coming up.
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/challenges/ch-1", "/challenges/ch-2"]);
+    expect(links[0]).toHaveTextContent("Personal target · 1 – 31 Dec · 28 days left");
+    expect(links[1]).toHaveTextContent("Starts Sun 20 Dec");
+    expect(screen.getByText("Tap one to see how it’s going, change it or delete it. New ones come from Add.")).toBeInTheDocument();
+  });
+
+  it("challengesAreLeftOutWhenThereAreNoneOrTheyCannotBeRead", async () => {
+    loadChallenges.mockResolvedValue([]);
+    await open(emptyMonth());
+    await waitFor(() => expect(loadChallenges).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("heading", { name: "Challenges" })).not.toBeInTheDocument();
+    loadChallenges.mockRejectedValue(new Error("down"));
+    cleanup();
+    await open(emptyMonth());
+    await waitFor(() => expect(loadChallenges).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("heading", { name: "Challenges" })).not.toBeInTheDocument();
   });
 
   const note = (id: string, heading: string, posted: Date, expires: Date) =>
@@ -267,7 +298,6 @@ describe("the page", () => {
   it("announcementsAreLeftOutWhenThereAreNoneOrTheyCannotBeRead", async () => {
     loadAnnouncements.mockResolvedValue([]);
     await open(emptyMonth());
-    await screen.findByRole("heading", { name: "Challenges" });
     await waitFor(() => expect(loadAnnouncements).toHaveBeenCalled());
     expect(screen.queryByRole("heading", { name: "Announcements" })).not.toBeInTheDocument();
     loadAnnouncements.mockRejectedValue(new Error("down"));
@@ -275,7 +305,6 @@ describe("the page", () => {
     await open(emptyMonth());
     await waitFor(() => expect(loadAnnouncements).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole("heading", { name: "Announcements" })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Challenges" })).toBeInTheDocument();
   });
 
   it("aSlowerEarlierMonthNeverOverwritesTheCurrentOne", async () => {
