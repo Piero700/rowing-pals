@@ -182,7 +182,7 @@ After any change:
 
 ## Current focus
 
-**Built on branch `claude/wonderful-knuth-680278` (not yet on `main`, 2026-12-14): the coach web app** at
+**On `main` (2026-12-14, branch `claude/wonderful-knuth-680278`): the coach web app** at
 rowingpals.com/coach (decision 124), waiting on the user's one browser test. It is everything the iPhone coach version does
 (Calendar with the Add menu, practices, weights and mixed sessions, Who's available, register, Attendance, Season, races,
 Share week; Boats and crewing; Workouts, results, Share workout, Notepad and notebook; Rowers and a rower's page; Announcements;
