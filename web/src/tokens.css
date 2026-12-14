@@ -5258,3 +5258,137 @@ a {
   color: var(--ink-secondary);
   font-size: var(--font-footnote);
 }
+
+/* Coach web app: Workouts and the land session editor (Task 4.2) */
+:root {
+  --wk-bar-height: 8px;
+  --wk-rate-width: 64px;
+  --wk-notes-height: 96px;
+}
+
+.wk-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-title);
+}
+
+.wk-card {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-1);
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.wk-card-open {
+  border-color: var(--accent-brand);
+}
+
+.wk-card-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: var(--row-height);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.wk-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.wk-when {
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+}
+
+.wk-when-today {
+  color: var(--accent-brand);
+  font-weight: var(--weight-title);
+}
+
+.wk-chip {
+  padding: 0 var(--space-1);
+  border-radius: var(--bt-chip-radius);
+  background: var(--accent-brand-tint);
+  color: var(--accent-brand);
+  font-size: var(--font-footnote);
+}
+
+.wk-card-title {
+  font-size: var(--font-body);
+  font-weight: var(--weight-medium);
+}
+
+.wk-card-sub {
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+}
+
+.wk-done {
+  font-size: var(--font-subhead);
+  font-weight: var(--weight-medium);
+}
+
+.wk-bar {
+  display: block;
+  height: var(--wk-bar-height);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.wk-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent-brand);
+}
+
+.wk-bar-full {
+  background: var(--accent-success);
+}
+
+.wk-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.wk-notepad,
+.wk-notebook {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--row-height);
+  color: var(--accent-brand);
+  font-size: var(--font-subhead);
+  text-decoration: none;
+}
+
+.wk-card-actions .bt-delete {
+  margin-left: auto;
+}
+
+.wk-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wk-rate {
+  width: var(--wk-rate-width);
+}
+
+.wk-notes {
+  min-height: var(--wk-notes-height);
+  padding: var(--space-1) var(--space-2);
+  border-top: var(--hairline) solid var(--surface-line);
+  text-align: left;
+  resize: vertical;
+}

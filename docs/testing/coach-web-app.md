@@ -1113,3 +1113,91 @@ erg sessions for a few weeks, some who haven't, and a cox (Club → Members: set
 - **Add a test score**: for a club test with no standard test the dialog says it is not on a test board and to delete the
   old score to replace it (the database adds, never replaces, those).
 - Needs you's **See pieces** opens Compare scrolled to Pieces (the page has no hidden Pieces panel to open).
+
+## 4. Phase 4: workouts
+
+### 4.2 Workouts and the land session editor
+
+You need the laptop (a window at least 1,024 px wide) and the coach's iPhone signed in as the same coach, with the app open.
+Use a club that has rowers in at least two squads.
+
+1. **The list.** On the laptop open rowingpals.com/coach and sign in. Click **Workouts** in the sidebar.
+   - [ ] The page heading is **Workouts** with a **New land session** button top right.
+   - [ ] Workouts set earlier are listed under **Today**, **Upcoming** and **Past** (a heading only shows when it has
+     workouts), and each card shows the day and time, a small **UT2** (or other zone) tag or **Test**, the title, who it is
+     for, and **Completed N of M** with a bar. The bar turns green when everyone has done it.
+   - [ ] Today's card has **Open notepad** on it, and cards under Past or Upcoming do not.
+   - [ ] **Notebook** shows beside **Past**. (Both links lead to pages built in Task 4.4: until then they bring you back to
+     Needs you.)
+   - [ ] On the laptop the first workout opens in the right-hand column beside the list. Narrow the window below 1,024 px:
+     the list goes full width, a card opens on its own with a **Back** button.
+2. **Set a land session.** Click **New land session**.
+   - [ ] The right column shows **New land session**, **Pieces** with **+ Add piece**, then Title, Date, Time, Zone, For,
+     **Test day** and **Notes for rowers**. **Set** is top right, greyed out, with the line **Add a piece, or give the
+     session a title.** under the form.
+   1. Click **+ Add piece**. Leave **Distance** chosen, click the **Distance** box and type 500. Click **More reps** three
+      times so Reps reads 4. Click **Rest** and type 1 0 0: it reads **1:00** as you type (the colon is put in for you).
+      Click the **From** rate box and type 30, then **To** and type 32. Look at **Split**: it says **Auto** in grey.
+   - [ ] Click **Done**. The piece shows as **500m × 4** with **Rest 1:00 · rate 30–32** beside it. Under Title the grey
+     suggestion reads **4 × 500m** (the title is written from the pieces).
+   2. Click **+ Add piece** again, click **Time**, type 2 0 0 0 into **Time** (it reads **20:00**), set **Reps** to 1, click
+      **Split** and type 1 4 5 (it reads **1:45**). Click **Done**.
+   - [ ] Title's grey suggestion is now **4 × 500m + 1 × 20:00**. Type your own title, **Test title**, in Title: it replaces
+     the suggestion. Clear the box again: the suggestion comes back.
+   3. Click the 500m piece to reopen it, click **Remove piece**.
+   - [ ] The piece goes, and the other stays.
+   4. Pick **Date** as tomorrow. Next to **Time** click **Add**: it fills **06:30**; change it to 07:15. Click the **×**
+      beside it.
+   - [ ] **×** puts the row back to **Add** (no set time); click **Add** again and set **07:15** for the rest of the test.
+   5. Click the **Zone** list and choose **UT1**.
+   6. Under **For**, click **Squads**, then click one squad.
+   - [ ] The **For** row names the squad, and the line under the card reads **N rowers get “New workout from your coach”.**,
+     N being the squad's rowers who row (click a second squad: N goes up by the new squad's rowers; click both off: **Set**
+     is greyed with **Choose at least one squad.**).
+   7. Click **Rowers**, click two rowers by name.
+   - [ ] The **For** row reads **A and B** (their names) and the line reads **2 rowers get …**. Click **Whole club**: the
+     line counts every rower in the club.
+   8. Tick **Test day**.
+   - [ ] **Zone** disappears and a **Test** list appears; **Set** is greyed with **Choose the test.**. Choose **2k**.
+     Title's suggestion reads **4 × 500m + 1 × 20:00** (the pieces win while there are pieces). Untick **Test day**:
+     **Zone** is back, still **UT1**.
+   9. Click **Notes for rowers** and type "Bring water".
+   - [ ] Click **Set**. The right column goes back to the list and the new workout is under **Upcoming**, dated tomorrow at
+     07:15, with the zone tag **UT1**.
+3. **On the iPhone.** On the rower's iPhone (one the workout was for) the alert **New workout from your coach** arrives,
+   and Home shows the workout for tomorrow.
+   - [ ] A rower the workout was not for gets no alert and does not see it.
+4. **Edit without alerting.** On the laptop click the workout's card, then **Edit**.
+   - [ ] The editor reads **Edit land session**, **Save** top right, every value you set is back (the title field empty
+     with the suggestion in grey, the time **07:15**, the zone, the notes, the same rowers or squad), and the line under
+     the card reads **Saving changes doesn’t alert anyone again.**
+   1. Change **Zone** to **AT**, then click a different page in the sidebar without saving.
+   - [ ] A box asks **Leave without saving?**. Click **Cancel**, you stay with your change. Close the browser tab: the
+     browser's own leave warning appears. Press **Cancel**.
+   2. Click **Save**.
+   - [ ] You land on the workout's page and the Workouts card shows the new zone **AT**.
+   - [ ] **On the iPhone** of a rower it was for: no new **New workout from your coach** alert arrived for the edit (check
+     the Notifications tab, and the phone's notification centre), and the workout now shows **AT**.
+5. **Errors show under Save.** Open **Edit**, then turn the laptop's Wi-Fi off, click **Save**.
+   - [ ] A red message shows under the heading row (the database's own words or the network's), the form keeps everything
+     you changed and stays on the page. Turn Wi-Fi back on and click **Save**: it saves.
+6. **A piece that can't be read.** Click **+ Add piece**.
+   - [ ] Type 50 in **Distance**: a red line says **Enter a distance between 100 and 100,000 m.** and **Done** is greyed.
+     Type 2000, then type 9 in **From**: **Invalid rate: enter a rate between 10 and 70.** Type 70 in **From** and 30 in
+     **To**: **The first rate is above the second.** Clear both.
+   - [ ] In **Split** type 0 3 0: **Enter a split between 1:00 and 5:00.** Clear it back to **Auto** by deleting the digits.
+   - [ ] In **Time** (after choosing **Time**), type 1 7 5: it goes red; click elsewhere and the time it had comes back.
+7. **Delete asks first.** On a Past card click **Delete**.
+   - [ ] A box asks **Delete <title>?** and says it comes off the list and every rower's Feed. Click **Cancel**: the card
+     stays. Click **Delete** again, then **Delete** in the box: the card goes. On the iPhone the workout is gone from the
+     rowers' Feed after a pull to refresh.
+8. **Calendar.** Calendar → **+ New** (or **Add** on a day) → **Land session**.
+   - [ ] It opens **New land session** with that day already in **Date**.
+9. **iPad.** Open the same page on the iPad held sideways, then upright.
+   - [ ] Every button (**Set**, **Save**, **+ Add piece**, **Done**, **Delete**, the rate boxes and chips) is at least 44 px
+     tall and nothing needs hovering.
+
+**Added beyond the iPhone / the board for 4.2: keep or drop?**
+- **Delete** is a red button on each card (the iPhone swipes the card), and Delete also sits on the workout's page.
+- **Try again** on a failed list or editor load.
+- The workout's own page is only **Edit** and **Delete** for now; the results page replaces it in Task 4.3.

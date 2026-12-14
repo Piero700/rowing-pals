@@ -42,7 +42,11 @@ export const links = {
   /** A saved boat; no id is a new one. */
   savedBoat: (id: string | null) => `/boats/saved/${id ?? "new"}`,
   newWaterSession: (day: Date) => `/boats/new?day=${dayText(day)}`,
+  workouts: "/workouts",
   workout: (id: string) => `/workouts/${id}`,
+  editWorkout: (id: string) => `/workouts/${id}/edit`,
+  /** The notebook of past notepads (Task 4.4 builds the page). */
+  notebook: "/notepad/notebook",
   newWorkout: (day: Date) => `/workouts/new?day=${dayText(day)}`,
   notepad: (workoutId: string) => `/notepad?workout=${workoutId}`,
 };

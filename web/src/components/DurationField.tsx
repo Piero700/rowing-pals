@@ -16,11 +16,14 @@ export function DurationField({
   onChange,
   allowsTenths = false,
   label,
+  placeholder = "0:00",
 }: {
   valueMs: number | null;
   onChange: (ms: number | null) => void;
   allowsTenths?: boolean;
   label?: string;
+  /** What shows while empty: "0:00", or "Auto" / "None" where empty means something. */
+  placeholder?: string;
 }) {
   const fromValue = (ms: number | null) => (ms === null ? "" : entryFromMilliseconds(ms));
   const [entry, setEntry] = useState(() => fromValue(valueMs));
@@ -69,7 +72,7 @@ export function DurationField({
       autoComplete="off"
       aria-label={label ?? "Time"}
       aria-invalid={unreadable}
-      placeholder="0:00"
+      placeholder={placeholder}
       value={shown}
       onFocus={() => {
         restoreMs.current = readMs ?? valueMs;
