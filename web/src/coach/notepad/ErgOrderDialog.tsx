@@ -1,18 +1,15 @@
 // Port of ErgOrderSheet (decision 96): putting the notepad's rowers in erg order. On the web it's tap-then-tap: choose a
 // rower, then choose where they go. Next walks down this order; it's saved with the page, for every coach.
-import { useEffect, useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { useDialog } from "../shared/useDialog";
 import type { NotepadRower } from "./useNotepad";
 
 export function ErgOrderDialog({ rowers, onMove, onClose }: { rowers: NotepadRower[]; onMove: (from: number, to: number) => void; onClose: () => void }) {
   const heading = useId();
   const [picked, setPicked] = useState<number | null>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const root = useRef<HTMLDivElement>(null);
+  const done = useRef<HTMLButtonElement>(null);
+  useDialog(root, onClose, { initial: done });
 
   function choose(index: number) {
     if (picked === null) return setPicked(index);
@@ -23,7 +20,7 @@ export function ErgOrderDialog({ rowers, onMove, onClose }: { rowers: NotepadRow
 
   return (
     <div className="pe-scrim">
-      <div className="pe-dialog np-order" role="dialog" aria-modal="true" aria-labelledby={heading}>
+      <div ref={root} className="pe-dialog np-order" role="dialog" aria-modal="true" aria-labelledby={heading}>
         <h2 id={heading}>Erg order</h2>
         <ol className="np-order-list">
           {rowers.map((rower, index) => (
@@ -44,7 +41,7 @@ export function ErgOrderDialog({ rowers, onMove, onClose }: { rowers: NotepadRow
             : `Now choose where ${rowers[picked]?.name ?? "they"} goes.`}
         </p>
         <div className="pe-dialog-buttons">
-          <button type="button" className="pe-dialog-button" autoFocus onClick={onClose}>Done</button>
+          <button ref={done} type="button" className="pe-dialog-button" onClick={onClose}>Done</button>
         </div>
       </div>
     </div>

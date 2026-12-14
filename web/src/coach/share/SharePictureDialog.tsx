@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useDialog } from "../shared/useDialog";
 import type { ShareCardRow } from "../rules/shareCardRules";
 import { link } from "../rules/shareCardRules";
 import { canCopyPicture, canShareFiles, sharePicture, svgToPng, type HowToShare } from "./sharePicture";
@@ -12,7 +13,7 @@ export interface SharePicture {
 }
 
 /** The box both Share week and Share workout use: a preview of the picture, then Share (where the browser shares files),
- * Copy picture and Download picture. It owns Escape, making the PNG (as soon as the picture changes, so Share can be
+ * Copy picture and Download picture. Escape and focus are `useDialog`'s; this owns making the PNG (as soon as the picture changes, so Share can be
  * called straight from a tap), and the way each button fails. `picture` must be stable between renders (memoised): a new
  * one makes the PNG again. `before` is what shows above the preview: options, a loading line or an error. */
 export function SharePictureDialog({
@@ -24,13 +25,8 @@ export function SharePictureDialog({
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const root = useRef<HTMLDivElement>(null);
+  useDialog(root, onClose, { busy });
 
   useEffect(() => {
     setPng(null);
@@ -66,7 +62,7 @@ export function SharePictureDialog({
   const canCopy = canCopyPicture();
   return (
     <div className="pe-scrim">
-      <div className="pe-dialog share-dialog" role="dialog" aria-modal="true" aria-labelledby={heading}>
+      <div ref={root} className="pe-dialog share-dialog" role="dialog" aria-modal="true" aria-labelledby={heading}>
         <div className="share-head">
           <h2 id={heading}>{title}</h2>
           <button type="button" className="cal-text-button" onClick={onClose}>Close</button>

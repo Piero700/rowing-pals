@@ -318,7 +318,7 @@ describe("Share workout", () => {
 
   it("Close and Escape leave it", async () => {
     await openShare();
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

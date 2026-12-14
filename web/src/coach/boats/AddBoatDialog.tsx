@@ -1,7 +1,8 @@
 // Port of AddBoatSheet.swift: add a boat to a water session. The saved boats, each checked against who's available
 // ("All 4 available", "Lucy can’t make it: swap them after adding", "Joe is already in M1 four"), or New boat. A saved
 // boat already in the session isn't offered again.
-import { useEffect, useId } from "react";
+import { useId, useRef } from "react";
+import { useDialog } from "../shared/useDialog";
 import { crewLine, savedBoatCheck } from "../rules/boatRules";
 import { label } from "../rules/boatType";
 import type { SavedBoatRecord, SessionBoat } from "./boatService";
@@ -24,19 +25,14 @@ export interface AddBoatDialogProps {
 
 export function AddBoatDialog({ whenText, savedBoats, boats, names, available, cant, busy, onAdd, onNew, onCancel }: AddBoatDialogProps) {
   const heading = useId();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
+  const root = useRef<HTMLDivElement>(null);
+  useDialog(root, onCancel, { busy });
 
   const addable = addableSavedBoats(savedBoats, boats);
   const inBoat = seatedIn(boats);
   return (
     <div className="pe-scrim">
-      <div className="pe-dialog bt-add" role="dialog" aria-modal="true" aria-labelledby={heading}>
+      <div ref={root} className="pe-dialog bt-add" role="dialog" aria-modal="true" aria-labelledby={heading}>
         <div className="bt-add-head">
           <h2 id={heading}>Add a boat</h2>
           <button type="button" className="pe-text-button" onClick={onCancel}>Cancel</button>

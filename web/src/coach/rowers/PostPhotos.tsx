@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useDialog } from "../shared/useDialog";
 import { photoKey, type PostPhoto } from "./postService";
 
 /** The dots under a post's photos ("Photo 2 of 3"): only with more than one. */
@@ -71,7 +72,7 @@ export function PostPhotoPager(
 }
 
 /** Every photo larger, over the page: arrows or the arrow keys to move, a click on the picture to zoom in and out,
- *  Close or Escape to leave. */
+ *  Close or Escape to leave (focus and Escape are `useDialog`'s). */
 export function PhotoViewer(
   { photos, start, urls, onClose }: { photos: readonly PostPhoto[]; start: number; urls: ReadonlyMap<string, string>; onClose: () => void },
 ) {
@@ -80,24 +81,25 @@ export function PhotoViewer(
   const closeButton = useRef<HTMLButtonElement>(null);
   const move = (by: number) => { setIndex((i) => Math.max(0, Math.min(photos.length - 1, i + by))); setZoomed(false); };
 
+  const root = useRef<HTMLDivElement>(null);
+  useDialog(root, onClose, { initial: closeButton });
+
   useEffect(() => {
-    closeButton.current?.focus();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowLeft") move(-1);
+      if (e.key === "ArrowLeft") move(-1);
       else if (e.key === "ArrowRight") move(1);
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
     // move only reads photos.length
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onClose, photos.length]);
+  }, [photos.length]);
 
   const photo = photos[index];
   if (!photo) return null;
   const url = urls.get(photoKey(photo));
   return (
-    <div className="pp-viewer" role="dialog" aria-modal="true" aria-label="Photo">
+    <div ref={root} className="pp-viewer" role="dialog" aria-modal="true" aria-label="Photo">
       <button ref={closeButton} type="button" className="pp-viewer-close" onClick={onClose}>Close</button>
       <div className={zoomed ? "pp-viewer-stage pp-viewer-zoomed" : "pp-viewer-stage"}>
         {url

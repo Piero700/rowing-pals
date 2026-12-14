@@ -204,12 +204,16 @@ describe("RowerPage", () => {
     );
     expect(await screen.findByText("Scores entered by coaches")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add a test score" })).toHaveAttribute("href", "/rowers/ann/test/new");
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirm = vi.spyOn(window, "confirm");
     fireEvent.click(screen.getByRole("button", { name: "Delete 2k score from 14 Sep" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(coachDeleteDeclaredBest).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Delete 2k score from 14 Sep" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: /Delete .*’s 2k/ })).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(coachDeleteDeclaredBest).toHaveBeenCalledWith(expect.anything(), "b1"));
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
     await waitFor(() => expect(onScoresChanged).toHaveBeenCalled());
   });
 
@@ -229,9 +233,9 @@ describe("RowerPage", () => {
   test("deleteErrorShownUnderTheList", async () => {
     coachEnteredBests.mockResolvedValue([{ id: "b1", distanceM: 2000, timeMs: 425_200, setOn: "2026-09-14", enteredBy: "coach" }]);
     coachDeleteDeclaredBest.mockRejectedValue(new Error("That score no longer exists."));
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Delete 2k score from 14 Sep" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("That score no longer exists.")).toBeInTheDocument();
   });
 });
