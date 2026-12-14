@@ -1,20 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useCoachingTeam } from "../../shared/useCoachingTeam";
 import { SquadCoachesDialog } from "./SquadCoachesDialog";
 
 /** Under the Squads list in the new Club page: who coaches each squad. Owners and co-owners get a "Coaches" button on each
  * squad that opens the choice; everyone else reads the names. A squad's coaches are the club's coaches now: a stored coach
  * who isn't one any more isn't listed. */
-export function SquadCoachesList({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
-  const team = useCoachingTeam(clubId, client);
+/** `reload` goes up when a squad or a member changes elsewhere on the page: the list reads again, keeping an open dialog. */
+export function SquadCoachesList({ clubId, client, reload = 0 }: { clubId: string; client?: SupabaseClient; reload?: number }) {
+  const team = useCoachingTeam(clubId, client, reload);
   const [editing, setEditing] = useState<string | null>(null);
-  const home = useRef<HTMLDivElement>(null);
   if (team.squads.length === 0) return null;
   const nameOf = new Map(team.coaches.map((c) => [c.id, c.name]));
   const squad = team.squads.find((s) => s.id === editing);
   return (
-    <div className="squad-coaches" ref={home} tabIndex={-1}>
+    <div className="squad-coaches">
       <h3 className="pe-heading">Squad coaches</h3>
       <ul className="cm-list">
         {team.squads.map((s) => {

@@ -37,7 +37,7 @@ const message = (e: unknown, fallback: string) => (e instanceof Error && e.messa
  * ownership and Delete club (anyone else can Leave club). Every change is checked again by the database, which says why
  * when it refuses. A rower below admin sees the members and Leave club only. `ownerActions="hidden"` (new version's Club page)
  * leaves the owner's Hand over ownership and Delete club to that page's Owner only card; Leave club stays for everyone else. */
-export function MembersSection({ clubId, clubName, client, onClubGone, ownerActions = "inline" }: { clubId: string; clubName: string | null; client?: SupabaseClient; onClubGone?: () => void; ownerActions?: "inline" | "hidden" }) {
+export function MembersSection({ clubId, clubName, client, onClubGone, onChanged, ownerActions = "inline" }: { clubId: string; clubName: string | null; client?: SupabaseClient; onClubGone?: () => void; onChanged?: () => void; ownerActions?: "inline" | "hidden" }) {
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [errors, setErrors] = useState(NO_ERRORS);
@@ -105,6 +105,7 @@ export function MembersSection({ clubId, clubName, client, onClubGone, ownerActi
       if (mounted.current) setBusy(false);
     }
     await load();
+    onChanged?.();
     // The button that was pressed may have gone, or been disabled while the change ran: focus falls back to the section.
     if (mounted.current && (!document.activeElement || document.activeElement === document.body)) home.current?.focus();
   }

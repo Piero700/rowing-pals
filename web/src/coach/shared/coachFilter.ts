@@ -44,11 +44,12 @@ export function filterToParams(params: URLSearchParams, f: CoachFilter): URLSear
   return next;
 }
 
-/** The filter as it applies once the lists are known: a coach or squad that is gone from the address reads as "all". */
-export function resolveFilter(f: CoachFilter, coachIds: readonly string[], squadIds: readonly string[], loaded: boolean): CoachFilter {
+/** The filter as it applies once the lists are known: a coach or squad that is gone from the address reads as "all", and
+ * your own id reads as "me". */
+export function resolveFilter(f: CoachFilter, coachIds: readonly string[], squadIds: readonly string[], loaded: boolean, myId = ""): CoachFilter {
   if (!loaded) return f;
   return {
-    coach: f.coach === "all" || f.coach === "me" || coachIds.includes(f.coach) ? f.coach : "all",
+    coach: myId !== "" && f.coach === myId ? "me" : f.coach === "all" || f.coach === "me" || coachIds.includes(f.coach) ? f.coach : "all",
     squad: f.squad === "all" || squadIds.includes(f.squad) ? f.squad : "all",
   };
 }

@@ -9,7 +9,7 @@ export function CoachFilterBar(
   { filter: CoachFilter; onChange: (f: CoachFilter) => void; coaches: Named[]; squads: Named[]; squadCoaches: Map<string, string[]>; myId: string; loaded: boolean },
 ) {
   // An address naming a coach or squad that is gone reads as All once the lists are known.
-  const { coach, squad } = resolveFilter(filter, coaches.map((c) => c.id), squads.map((x) => x.id), loaded);
+  const { coach, squad } = resolveFilter(filter, coaches.map((c) => c.id), squads.map((x) => x.id), loaded, myId);
   return (
     <div className="cf-bar">
       <label className="cmp-field">

@@ -25,6 +25,9 @@ const SECTIONS = [
 export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged }: { clubId: string; clubName?: string | null; onClubGone?: () => void; onClubChanged?: () => void }) {
   const { hash } = useLocation();
   const [reload, setReload] = useState(0);
+  // Squads or members changed in their own section: the Squad coaches list reads again (nothing remounts).
+  const [teamReload, setTeamReload] = useState(0);
+  const teamChanged = useCallback(() => setTeamReload((n) => n + 1), []);
   const [owner, setOwner] = useState<{ myId: string; others: ClubPerson[] } | null>(null);
 
   // The same owner check the sections use: the signed-in coach's own club role. Anyone else, or no answer, sees no Owner only.
@@ -68,12 +71,12 @@ export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged 
           </section>
           <section id="squads" className="club-card" aria-labelledby="club-squads-heading">
             <h2 id="club-squads-heading" className="pe-heading">Squads</h2>
-            <SquadsSection clubId={clubId} />
-            <SquadCoachesList clubId={clubId} />
+            <SquadsSection clubId={clubId} onChanged={teamChanged} />
+            <SquadCoachesList clubId={clubId} reload={teamReload + reload} />
           </section>
           <section id="members" className="club-card" aria-labelledby="club-members-heading">
             <h2 id="club-members-heading" className="pe-heading">Members and roles</h2>
-            <MembersSection key={`members-${reload}`} clubId={clubId} clubName={clubName} onClubGone={onClubGone} ownerActions="hidden" />
+            <MembersSection key={`members-${reload}`} clubId={clubId} clubName={clubName} onClubGone={onClubGone} onChanged={teamChanged} ownerActions="hidden" />
           </section>
           <section id="season" className="club-card" aria-labelledby="club-season-heading">
             <h2 id="club-season-heading" className="pe-heading">Season</h2>

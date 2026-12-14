@@ -7,7 +7,7 @@ import { SquadEditDialog } from "./SquadEditDialog";
 
 /** Club → Squads (SquadsView, decision 39): each squad with how many rowers and who, opening to edit; a note on what
  * squads are for; New squad. The database refuses changes from anyone who isn't a coach, the owner or a co-owner. */
-export function SquadsSection({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
+export function SquadsSection({ clubId, client, onChanged }: { clubId: string; client?: SupabaseClient; onChanged?: () => void }) {
   const [squads, setSquads] = useState<ClubSquad[] | null>(null);
   const [rowers, setRowers] = useState<ClubPerson[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +73,10 @@ export function SquadsSection({ clubId, client }: { clubId: string; client?: Sup
           squad={editing === "new" ? null : editing}
           rowers={[...rowers].sort((a, b) => a.displayName.localeCompare(b.displayName, "en-GB", { sensitivity: "base" }))}
           client={client}
-          onSaved={load}
+          onSaved={async () => {
+            await load();
+            onChanged?.();
+          }}
           onClose={() => {
             setEditing(null);
             // A squad that was deleted leaves no button to take focus back: it falls to the section.

@@ -111,8 +111,11 @@ export function RowersPageV2(
 
   const squads = loaded?.compare.data.squads ?? [];
   // A coach or squad that's gone from the address drops back to everyone.
-  const effective = resolveFilter(coachFilter, team.coaches.map((c) => c.id), squads.map((x) => x.id), team.ready);
-  const view = squadsInView(effective, team.squadCoaches, team.myId);
+  const effective = useMemo(
+    () => resolveFilter(coachFilter, team.coaches.map((c) => c.id), squads.map((x) => x.id), team.ready, team.myId),
+    [coachFilter, team.coaches, squads, team.ready, team.myId],
+  );
+  const view = useMemo(() => squadsInView(effective, team.squadCoaches, team.myId), [effective, team.squadCoaches, team.myId]);
   const rows = useMemo(() => sortRoster(filterRowers(allRows, view), sort.by, sort.dir), [allRows, view, sort]);
 
   const onSort = (column: RosterColumn) =>

@@ -83,8 +83,11 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
   // that belonged to a practice that dropped out, which would otherwise stand alone.
   const team = useCoachingTeam(clubId, client);
   const [coachFilter, setCoachFilter] = useCoachFilter();
-  const effective = resolveFilter(coachFilter, team.coaches.map((c) => c.id), team.squads.map((x) => x.id), team.ready);
-  const inView = squadsInView(effective, team.squadCoaches, team.myId);
+  const effective = useMemo(
+    () => resolveFilter(coachFilter, team.coaches.map((c) => c.id), team.squads.map((x) => x.id), team.ready, team.myId),
+    [coachFilter, team.coaches, team.squads, team.ready, team.myId],
+  );
+  const inView = useMemo(() => squadsInView(effective, team.squadCoaches, team.myId), [effective, team.squadCoaches, team.myId]);
   const shown = useMemo<MonthData | null>(() => {
     if (!data || inView === null) return data;
     const practices = filterPractices(data.practices, inView);

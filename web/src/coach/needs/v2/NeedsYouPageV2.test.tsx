@@ -104,12 +104,12 @@ const people = [person("u-me", "Me Coach", true), person("u-sam", "Sam", true), 
 function Where() {
   return <p data-testid="where">{useLocation().pathname + useLocation().search}</p>;
 }
-function openAt(path: string) {
+function openAt(path: string, withRunner: PredictionRunner = runner) {
   loadNeedsWeek.mockResolvedValue(club());
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Where />
-      <NeedsYouProvider clubId="c-1" now={TODAY} runner={runner}>
+      <NeedsYouProvider clubId="c-1" now={TODAY} runner={withRunner}>
         <Routes><Route path="/" element={<NeedsYouPageV2 clubId="c-1" />} /></Routes>
       </NeedsYouProvider>
     </MemoryRouter>,
@@ -195,14 +195,14 @@ describe("Needs you coach and squad filters and assigned follow-ups", () => {
   test("yourOwnAssignedLinesSortFirstSayAssignedToYouAndCanBeCleared", async () => {
     team.loadClubMembers.mockResolvedValue(people);
     team.loadMyClubRole.mockResolvedValue({ id: "u-me", role: "admin" });
-    team.loadFollowUps.mockResolvedValue(assigned("notAnswered:ben", "u-me"));
+    team.loadFollowUps.mockResolvedValue(assigned("comingLess:amy", "u-me"));
     openAt("/");
     await screen.findByText("Assigned to you");
     const names = screen.getAllByRole("listitem").map((li) => li.querySelector(".ny-line-name strong")?.textContent).filter(Boolean);
-    expect(names[0]).toBe("Ben Carter");
+    expect(names).toEqual(["Amy Moss", "Ben Carter"]);
     expect(screen.queryByRole("button", { name: /^Unassign/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Clear assignment for Ben Carter" }));
-    await waitFor(() => expect(team.clearFollowUp).toHaveBeenCalledWith(expect.anything(), "c-1", "notAnswered:ben"));
+    fireEvent.click(screen.getByRole("button", { name: "Clear assignment for Amy Moss" }));
+    await waitFor(() => expect(team.clearFollowUp).toHaveBeenCalledWith(expect.anything(), "c-1", "comingLess:amy"));
   });
 
   test("anAssignmentToSomeoneWhoIsNoLongerACoachSaysSoAndCanBeReassignedByTheOwner", async () => {
@@ -252,5 +252,58 @@ describe("Needs you coach and squad filters and assigned follow-ups", () => {
     team.loadSquads.mockResolvedValue([squad("s1", "Senior men", ["ben"])]);
     openAt("/?coach=me&squad=s1");
     expect(await screen.findByText("Showing: Me · Senior men")).toBeInTheDocument();
+  });
+
+  test("theShowingLineIsOnlyForAFilterThatNarrows", async () => {
+    openAt("/?coach=me");
+    await screen.findByText("Ben Carter");
+    await screen.findByText(/Pick the squads you coach in/);
+    expect(screen.queryByText(/^Showing:/)).toBeNull();
+  });
+
+  test("myOwnIdInTheAddressShowsAsMe", async () => {
+    team.loadClubMembers.mockResolvedValue(people);
+    team.loadSquads.mockResolvedValue([squad("s1", "Senior men", ["ben"])]);
+    team.loadSquadCoaches.mockResolvedValue(new Map([["s1", ["u-me"]]]));
+    openAt("/?coach=u-me");
+    expect(await screen.findByText("Showing: Me")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Coach" })).toHaveValue("me");
+  });
+
+  test("theAssignSelectIsDisabledWhileItsWriteIsInFlight", async () => {
+    team.loadClubMembers.mockResolvedValue(people);
+    let finish: () => void = () => {};
+    team.assignFollowUp.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+    openAt("/");
+    await screen.findByText("Ben Carter");
+    const menu = await screen.findByRole("combobox", { name: "Assign Ben Carter to…" });
+    fireEvent.change(menu, { target: { value: "u-sam" } });
+    await waitFor(() => expect(menu).toBeDisabled());
+    finish();
+    await waitFor(() => expect(menu).toBeEnabled());
+  });
+
+  test("gettingFasterCountsOnlyTheChosenSquadsRowers", async () => {
+    // Ben is predicted 1.0 s/500m faster than four weeks ago, Amy 0.5 slower.
+    const profile = (id: string, name: string) => ({
+      id, display_name: name, avatar_path: null, category: "senior", gender: "M", is_private: false, is_coach: false, weekly_target_m: 0, created_at: "2026-01-01",
+    });
+    const pred = (split: number) => ({ confidenceScore: "High", predictedTotalTimeSeconds: split * 4 }) as never;
+    const days = (a: number, b: number) => new Map([["2026-11-16", pred(a)], ["2026-12-13", pred(b)]]);
+    const answers: SquadPredictions = new Map([["ben", days(104, 103)], ["amy", days(104, 104.5)]]);
+    loadNeedsProgress.mockResolvedValue({
+      ...emptyRoster(), profiles: [profile("ben", "Ben Carter"), profile("amy", "Amy Moss")],
+      sessions: [{ user_id: "ben", session_date: "2026-12-10" }, { user_id: "amy", session_date: "2026-12-10" }],
+    });
+    team.loadSquads.mockResolvedValue([squad("s1", "Senior men", ["ben"]), squad("s2", "Novice women", ["amy"])]);
+    const faster = () => screen.getByRole("button", { name: /Getting faster/ });
+    openAt("/", async () => answers);
+    await waitFor(() => expect(within(faster()).getByText("1 of 2")).toBeInTheDocument());
+    cleanup();
+    openAt("/?squad=s2", async () => answers);
+    await waitFor(() => expect(within(faster()).getByText("0 of 1")).toBeInTheDocument());
+    cleanup();
+    openAt("/?squad=s1", async () => answers);
+    await waitFor(() => expect(within(faster()).getByText("1 of 1")).toBeInTheDocument());
   });
 });

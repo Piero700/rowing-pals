@@ -25,6 +25,8 @@ export interface NeedsYou {
   /** Lines cleared today, oldest first. */
   done: NeedLine[];
   clear: (line: NeedLine) => void;
+  /** The Getting faster tally for only these rowers (the new version's filtered totals). Null while predictions aren't there. */
+  tallyFor: (rowerIds: ReadonlySet<string>) => { faster: number; counted: number } | null;
   /** Brings back the line cleared last. */
   undoLast: () => void;
   /** Loads again unless the data is fresh. `force` loads regardless (Try again). */
@@ -32,7 +34,7 @@ export interface NeedsYou {
 }
 
 const NONE: NeedsYou = {
-  data: null, error: null, today: new Date(), progress: { status: "loading", tally: null, note: null }, lines: [], open: null, done: [], clear: () => {}, undoLast: () => {}, refresh: () => {},
+  data: null, error: null, today: new Date(), progress: { status: "loading", tally: null, note: null }, lines: [], open: null, done: [], clear: () => {}, undoLast: () => {}, refresh: () => {}, tallyFor: () => null,
 };
 
 const Ctx = createContext<NeedsYou>(NONE);
@@ -185,8 +187,15 @@ export function NeedsYouProvider(
         setCleared((keys) => keys.filter((k) => k !== keyOf(last)));
       },
       refresh,
+      tallyFor: (ids) => {
+        if (!data || held === null || progress.status !== "ready") return null;
+        return fasterTally({
+          roster: { ...held.roster, profiles: held.roster.profiles.filter((p) => ids.has(p.id)) },
+          members: data.members.filter((m) => ids.has(m.id)), predictions: held.predictions,
+        }, today);
+      },
     };
-  }, [cleared, data, error, keyOf, lines, progress, refresh, today]);
+  }, [cleared, data, error, held, keyOf, lines, progress, refresh, today]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

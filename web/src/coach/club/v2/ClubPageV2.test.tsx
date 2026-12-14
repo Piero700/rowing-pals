@@ -14,7 +14,7 @@ const svc = vi.hoisted(() => ({
 vi.mock("../clubService", async (importActual) => ({ ...(await importActual<typeof import("../clubService")>()), ...svc }));
 const coachSvc = vi.hoisted(() => ({ loadSquadCoaches: vi.fn(), loadFollowUps: vi.fn(), setSquadCoaches: vi.fn() }));
 vi.mock("../coachingTeamService", () => coachSvc);
-vi.mock("../SquadsSection", () => ({ SquadsSection: () => <p>squads stub</p> }));
+vi.mock("../SquadsSection", () => ({ SquadsSection: ({ onChanged }: { onChanged?: () => void }) => <><p>squads stub</p><button type="button" onClick={onChanged}>stub squad saved</button></> }));
 vi.mock("../SeasonSection", () => ({ SeasonSection: () => <p>season stub</p> }));
 vi.mock("../ChallengesSection", () => ({ ChallengesSection: () => <p>challenges stub</p> }));
 vi.mock("../ClubTestsSection", () => ({ ClubTestsSection: () => <p>club tests stub</p> }));
@@ -187,6 +187,16 @@ describe("Squad coaches in the Squads card", () => {
     // The database refuses anyone who isn't a coach now, so the stored ex-coach (u-gone) is not sent.
     await waitFor(() => expect(coachSvc.setSquadCoaches).toHaveBeenCalledWith(expect.anything(), "s1", ["u-sam", joe.id]));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Coaches of Seniors" })).toBeNull());
+  });
+
+  it("aSquadCreatedInTheSquadsSectionAppearsInSquadCoachesAtOnce", async () => {
+    svc.loadClubMembers.mockResolvedValue([joe]);
+    open();
+    await screen.findByRole("heading", { name: "Owner only" });
+    expect(within(squadsCard()).queryByText("Cox squad")).toBeNull();
+    svc.loadSquads.mockResolvedValue([{ id: "s9", name: "Cox squad", memberIds: [] }]);
+    fireEvent.click(screen.getByRole("button", { name: "stub squad saved" }));
+    expect(await within(squadsCard()).findByRole("button", { name: "Coaches of Cox squad" })).toBeInTheDocument();
   });
 
   it("aCoOwnerCanEditToo", async () => {

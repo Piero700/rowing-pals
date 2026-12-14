@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getSupabase } from "../../../lib/supabase";
 import { AddMenu } from "../../calendar/AddMenu";
@@ -33,28 +33,29 @@ interface Assignment {
   value: FollowUpAssignment | undefined;
   team: CoachingTeam;
   error: string | null;
+  busy: boolean;
   onAssign: (coachId: string) => void;
   onClear: () => void;
 }
 
 /** What assigning a line looks like: who has it, "Assign to…" and "Unassign" for owners and co-owners, "Clear" for the assignee. */
-function AssignRow({ line, assignment: { value, team, error, onAssign, onClear } }: { line: NeedLine; assignment: Assignment }) {
+function AssignRow({ line, assignment: { value, team, error, busy, onAssign, onClear } }: { line: NeedLine; assignment: Assignment }) {
   const mine = value !== undefined && team.myId !== "" && value.coachId === team.myId;
   if (!value && !team.canManage) return null;
   return (
     <div className="ny-assign">
       {value && <span className="ny-assigned">{assignedText(value, team)}</span>}
       {team.canManage && (
-        <select className="cmp-select ny-assign-select" aria-label={`Assign ${line.name} to…`} value="" onChange={(e) => e.target.value !== "" && onAssign(e.target.value)}>
+        <select className="cmp-select ny-assign-select" aria-label={`Assign ${line.name} to…`} value="" disabled={busy} onChange={(e) => e.target.value !== "" && onAssign(e.target.value)}>
           <option value="">Assign to…</option>
           {team.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       )}
       {value && team.canManage && (
-        <button type="button" className="cal-text-button" aria-label={`Unassign ${line.name}`} onClick={onClear}>Unassign</button>
+        <button type="button" className="cal-text-button" aria-label={`Unassign ${line.name}`} disabled={busy} onClick={onClear}>Unassign</button>
       )}
       {mine && !team.canManage && (
-        <button type="button" className="cal-text-button" aria-label={`Clear assignment for ${line.name}`} onClick={onClear}>Clear</button>
+        <button type="button" className="cal-text-button" aria-label={`Clear assignment for ${line.name}`} disabled={busy} onClick={onClear}>Clear</button>
       )}
       {error && <p className="cal-error" role="alert">{error}</p>}
     </div>
@@ -112,34 +113,45 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
     if (hadData.current) refresh();
   }, [refresh]);
 
-  const effective = resolveFilter(coachFilter, team.coaches.map((c) => c.id), team.squads.map((x) => x.id), team.ready);
-  const view = squadsInView(effective, team.squadCoaches, team.myId);
+  const effective = useMemo(
+    () => resolveFilter(coachFilter, team.coaches.map((c) => c.id), team.squads.map((x) => x.id), team.ready, team.myId),
+    [coachFilter, team.coaches, team.squads, team.ready, team.myId],
+  );
+  const view = useMemo(() => squadsInView(effective, team.squadCoaches, team.myId), [effective, team.squadCoaches, team.myId]);
   // Today's lines are the only ones an assignment can show on: one whose cause is fixed has no line, so it isn't shown.
   const assignedTo = (line: NeedLine) => team.followUps.get(line.key);
   const assignedToMe = (line: NeedLine) => team.myId !== "" && assignedTo(line)?.coachId === team.myId;
-  const scoped = (() => {
-    if (!open) return [];
-    const inView = new Set(filterLines(open, view, team.squadsOf));
-    // A line assigned to you stays in your list unless you narrowed it to a squad yourself.
-    const kept = open.filter((l) => inView.has(l) || (effective.squad === "all" && assignedToMe(l)));
+  // One scope for the list, the chips and the totals, so they can't disagree. A line assigned to you stays in it unless you
+  // narrowed to a squad yourself.
+  const scope = (all: NeedLine[]) => {
+    const inView = new Set(filterLines(all, view, team.squadsOf));
+    const kept = all.filter((l) => inView.has(l) || (effective.squad === "all" && assignedToMe(l)));
     return [...kept.filter(assignedToMe), ...kept.filter((l) => !assignedToMe(l))];
-  })();
+  };
+  const scoped = open ? scope(open) : [];
   const shown = linesFor(scoped, filter);
 
-  // The totals count only the rowers in view (the Getting faster tally comes from the shared context and stays club-wide).
-  const totalsData = data && view !== null ? { ...data, members: data.members.filter((m) => team.squadsOf(m.id).some((id) => view.has(id))) } : data;
+  // The totals count only the rowers in view, Getting faster included (the context works that tally out for them).
+  const inViewIds = view === null || !data ? null : new Set(data.members.filter((m) => team.squadsOf(m.id).some((id) => view.has(id))).map((m) => m.id));
+  const totalsData = data && inViewIds ? { ...data, members: data.members.filter((m) => inViewIds.has(m.id)) } : data;
+  const tally = inViewIds ? needs.tallyFor(inViewIds) : progress.tally;
+  // Only a filter that narrows is named: "Me" with no squads linked shows everyone.
   const coachName = effective.coach === "me" ? "Me" : team.coaches.find((c) => c.id === effective.coach)?.name;
   const squadName = team.squads.find((x) => x.id === effective.squad)?.name;
-  const showing = [coachName, squadName].filter((x): x is string => !!x).join(" · ") || null;
+  const showing = view === null ? null : [effective.coach === "all" ? undefined : coachName, squadName].filter((x): x is string => !!x).join(" · ") || null;
+  const [busyKey, setBusyKey] = useState<string | null>(null);
 
   async function change(line: NeedLine, write: (sb: SupabaseClient) => Promise<void>) {
     if (!clubId) return;
     setAssignError(null);
+    setBusyKey(line.key);
     try {
       await write(client ?? getSupabase());
       team.reload();
     } catch (e) {
       setAssignError({ key: line.key, message: e instanceof Error && e.message ? e.message : "Couldn’t save that." });
+    } finally {
+      setBusyKey(null);
     }
   }
   const squad = data ? squadSize(data) : 0;
@@ -181,7 +193,7 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
           {progress.status === "loading" && <p className="cal-note" aria-busy="true">Working out who isn’t getting faster…</p>}
           {showing !== null && <p className="cal-note ny-showing">{`Showing: ${showing}`}</p>}
           <div className="ny-totals">
-            {totals(totalsData ?? data, filterLines(needs.lines, view, team.squadsOf), today, { status: progress.status, tally: progress.tally }).map((t) => (
+            {totals(totalsData ?? data, scope(needs.lines), today, { status: progress.status, tally }).map((t) => (
               <TotalCard key={t.filter} total={{ ...t, value: t.value === "–" ? "—" : t.value }} picked={filter === t.filter} onPick={() => setFilter(filter === t.filter ? "all" : t.filter)} />
             ))}
           </div>
@@ -208,7 +220,7 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
                         onToggle={() => setExpanded(expanded === line.key ? null : line.key)}
                         onClear={() => needs.clear(line)}
                         assignment={{
-                          value: assignedTo(line), team, error: assignError?.key === line.key ? assignError.message : null,
+                          value: assignedTo(line), team, busy: busyKey === line.key, error: assignError?.key === line.key ? assignError.message : null,
                           onAssign: (coachId) => void change(line, (sb) => assignFollowUp(sb, clubId ?? "", line.key, coachId)),
                           onClear: () => void change(line, (sb) => clearFollowUp(sb, clubId ?? "", line.key)),
                         }}

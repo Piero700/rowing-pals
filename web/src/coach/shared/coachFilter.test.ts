@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  filterLines, filterPractices, filterRowers, filterToParams, needsPrompt, paramsToFilter, squadsInView, type CoachFilter,
+  filterLines, filterPractices, filterRowers, filterToParams, needsPrompt, paramsToFilter, resolveFilter, squadsInView, type CoachFilter,
 } from "./coachFilter";
 
 const links = new Map<string, string[]>([["s1", ["sam"]], ["s2", ["sam", "ann"]], ["s3", ["ann"]]]);
@@ -51,6 +51,14 @@ describe("filtering", () => {
     const squadsOf = (id: string) => (id === "a" ? ["s1"] : ["s2"]);
     expect(filterLines(lines, view, squadsOf).map((l) => l.key)).toEqual(["boat", "a"]);
     expect(filterLines(lines, null, squadsOf)).toBe(lines);
+  });
+});
+
+describe("resolveFilter", () => {
+  test("myOwnIdReadsAsMeAndAGoneCoachOrSquadReadsAsAll", () => {
+    expect(resolveFilter({ coach: "sam", squad: "s1" }, ["ann"], ["s1"], true, "sam")).toEqual({ coach: "me", squad: "s1" });
+    expect(resolveFilter({ coach: "gone", squad: "x" }, ["ann"], ["s1"], true, "sam")).toEqual(all);
+    expect(resolveFilter({ coach: "gone", squad: "x" }, [], [], false, "sam")).toEqual({ coach: "gone", squad: "x" });
   });
 });
 

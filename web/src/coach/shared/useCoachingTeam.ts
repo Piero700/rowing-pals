@@ -33,7 +33,7 @@ const byName = (a: Named, b: Named) => a.name.localeCompare(b.name, "en-GB", { s
 
 /** What the Coach and Squad filters and the assigned follow-ups need, read once per page. Each part falls back on its own:
  * with the squad-coaches migration not run the maps are empty and the pages still work; with no club id nothing is read. */
-export function useCoachingTeam(clubId: string | null | undefined, client?: SupabaseClient): CoachingTeam {
+export function useCoachingTeam(clubId: string | null | undefined, client?: SupabaseClient, refresh = 0): CoachingTeam {
   const [state, setState] = useState<Omit<CoachingTeam, "squadsOf" | "reload"> | null>(null);
   const [tries, setTries] = useState(0);
   const latest = useRef(0);
@@ -72,7 +72,7 @@ export function useCoachingTeam(clubId: string | null | undefined, client?: Supa
     return () => {
       latest.current++;
     };
-  }, [client, clubId, tries]);
+  }, [client, clubId, tries, refresh]);
 
   const reload = useCallback(() => setTries((n) => n + 1), []);
   return useMemo<CoachingTeam>(() => {
