@@ -1046,8 +1046,8 @@ erg sessions for a few weeks, some who haven't, and a cox (Club → Members: set
 
 1. **Open Needs you** (the home) and watch the first seconds.
    - [ ] Under the header it says **Working out who isn’t getting faster…** and the **Getting faster** card says
-     **Working out predictions…**. The **Not improving** chip shows **…**. The week's lines and the boat lines are
-     already there and don't move.
+     **Working out predictions…**. The **Not improving** chip shows **…**. The week's lines are already there, and the
+     boat lines (they come last in the list) too.
    - [ ] When the predictions are done the note goes, the card shows a number such as **5 of 12** with
      **4 wks · −0.3 s/500m or better**, and the **Not improving** chip shows its count.
 2. **No faster in 4 weeks.** Click **Not improving**.
@@ -1058,6 +1058,8 @@ erg sessions for a few weeks, some who haven't, and a cox (Club → Members: set
    - [ ] On Compare (4 weeks) the same rower's **Improved** cell says the same number. Try a rower close to the line
      (−0.3 or −0.2): Needs you lists them only when Compare's cell is amber.
 3. **No erg posts.** In the same chip find a rower with no erg session in 90 days and no typed-in best.
+   - [ ] A rower who has only a test score or a typed-in best and no erg post in the last 4 weeks never gets **No
+     faster**, and has **No erg posts** only if they have neither a session in 90 days nor a typed-in best.
    - [ ] The line reads **No erg posts**; **Add a test score** opens the test score form for that rower (3.7).
    - [ ] Save a score for them, go back to Needs you: the line is gone (after the page refreshes, at most half a minute
      or on reload).
@@ -1068,22 +1070,27 @@ erg sessions for a few weeks, some who haven't, and a cox (Club → Members: set
 5. **✓ and Undo.** Click **✓** on a progress line.
    - [ ] It clears for today like the others (**Done today: 1 · Undo**); after a reload it is still cleared; tomorrow it
      comes back if it is still true.
-6. **A failure never reads as all fine.** Turn the network off in the developer tools after the page has loaded, then
-   click another tab and back (or reload with the network blocked for the `profiles` request only, if you can).
-   - [ ] If the progress read fails, a red note says **Couldn’t work out who isn’t getting faster or has no erg posts.**
-     with the reason, the **Not improving** chip shows **–** (not 0), the card says **Couldn’t be worked out**, and the
-     week and boat lines are still there.
+6. **A failure never reads as all fine.**
+   1. Open the browser's developer tools (F12, or Option+Cmd+I on a Mac) and click **Network**.
+   2. Reload Needs you once so the requests appear. Type `declared_bests` in the filter box.
+   3. Right-click the `declared_bests` request → **Block request URL**. Reload the page.
+   - [ ] A red note says **Test scores couldn’t be read, so No erg posts is hidden.** No **No erg posts** line shows;
+     the week, boat and **No faster** lines are unchanged.
+   4. Remove the block (right-click → **Unblock**), then repeat 2 and 3 with `profiles` instead and reload.
+   - [ ] The note says **Couldn’t work out who isn’t getting faster or has no erg posts.** with the reason, the
+     **Not improving** chip shows **–** (not 0), the card says **Couldn’t be worked out**, and the week and boat lines
+     are still there. Unblock the request when done.
 7. **iPad.** Open Needs you on the iPad.
    - [ ] The card and the lines fit; **See pieces** and **Add a test score** are at least 44 px tall.
 
 ### 3.9 Phase 3 cross-checks
 
 1. **Compare against the coach's iPhone** for three rowers (a fast improver, a steady one, one who has posted little).
-   Compare, **4 weeks**, then on the iPhone coach version open each rower.
-   - [ ] **2k** in Compare matches the rower's predicted 2k on the iPhone (or the typed test, marked **Test**).
-   - [ ] **Attendance** matches the iPhone rower page's attendance for the same period (4 weeks on the phone is the
-     window to today).
-   - [ ] **Volume** matches the metres on the iPhone rower page for the same days.
+   On the web: sidebar → **Compare** → **4 weeks**; note each rower's **2k**, **Attendance** and **Volume**. On the iPhone:
+   open the coach version → **Rowers** → the rower's name.
+   - [ ] **2k** in Compare matches the **Predicted 2k** on the rower's iPhone page (or the typed test, marked **Test**).
+   - [ ] **Attendance** matches the iPhone rower page's attendance for the same period (4 weeks to today).
+   - [ ] **Volume** matches the **Metres** (distance rowed) figure for the same four weeks on the iPhone rower page.
 2. **Enter a score and see it on the board and the phone.** Rowers → a rower with the iPhone app and a gender set →
    **Add a test score**, a 2k of 7:05.2, Save.
    - [ ] On the iPhone, Rankings → the 2k test board shows that rower marked **ENTERED**.

@@ -53,6 +53,8 @@ export interface RosterData {
   privateDetails: Record<string, AthleteDetails>;
   /** Bests each rower typed in (decision 64); empty before the migration. */
   declaredBests: DeclaredBest[];
+  /** True when the declared bests couldn't be read (predictions go on without them; "No erg posts" can't be judged). */
+  declaredBestsFailed?: boolean;
 }
 
 /** A database error as a plain Error carrying its message, so it shows as it comes. */
@@ -109,7 +111,7 @@ export async function loadRosterData(
   const since = daysBefore(asOf, totalsDays);
   // Sessions reach back further: the engine's personal Paul's Law reads 90 days of all-out pieces (v1.7).
   const sessionsSince = daysBefore(asOf, daysBeforeAsOf);
-  const [totals, sessions, twoKs, privateRead, declaredBests] = await Promise.all([
+  const [totals, sessions, twoKs, privateRead, declared] = await Promise.all([
     paged<DailyTotal>((from, to) =>
       client.from("daily_totals").select("user_id, day, distance_m, session_count")
         .in("user_id", ids).gte("day", since).order("user_id").order("day").range(from, to),
@@ -127,7 +129,7 @@ export async function loadRosterData(
     // Before the migration this can't be read: no bests, not a failure.
     paged<DeclaredBest>((from, to) =>
       client.from("declared_bests").select().in("user_id", ids).order("id").range(from, to),
-    ).catch(() => [] as DeclaredBest[]),
+    ).then((rows) => ({ rows, failed: false }), () => ({ rows: [] as DeclaredBest[], failed: true })),
   ]);
 
   const privateDetails: Record<string, AthleteDetails> = {};
@@ -137,5 +139,5 @@ export async function loadRosterData(
     }
   }
 
-  return { profiles, squads, totals, sessions, twoKs, privateDetails, declaredBests };
+  return { profiles, squads, totals, sessions, twoKs, privateDetails, declaredBests: declared.rows, declaredBestsFailed: declared.failed };
 }

@@ -460,6 +460,11 @@ describe("ComparePage", () => {
       expect(screen.getByRole("checkbox", { name: "Tick Ben Brook" })).toBeChecked();
       expect(scroll).toHaveBeenCalledTimes(1);
       expect(scroll.mock.contexts[0]).toBe(document.getElementById("cmp-pieces"));
+      // Changing the period loads again but never scrolls again.
+      fireEvent.click(screen.getByRole("button", { name: "This term" }));
+      fireEvent.click(screen.getByRole("button", { name: "4 weeks" }));
+      await settledTable();
+      expect(scroll).toHaveBeenCalledTimes(1);
     } finally {
       // @ts-expect-error jsdom has no scrollIntoView: restore that
       delete Element.prototype.scrollIntoView;

@@ -112,6 +112,9 @@ export function NeedsYouProvider(
     const day = startOfDay(now ?? new Date());
     if (day.getTime() === todayRef.current.getTime()) return false;
     todayRef.current = day;
+    // Yesterday's roster and predictions are for other days: drop them, so progress reads "Working out…" until the new load.
+    setRoster(null);
+    setHeld(null);
     setToday(day);
     setCleared(dismissedKeys(day));
     return true;
@@ -148,10 +151,13 @@ export function NeedsYouProvider(
       return { status: "failed", tally: null, note: `Couldn’t work out who isn’t getting faster or has no erg posts. ${rosterError}`.trim() };
     }
     if (!data || held === null) return { status: "loading", tally: null, note: null };
+    const scores = held.roster.declaredBestsFailed ? "Test scores couldn’t be read, so No erg posts is hidden." : null;
     if (held.predictionError !== null) {
-      return { status: "noPredictions", tally: null, note: `Predictions couldn’t be worked out, so who isn’t getting faster isn’t shown. ${held.predictionError}`.trim() };
+      const note = `Predictions couldn’t be worked out, so who isn’t getting faster isn’t shown. ${held.predictionError}`.trim();
+      return { status: "noPredictions", tally: null, note: scores ? `${note} ${scores}` : note };
     }
-    return { status: "ready", tally: fasterTally({ roster: held.roster, members: data.members, predictions: held.predictions }, today), note: null };
+    const note = scores;
+    return { status: "ready", tally: fasterTally({ roster: held.roster, members: data.members, predictions: held.predictions }, today), note };
   }, [data, held, rosterError, today]);
 
   const keyOf = useCallback((line: NeedLine) => `${clubId}:${line.key}`, [clubId]);

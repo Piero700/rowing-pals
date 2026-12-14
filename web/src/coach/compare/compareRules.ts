@@ -42,6 +42,12 @@ export function splitOf(prediction: Prediction | null): number | null {
   return total === null || total === undefined || !(total > 0) ? null : total / 4;
 }
 
+/** True when the rower has an erg session on or before `lastDay` among the loaded sessions (Compare loads from 90 days
+ *  before its period's start, so that is its window). Compare's "No erg posts" and Needs you's "No faster" both use this. */
+export function hasErgPosts(sessions: readonly { user_id: string; session_date: string }[], userId: string, lastDay: string): boolean {
+  return sessions.some((s) => s.user_id === userId && s.session_date <= lastDay);
+}
+
 /** Rounds to tenths, the way every split change is shown ("-0.8"). */
 export const tenths = (x: number): number => roundHalfAway(x * 10) / 10;
 

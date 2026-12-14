@@ -10,7 +10,7 @@ import type { SessionBoat } from "../boats/boatService";
 import type { WaterSession } from "../rules/calendarTypes";
 import { NEEDS } from "../tokens";
 import type { NextWeekData } from "../calendar/calendarTypes";
-import { changeText, improved, improvedTone, lastWeeks } from "../compare/compareRules";
+import { changeText, hasErgPosts, improved, improvedTone, lastWeeks } from "../compare/compareRules";
 import type { SquadPredictions } from "../predictions/computePredictions";
 import { isoDay } from "../predictions/predictionHistory";
 import type { RosterData } from "../predictions/rosterData";
@@ -206,9 +206,12 @@ const predictionOn = (p: SquadPredictions, id: string, day: Date) => p.get(id)?.
 function changes(input: ProgressInput, today: Date) {
   const [from, to] = progressDays(today);
   const coxes = new Set(input.members.filter((m) => m.side === "cox").map((m) => m.id));
+  const last = isoDay(to);
   return input.roster.profiles.filter((p) => !coxes.has(p.id)).map((p) => {
-    const start = input.predictions ? predictionOn(input.predictions, p.id, from) : null;
-    const end = input.predictions ? predictionOn(input.predictions, p.id, to) : null;
+    // A prediction that comes only from a declared best (no erg post) isn't progress: Compare shows "No erg posts" there.
+    const posted = hasErgPosts(input.roster.sessions, p.id, last);
+    const start = input.predictions && posted ? predictionOn(input.predictions, p.id, from) : null;
+    const end = input.predictions && posted ? predictionOn(input.predictions, p.id, to) : null;
     return { profile: p, change: improved(start, end), end };
   });
 }
@@ -240,7 +243,8 @@ export function progressLines(input: ProgressInput, today: Date): NeedLine[] {
   }
   const earliest = isoDay(addDays(startOfDay(today), -NEEDS.noErgDays));
   const last = isoDay(today);
-  for (const p of input.roster.profiles) {
+  // Without the declared bests ("No erg posts" can't be judged) the line is left out rather than guessed.
+  for (const p of input.roster.declaredBestsFailed ? [] : input.roster.profiles) {
     if (coxes.has(p.id)) continue;
     const posted = input.roster.sessions.some((s) => s.user_id === p.id && s.session_date >= earliest && s.session_date <= last);
     const declared = input.roster.declaredBests.some((b) => b.user_id === p.id);

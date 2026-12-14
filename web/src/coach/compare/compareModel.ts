@@ -15,7 +15,7 @@ import { rowedReps, valueText, type LinkedSegment } from "../rules/workoutRules"
 import type { AttendanceReads, SetWorkout } from "../rowers/rowersService";
 import { COMPARE_CHART, NEEDS, PREDICTION_STEP_DAYS } from "../tokens";
 import {
-  attendanceIn, improved, improvedCell, lastSetWorkout, lastWeeks, periodOf, volumeIn, type Period, type SetWorkoutResult,
+  attendanceIn, hasErgPosts as hasErgPostsIn, improved, improvedCell, lastSetWorkout, lastWeeks, periodOf, volumeIn, type Period, type SetWorkoutResult,
 } from "./compareRules";
 
 // MARK: - Period
@@ -185,7 +185,7 @@ export function compareRows({ data, members, reads, predictions, settled, period
   return data.profiles.map((p) => {
     const isCox = side.get(p.id) === "cox";
     const sessions = data.sessions.filter((s) => s.user_id === p.id && s.session_date <= lastDay);
-    const hasErgPosts = sessions.length > 0;
+    const hasErgPosts = hasErgPostsIn(data.sessions, p.id, lastDay);
     const lastPost = sessions.reduce<string | null>((d, s) => (d === null || s.session_date > d ? s.session_date : d), null);
     const tests = data.twoKs.filter((t) => t.user_id === p.id && localDayOf(t.set_at) <= lastDay)
       .sort((a, b) => (a.set_at < b.set_at ? 1 : -1));

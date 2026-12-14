@@ -96,15 +96,14 @@ describe("Needs you", () => {
     expect(lines()).toHaveLength(2);
   });
 
-  test("chipsCountTheirLinesAndOnlyBuiltOnesShow", async () => {
+  test("chipsCountTheirLines", async () => {
     open();
     await screen.findByText("Ben Carter");
-    const chips = within(screen.getByRole("group", { name: "Show" })).getAllByRole("button").map((b) => b.textContent);
     await waitFor(() => {
       expect(within(screen.getByRole("group", { name: "Show" })).getAllByRole("button").map((b) => b.textContent))
         .toEqual(["All · 2", "Not answered · 1", "Coming less · 1", "Not improving · 0", "Empty seats · 0"]);
     });
-    expect(chips).toHaveLength(5);
+
   });
 
   test("doneTodayUndo", async () => {
@@ -330,6 +329,31 @@ describe("Needs you: progress lines", () => {
     expect(screen.getByText("Ben Carter")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Predictions couldn’t be worked out, so who isn’t getting faster isn’t shown. worker crashed");
     expect(screen.getByRole("button", { name: /Getting faster/ })).toHaveTextContent("Couldn’t be worked out");
+  });
+
+  test("aFailedTestScoresReadHidesNoErgPostsAndSaysSo", async () => {
+    loadNeedsProgress.mockResolvedValue(emptyRoster({ profiles: [rosterProfile("zed", "Zed Fox")], declaredBestsFailed: true }));
+    open();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Test scores couldn’t be read, so No erg posts is hidden.");
+    expect(screen.queryByText("Zed Fox")).not.toBeInTheDocument();
+  });
+
+  test("atMidnightProgressIsWorkedOutAgainNotReadAsNoPredictions", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(at(2026, 12, 13, 12));
+      loadNeedsWeek.mockResolvedValue(club());
+      loadNeedsProgress.mockResolvedValue(emptyRoster({ profiles: [rosterProfile("ben", "Ben Carter")], sessions: [post("ben")] }));
+      predictions = new Map([["ben", new Map([["2026-11-16", pred(104)], ["2026-12-13", pred(103)]])]]);
+      render(<MemoryRouter><NeedsYouProvider clubId="c-1" runner={runner}><NeedsYouPage /></NeedsYouProvider></MemoryRouter>);
+      expect(await screen.findByRole("button", { name: /Getting faster/ })).toHaveTextContent("1 of 1");
+      loadNeedsProgress.mockReturnValue(new Promise(() => {}));
+      vi.setSystemTime(at(2026, 12, 14, 9));
+      fireEvent(document, new Event("visibilitychange"));
+      await waitFor(() => expect(screen.getByRole("button", { name: /Getting faster/ })).toHaveTextContent("Working out predictions…"));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("aFailedRosterReadShowsANoteAndKeepsTheWeekLines", async () => {

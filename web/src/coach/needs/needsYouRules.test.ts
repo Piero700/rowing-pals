@@ -126,7 +126,7 @@ describe("totals and filters", () => {
     expect(totals(weekData(), [], TODAY).map((t) => [t.value, t.sub])).toEqual([["–", "No practices next week"], ["–", "0 rowers under 70%"], ["0", "Water sessions in the next 7 days"]]);
   });
 
-  test("filtersShowTheirLinesAndOnlyBuiltChipsAreLive", () => {
+  test("filtersShowTheirLinesAndEveryChipIsLive", () => {
     const past = pastFour();
     const { nextWeek } = nextWeekFor(["ben"]);
     const data = weekData({ members: [member("ben", "Ben Carter")], nextWeek, practices: past, marks: past.map((p) => mark(p, "ben", "absent")) });
@@ -246,6 +246,23 @@ describe("progress lines", () => {
     expect(run(null, pred(104))).toEqual([]);
     expect(run(pred(104), null)).toEqual([]);
     expect(run(pred(104, "Insufficient Data"), pred(105))).toEqual([]);
+  });
+
+  test("aPredictionFromOnlyADeclaredBestGivesNoNotFasterLine", () => {
+    const i = input({
+      roster: roster({ profiles: [profile("ben", "Ben")], declaredBests: [{ id: "d", distance_m: 2000, time_ms: 416_000, set_on: "2026-11-01", user_id: "ben" }] }),
+      predictions: preds("ben", pred(104), pred(106)),
+    });
+    expect(progressLines(i, TODAY)).toEqual([]);
+    expect(fasterTally(i, TODAY)).toEqual({ faster: 0, counted: 0 });
+  });
+
+  test("failedDeclaredBestsReadHidesNoErgPostsOnly", () => {
+    const i = input({
+      roster: roster({ profiles: [profile("ben", "Ben"), profile("tom", "Tom")], sessions: [erg("tom", "2026-12-10")], declaredBestsFailed: true }),
+      predictions: preds("tom", pred(104), pred(105)),
+    });
+    expect(progressLines(i, TODAY).map((l) => [l.kind, l.rowerId])).toEqual([["notFaster", "tom"]]);
   });
 
   test("noErgPostsLine", () => {
