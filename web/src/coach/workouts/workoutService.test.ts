@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { decodeWorkout } from "../calendar/calendarService";
 import type { WorkoutPiece } from "../rules/calendarTypes";
-import { clubWorkouts, createWorkout, deleteWorkout, encodePiece, linkedSessions, updateWorkout, workoutAudiences, type WorkoutDraft } from "./workoutService";
+import { clubWorkouts, loadWorkout, createWorkout, deleteWorkout, encodePiece, linkedSessions, updateWorkout, workoutAudiences, type WorkoutDraft } from "./workoutService";
 
 type Result = { data: unknown; error: unknown };
 type Row = Record<string, unknown>;
@@ -77,6 +77,12 @@ describe("workout writes", () => {
     await createWorkout(created.client, draft());
     expect(sent).toEqual({ p_workout: "w-9", ...(created.rpc.mock.calls[0][1] as object) });
   });
+  it("aStartTimeNotInHoursAndMinutesIsRefusedBeforeAnythingIsSent", async () => {
+    const f = fake();
+    await expect(createWorkout(f.client, draft({ startTime: "6:30" }))).rejects.toThrow("HH:mm");
+    await expect(updateWorkout(f.client, "w", draft({ startTime: "06:30:00" }))).rejects.toThrow("HH:mm");
+    expect(f.rpc).not.toHaveBeenCalled();
+  });
   it("deleteSendsTheWorkout", async () => {
     const f = fake();
     await deleteWorkout(f.client, "w-9");
@@ -127,6 +133,12 @@ describe("workout reads", () => {
     const all = await clubWorkouts(f.client, "c");
     expect(all).toHaveLength(1500);
     expect(f.queries[0].q.calls).toContainEqual(["order", ["workout_date", { ascending: false }]]);
+  });
+  it("loadWorkoutReadsOneAndThrowsTheDatabaseMessage", async () => {
+    const row = { id: "w-1", club_id: "c", title: "x", workout_date: "2026-10-07", audience: "club" };
+    const one = (result: Result) => ({ from: () => ({ select: () => ({ eq: () => ({ single: () => Promise.resolve(result) }) }) }) }) as unknown as SupabaseClient;
+    expect((await loadWorkout(one({ data: row, error: null }), "w-1")).id).toBe("w-1");
+    await expect(loadWorkout(one({ data: null, error: { message: "No rows." } }), "w-1")).rejects.toThrow("No rows.");
   });
   it("workoutAudiencesGroupsByWorkout", async () => {
     const f = fake({}, { workout_audiences: { data: [{ workout_id: "a", user_id: "1" }, { workout_id: "a", user_id: "2" }, { workout_id: "b", user_id: "1" }], error: null } });

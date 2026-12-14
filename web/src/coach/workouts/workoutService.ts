@@ -39,6 +39,9 @@ export function encodePiece(piece: WorkoutPiece): Json {
 
 /** What `create_workout` and `update_workout` take. Every key is sent, so an empty choice is null, never missing. */
 function params(draft: WorkoutDraft): Json {
+  if (draft.startTime !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.startTime)) {
+    throw new Error(`The start time must be written HH:mm, not "${draft.startTime}".`);
+  }
   const description = draft.description.trim();
   return {
     p_title: draft.title.trim(),

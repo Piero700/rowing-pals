@@ -145,6 +145,10 @@ describe("workoutRules (targets, wording, days)", () => {
     expect(piecesSummary([piece({ kind: "time", value: 3_600_000 })])).toBe("1 × 60:00");
     expect(deltaText(112_800, 113_000)).toBe("−0.2");
     expect(deltaText(113_400, 113_000)).toBe("+0.4");
+    // Halves go away from zero, as Swift's .rounded() does.
+    expect(deltaText(112_950, 113_000)).toBe("−0.1");
+    expect(deltaText(112_750, 113_000)).toBe("−0.3");
+    expect(deltaText(113_050, 113_000)).toBe("+0.1");
     expect(splitText(125_000)).toBe("2:05");
     expect(splitTenthsText(102_000)).toBe("1:42.0");
   });

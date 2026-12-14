@@ -5,6 +5,7 @@
 // that Rowing PalsTests/WorkoutRulesTests.swift covers.
 import { tierNamed, zoneTargetSplit, type TierName } from "../../paceEngine";
 import { dayLabel, parseDay } from "./calendarRules";
+import { roundHalfAway } from "./coachingRules";
 import type { CoachWorkout, WorkoutPiece } from "./calendarTypes";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -54,7 +55,7 @@ export function piecesSummary(pieces: WorkoutPiece[]): string | null {
 
 /** "1:42", or "2:05.4" with a tenth. */
 export function splitText(ms: number): string {
-  const tenths = Math.round(ms / 100);
+  const tenths = roundHalfAway(ms / 100);
   const minutes = Math.floor(tenths / 600);
   const seconds = Math.floor((tenths % 600) / 10);
   const tenth = tenths % 10;
@@ -208,12 +209,12 @@ export function targetSplitMs(piece: WorkoutPiece, zoneName: TierName, twoKSplit
     for (let i = 0; i < 3; i++) split = zoneTargetSplit(twoKSplitSeconds, zoneName, (pieceSeconds * 500) / split);
     seconds = split;
   }
-  return Math.round(seconds * 10) * 100;
+  return roundHalfAway(seconds * 10) * 100;
 }
 
 /** "−0.2" (faster) or "+0.4" (slower), seconds per 500m. */
 export function deltaText(rowedMs: number, targetMs: number): string {
-  const tenths = Math.round((rowedMs - targetMs) / 100);
+  const tenths = roundHalfAway((rowedMs - targetMs) / 100);
   const abs = Math.abs(tenths);
   return `${tenths < 0 ? "−" : "+"}${Math.trunc(abs / 10)}.${abs % 10}`;
 }
@@ -234,7 +235,7 @@ export function pieceDetail(piece: WorkoutPiece): string | null {
 
 /** "1:42.0": always to the tenth, for comparing rowed splits. */
 export function splitTenthsText(ms: number): string {
-  const tenths = Math.round(ms / 100);
+  const tenths = roundHalfAway(ms / 100);
   return `${Math.floor(tenths / 600)}:${pad(Math.floor((tenths % 600) / 10))}.${tenths % 10}`;
 }
 
@@ -306,23 +307,23 @@ export const customTitleOf = (workout: Pick<CoachWorkout, "title" | "pieces">): 
 /** The time a split takes over a distance, to the tenth of a second: 1:45.0 over 2,000 m is 7:00.0. */
 export function draftTimeMs(splitMs: number, distanceM: number): number {
   if (!(splitMs > 0) || !(distanceM > 0)) return 0;
-  return Math.round((splitMs * distanceM) / 500 / 100) * 100;
+  return roundHalfAway((splitMs * distanceM) / 500 / 100) * 100;
 }
 
 /** The whole metres a split covers in a time: 2:00.0 for 30:00 is 7,500 m. */
 export function draftDistanceM(timeMs: number, splitMs: number): number {
   if (!(timeMs > 0) || !(splitMs > 0)) return 0;
-  return Math.round((timeMs / splitMs) * 500);
+  return roundHalfAway((timeMs / splitMs) * 500);
 }
 
 /** Watts for a split, Concept2's `watts = 2.80 / pace³` (pace in seconds per metre). */
 export function watts(splitMs: number): number {
   if (!(splitMs > 0)) return 0;
-  return Math.round(2.8 / Math.pow(splitMs / 1000 / 500, 3));
+  return roundHalfAway(2.8 / Math.pow(splitMs / 1000 / 500, 3));
 }
 
 /** The split for typed watts, the same formula turned round, to the tenth of a second; null for no watts. */
 export function splitMsOfWatts(w: number): number | null {
   if (!(w > 0)) return null;
-  return Math.round(Math.pow(2.8 / w, 1 / 3) * 500 * 10) * 100;
+  return roundHalfAway(Math.pow(2.8 / w, 1 / 3) * 500 * 10) * 100;
 }
