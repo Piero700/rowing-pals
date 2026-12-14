@@ -37,6 +37,7 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [tries, setTries] = useState(0);
 
   const startKind = query.get("kind");
   const newKind: EventKind = KINDS.includes(startKind as EventKind) ? (startKind as EventKind) : "race";
@@ -44,7 +45,9 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
 
   useEffect(() => {
     let current = true;
-    setState(null);
+    // Try again on a new one keeps what was typed; only the squads are read again.
+    const keepDraft = tries > 0 && id === undefined;
+    if (!keepDraft) setState(null);
     setLoadError(null);
     (async () => {
       const db = supabase();
@@ -65,7 +68,7 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
         // A new one can still be made without the squads; an existing one is never shown as a blank form.
         if (id !== undefined) return;
       }
-      if (current) {
+      if (current && !keepDraft) {
         setState(loaded);
         setInitial(snapshot(loaded));
       }
@@ -74,7 +77,7 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
       current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clubId, id]);
+  }, [clubId, id, tries]);
 
   const dirty = state !== null && !finished && snapshot(state) !== initial;
   useUnsavedGuard(dirty);
@@ -84,11 +87,18 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
     if (finished && state) navigate(links.day(state.firstDay));
   }, [finished, state, navigate]);
 
+  const retry = loadError && (
+    <div className="pe-retry">
+      <p className="form-error" role="alert">{loadError}</p>
+      <button type="button" className="pe-text-button" onClick={() => setTries(tries + 1)}>Try again</button>
+    </div>
+  );
+
   if (!state) {
     return (
       <section className="coach-page pe-page">
         <h1>{titleFor(isNew, newKind)}</h1>
-        {loadError ? <p className="form-error" role="alert">{loadError}</p> : <p className="form-notice" aria-busy="true">Loading…</p>}
+        {loadError ? retry : <p className="form-notice" aria-busy="true">Loading…</p>}
       </section>
     );
   }
@@ -134,7 +144,7 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
         <h1>{titleFor(isNew, state.kind)}</h1>
         <button type="button" className="pe-save" disabled={busy || stopper !== null} onClick={() => void save()}>{isNew ? "Add" : "Save"}</button>
       </div>
-      {loadError && <p className="form-error" role="alert">{loadError}</p>}
+      {retry}
 
       <div className="pe-group">
         <div className="pe-segments" role="radiogroup" aria-label="Kind">

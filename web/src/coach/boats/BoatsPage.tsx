@@ -256,7 +256,12 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
           </button>
         ))}
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <div className="pe-retry">
+          <p className="form-error" role="alert">{error}</p>
+          <button type="button" className="pe-text-button" onClick={onChanged}>Try again</button>
+        </div>
+      )}
       {data === null ? (error ? null : <p className="form-notice" aria-busy="true">Loading…</p>) : tab === "sessions" ? sessionsList : savedList}
     </div>
   );

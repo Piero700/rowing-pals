@@ -328,16 +328,23 @@ describe("the page", () => {
     expect(loadAnnouncements.mock.calls[0][1]).toBe("c-1");
   });
 
-  it("announcementsAreLeftOutWhenThereAreNoneOrTheyCannotBeRead", async () => {
+  it("announcementsAreLeftOutWhenThereAreNone", async () => {
     loadAnnouncements.mockResolvedValue([]);
     await open(emptyMonth());
     await waitFor(() => expect(loadAnnouncements).toHaveBeenCalled());
     expect(screen.queryByRole("heading", { name: "Announcements" })).not.toBeInTheDocument();
-    loadAnnouncements.mockRejectedValue(new Error("down"));
-    cleanup();
+  });
+
+  it("announcementsThatCannotBeReadSaySoWithTryAgain", async () => {
+    loadAnnouncements.mockRejectedValueOnce(new Error("down"));
+    loadAnnouncements.mockResolvedValue([
+      note("a-1", "Kit order", at(2026, 12, 3, 18, 20), at(2026, 12, 10, 18, 20)),
+    ]);
     await open(emptyMonth());
-    await waitFor(() => expect(loadAnnouncements).toHaveBeenCalledTimes(2));
-    expect(screen.queryByRole("heading", { name: "Announcements" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Couldn’t load the announcements. down")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Kit order")).toBeInTheDocument();
+    expect(screen.queryByText(/Couldn’t load the announcements/)).not.toBeInTheDocument();
   });
 
   it("aSlowerEarlierMonthNeverOverwritesTheCurrentOne", async () => {

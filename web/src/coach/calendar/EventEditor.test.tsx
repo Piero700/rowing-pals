@@ -164,6 +164,26 @@ describe("an existing race", () => {
     expect(await screen.findByText("Couldn’t delete it. Nope.")).toBeInTheDocument();
   });
 
+  it("aFailedLoadOfAnExistingEventOffersTryAgain", async () => {
+    svc.loadEvent.mockRejectedValueOnce(new Error("offline"));
+    const router = createMemoryRouter([{ path: "/calendar/event/:id/edit", element: <EventEditor clubId="c-1" /> }], { initialEntries: ["/calendar/event/e-1/edit?day=2026-12-19"] });
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByText("Couldn’t load this. offline")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByLabelText("Name")).toBeInTheDocument();
+    expect(screen.queryByText(/Couldn’t load this/)).not.toBeInTheDocument();
+  });
+
+  it("aFailedReadOfSquadsOnANewOneOffersTryAgainAndKeepsWhatWasTyped", async () => {
+    svc.loadSquads.mockRejectedValueOnce(new Error("offline"));
+    await open("/calendar/event/new?day=2026-12-14&kind=race");
+    expect(await screen.findByText("Couldn’t load this. offline")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Head of the River" } });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByText(/Couldn’t load this/)).not.toBeInTheDocument());
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Head of the River");
+  });
+
   it("aLoadErrorIsNotShownAsABlankForm", async () => {
     svc.loadEvent.mockRejectedValue(new Error("Row not found."));
     const router = createMemoryRouter([{ path: "/calendar/event/:id/edit", element: <EventEditor clubId="c-1" /> }], { initialEntries: ["/calendar/event/e-1/edit?day=2026-12-19"] });

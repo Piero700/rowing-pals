@@ -18,13 +18,16 @@ import { EventCard } from "./DaySections";
 const FORTNIGHT_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** The announcements on rowers' Feeds, and those that came off in the last two weeks (CalendarAnnouncementsSection;
- * decision 75). Extra on the Calendar: if they can't be read, or there are none, the section is left out. */
+ * decision 75). Extra on the Calendar: with none, the section is left out; if they can't be read it says so, with Try again. */
 function AnnouncementsSection({ clubId, client, now: fixed }: { clubId: string; client?: SupabaseClient; now?: Date }) {
   const now = useNow(fixed);
   const [rows, setRows] = useState<Announcement[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let current = true;
+    setFailed(null);
     (async () => {
       try {
         const db = client ?? getSupabase();
@@ -33,14 +36,28 @@ function AnnouncementsSection({ clubId, client, now: fixed }: { clubId: string; 
         if (!current) return;
         setRows(found);
         setNames(authors);
-      } catch {
-        if (current) setRows([]);
+      } catch (e) {
+        if (current) {
+          setRows([]);
+          setFailed(e instanceof Error && e.message ? e.message : "");
+        }
       }
     })();
     return () => {
       current = false;
     };
-  }, [client, clubId]);
+  }, [client, clubId, tries]);
+  if (failed !== null) {
+    return (
+      <section>
+        <h2 className="cal-section-title">Announcements</h2>
+        <div className="cal-error-row">
+          <p className="cal-error" role="alert">{`Couldn’t load the announcements. ${failed}`.trim()}</p>
+          <button type="button" className="cal-text-button" onClick={() => setTries(tries + 1)}>Try again</button>
+        </div>
+      </section>
+    );
+  }
   if (rows.length === 0) return null;
   const liveCount = rows.filter((a) => isLive(a, now)).length;
   return (

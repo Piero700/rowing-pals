@@ -142,6 +142,15 @@ describe("Boats", () => {
     expect(await screen.findByText("Couldn’t load boats. permission denied")).toBeInTheDocument();
   });
 
+  it("aFailedLoadOffersTryAgain", async () => {
+    svc.sessionsFrom.mockRejectedValueOnce(new Error("offline"));
+    open();
+    expect(await screen.findByText("Couldn’t load boats. offline")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Morning row")).toBeInTheDocument();
+    expect(screen.queryByText(/Couldn’t load boats/)).not.toBeInTheDocument();
+  });
+
   it("emptyStateAndNewSessionButton", async () => {
     svc.sessionsFrom.mockResolvedValue([]);
     open();
