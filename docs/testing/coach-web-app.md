@@ -1452,8 +1452,7 @@ signed in as a rower in the same club (or the rower's own phone), with the app o
      the Calendar.**
    1. Click **Heading** and type **Kit order closes Friday**. Click **The details** and type **Sizes to Sam by Friday.**
       The line under **Send an alert** reads **Rowers also get “New announcement: Kit order closes Friday”.**
-   2. Paste 81 letters into **Heading** (type one letter, copy it, paste it 81 times is slow: instead type a long sentence of
-      more than 80 characters).
+   2. Click **Heading** and add words after the text until it is longer than 80 characters (a long sentence will do).
    - [ ] A red line reads **Keep the heading to 80 characters.** and **Post** is greyed out. Shorten the heading to
      **Kit order closes Friday** again and it goes.
    3. Click **Post**.
