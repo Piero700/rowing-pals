@@ -2,7 +2,8 @@ import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { links } from "../calendar/calendarLinks";
 import { durationMsText } from "../rules/coachingRules";
-import { explainPrediction, explanationText } from "../predictions/explainPrediction";
+import type { RosterData } from "../predictions/rosterData";
+import { PredictionExplainer } from "../rowers/v2/PredictionExplainer";
 import type { SquadPredictions } from "../predictions/computePredictions";
 import { NEEDS } from "../tokens";
 import { useVersion } from "../version/VersionContext";
@@ -15,7 +16,7 @@ export interface SortState {
 }
 
 /** Where a rower's Improved came from: each distance or time rowed early in the period against late in it. */
-function Breakdown({ row, period, predictions }: { row: CompareRow; period: Period; predictions?: SquadPredictions }) {
+function Breakdown({ row, period, predictions, data }: { row: CompareRow; period: Period; predictions?: SquadPredictions; data?: RosterData }) {
   const lines = improvedBreakdown(row.history, period);
   // The new version says what the prediction behind Improved is made from.
   const prediction = useVersion().version === "new" && predictions ? predictionOn(predictions, row.id, period.to) : null;
@@ -34,7 +35,10 @@ function Breakdown({ row, period, predictions }: { row: CompareRow; period: Peri
           ))}
         </ul>
       )}
-      {prediction && <p className="rc-meta num cmp-breakdown-explain">{explanationText(explainPrediction(prediction, row.history, period.to))}</p>}
+      {prediction && (
+        <PredictionExplainer prediction={prediction} history={row.history} today={period.to} rowerId={row.id}
+          postIds={new Set((data?.sessions ?? []).filter((s) => s.user_id === row.id).map((s) => s.id))} />
+      )}
     </div>
   );
 }
@@ -45,7 +49,7 @@ function Breakdown({ row, period, predictions }: { row: CompareRow; period: Peri
  * opens where it came from.
  */
 export function SquadTable(
-  { rows, sort, onSort, ticked, onTick, openImproved, onImproved, period, setWorkoutHeading, predictions }:
+  { rows, sort, onSort, ticked, onTick, openImproved, onImproved, period, setWorkoutHeading, predictions, data }:
   {
     rows: readonly CompareRow[];
     sort: SortState;
@@ -58,6 +62,8 @@ export function SquadTable(
     setWorkoutHeading: string;
     /** Only the new version reads them, for the line saying what a prediction is made from. */
     predictions?: SquadPredictions;
+    /** The roster read, so a piece can link to its post. */
+    data?: RosterData;
   },
 ) {
   const heading = (key: SortKey, label: string) => (key === "setWorkout" ? setWorkoutHeading : label);
@@ -127,7 +133,7 @@ export function SquadTable(
                 </tr>
                 {open && r.improved !== null && (
                   <tr className="cmp-breakdown-row">
-                    <td colSpan={SORT_COLUMNS.length + 1}><Breakdown row={r} period={period} predictions={predictions} /></td>
+                    <td colSpan={SORT_COLUMNS.length + 1}><Breakdown row={r} period={period} predictions={predictions} data={data} /></td>
                   </tr>
                 )}
               </Fragment>

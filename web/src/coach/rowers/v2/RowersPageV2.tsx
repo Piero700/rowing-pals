@@ -166,7 +166,7 @@ export function RowersPageV2(
         <>
           <RowerPageV2
             key={selected.id} rower={selected} data={loaded.compare.data} startsOn={loaded.startsOn} asOf={asOf} clubId={clubId} client={client}
-            onScoresChanged={refreshAfterScore} improvedSeconds={allRows.find((r) => r.id === selected.id)?.changeSeconds ?? null} runner={runner}
+            onScoresChanged={refreshAfterScore} runner={runner}
           />
           {subPage === "test" && subId === "new" && (
             <AddTestScoreDialog

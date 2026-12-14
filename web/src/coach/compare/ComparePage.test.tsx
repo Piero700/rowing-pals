@@ -316,7 +316,10 @@ describe("ComparePage", () => {
       fireEvent.click(within(row("Ann Archer")).getByRole("button", { name: /Improved, −1\.0 s/ }));
       return document.getElementById("cmp-breakdown-ann") as HTMLElement;
     };
-    expect(within(await inVersion("new")).getByText(/^From \d+ pieces?, .* · High confidence$/)).toBeInTheDocument();
+    const newBreakdown = within(await inVersion("new"));
+    fireEvent.click(newBreakdown.getByRole("button", { name: /^From \d+ pieces?, .* · High confidence$/ }));
+    const hrefs = newBreakdown.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/rowers/ann/post/s1");
     cleanup();
     expect(within(await inVersion("old")).queryByText(/^From /)).toBeNull();
     localStorage.clear();
