@@ -7,6 +7,7 @@ import { addDays } from "./calendarRules";
 import type { RowingSide, WaterSession } from "./calendarTypes";
 import { ROWING_SIDE_LABELS } from "./calendarTypes";
 import type { BoatSeat, BoatSetup, BoatType, Rigging, SavedBoat } from "./boatType";
+import { firstName as firstOf } from "./names";
 import { boatSetup, isCoxed, isSculling, RIGGING_LABELS, rowers } from "./boatType";
 
 const range = (from: number, to: number): number[] =>
@@ -160,8 +161,7 @@ export function seatNote(rows: RowingSide | null, seat: number, seatSide: Rowing
 /** "Piero" from "Piero Ciobanu"; "?" with no name. */
 export function firstName(name: string | null | undefined): string {
   if (name === null || name === undefined) return "?";
-  const first = name.split(" ").find((part) => part !== "");
-  return first ?? name;
+  return firstOf(name);
 }
 
 /** Stroke to bow, then the cox: "Piero, Tom, Joe, Marcus · cox Kate". */

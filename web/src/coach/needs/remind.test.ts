@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { firstName, joinNames, remindAllLink, remindLink } from "./remind";
+import { joinNames, remindAllLink, remindLink } from "./remind";
 
 test("remindTextEncoded", () => {
   const link = remindLink("Ben");
@@ -11,12 +11,6 @@ test("remindTextEncoded", () => {
 
 test("aNameWithSpecialCharactersIsEncoded", () => {
   expect(remindLink("Siobhán & Co")).toContain(encodeURIComponent("Siobhán & Co"));
-});
-
-test("firstNameIsTheFirstWord", () => {
-  expect(firstName("Ben Carter")).toBe("Ben");
-  expect(firstName("  Nina  Bergström")).toBe("Nina");
-  expect(firstName("Madonna")).toBe("Madonna");
 });
 
 test("remindAllNamesEveryone", () => {

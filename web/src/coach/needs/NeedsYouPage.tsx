@@ -9,9 +9,9 @@ import { useNeedsYou } from "./NeedsYouContext";
 import {
   FILTERS, FIX_LABELS, linesFor, nextWeekDays, squadSize, totals, type FilterId, type NeedLine, type NeedTotal,
 } from "./needsYouRules";
-import { firstName, remindAllLink, remindLink } from "./remind";
+import { firstName, initials } from "../rules/names";
+import { remindAllLink, remindLink } from "./remind";
 
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
 /** The line's fix: Remind opens WhatsApp with the message written; Open rower opens the rower. Crew boat opens the boat or its
  * session; See pieces opens Compare with that rower ticked and Pieces in view; Add a test score opens the test score form. */

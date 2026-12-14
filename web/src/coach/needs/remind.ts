@@ -2,9 +2,6 @@
 // coach picks the chat.
 export const ANSWER_LINK = "rowingpals.com/go";
 
-/** A display name's first word: "Ben Carter" is "Ben". */
-export const firstName = (displayName: string): string => displayName.trim().split(/\s+/)[0] ?? "";
-
 const whatsApp = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
 /** `https://wa.me/?text=` and "Hi Ben, can you say which practices you can make next week? rowingpals.com/go". */

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { links } from "../calendar/calendarLinks";
 import { durationMsText } from "../rules/coachingRules";
+import { firstName } from "../rules/names";
 import { fastest, ordinal, postedAgoLabel, postedLabel, splitTenthsText, type FeedRep } from "../rules/feedRep";
 import { fullDay, metresText } from "./pbHistory";
 import { PhotoViewer, PostPhotoPager } from "./PostPhotos";
@@ -247,7 +248,6 @@ function RepTable({ reps }: { reps: readonly FeedRep[] }) {
   );
 }
 
-const firstName = (name: string) => name.split(" ")[0] ?? name;
 
 /** "with Ann, Ben and 2 others" (TrainedWithLine): up to four names, else three and a count. */
 function TrainedWithLine({ tags }: { tags: readonly TrainedWith[] }) {

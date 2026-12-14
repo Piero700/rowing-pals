@@ -153,6 +153,8 @@ describe("BoatRules", () => {
     expect(BoatRules.firstName("Piero Ciobanu")).toBe("Piero");
     expect(BoatRules.firstName(undefined)).toBe("?");
     expect(BoatRules.firstName("")).toBe("");
+    // Spacing is the shared firstName's (rules/names.ts), the same in every place a first name is shown.
+    expect(BoatRules.firstName("  Nina  Bergström")).toBe("Nina");
   });
 
   it("feedBoatsShowsTodaysUnfinishedThenTomorrows", () => {

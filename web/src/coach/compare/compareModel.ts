@@ -13,6 +13,7 @@ import { attendancePercent, durationMsText, predictedTime, roundHalfAway } from 
 import { rowerGroupOf, type RowerGroup } from "../rules/rowerGroup";
 import { rowedReps, valueText, type LinkedSegment } from "../rules/workoutRules";
 import type { AttendanceReads, SetWorkout } from "../rowers/rowersService";
+import { firstName } from "../rules/names";
 import { COMPARE_CHART, NEEDS, PREDICTION_STEP_DAYS } from "../tokens";
 import {
   attendanceIn, hasErgPosts as hasErgPostsIn, improved, improvedCell, lastSetWorkout, lastWeeks, periodOf, volumeIn, type Period, type SetWorkoutResult,
@@ -217,7 +218,7 @@ export function compareRows({ data, members, reads, predictions, settled, period
     return {
       id: p.id,
       name: p.display_name,
-      firstName: p.display_name.trim().split(/\s+/)[0] ?? "",
+      firstName: firstName(p.display_name),
       group: rowerGroupOf(p),
       squadIds: data.squads.filter((s) => s.memberIds.includes(p.id)).map((s) => s.id),
       isCox,
