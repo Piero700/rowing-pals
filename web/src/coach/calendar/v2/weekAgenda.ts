@@ -18,6 +18,8 @@ export interface AgendaSession {
   groups: Record<RowerGroup, number>;
   boats: string[];
   cancelled: boolean;
+  /** Whether anyone was asked: counts show only then (a land or water session, or an event that doesn't ask, has none). */
+  asksAvailability: boolean;
 }
 
 export interface AgendaDay {
@@ -50,7 +52,7 @@ export function sessionsOnDay(day: Date, data: MonthData, members: ClubMember[] 
     const answered = e.asksAvailability ? (data.eventResponses[e.id] ?? []).filter((r) => r.canCome && audience.has(r.userId)).map((r) => r.userId) : [];
     return {
       id: e.id, kind: "event", start: null, title: e.name, coming: c.available, cant: c.cant, noAnswer: c.noAnswer,
-      groups: groupsOf(answered), boats: [], cancelled: false,
+      groups: groupsOf(answered), boats: [], cancelled: false, asksAvailability: e.asksAvailability,
     };
   });
 
@@ -61,17 +63,17 @@ export function sessionsOnDay(day: Date, data: MonthData, members: ClubMember[] 
     const going = p.cancelled ? [] : (data.responses[p.id] ?? []).filter((r) => r.answer === "going" && audience.has(r.userId)).map((r) => r.userId);
     timed.push({
       id: p.id, kind: "practice", start: p.startsAt, title: p.title ?? "Practice", coming: c.available, cant: c.cant,
-      noAnswer: c.noAnswer, groups: groupsOf([...new Set(going)]), boats: names(waterIn(data, p).map((w) => w.id)), cancelled: p.cancelled,
+      noAnswer: c.noAnswer, groups: groupsOf([...new Set(going)]), boats: names(waterIn(data, p).map((w) => w.id)), cancelled: p.cancelled, asksAvailability: true,
     });
   }
   for (const w of otherWorkoutsOn(data, day)) {
     timed.push({
-      id: w.id, kind: "land", start: workoutStart(w), title: w.title, coming: 0, cant: 0, noAnswer: 0, groups: noGroups(), boats: [], cancelled: false,
+      id: w.id, kind: "land", start: workoutStart(w), title: w.title, coming: 0, cant: 0, noAnswer: 0, groups: noGroups(), boats: [], cancelled: false, asksAvailability: false,
     });
   }
   for (const w of waterSessionsOn(data, day)) {
     timed.push({
-      id: w.id, kind: "water", start: w.startsAt, title: w.title, coming: 0, cant: 0, noAnswer: 0, groups: noGroups(), boats: names([w.id]), cancelled: false,
+      id: w.id, kind: "water", start: w.startsAt, title: w.title, coming: 0, cant: 0, noAnswer: 0, groups: noGroups(), boats: names([w.id]), cancelled: false, asksAvailability: false,
     });
   }
   // A land session with no set time sorts to the start of its day.

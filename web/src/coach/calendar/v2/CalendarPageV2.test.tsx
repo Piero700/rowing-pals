@@ -138,6 +138,26 @@ describe("CalendarPageV2", () => {
     }
   });
 
+  it("anEventThatDoesNotAskShowsNoCountsAndOneThatDoesShowsThem", async () => {
+    const ev = (id: string, name: string, asks: boolean) => ({ id, clubId: "c", kind: "race" as const, name, firstDay: "2026-12-04", lastDay: "2026-12-04", place: null, note: null, asksAvailability: asks, squadIds: [] });
+    const m: MonthData = {
+      ...emptyMonth(), events: [ev("e1", "Social", false), ev("e2", "Head", true)],
+      eventAudiences: { e1: new Set(["a"]), e2: new Set(["a"]) },
+      eventResponses: { e2: [{ eventId: "e2", userId: "a", canCome: true, reason: null }] },
+    };
+    await open(m);
+    const social = await screen.findByRole("button", { name: /Social/ });
+    const head = screen.getByRole("button", { name: /Head/ });
+    expect(social.querySelector(".wa-counts")).toBeNull();
+    expect(social).not.toHaveTextContent("✓");
+    expect(social.querySelector(".wa-pills")).toBeNull();
+    expect(within(head).getByText("✓1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    expect(screen.getAllByText("Social").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Head ✓1").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Social ✓/)).not.toBeInTheDocument();
+  });
+
   it("nextWeekMovesTheAddressByASevenDays", async () => {
     await open(emptyMonth());
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));

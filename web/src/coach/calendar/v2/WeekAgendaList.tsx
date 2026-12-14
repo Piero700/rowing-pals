@@ -15,6 +15,7 @@ const PILLS: { group: RowerGroup; label: string }[] = [
 /** "SM 4 · SW 3" as pills, for those going; a group nobody in is going from is left out. */
 function Pills({ groups }: { groups: AgendaSession["groups"] }) {
   const shown = PILLS.filter((p) => groups[p.group] > 0);
+  if (shown.length === 0 && groups.notSet === 0) return null;
   return (
     <span className="wa-pills">
       {shown.map((p) => <span key={p.group} className="wa-pill"><span>{p.label}</span> <span className="num">{groups[p.group]}</span></span>)}
@@ -34,7 +35,7 @@ function Row({ session, selected, onPick }: { session: AgendaSession; selected: 
         {session.title}
         {session.cancelled && <span className="wa-cancelled"> · Cancelled</span>}
       </span>
-      {!session.cancelled && session.kind !== "land" && session.kind !== "water" && (
+      {!session.cancelled && session.asksAvailability && (
         <span className="wa-counts num" aria-label={`${session.coming} coming, ${session.cant} can’t, ${session.noAnswer} no answer`}>
           <span className="wa-coming">✓{session.coming}</span> <span className="wa-cant">✕{session.cant}</span> <span>?{session.noAnswer}</span>
         </span>

@@ -75,7 +75,8 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
   const goTo = (day: Date) => navigate(links.day(day));
   const startsOn = data?.weekStartsOn ?? "monday";
   const openWeek = weekStart(selected, startsOn);
-  const days = useMemo(() => (data ? weekAgenda(openWeek, data, today, members) : []), [data, openWeek, today, members]);
+  const openWeekTime = openWeek.getTime();
+  const days = useMemo(() => (data ? weekAgenda(new Date(openWeekTime), data, today, members) : []), [data, openWeekTime, today, members]);
   const next = useMemo(() => nextSessionId(days, now ?? new Date()), [days, now]);
   const pickedId = query.get("session") ?? next;
 
@@ -98,7 +99,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
 
   const linesOn = (day: Date): string[] =>
     data ? sessionsOnDay(day, data, members).filter((s) => !s.cancelled).map((s) =>
-      [s.start ? time(s.start) : null, s.title, s.kind === "practice" || s.kind === "event" ? `✓${s.coming}` : null].filter(Boolean).join(" ")) : [];
+      [s.start ? time(s.start) : null, s.title, s.asksAvailability ? `✓${s.coming}` : null].filter(Boolean).join(" ")) : [];
 
   const thisWeek = weekStart(today, startsOn).getTime() === openWeek.getTime();
   const list = (
