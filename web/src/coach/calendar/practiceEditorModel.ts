@@ -4,6 +4,7 @@ import { addDays, dayText, defaultEnd, earliestEnd, latestEnd } from "../rules/c
 import type { ExerciseLoad, PlanErgPiece, PlanExercise, PlanItem, Practice, PracticeKind } from "../rules/calendarTypes";
 import { kindHasPlan } from "../rules/calendarTypes";
 import type { PracticeDraft, Squad } from "./calendarTypes";
+import { startOfDay } from "../rules/dates";
 
 /** One item of the plan in the editor, with an id the editor keeps it by while it is moved or changed. */
 export interface PlanEntry {
@@ -59,7 +60,6 @@ export function atTime(day: Date, time: string): Date {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), h || 0, m || 0, 0);
 }
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 let entryCounter = 0;
 export const newEntry = (item: PlanItem): PlanEntry => ({ id: `plan-${++entryCounter}`, item });

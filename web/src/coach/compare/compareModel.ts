@@ -18,6 +18,7 @@ import { COMPARE_CHART, NEEDS, PREDICTION_STEP_DAYS } from "../tokens";
 import {
   attendanceIn, hasErgPosts as hasErgPostsIn, improved, improvedCell, lastSetWorkout, lastWeeks, periodOf, volumeIn, type Period, type SetWorkoutResult,
 } from "./compareRules";
+import { startOfDay } from "../rules/dates";
 
 // MARK: - Period
 
@@ -30,7 +31,6 @@ export const PERIOD_CHOICES: readonly { id: PeriodChoice; label: string }[] = [
   { id: "dates", label: "Your dates" },
 ];
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** This term up to today: the term holding today, else the last one that has started; null with none. */
 export function termPeriod(terms: readonly ClubTerm[], today: Date): Period | null {

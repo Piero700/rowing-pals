@@ -60,11 +60,8 @@ export function day(text: string): Date | null {
   return date;
 }
 
-/** `PredictionService.isoDay`: a date as "YYYY-MM-DD" in the local calendar. */
-export function isoDay(date: Date): string {
-  const pad = (n: number, width: number) => String(n).padStart(width, "0");
-  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
-}
+/** `PredictionService.isoDay`: a date as "YYYY-MM-DD" in the local calendar. The same function as `dayText`. */
+export { dayText as isoDay } from "../rules/calendarRules";
 
 /** `DeclaredBestService.engineInputs`: each best as one continuous all-out piece on the day it was entered. */
 export function declaredInputs(bests: readonly DeclaredBest[]): SessionInput[] {

@@ -1,6 +1,7 @@
 /** How challenges read (port of DesignSystem/ChallengeText.swift, decision 91): their days, what's left, your progress. */
 import { clubTotal, daysLeft, day, eventStatus, isOpenForPosting, isRacedOnTime, postingGraceMs, squadRows, status, type Challenge, type ChallengeStanding, type ErgEvent, type ErgEventResult, type SquadLike } from "./challengeRules";
 import { dayLabel, parseDay, shortDay, time } from "./calendarRules";
+import { durationMsText as durationText } from "./coachingRules";
 
 /** "42,000m". */
 export const metres = (value: number): string => `${value.toLocaleString("en-GB")}m`;
@@ -102,18 +103,8 @@ export function eventWhen(event: ErgEvent, now: Date = new Date()): string {
   }
 }
 
-/** "1:40.3", or "1:00:00" from an hour (Int.formattedDurationMs). */
-export function durationText(ms: number): string {
-  const deciseconds = Math.trunc(ms / 100);
-  const tenth = deciseconds % 10;
-  const totalSeconds = Math.trunc(deciseconds / 10);
-  const seconds = totalSeconds % 60;
-  const totalMinutes = Math.trunc(totalSeconds / 60);
-  const minutes = totalMinutes % 60;
-  const hours = Math.trunc(totalMinutes / 60);
-  const two = (n: number) => String(n).padStart(2, "0");
-  return hours > 0 ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}.${tenth}`;
-}
+/** "1:40.3", or "1:00:00" from an hour (Int.formattedDurationMs): the same function as `durationMsText`. */
+export { durationText };
 
 /** A board's value: the time for a distance, the distance for a time. */
 export const resultText = (result: Pick<ErgEventResult, "distanceM" | "timeMs">, event: Pick<ErgEvent, "distanceM">): string =>

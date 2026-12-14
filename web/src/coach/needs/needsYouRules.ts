@@ -15,6 +15,7 @@ import type { SquadPredictions } from "../predictions/computePredictions";
 import { isoDay } from "../predictions/predictionHistory";
 import type { RosterData } from "../predictions/rosterData";
 import { predictedTime } from "../rules/coachingRules";
+import { startOfDay } from "../rules/dates";
 
 export type NeedKind = "notAnswered" | "comingLess" | "notFaster" | "noErgPosts" | "boatUnfinished" | "notCrewed";
 export type NeedFix = "remind" | "openRower" | "seePieces" | "addTestScore" | "crewBoat";
@@ -86,7 +87,6 @@ export interface NeedsWeekData {
   water: { sessions: WaterSession[]; boats: SessionBoat[] };
 }
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** Whole-number percent text of a share, "50%". */
 const pct = (t: Totals) => percentText(t) ?? "–";

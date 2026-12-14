@@ -8,9 +8,9 @@ import type { ClubEvent, CoachWorkout, Practice, RowerDayChipModel, WaterSession
 import { sessions as waterPlannedFor, standalone, workoutsInside, workoutStart } from "../rules/practiceFold";
 import { icon, orderedChips } from "../rules/rowerCalendarRules";
 import type { CalendarEvent, MonthData, NextWeekData } from "./calendarTypes";
+import { startOfDay } from "../rules/dates";
 
 const sameDay = (a: Date, b: Date) => dayText(a) === dayText(b);
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 export const practicesOn = (m: MonthData, day: Date): Practice[] => m.practices.filter((p) => sameDay(p.startsAt, day));
 

@@ -2,6 +2,7 @@
 // arithmetic, free of the network so it can be tested.
 import type { ClubRole } from "../../setup/setupService";
 import { dayLabel, time, weekdayShort } from "./calendarRules";
+import { startOfDay } from "./dates";
 
 /** A coach's notice to every rower in the club: a heading on their Feed, a message under it, and when it comes off. */
 export interface Announcement {
@@ -42,7 +43,6 @@ export function live(announcements: Announcement[], now: Date): Announcement[] {
   return announcements.filter((a) => isLive(a, now)).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const sameDay = (a: Date, b: Date) => startOfDay(a).getTime() === startOfDay(b).getTime();
 /** "WED" as "Wed" (Swift's `.capitalized`). */
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();

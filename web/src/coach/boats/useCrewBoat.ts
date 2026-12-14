@@ -22,6 +22,7 @@ import {
 } from "./boatService";
 import type { SessionAvailability } from "./boatService";
 import { normalisedColour } from "./drawing/boatPalette";
+import { startOfDay } from "../rules/dates";
 
 export type CrewMode =
   | { kind: "session"; sessionId: string; /** Null for a new boat. */ boatId: string | null }
@@ -46,7 +47,6 @@ interface Form {
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const NO_IDS: readonly string[] = [];
 
 /** Everything that makes a boat different from the one last loaded or saved. */

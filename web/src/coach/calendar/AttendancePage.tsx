@@ -9,6 +9,7 @@ import { useWide } from "../shell/useWide";
 import { loadClubPractices, loadMarksFor, loadMembers, loadSquads, loadTerms } from "./calendarService";
 import type { Squad } from "./calendarTypes";
 import { links } from "./calendarLinks";
+import { startOfDay } from "../rules/dates";
 
 type Span = "term" | "fourWeeks" | "custom";
 const SPANS: { id: Span; label: string }[] = [
@@ -28,7 +29,6 @@ type Base = { terms: ClubTerm[]; members: ClubMember[]; squads: Squad[] };
 type Marked = { key: string; squadLines: Line[]; rowerLines: Line[] };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** The days counted, first and last, as AttendanceTotalsViewModel.range: null for This term with no term holding today. */
 function rangeOf(span: Span, today: Date, currentTerm: ClubTerm | null, customFrom: string, customTo: string): { from: Date; to: Date } | null {

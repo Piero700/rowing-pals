@@ -10,12 +10,12 @@ import { addDays } from "../rules/calendarRules";
 import type { AttendanceMark, CoachWorkout, Practice, WorkoutAttendance } from "../rules/calendarTypes";
 import { attendanceOver, roundHalfAway } from "../rules/coachingRules";
 import { NEEDS } from "../tokens";
+import { startOfDay } from "../rules/dates";
 
 /** A period as whole LOCAL days: `from` is midnight at the start of the first day and `to` is midnight at the start of
  *  the LAST day, so both days are inside it ("4 weeks" to today is `to` = today's midnight, `from` = 27 days before). */
 export type Period = { from: Date; to: Date };
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** A period from two days, however they were made (a time of day is dropped). */
 export function periodOf(from: Date, to: Date): Period {

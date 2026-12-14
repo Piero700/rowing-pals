@@ -18,8 +18,8 @@ import { compareTerms, loadCompare, type CompareData } from "./compareService";
 import { OverTimeChart } from "./OverTimeChart";
 import { PiecesView } from "./PiecesView";
 import { SquadTable, type SortState } from "./SquadTable";
+import { startOfDay } from "../rules/dates";
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
 /** Your dates as a period, or why not. A last day after today is counted to today (and the page says so); a first day

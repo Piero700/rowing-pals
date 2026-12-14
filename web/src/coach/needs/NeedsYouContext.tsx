@@ -9,6 +9,7 @@ import {
   boatLines, fasterTally, progressDays, progressLines, weekLines, type NeedLine, type NeedsWeekData, type ProgressStatus, type ProgressTotal,
 } from "./needsYouRules";
 import { loadNeedsProgress, loadNeedsWeek } from "./needsYouService";
+import { startOfDay } from "../rules/dates";
 
 export interface NeedsYou {
   /** Null until the first load answers, and with no club. */
@@ -37,7 +38,6 @@ const NONE: NeedsYou = {
 const Ctx = createContext<NeedsYou>(NONE);
 export const useNeedsYou = (): NeedsYou => useContext(Ctx);
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** Loads Needs you's data once for the whole shell, so the side bar's count and the home page agree. Only the answer to
  * the latest request applies. Cleared lines are remembered per club and local day (`dismissals`). */

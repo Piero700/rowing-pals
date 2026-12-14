@@ -113,8 +113,5 @@ export function ordinal(n: number): string {
   return `${n}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 }
 
-/** "2:05.4": a split with its tenth always (WorkoutRules.splitTenthsText). */
-export function splitTenthsText(ms: number): string {
-  const tenths = roundHalfAway(ms / 100);
-  return `${Math.trunc(tenths / 600)}:${String(Math.trunc((tenths % 600) / 10)).padStart(2, "0")}.${tenths % 10}`;
-}
+/** "2:05.4": a split with its tenth always. One function, WorkoutRules.splitTenthsText's, shown here too. */
+export { splitTenthsText } from "./workoutRules";

@@ -12,8 +12,8 @@ import { shownDays } from "./calendarModel";
 import type { MonthData, NextWeekData } from "./calendarTypes";
 import { DaySections } from "./DaySections";
 import { MonthCard } from "./MonthCard";
+import { startOfDay } from "../rules/dates";
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** The coach's Calendar (CoachCalendarView; decisions 122, 123): the month with the chosen week opened into chips, and
  * the chosen day's sections beside it (today and tomorrow when today is chosen). The day is in the address,

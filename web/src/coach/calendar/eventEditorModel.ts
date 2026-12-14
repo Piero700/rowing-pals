@@ -1,6 +1,7 @@
 // Port of Features/Calendar/EventEditorViewModel.swift: the fields, defaults, validation and the draft it saves.
 import { dayText, parseDay } from "../rules/calendarRules";
 import type { CalendarEvent, EventDraft, Squad } from "./calendarTypes";
+import { startOfDay } from "../rules/dates";
 
 export type EventKind = "race" | "event";
 
@@ -20,7 +21,6 @@ export interface EventState {
   squadIds: string[];
 }
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** A new race or event on `day`: one day, the whole club, asking who can come. */
 export function newEventState(day: Date, kind: EventKind = "race"): EventState {

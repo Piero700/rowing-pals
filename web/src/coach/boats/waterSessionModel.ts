@@ -5,6 +5,7 @@ import type { WaterSession } from "../rules/calendarTypes";
 import { atTime, hhmm } from "../calendar/practiceEditorModel";
 import type { SessionBoat, SessionDraft } from "./boatService";
 import type { SavedBoatRecord } from "./boatService";
+import { startOfDay } from "../rules/dates";
 
 export const NO_TITLE = "Give the session a title first.";
 
@@ -19,7 +20,6 @@ export interface SessionForm {
   end: string;
 }
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** A new session on `day` (today by default): 07:00, ending two hours later; from a race, 08:00. */
 export function newForm(day: Date, startsAtHour = 7): SessionForm {

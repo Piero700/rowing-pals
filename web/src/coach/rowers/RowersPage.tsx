@@ -20,6 +20,7 @@ import { PostPage } from "./PostPage";
 import { RowerPage } from "./RowerPage";
 import { RowerRow } from "./RowerRow";
 import { rosterAttendance } from "./rowersService";
+import { startOfDay } from "../rules/dates";
 
 interface Loaded {
   data: RosterData;
@@ -27,7 +28,6 @@ interface Loaded {
   attendance: Map<string, WorkoutAttendance>;
 }
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
 /** The coach's Rowers (CoachRowers; decisions 39, 43, 62, 67): every rowing member with this week against their target,
