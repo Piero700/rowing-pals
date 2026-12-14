@@ -130,8 +130,8 @@ describe("club overview", () => {
       lines, followUps, coaches: [{ id: "c1", name: "Cara" }], people: new Map([["gone", "Old Coach"]]),
     }), TODAY);
     expect(attention).toEqual({
-      bySquad: [{ name: "Senior men", count: 3 }, { name: "No squad", count: 1 }, { name: "Boats", count: 1 }],
-      byCoach: [{ name: "Cara", assigned: 1 }, { name: "Old Coach (no longer a coach)", assigned: 1 }],
+      bySquad: [{ squadId: "sa", name: "Senior men", count: 3 }, { squadId: null, name: "No squad", count: 1 }, { squadId: null, name: "Boats", count: 1 }],
+      byCoach: [{ coachId: "c1", name: "Cara", assigned: 1 }, { coachId: "gone", name: "Old Coach (no longer a coach)", assigned: 1 }],
       unassigned: 3,
       flaggedRowers: 3,
     });

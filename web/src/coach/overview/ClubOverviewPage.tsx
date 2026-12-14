@@ -12,7 +12,7 @@ import { filterToParams, paramsToFilter, resolveFilter, type CoachFilter } from 
 import { countText, partsText } from "../shared/display";
 import { useToday } from "../shared/useToday";
 import { useCoachingTeam } from "../shared/useCoachingTeam";
-import { attentionCard, comingGroups, lastWindow, nextWindow, plannedCard, recordsCard } from "./clubOverview";
+import { attentionCard, comingGroups, lastWindow, nextWindow, plannedCard, recordsCard, windowWorkouts } from "./clubOverview";
 import { useOverviewData, type Source } from "./useOverviewData";
 
 /** One card: its heading with the period it covers, and its own loading, error and Try again. */
@@ -73,10 +73,15 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
     setParams(next);
   };
 
-  const needsLink = (() => {
-    const q = filterToParams(new URLSearchParams(), filter).toString();
-    return q === "" ? "/" : `/?${q}`;
-  })();
+  const withQuery = (path: string, f: CoachFilter) => {
+    const q = filterToParams(new URLSearchParams(), f).toString();
+    return q === "" ? path : `${path}?${q}`;
+  };
+  // A row opens Needs you on its own squad or coach; one with no id (Boats, No squad) opens it plain.
+  const squadLink = (squadId: string | null) => withQuery("/", { coach: "all", squad: squadId ?? "all" });
+  const coachLink = (coachId: string) => withQuery("/", { coach: coachId, squad: "all" });
+  const needsLink = withQuery("/", filter);
+  const calendarLink = withQuery("/calendar", filter);
 
   const month = data.month.status === "ready" ? data.month.value : null;
   const boats = data.boats.status === "ready" ? data.boats.value : [];
@@ -91,6 +96,7 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
   const records = month ? recordsCard({ month, marks, workouts, ...base }, today) : null;
   const attention = needs.open ? attentionCard({ lines: needs.open, followUps: team.followUps, coaches: team.coaches, people: team.people, ...base }) : null;
 
+  const workoutsInWindow = windowWorkouts({ workouts, ...base }, today).length;
   const next = nextWindow(today);
   const last = lastWindow(today);
   const needsSource: Source<true> = needs.error ? { status: "error", message: needs.error } : needs.open ? { status: "ready", value: true } : { status: "loading" };
@@ -121,9 +127,9 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
         <Card title="Sessions planned and crewed" period={`Next 7 days · ${period(next.from, next.to)}`} source={plannedStatus} onRetry={retryOf(plannedStatus)}>
           {planned && (
             <ul className="ov-rows">
-              <li><Num to="/calendar" label={countText(planned.practices, "practice")}>{planned.practices}</Num> practices planned</li>
-              <li><Num to="/calendar" label={`${planned.withBoats} with boats`}>{planned.withBoats}</Num> with boats</li>
-              <li><Num to="/calendar" label={countText(planned.emptySeats, "empty seat")}>{planned.emptySeats}</Num> empty seats</li>
+              <li><Num to={calendarLink} label={countText(planned.practices, "practice")}>{planned.practices}</Num> practices planned</li>
+              <li><Num to={calendarLink} label={`${planned.withBoats} with boats`}>{planned.withBoats}</Num> with boats</li>
+              <li><Num to={calendarLink} label={countText(planned.emptySeats, "empty seat")}>{planned.emptySeats}</Num> empty seats</li>
             </ul>
           )}
         </Card>
@@ -155,7 +161,7 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
               </li>
               <li>
                 <span className="ov-name">Workouts complete</span>
-                <Num to="/workouts" label={`${records.workoutsComplete} of ${records.workouts} workouts complete`}>{partsText(records.workoutsComplete, records.workouts)}</Num>
+                <Num to="/workouts" label={`${records.workoutsComplete} of ${records.workouts} workouts complete`}>{records.workouts === 0 && workoutsInWindow > 0 ? "No check-ins yet" : partsText(records.workoutsComplete, records.workouts)}</Num>
               </li>
             </ul>
           )}
@@ -169,12 +175,12 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
               <>
                 <ul className="ov-rows" aria-label="By squad">
                   {attention.bySquad.map((s) => (
-                    <li key={s.name}><span className="ov-name">{s.name}</span><Num to={needsLink} label={`${s.name}: ${countText(s.count, "line")}`}>{s.count}</Num></li>
+                    <li key={s.name}><span className="ov-name">{s.name}</span><Num to={squadLink(s.squadId)} label={`${s.name}: ${countText(s.count, "line")}`}>{s.count}</Num></li>
                   ))}
                 </ul>
                 <ul className="ov-rows" aria-label="By coach">
                   {attention.byCoach.map((c) => (
-                    <li key={c.name}><span className="ov-name">{c.name}</span><Num to={needsLink} label={`${c.name}: ${c.assigned} assigned`}>{c.assigned}</Num></li>
+                    <li key={c.coachId}><span className="ov-name">{c.name}</span><Num to={coachLink(c.coachId)} label={`${c.name}: ${c.assigned} assigned`}>{c.assigned}</Num></li>
                   ))}
                   <li><span className="ov-name">Unassigned</span><Num to={needsLink} label={`${attention.unassigned} unassigned`}>{attention.unassigned}</Num></li>
                 </ul>

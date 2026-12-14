@@ -114,9 +114,35 @@ describe("Club overview page", () => {
     expect(records.getByText("No sessions yet")).toBeInTheDocument();
 
     const attention = card("Who needs attention");
-    expect(await attention.findByRole("link", { name: "Senior men: 1 line" })).toHaveAttribute("href", "/");
+    expect(await attention.findByRole("link", { name: "Senior men: 1 line" })).toHaveAttribute("href", "/?squad=sa");
     expect(attention.getByRole("link", { name: "2 rowers flagged" })).toBeInTheDocument();
     expect(attention.getByRole("link", { name: "3 unassigned" })).toBeInTheDocument();
+  });
+
+  test("eachAttentionRowOpensNeedsYouOnItsOwnSquadOrCoach", async () => {
+    svc.loadClubMembers.mockResolvedValue([{ id: "c9", displayName: "Cara Coach", isCoach: true }, ...MEMBERS.map((m) => ({ id: m.id, displayName: m.displayName, isCoach: false }))]);
+    svc.loadFollowUps.mockResolvedValue(new Map([["k1", { coachId: "c9" }]]));
+    setNeeds([line("k1", "r1"), line("k2", "r5"), line("k3")]);
+    open();
+    const attention = card("Who needs attention");
+    expect(await attention.findByRole("link", { name: "Senior men: 1 line" })).toHaveAttribute("href", "/?squad=sa");
+    expect(attention.getByRole("link", { name: "Cara Coach: 1 assigned" })).toHaveAttribute("href", "/?coach=c9");
+    expect(attention.getByRole("link", { name: "No squad: 1 line" })).toHaveAttribute("href", "/");
+    expect(attention.getByRole("link", { name: "Boats: 1 line" })).toHaveAttribute("href", "/");
+  });
+
+  test("theCalendarLinkCarriesTheFilterAndWhosAvailableStaysPlain", async () => {
+    open("/club-overview?squad=sa");
+    expect(await card("Sessions planned and crewed").findByRole("link", { name: "2 practices" })).toHaveAttribute("href", "/calendar?squad=sa");
+    expect(await card("Who’s coming").findByRole("link", { name: "Senior men: 1 of 3 answered" })).toHaveAttribute("href", "/calendar/available");
+  });
+
+  test("workoutsWithNoCheckInsSayNoCheckInsYetNotNoSessions", async () => {
+    svc.clubWorkouts.mockResolvedValue([{ id: "w9", workoutDate: "2026-12-10", title: "t", pieces: [] }]);
+    svc.workoutAudiences.mockResolvedValue(new Map([["w9", new Set(["r1"])]]));
+    open();
+    const records = card("Records up to date");
+    expect(await records.findByRole("link", { name: "0 of 0 workouts complete" })).toHaveTextContent("No check-ins yet");
   });
 
   test("aClubWithNothingShowsZerosAndNoSessionsYet", async () => {

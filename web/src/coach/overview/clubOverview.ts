@@ -16,8 +16,8 @@ export type OverviewCards = {
   coming: { bySquad: { squadId: string | null; name: string; answered: number; of: number }[] };
   records: { registersTaken: number; pastPractices: number; workoutsComplete: number; workouts: number };
   attention: {
-    bySquad: { name: string; count: number }[];
-    byCoach: { name: string; assigned: number }[];
+    bySquad: { squadId: string | null; name: string; count: number }[];
+    byCoach: { coachId: string; name: string; assigned: number }[];
     unassigned: number;
     flaggedRowers: number;
   };
@@ -198,6 +198,16 @@ export function comingCard(i: Parameters<typeof comingGroups>[0], today: Date): 
 
 // MARK: - Records up to date
 
+/** The last 7 days' workouts for the squads in view, whether or not anyone checked in. */
+export function windowWorkouts(i: Pick<OverviewInput, "workouts" | "squads" | "filter" | "squadCoaches" | "myId">, today: Date): OverviewWorkout[] {
+  const window = lastWindow(today);
+  const from = dayText(window.from);
+  const to = dayText(window.to);
+  const view = viewOf(i);
+  const of = squadsByRower(i.squads);
+  return i.workouts.filter((w) => w.workoutDate >= from && w.workoutDate < to && (view === null || [...w.audience].some((id) => inView(of.get(id) ?? [], view))));
+}
+
 export function recordsCard(i: Pick<OverviewInput, "month" | "marks" | "workouts" | "squads" | "filter" | "squadCoaches" | "myId">, today: Date): OverviewCards["records"] {
   const window = lastWindow(today);
   const past = practicesIn(i as OverviewInput, window);
@@ -218,7 +228,7 @@ export function recordsCard(i: Pick<OverviewInput, "month" | "marks" | "workouts
   };
   const came = (w: OverviewWorkout) => [...checkedIn(w.workoutDate)].filter((r) => w.audience.has(r) && mine(r));
   // A workout nobody checked in for is left out of both counts: the missing register already shows in "registers taken".
-  const workouts = i.workouts.filter((w) => w.workoutDate >= from && w.workoutDate < to && came(w).length > 0);
+  const workouts = windowWorkouts(i, today).filter((w) => came(w).length > 0);
   const hasResult = (w: OverviewWorkout, rower: string) => {
     const s = w.statuses.get(rower);
     return s !== undefined && (s.kind === "done" || s.kind === "partly");
@@ -238,30 +248,36 @@ export function attentionCard(i: Pick<OverviewInput, "lines" | "followUps" | "sq
   const of = squadsByRower(i.squads);
   const lines = filterLines(i.lines, viewOf(i), (id) => of.get(id) ?? []);
   const squadNames = new Map(i.squads.map((s) => [s.id, s.name]));
-  const bySquad = new Map<string, number>();
-  const bump = (name: string) => bySquad.set(name, (bySquad.get(name) ?? 0) + 1);
+  const bySquad = new Map<string, { squadId: string | null; name: string; count: number }>();
+  const bump = (key: string, squadId: string | null, name: string) => {
+    const row = bySquad.get(key) ?? { squadId, name, count: 0 };
+    row.count += 1;
+    bySquad.set(key, row);
+  };
   for (const line of lines) {
-    if (line.rowerId === undefined) bump(BOATS);
+    if (line.rowerId === undefined) bump("boats", null, BOATS);
     else {
       const mine = of.get(line.rowerId) ?? [];
-      if (mine.length === 0) bump(NO_SQUAD);
-      else for (const s of mine) bump(squadNames.get(s) ?? "Squad");
+      if (mine.length === 0) bump("none", null, NO_SQUAD);
+      else for (const s of mine) bump(s, s, squadNames.get(s) ?? "Squad");
     }
   }
   const rank = (name: string) => (name === NO_SQUAD ? 1 : name === BOATS ? 2 : 0);
   const current = new Map(i.coaches.map((c) => [c.id, c.name]));
-  const byCoach = new Map<string, number>();
+  const byCoach = new Map<string, { coachId: string; name: string; assigned: number }>();
   let assigned = 0;
   for (const line of lines) {
     const a = i.followUps.get(line.key);
     if (!a) continue;
     assigned += 1;
     const name = current.get(a.coachId) ?? `${i.people.get(a.coachId) ?? "Someone"} (no longer a coach)`;
-    byCoach.set(name, (byCoach.get(name) ?? 0) + 1);
+    const row = byCoach.get(a.coachId) ?? { coachId: a.coachId, name, assigned: 0 };
+    row.assigned += 1;
+    byCoach.set(a.coachId, row);
   }
   return {
-    bySquad: [...bySquad].map(([name, count]) => ({ name, count })).sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, "en-GB")),
-    byCoach: [...byCoach].map(([name, n]) => ({ name, assigned: n })).sort((a, b) => b.assigned - a.assigned || a.name.localeCompare(b.name, "en-GB")),
+    bySquad: [...bySquad.values()].sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, "en-GB")),
+    byCoach: [...byCoach.values()].sort((a, b) => b.assigned - a.assigned || a.name.localeCompare(b.name, "en-GB")),
     unassigned: lines.length - assigned,
     flaggedRowers: new Set(lines.flatMap((l) => (l.rowerId === undefined ? [] : [l.rowerId]))).size,
   };
