@@ -14,6 +14,7 @@ import { loadMembers, loadMonth, loadNextWeek } from "../calendarService";
 import type { MonthData, NextWeekData } from "../calendarTypes";
 import { MonthCard } from "../MonthCard";
 import { readCalendarView, storeCalendarView, type CalendarView } from "./calendarViewStore";
+import { SessionPanel } from "./SessionPanel";
 import { WeekAgenda } from "./WeekAgendaList";
 import { nextSessionId, sessionsOnDay, weekAgenda } from "./weekAgenda";
 
@@ -101,6 +102,11 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
     data ? sessionsOnDay(day, data, members).filter((s) => !s.cancelled).map((s) =>
       [s.start ? time(s.start) : null, s.title, s.asksAvailability ? `✓${s.coming}` : null].filter(Boolean).join(" ")) : [];
 
+  // The panel shows the session picked in the address; an editor opened from the Calendar's address takes its place.
+  const openId = query.get("session");
+  const known = !!data && !!openId && [data.practices, data.events, data.workouts, data.waterSessions].some((list) => list.some((x) => x.id === openId));
+  const sessionPanel = data && openId && known ? <SessionPanel id={openId} data={data} members={members} today={today} /> : null;
+
   const thisWeek = weekStart(today, startsOn).getTime() === openWeek.getTime();
   const list = (
     <>
@@ -155,7 +161,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
           <AddMenu day={selected} />
         </div>
       </div>
-      <ListPanel list={list} panel={editor ?? null} panelLabel="Session" onClose={closePanel} />
+      <ListPanel list={list} panel={editor ?? sessionPanel} panelLabel="Session" onClose={closePanel} />
     </section>
   );
 }

@@ -171,4 +171,32 @@ describe("CalendarPageV2", () => {
     expect(document.querySelector(".cal-page-v2")).toBeNull();
     expect(document.querySelector(".cal-lines")).toBeNull();
   });
+
+  it("pickingASessionOpensItsPanelWithWhosComingAndClosingPushesHistory", async () => {
+    const p = practice(at(2026, 12, 4, 18, 0), { title: "Erg" });
+    const m: MonthData = { ...emptyMonth(), practices: [p], practiceAudiences: { [p.id]: new Set(["a"]) } };
+    loadMembers.mockResolvedValue([{ id: "a", displayName: "Ann", side: null, gender: "M", category: "senior" }]);
+    await open(m);
+    expect(screen.queryByRole("heading", { name: "Senior men" })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /Erg/ }));
+    expect(await screen.findByRole("heading", { name: "Senior men" })).toBeInTheDocument();
+    expect(screen.getByText("Ann")).toBeInTheDocument();
+  });
+
+  it("anOpenEditorTakesThePanelsPlace", async () => {
+    const p = practice(at(2026, 12, 4, 18, 0), { title: "Erg" });
+    loadMonth.mockResolvedValue({ ...emptyMonth(), practices: [p], practiceAudiences: { [p.id]: new Set(["a"]) } });
+    loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
+    render(
+      <VersionProvider>
+        <MemoryRouter initialEntries={[`/calendar/2026-12-04?session=${p.id}`]}>
+          <Routes>
+            <Route path="/calendar/:day" element={<CalendarPageV2 clubId="c-1" now={NOW} editor={<p>The editor</p>} />} />
+          </Routes>
+        </MemoryRouter>
+      </VersionProvider>,
+    );
+    expect(await screen.findByText("The editor")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Senior men" })).not.toBeInTheDocument();
+  });
 });

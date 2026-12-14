@@ -6452,6 +6452,7 @@
   --wa-day-column: 120px;
   --wa-title-min: 160px;
   --cal-v2-cell-height: 120px;
+  --sp-group-min: 140px;
 }
 
 .coach-v2 .coach-main {
@@ -6702,4 +6703,106 @@
 
 .coach-v2 .cal-page-v2 .cal-day-number {
   align-self: center;
+}
+
+/* Calendar V2: the session panel beside the week (decision 125) */
+.coach-v2 .session-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.coach-v2 .sp-title {
+  margin: 0;
+  font-size: var(--font-title);
+}
+
+.coach-v2 .sp-time,
+.coach-v2 .sp-sub,
+.coach-v2 .sp-plan,
+.coach-v2 .sp-none,
+.coach-v2 .sp-boats-detail {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.coach-v2 .sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.coach-v2 .sp-unanswered {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.coach-v2 .sp-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--sp-group-min), 1fr));
+  gap: var(--space-2);
+}
+
+.coach-v2 .sp-group-name {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-subhead);
+  color: var(--ink-secondary);
+}
+
+.coach-v2 .sp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cal-week-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coach-v2 .sp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--cal-week-gap) var(--space-1);
+}
+
+.coach-v2 .sp-mark-going .sp-mark {
+  color: var(--accent-success);
+}
+
+.coach-v2 .sp-mark-none .sp-mark,
+.coach-v2 .sp-mark-cant .sp-mark {
+  color: var(--ink-secondary);
+}
+
+.coach-v2 .sp-cox {
+  padding: 0 var(--space-1);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  font-size: var(--font-footnote);
+  color: var(--ink-secondary);
+}
+
+.coach-v2 .sp-reason {
+  flex: 1 0 100%;
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
+}
+
+.coach-v2 .sp-boats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  color: var(--ink-primary);
+}
+
+.coach-v2 .sp-boats-title {
+  font-weight: var(--weight-title);
+}
+
+.coach-v2 .sp-boat {
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
 }
