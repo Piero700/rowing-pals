@@ -1,0 +1,124 @@
+/*
+ * The dense, Linear-style look of the coach web app's New version.
+ * Every rule here sits under .coach-v2 (palette B under .coach-v2[data-colours="b"]),
+ * so the Old version and /go are untouched. Every dense value is a variable defined once,
+ * in the token block below; later rules use only these names.
+ */
+
+/* ---- Token block: dark, palette A (the default) ---- */
+.coach-v2 {
+  /* colours */
+  --d-ground: #101114;
+  --d-card: #16171b;
+  --d-raised: #292c34;
+  --d-well: #1b1c21;
+  --d-edge: #2b2d34;
+  --d-sep: #24262c;
+  --d-hover: #1f2127;
+  --d-ink: #f7f8fc;
+  --d-sec: #bbc0ce;
+  --d-faint: #7d8494;
+  --d-nav: #8f96a5;
+
+  /* sizes */
+  --d-row: 32px;
+  --d-side-row: 28px;
+  --d-header: 44px;
+  --d-toolbar: 40px;
+  --d-btn: 26px;
+  --d-chip: 24px;
+  --d-hit: 24px;
+  --d-hair: 1px;
+  --d-radius-btn: 6px;
+  --d-radius-panel: 8px;
+  --d-radius-track: 7px;
+  --d-radius-seg: 5px;
+  --d-side-wide: 200px;
+  --d-side-narrow: 48px;
+  --d-detail: 288px;
+  --d-inset: 8px;
+
+  /* type */
+  --d-font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --d-text: 13px;
+  --d-text-small: 12px;
+  --d-text-tiny: 11px;
+  --d-title: 14px;
+  --d-detail-title: 15px;
+  --d-stat: 22px;
+
+  /* spacing, 4-point grid */
+  --d-gap-1: 4px;
+  --d-gap-2: 8px;
+  --d-gap-3: 12px;
+  --d-gap-4: 16px;
+  --d-gap-5: 24px;
+  --d-gap-6: 32px;
+
+  /* the shared names, redefined to the dense values inside the New version */
+  --font-sans: var(--d-font);
+  --font-body: var(--d-text);
+  --font-subhead: var(--d-text);
+  --font-footnote: var(--d-text-small);
+  --font-title: var(--d-detail-title);
+  --font-large-title: var(--d-title);
+  --row-height: var(--d-row);
+  --radius-card: var(--d-radius-panel);
+  --base: var(--d-ground);
+  --surface-card: var(--d-card);
+  --surface-raised: var(--d-raised);
+  --surface-line: var(--d-edge);
+  --ink-primary: var(--d-ink);
+  --ink-secondary: var(--d-sec);
+  --ink-faint: var(--d-faint);
+
+  font-family: var(--d-font);
+  font-size: var(--d-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Palette B, dark: warmer greys ---- */
+.coach-v2[data-colours="b"] {
+  --d-ground: #111110;
+  --d-card: #171716;
+  --d-raised: #2c2b29;
+  --d-well: #1d1c1b;
+  --d-edge: #2e2d2b;
+  --d-sep: #262523;
+  --d-hover: #21201e;
+  --d-ink: #f6f5f2;
+  --d-sec: #bdbab4;
+  --d-faint: #85827c;
+  --d-nav: #95928b;
+}
+
+/* ---- Light mode: A keeps today's light values, B gets warm equivalents ---- */
+@media (prefers-color-scheme: light) {
+  .coach-v2 {
+    --d-ground: #edf0f5;
+    --d-card: #ffffff;
+    --d-raised: #dce2ec;
+    --d-well: #e6eaf1;
+    --d-edge: #d3d9e3;
+    --d-sep: #e3e8ef;
+    --d-hover: #e9edf3;
+    --d-ink: #111723;
+    --d-sec: #3e4c61;
+    --d-faint: #4e5c70;
+    --d-nav: #4e5c70;
+  }
+
+  .coach-v2[data-colours="b"] {
+    --d-ground: #f2f0ec;
+    --d-card: #fbfaf8;
+    --d-raised: #e6e3dc;
+    --d-well: #ebe8e2;
+    --d-edge: #d9d5cc;
+    --d-sep: #e4e1da;
+    --d-hover: #ebe8e1;
+    --d-ink: #1b1a17;
+    --d-sec: #4a4740;
+    --d-faint: #5d5a53;
+    --d-nav: #5d5a53;
+  }
+}
