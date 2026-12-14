@@ -55,6 +55,8 @@ once nothing overflows sideways, nothing is cut off, and there are no big empty 
 
 ## 0. Run the migration on staging (do this first)
 
+**Done on staging, 2026-12-14** (the user ran it and it worked). The steps stay here for production.
+
 This adds two tables and three functions that remember which coaches look after which squads, and which Needs you lines are
 handed to which coach. It changes no existing data. It is safe to run twice. Without it the New version still opens, but
 **Coaches** on a squad and **Assign to…** say the database update is needed.
