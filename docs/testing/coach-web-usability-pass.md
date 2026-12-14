@@ -12,7 +12,7 @@ the side bar. No iPhone is needed. Everything here runs in a browser on a laptop
 - A laptop with Chrome or Safari, and an iPad if you have one.
 - Your coach account (Piero), signed in at https://rowingpals.com/coach/ (the slash at the end).
 - A second account in the same club that is **not** a coach (a rower), for the lines that say "as the rower". Optional.
-- A club with at least two squads and two coaches (or an owner who can make a second member a coach) for sections 11 and 12.
+- A club with at least two squads and two coaches (or an owner who can make a second member a coach) for sections 10 and 11.
 
 ## How to turn the New version on, and compare
 
@@ -31,7 +31,7 @@ once nothing overflows sideways, nothing is cut off, and there are no big empty 
 
 ## Before you start
 
-1. Run the migration (section 0). Sections 11 and 12 need it.
+1. Run the migration (section 0). Sections 10 and 11 need it.
 2. Turn the New version on (above).
 
 | Section | What | Minutes |
