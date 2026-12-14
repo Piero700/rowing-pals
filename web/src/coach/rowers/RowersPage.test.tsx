@@ -59,6 +59,12 @@ beforeEach(() => {
 });
 
 describe("RowersPage", () => {
+  test("squadsButtonGoesToTheClubPagesSquads", async () => {
+    open();
+    await rowOf("Ann Archer");
+    expect(screen.getByRole("link", { name: "Squads" })).toHaveAttribute("href", "/club#squads");
+  });
+
   test("orderMenuSevenOrders", async () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "All squads · Behind target" }));

@@ -57,7 +57,7 @@ function NotebookRowerRoute({ clubId }: { clubId: string }) {
 }
 
 /** The signed-in coach's frame: side bar on the left, the chosen screen in the main area. */
-export function CoachShell({ name, clubName = null, clubId = null }: { name: string; clubName?: string | null; clubId?: string | null }) {
+export function CoachShell({ name, clubName = null, clubId = null, onClubChanged }: { name: string; clubName?: string | null; clubId?: string | null; onClubChanged?: () => void }) {
   const wide = useWide();
   return (
     <NeedsYouProvider clubId={clubId}>
@@ -88,7 +88,7 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
               <Route path="/notepad" element={<NotepadRoute clubId={clubId} />} />
               <Route path="/notepad/notebook" element={<NotebookPage clubId={clubId} />} />
               <Route path="/notepad/notebook/rower/:id" element={<NotebookRowerRoute clubId={clubId} />} />
-              <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} />} />
+              <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} onClubGone={onClubChanged} />} />
               <Route path="/calendar/register/:id" element={<RegisterPage />} />
               <Route path="/calendar/:day" element={<CalendarPage clubId={clubId} />} />
             </>

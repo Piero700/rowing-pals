@@ -1519,3 +1519,172 @@ signed in as a rower in the same club (or the rower's own phone), with the app o
 - Announcements has a page of its own in the sidebar (the iPhone lists them on the Calendar, which the web does too).
 - **Try again** after a failed load of the list or one announcement.
 - The list is paler for ended ones with the same line as the iPhone; a card you have open has a blue edge.
+
+### 5.2 Members and squads
+
+You need three accounts in one staging club, each signed in somewhere you can watch: **Owner** (the club's owner and a coach) on
+the laptop at rowingpals.com/coach, **Co-owner** (a co-owner who is also a coach) in a second browser (a private window, or another
+browser), and **Member** (a plain member who is a coach, made so by the owner) in a third. Have one more rower, **Rhea**, on an
+iPhone with no club, who can ask to join; and **Sam** and **Dee**, two more staging rowers with no club, to invite. Rower
+names below are examples; use yours. The iPhone cross-check is at the end.
+
+1. **Club page.** As the owner, click **Club** in the sidebar.
+   - [ ] The page shows **Squads**, **Members** and **Season**, in that order, each with its own heading.
+   - [ ] Under **Members** the first line reads **You are the owner of** and your club's name.
+   - [ ] The sub-headings are **Join requests · N**, **Invite**, **Invited · N** (only when there are some), **Members · N**
+     and **Ownership**.
+2. **Join requests.** On Rhea's iPhone, find the club and ask to join (the club must be **Request approval**). On the
+   owner's page, click away and back to **Club**, or switch back to the tab.
+   - [ ] **Join requests · 1** lists Rhea with her category (**Novice** or **Senior**) and **Decline** and **Accept**, each at
+     least 44 px tall.
+   1. Click **Decline**.
+   - [ ] The row goes and it reads **No pending requests.** On Rhea's iPhone she can ask again.
+   2. Ask again on the iPhone and click **Accept**.
+   - [ ] Rhea is in **Members · N** as **Member**. On her iPhone she is in the club.
+3. **Invite a rower (search).** Click **Invite a rower**.
+   - [ ] A box opens with the focus already in **Search rowers**, and the line **They’ll see the invitation under Your crew and can
+     join** your club's name **straight away.**
+   - [ ] Before you type, rowers are listed alphabetically (up to 40), each with their club or **No club**. Nobody who is already
+     in your club is listed, and you are not.
+   1. Type **sam**, quickly, and stop.
+   - [ ] After a short pause the list narrows to rowers matching the name or @username. Typing **zzzzz** reads **No rowers match
+     that name.**
+   2. Type **sam** again and click **Invite** beside Sam.
+   - [ ] The button turns to **Invited**. Click it again: nothing happens (no second invitation).
+   3. Search for **dee**, click **Invite** beside Dee, then click **Done** (or press **Escape**).
+   - [ ] The box closes and **Invited · 2** lists Sam and Dee, each **Hasn’t answered yet** with **Withdraw**.
+   - [ ] On Sam's iPhone, Your crew shows the invitation.
+4. **Withdraw and Invite again.** Click **Withdraw** beside Dee.
+   - [ ] Dee goes from the list and her iPhone no longer shows the invitation.
+   1. On Sam's iPhone, decline the invitation, then look at the owner's page (switch away and back).
+   - [ ] Sam reads **Declined the invitation** (in red) with **Clear** and **Invite again**.
+   2. Click **Invite again**.
+   - [ ] Sam reads **Hasn’t answered yet** again, and the invitation is back on his iPhone.
+   3. Decline again, click **Clear**.
+   - [ ] Sam goes from the list.
+5. **Invite code.**
+   - [ ] **Invite code** shows an eight-character code in large type, with **New code** and **Copy**.
+   1. Click **Copy**.
+   - [ ] **Copied.** appears. Paste into a note: it reads **Join** your club **on Rowing Pals: go to Your crew › Find a club to join
+     › Have an invite code?, and enter** the code **.**
+   2. Click **New code**.
+   - [ ] A box asks **Make a new invite code?** with **The old code will stop working.**, **New code** and **Cancel**.
+     Click **Cancel**: the code does not change.
+   3. Click **New code** again, then **New code** in the box.
+   - [ ] The code changes. Entering the old code on an iPhone says it does not work; the new one does.
+   4. In the browser's settings, block clipboard access for the site (or open the page where copying is not allowed), click **Copy**.
+   - [ ] A red line reads **Couldn’t copy. Select the code and copy it by hand.** Clicking the code selects all of it.
+6. **A member: role and coach.** On the owner's page, click **Manage** beside the plain member.
+   - [ ] A box titled **Member** opens, with the name, **Senior · joined** a month and year, **Cancel** and **Done**, and focus inside it.
+   - [ ] **Club role** offers **Member**, **Admin** and **Co-owner** (the owner can make co-owners), with the line about what admins
+     and co-owners do. **Coaching** has **Make coach** with **Sees every member’s training, sets workouts and takes attendance.**
+     and the note that coaching is separate from club roles. **Remove from club** is at the foot.
+   1. Choose **Admin**, tick **Make coach**, click **Cancel**.
+   - [ ] Nothing changes in the list. (Cancel drops them.)
+   2. Click **Manage** again, choose **Admin**, tick **Make coach**, click **Done**.
+   - [ ] The row now reads **Admin · Coach**. On that member's iPhone they can accept requests under Manage club, and they now have
+     the coach version.
+   3. Press **Manage** on yourself.
+   - [ ] Only **Make coach** shows (no **Club role**, no **Remove from club**). Close with **Escape**.
+7. **Roles by account.** In the co-owner's browser open **Club**.
+   - [ ] **Manage** appears on every member, the owner and themselves too. On a member's box, **Club role** offers **Member** and
+     **Admin** only (a co-owner cannot make a co-owner). **Make coach** is there. On the owner's row, the box has **Make coach** and
+     no **Club role** and no **Remove from club**.
+   1. Make the plain member an admin, then back to **Member**.
+   - [ ] Each works, and the list updates after each.
+   2. In the plain member's browser (a plain member who is a coach, not an admin), open **Club**.
+   - [ ] There is no **Join requests**, **Invite** or **Invited**. **Members · N** lists everyone with no **Manage** buttons.
+     Under **Membership** only **Leave club** shows, and their own row says **You**.
+   3. As the owner make that member an **Admin**, and have them reload **Club**.
+   - [ ] They now see **Join requests**, **Invite** and **Manage** only beside members below them (not beside the co-owner or the
+     owner); their own row says **You**. Open **Manage** on a plain member: **Make coach** is not there, **Remove from club** is,
+     and **Club role** is not there.
+8. **Remove asks first.** As the admin, click **Manage** beside a plain member, then **Remove from club**.
+   - [ ] A box asks **Remove** the person's name **?** with **Their sessions, metres and PBs stay theirs. They can ask to join
+     again.**, **Remove** and **Cancel**. Press **Escape**: only this box closes and the **Member** box stays.
+   1. Click **Remove from club** again, then **Remove**.
+   - [ ] The person goes from the list; on their iPhone they are out of the club but their sessions are still theirs.
+9. **A refusal.** In two browsers as owner and co-owner, have the co-owner open **Manage** on a member and keep it open. As the
+   owner, make that member a co-owner. In the co-owner's box choose **Admin** and click **Done**.
+   - [ ] A red line under **Members** reads **You can't change that role.** (the database's words) and the list is read again
+     showing the member as **Co-owner**.
+10. **Hand over ownership.** As the owner, click **Hand over ownership**.
+    - [ ] A box titled **Hand over ownership to…** lists every member but you, and **Cancel**.
+    1. Choose the co-owner.
+    - [ ] A second box asks **Make** their name **the owner?** with **They’ll run the club. You’ll stay on as a co-owner and can
+      leave afterwards.**, **Hand over** and **Cancel**.
+    2. Click **Hand over**.
+    - [ ] Your line reads **You are a co-owner of** the club; **Ownership** has become **Membership** with **Leave club**; the other
+      person's row reads **Owner**; and they now see **Hand over ownership** and **Delete club**.
+    3. Hand it back the same way.
+    - [ ] It works. Then, on a club where you are the only member, **Hand over ownership** is greyed out and the line reads **You’re
+      the only member. Delete the club to leave it.**
+11. **Leave club.** As the co-owner (not the owner), click **Leave club**.
+    - [ ] A box asks **Leave** the club **?** with **Your sessions, metres and PBs stay yours. You can join a club again any time.**
+      **Leave** and **Cancel**. Click **Cancel**: nothing happens.
+    1. Click **Leave club** and **Leave**.
+    - [ ] The page goes to the join-or-create-a-club screen (no error, no blank page). Sign out and in: you land there again.
+    - [ ] Joining a club and being made a coach again brings the full app back.
+12. **Delete club.** In a spare staging club, as its owner with at least one other member, click **Delete club**.
+    - [ ] A box asks **Delete** the club name **?** with **Everyone in it will be left without a club. Their sessions, metres and PBs
+      stay theirs. This can’t be undone.**, **Delete club** and **Cancel**. Click **Cancel**: nothing happens.
+    1. Click **Delete club** and **Delete club** in the box.
+    - [ ] You land on the join-or-create-a-club screen. The other member's iPhone shows them without a club, their sessions kept.
+    - [ ] (The iPhone asks nothing more than this box; the web does not ask for the club's name typed in either.)
+13. **Squads.** Click **Club**; under **Squads** are the club's squads.
+    - [ ] Each squad shows its name, and **N rowers ·** up to three names, alphabetical, then **and N more**, with a **›**. The
+      note reads **Rowers can be in more than one squad. Squads are filters and workout targets: coaches still see every rower in
+      the club.**
+    1. Click **New squad**.
+    - [ ] A box titled **New squad** opens with the focus in **Name**, **Members · 0 selected**, **Select all**, and every rower in
+      the club listed with a tick box (a coach who doesn't row is not listed). **Save** is greyed out until there is a name.
+    2. Type **Juniors**, click **Select all**, then **Select none**, then tick two rowers, and click **Save**.
+    - [ ] The box closes and **Juniors** is in the list with **2 rowers ·** their names. On the iPhone: Coaching → Squads shows the
+      same, with the same two members.
+    3. Click **Juniors**, change the name to **Under 18**, untick one rower, tick another and click **Save**.
+    - [ ] The list shows **Under 18** and the new members. Click it, change nothing, click **Save**: it closes and nothing is
+      different.
+    4. Create a second squad also called **Under 18**.
+    - [ ] A red line under the rowers reads **Your club already has a squad called that.** Your name and ticks are still there.
+      Change the name to **Novices** and click **Save**: it works.
+    5. Click **Novices**, click **Delete squad**.
+    - [ ] A box asks **Delete Novices?** with **Its rowers stay in the club and in any other squads.**, **Delete** and **Cancel**.
+      **Cancel** closes only that box. Click **Delete squad** and **Delete**: the squad goes; the rowers are all still in **Rowers**.
+    6. As the member account who is a coach but not an admin, open **Club** and make a squad.
+    - [ ] It works (the database lets coaches manage squads). As someone who is not a coach, the Club page is not reachable at all.
+14. **Squads shortcut.** Click **Rowers** in the sidebar.
+    - [ ] A **Squads** button sits at the top right of the page next to **Rowers**. Click it: the Club page opens scrolled to
+      **Squads**. (The iPhone has the same button, a people icon, at the top of Rowers.)
+15. **Keyboard, narrow window, errors.**
+    - [ ] Every box above: focus is inside when it opens, **Tab** stays inside, **Escape** closes it, and focus goes back to the
+      button that opened it.
+    - [ ] Make the window narrower than 1,024 px: the lists are full width, the boxes fit and scroll if tall, and every button
+      is at least 44 px tall.
+    - [ ] Switch Wi-Fi off and click **Accept** or **Withdraw**: a red line under that card gives the reason. Switch it on and
+      click again: it works. With Wi-Fi off, open **Club** after another page: **Couldn’t load the members.** with **Try again**
+      (and the same for squads); **Try again** works once Wi-Fi is on.
+    - [ ] Dark and light: the lists, the code and the boxes are readable in both.
+
+**iPhone cross-check for 5.2.** Do the same on the iPhone (Your crew → Manage club, and Coaching → Squads) and compare:
+- [ ] The words on the web match: **Join requests · N**, **No pending requests.**, **Declined the invitation**, **Hasn’t answered yet**,
+  **Make a new invite code?**, **Make … the owner?**, **Delete …?**, **Remove …?**, **Its rowers stay in the club and in any other
+  squads.**
+- [ ] The buttons each role sees match: admin (Accept/Decline, Remove for members, no Make coach), co-owner (Make coach, roles up
+  to Admin), owner (co-owner role, Hand over ownership, Delete club), everyone else Leave club.
+- [ ] A change on the web (a role, a squad) shows on the iPhone, and one on the iPhone shows on the web after you click back to the
+  page.
+
+**Added beyond the iPhone for 5.2: keep or drop?**
+- The Club page's **Members** is open to a plain member or coach as a read-only list with **Leave club**. On the iPhone, plain
+  members see the members and Leave club on Your crew (the club hub), and Manage club is for admins and up; the web has one page
+  for both.
+- **Copy** copies the invitation wording with the code, in place of the iPhone's share sheet; and a line under it says so. A red
+  line shows when the browser will not let the page copy.
+- The **Members** section starts with a line **You are the owner of** the club (the iPhone has this on its summary card, which
+  comes with Club details in 5.3).
+- **Verified club** is written after a club's name in the invite search (the iPhone shows a badge).
+- The invite search lists people before you type (as the iPhone does) and also reads again when you come back to the tab (the
+  iPhone updates live).
+- The web does not open a member's profile from their name (the iPhone does).
+- The **Squads** button on the Rowers page is a text button; the iPhone's is an icon.
+- **Cancel** and **Escape** close the member, squad and invite boxes with nothing asked; the iPhone's squad editor does the same.

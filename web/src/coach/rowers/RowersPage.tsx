@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { loadWeekStart } from "../calendar/calendarService";
 import { links } from "../calendar/calendarLinks";
@@ -132,6 +132,7 @@ export function RowersPage(
     <div className="rr-list">
       <div className="cal-head">
         <h1>Rowers</h1>
+        <Link className="cal-head-button" to="/club#squads">Squads</Link>
       </div>
       {error && (
         <div className="cal-error-row">

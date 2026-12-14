@@ -1368,6 +1368,8 @@ a {
 .pe-dialog {
   width: 100%;
   max-width: var(--pe-dialog-width);
+  max-height: 100%;
+  overflow-y: auto;
   padding: var(--space-2);
   border: var(--hairline) solid var(--surface-line);
   border-radius: var(--radius-card);
@@ -6143,4 +6145,191 @@ a {
 
 .an-selected {
   border-color: var(--accent-brand);
+}
+
+/* Coach web app: Members and Squads on the Club page (Task 5.2) */
+:root {
+  --cm-code-spacing: 0.12em;
+}
+
+.members,
+.squads {
+  max-width: var(--pe-max-width);
+}
+
+.cm-list {
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.cm-list > li + li,
+.cm-list > .cm-row + .cm-row {
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.cm-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--row-height);
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-primary);
+  font: inherit;
+  text-align: left;
+}
+
+.cm-open,
+.cm-pick {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cm-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cm-name {
+  overflow: hidden;
+  font-size: var(--font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-detail {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.cm-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.cm-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-3);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+}
+
+.cm-chevron {
+  color: var(--ink-secondary);
+}
+
+.cm-empty {
+  margin: 0 0 var(--space-1);
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+}
+
+.cm-code-card,
+.cm-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.cm-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  margin-top: 0;
+  padding: 0;
+}
+
+.cm-card-button {
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--accent-brand);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cm-card-button + .cm-card-button {
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.cm-card-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cm-card-destructive {
+  color: var(--error);
+}
+
+.cm-code {
+  color: var(--accent-brand);
+  font-size: var(--font-title);
+  letter-spacing: var(--cm-code-spacing);
+  user-select: all;
+}
+
+.cm-dialog {
+  max-width: calc(var(--pe-dialog-width) + var(--space-6));
+}
+
+.cm-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.cm-toggle {
+  cursor: pointer;
+}
+
+.cm-remove {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.cm-search {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--row-height);
+  margin-bottom: var(--space-2);
+  padding: 0 var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font: inherit;
+}
+
+.cm-centre {
+  text-align: center;
+}
+
+.cm-members-head {
+  margin-top: var(--space-2);
 }

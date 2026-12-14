@@ -83,6 +83,6 @@ export function CoachGate() {
       return <NotCoachScreen canMakeMeCoach={false} onDone={load} />;
     case "ready":
     case "week":
-      return <CoachShell name={state.username ?? "Coach"} clubName={state.clubName} clubId={state.clubId} />;
+      return <CoachShell name={state.username ?? "Coach"} clubName={state.clubName} clubId={state.clubId} onClubChanged={load} />;
   }
 }

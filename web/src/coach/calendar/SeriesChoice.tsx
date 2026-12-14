@@ -1,4 +1,4 @@
-import { useEffect, useId } from "react";
+import { useEffect, useId, useRef } from "react";
 
 export interface Choice {
   label: string;
@@ -12,6 +12,15 @@ export function SeriesChoice({
   title, message, choices, dismissLabel, onDismiss,
 }: { title: string; message: string; choices: Choice[]; dismissLabel: string; onDismiss: () => void }) {
   const heading = useId();
+  const dismissButton = useRef<HTMLButtonElement>(null);
+  // Focus goes to the way out (the safe choice for a destructive question) and back to what opened the question.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    dismissButton.current?.focus();
+    return () => {
+      if (opener && opener.isConnected) opener.focus();
+    };
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onDismiss();
@@ -23,7 +32,7 @@ export function SeriesChoice({
     <div className="pe-scrim">
       <div className="pe-dialog" role="dialog" aria-modal="true" aria-labelledby={heading}>
         <h2 id={heading}>{title}</h2>
-        <p>{message}</p>
+        {message !== "" && <p>{message}</p>}
         <div className="pe-dialog-buttons">
           {choices.map((c) => (
             <button
@@ -35,7 +44,7 @@ export function SeriesChoice({
               {c.label}
             </button>
           ))}
-          <button type="button" className="pe-dialog-button" onClick={onDismiss}>{dismissLabel}</button>
+          <button ref={dismissButton} type="button" className="pe-dialog-button" onClick={onDismiss}>{dismissLabel}</button>
         </div>
       </div>
     </div>
