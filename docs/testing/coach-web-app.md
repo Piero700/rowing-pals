@@ -138,7 +138,7 @@ Sign-in fails with "redirect URL not allowed" until this is done. It is also wri
 
 ### 0.3 Sign in three ways (coach account)
 
-There is no sign-out button until the Profile phase, so between each one use a private (incognito) window, or clear the site's data for rowingpals.com.
+Between each one click **Log out** on your Profile page, or use a private (incognito) window.
 
 1. Type the coach's **email** and password, click **Sign in**.
    - [ ] You land on the coach pages with the side bar on the left (section 0.7).
@@ -235,8 +235,8 @@ There is no sign-out button until the Profile phase, so between each one use a p
 3. Click the **Attendance · 4 wks** total.
    - [ ] Only **Coming less** lines show.
 4. Under **Show** click each chip in turn: **All · N**, **Not answered · N**, **Coming less · N**.
-   - [ ] The number on each chip is how many lines it shows. There is no **Not improving** or **Empty seats** chip yet
-     (they come in Phases 2 and 3).
+   - [ ] The number on each chip is how many lines it shows. **Not improving** and **Empty seats** show only
+     when there is something for them (sections 2.5 and 3.8 test them).
 5. On the **Not answered** chip look at one line.
    - [ ] It has a round avatar with initials, the rower's name in bold, a coloured group tag (**Senior men**,
      **Novice women** and so on), and the reason: **Hasn’t said if they can come next week**.
