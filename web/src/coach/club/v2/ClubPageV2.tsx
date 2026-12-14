@@ -39,7 +39,8 @@ export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged 
     }
   }, [clubId]);
 
-  // `reload` goes up after a hand-over: the sections remount (they read again) and so does the owner check.
+  // `reload` goes up after a hand-over: Members remounts (reads again) and the owner check re-runs. Details is left alone: in
+  // hidden mode everything it shows (Edit club) is open to the owner and co-owners alike, and remounting would drop an open edit.
   useEffect(() => {
     let live = true;
     void loadOwner(() => live);
@@ -62,7 +63,7 @@ export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged 
         <div className="club-v2-cards">
           <section id="details" className="club-card" aria-labelledby="club-details-heading">
             <h2 id="club-details-heading" className="pe-heading">Details</h2>
-            <ClubDetailsSection key={`details-${reload}`} clubId={clubId} onChanged={onClubChanged} ownerActions="hidden" />
+            <ClubDetailsSection clubId={clubId} onChanged={onClubChanged} ownerActions="hidden" />
           </section>
           <section id="squads" className="club-card" aria-labelledby="club-squads-heading">
             <h2 id="club-squads-heading" className="pe-heading">Squads</h2>

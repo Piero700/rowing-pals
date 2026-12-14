@@ -109,7 +109,7 @@ describe("ClubPageV2 after a hand-over and with one member", () => {
   it("handingOverRefreshesMembersAndOwnerOnlyAtOnce", async () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Hand over ownership" }));
-    svc.transferClubOwnership.mockImplementation(async () => {
+    svc.transferClubOwnership.mockImplementationOnce(async () => {
       svc.loadMyClubRole.mockResolvedValue({ id: joe.id, role: "co_owner" });
       svc.loadClubMembers.mockResolvedValue([{ ...joe, role: "co_owner" }, { ...ines, role: "owner" }, marcus]);
     });
@@ -119,6 +119,25 @@ describe("ClubPageV2 after a hand-over and with one member", () => {
     expect(await within(members).findByRole("button", { name: "Leave club" })).toBeInTheDocument();
     expect(within(members).getByText(/You are a co-owner of/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Owner only" })).toBeNull());
+  });
+
+  it("aHandOverKeepsAnOpenClubEdit", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Owner only" });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit club" }));
+    const name = screen.getByDisplayValue("Riverside BC");
+    fireEvent.change(name, { target: { value: "Riverside Boat Club" } });
+    svc.transferClubOwnership.mockImplementationOnce(async () => {
+      svc.loadMyClubRole.mockResolvedValue({ id: joe.id, role: "co_owner" });
+      svc.loadClubMembers.mockResolvedValue([{ ...joe, role: "co_owner" }, { ...ines, role: "owner" }, marcus]);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Hand over ownership" }));
+    const dialogs = screen.getAllByRole("dialog");
+    fireEvent.click(within(dialogs[dialogs.length - 1]).getByRole("button", { name: ines.displayName }));
+    const confirm = screen.getAllByRole("dialog");
+    fireEvent.click(within(confirm[confirm.length - 1]).getByRole("button", { name: "Hand over" }));
+    expect(await within(document.getElementById("members") as HTMLElement).findByRole("button", { name: "Leave club" })).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Riverside Boat Club")).toBeInTheDocument();
   });
 
   it("anOnlyMemberOwnerSeesTheOldNoteBesideTheDisabledHandOver", async () => {
