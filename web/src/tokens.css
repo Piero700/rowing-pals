@@ -5558,6 +5558,7 @@ a {
 /* Coach web app: the notepad and the notebook (Task 4.4) */
 :root {
   --np-dot: 6px;
+  --np-stack-line-height: 1.1;
   --np-box-min: 72px;
   --np-erg-column: 32px;
   --np-name-max: 160px;
@@ -5717,7 +5718,7 @@ a {
 .np-box-stack {
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
+  line-height: var(--np-stack-line-height);
 }
 
 .np-box-sub {

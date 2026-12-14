@@ -43,7 +43,7 @@ function Box({ np, spot, rower }: { np: Notepad; spot: Spot; rower: NotepadRower
   return (
     <button
       type="button" className={`np-box num${selected ? " np-selected" : ""}${hasValue ? "" : " np-faint"}`}
-      aria-pressed={selected} aria-label={cellLabel(np, shown, rower, spot.rep)} onClick={() => np.select(spot)}
+      aria-pressed={selected} aria-label={cellLabel(np, shown, rower, spot.rep)} data-spot={rules.spotKey(spot)} onClick={() => np.select(spot)}
     >
       {shown.kind === "posted" && <PostedDot />}
       {metres !== null ? (
@@ -168,7 +168,7 @@ function Tile({ np, spot, rower }: { np: Notepad; spot: Spot; rower: NotepadRowe
   return (
     <button
       type="button" className={`np-tile num${selected ? " np-selected" : ""}`} aria-pressed={selected}
-      aria-label={`${rower.name}, piece ${spot.rep + 1}: ${value === "–" ? "empty" : value}`} onClick={() => np.select(spot)}
+      aria-label={`${rower.name}, piece ${spot.rep + 1}: ${value === "–" ? "empty" : value}`} data-spot={rules.spotKey(spot)} onClick={() => np.select(spot)}
     >
       <span className="np-tile-label">{spot.rep + 1}</span>
       <span className={np.splitAt(spot) === null ? "np-faint" : ""}>{c.kind === "posted" && <PostedDot />}{value}</span>
@@ -239,7 +239,7 @@ export function TestTable({ np }: { np: Notepad }) {
                 </button>
                 <button
                   type="button" className={`np-box num${selected ? " np-selected" : ""}${line.source === "none" && !selected ? " np-faint" : ""}`}
-                  aria-pressed={selected} aria-label={`${rower.name}: ${line.source === "none" ? "no result" : line.result}`} onClick={() => np.select(spot)}
+                  aria-pressed={selected} aria-label={`${rower.name}: ${line.source === "none" ? "no result" : line.result}`} data-spot={rules.spotKey(spot)} onClick={() => np.select(spot)}
                 >
                   {line.isPosted && <PostedDot />}{shown}
                 </button>
@@ -266,7 +266,7 @@ export function TestTable({ np }: { np: Notepad }) {
         })}
       </ul>
       <p className="np-legend np-meta">
-        <PostedDot /> {`from their own post. The club’s ${np.test?.label ?? "test"} board only takes rowers’ own posts; numbers you type or scan stay on this page.`}
+        <PostedDot /> {`from their own post. The club’s ${np.test?.label ?? "test"} board only takes rowers’ own posts; numbers you scan or type stay on this page.`}
       </p>
     </div>
   );

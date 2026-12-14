@@ -1,7 +1,8 @@
 // Port of NotepadEntryBar (decision 96): the bar while a box is being filled. Who and which piece, Split or Time (Metres for
 // a time piece), the number typed in DurationField — 1 4 4 . 6 reads "1:44.6" (decisions 53, 56) — an optional rate,
 // Sat out, Clear for a score already on the page, and Next, which saves and moves down to the next erg, then on to the
-// next piece. Return in any field is Next.
+// next piece. Return in any field is Next; Escape closes the bar. When the bar closes (Done, Close or Escape) the keys go
+// back to the box that was being filled.
 import { useEffect, useRef } from "react";
 import { DurationField } from "../../components/DurationField";
 import { spotKey, type EntryMode } from "../rules/notepadRules";
@@ -17,12 +18,26 @@ export function NotepadEntryBar({ np }: { np: Notepad }) {
   useEffect(() => {
     bar.current?.querySelector<HTMLInputElement>(".np-score input, input.np-score")?.focus();
   }, [key]);
+  const editing = useRef<string | null>(null);
+  const spot = selection ? spotKey(selection) : null;
+  useEffect(() => {
+    if (spot !== null) editing.current = spot;
+    else if (editing.current !== null) {
+      document.querySelector<HTMLElement>(`[data-spot="${editing.current}"]`)?.focus();
+      editing.current = null;
+    }
+  }, [spot]);
   if (!selection) return null;
   const bad = np.hasTyped && np.typedEntry === null;
 
   return (
     <form
       ref={bar} className="np-entry" aria-label="Score"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        np.closeEntry();
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         void np.next();

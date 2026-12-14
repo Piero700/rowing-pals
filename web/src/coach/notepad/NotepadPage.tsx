@@ -8,18 +8,18 @@ import { Link } from "react-router-dom";
 import { links } from "../calendar/calendarLinks";
 import * as rules from "../rules/notepadRules";
 import { rateText, restText, whenText } from "../rules/workoutRules";
-import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { ErgOrderDialog } from "./ErgOrderDialog";
 import { NotesSection, TableBlock, TextBlock } from "./NotepadBlocks";
 import { NotepadEntryBar } from "./NotepadEntryBar";
 import { ScoresTable, SummaryTable, TestTable } from "./NotepadScores";
 import { useNotepad, type Notepad } from "./useNotepad";
+import { useNotepadLeave } from "./useNotepadLeave";
 
 export function NotepadPage({ workoutId, clubId, client }: { workoutId: string; clubId: string; client?: SupabaseClient }) {
   const np = useNotepad(workoutId, clubId, client);
   const [ordering, setOrdering] = useState(false);
   const [everyPiece, setEveryPiece] = useState(false);
-  useUnsavedGuard(np.dirty);
+  useNotepadLeave(np);
   const workout = np.workout;
 
   return (

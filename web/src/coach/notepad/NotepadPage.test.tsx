@@ -7,7 +7,7 @@ import { NotepadPage } from "./NotepadPage";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const guard = vi.hoisted(() => vi.fn());
-vi.mock("../shared/useUnsavedGuard", () => ({ useUnsavedGuard: (dirty: boolean) => guard(dirty) }));
+vi.mock("./useNotepadLeave", () => ({ useNotepadLeave: (np: { dirty: boolean }) => guard(np.dirty) }));
 const wk = vi.hoisted(() => ({ loadWorkout: vi.fn(), workoutAudiences: vi.fn(), linkedSessions: vi.fn() }));
 vi.mock("../workouts/workoutService", () => wk);
 const cal = vi.hoisted(() => ({ loadMembers: vi.fn(), loadSquads: vi.fn() }));
@@ -152,6 +152,19 @@ describe("the notepad", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     await waitFor(() => expect(svc.deleteScore).toHaveBeenCalledWith({ tag: "client" }, "w1", "cat", 0));
     expect(box("Cat Cole, piece 1: empty")).toBeInTheDocument();
+  });
+
+  it("Escape closes the entry bar and the keys go back to the box; Done does the same", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Ben Brook, piece 1: 1:44.0, from their own post" }));
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Split" }), { key: "Escape" });
+    expect(screen.queryByRole("form", { name: "Score" })).toBeNull();
+    await waitFor(() => expect(box("Ben Brook, piece 1: 1:44.0, from their own post")).toHaveFocus());
+    fireEvent.click(box("Cat Cole, piece 3: empty"));
+    fireEvent.change(screen.getByRole("textbox", { name: "Split" }), { target: { value: "150" } });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(box("Cat Cole, piece 3: 1:50.0")).toHaveFocus());
+    expect(screen.queryByRole("form", { name: "Score" })).toBeNull();
   });
 
   it("a split no rower could hold isn't saved", async () => {

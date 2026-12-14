@@ -1296,9 +1296,10 @@ session** on. A second coach of the club on another laptop or phone helps for st
    2. Click **Rate** and type 27. Press Return (or click **Next · …**).
    - [ ] The box keeps **1:44.6** with no dot, and the bar moves to the next rower on piece 1. A box that already has a
      posted split says **From their own post: 1:44.0. Yours changes only this page.**
-3. **Time instead of the split.** On the next box click **Time**, type 6 5 8 . 4 (on a 2,000 m piece) or the time off the
-   monitor for your piece.
-   - [ ] Under the box it says **= 1:44.6 /500m** (for 6:58.4 over 2,000 m). Press Return: the table shows the split.
+3. **Time instead of the split.** On the next box click **Time**, type 1 4 4 . 6 (the time for one 500 m rep, which is
+   also its split).
+   - [ ] Under the box it says **= 1:44.6 /500m**. Press Return: the table shows **1:44.6**.
+   - [ ] On a workout with longer reps the time is divided out: on a 1,000 m rep, 3 2 9 . 2 says **= 1:44.6 /500m**.
 4. **Sat out and Clear.**
    - [ ] On a box click **Sat out**: the box shows **out** and the bar moves on. Next skips that rower on that piece.
    - [ ] Click a box you typed, then **Clear**: the box goes back to the rower's own post (with its dot) or **–**.
@@ -1322,7 +1323,7 @@ session** on. A second coach of the club on another laptop or phone helps for st
      **Time**. Type 6 5 8 . 4 and press Return: Time **6:58.4**, Split **1:44.6**.
    - [ ] Click a name that has a result: it opens. A typed one says **You typed the time. Scan the monitor in the iPhone app
      to add 500m splits.** A posted one shows its 500 m splits as tiles (**500m**, **1,000m**, …) or says the post has none.
-   - [ ] The footer says **● from their own post. The club’s 2k board only takes rowers’ own posts; numbers you type or scan
+   - [ ] The footer says **● from their own post. The club’s 2k board only takes rowers’ own posts; numbers you scan or type
      stay on this page.**
 8. **Text, tables and Notes.**
    1. Click **Add text** and type a line. Click **Add table**: a table named **Table** with headings **Rower**, **Technique**,
@@ -1332,12 +1333,24 @@ session** on. A second coach of the club on another laptop or phone helps for st
       anyone’s volume, pieces or PBs.**
    - [ ] Wait a second, then reload the page: everything you typed is still there.
    - [ ] Click **✕** on the text box and the table: they go. Reload: they stay gone.
-   - [ ] Type in Notes and at once close the tab: the browser asks whether to leave. Type a split in the bar (don't press
-     Return) and click **Workouts** in the sidebar: **Leave without saving?** appears.
+   - [ ] Type in Notes and at once click **Workouts** in the sidebar: no question; the Workouts page opens a moment later.
+     Go back to the notepad: what you typed in Notes is there (it was saved before leaving).
+   - [ ] Type in Notes and at once close the tab: the browser asks whether to leave.
+   - [ ] Type a split in the bar (don't press Return) and click **Workouts** in the sidebar: **Leave without saving?**
+     appears. **Cancel** keeps you on the page with the split still typed.
+   - [ ] Click a box and press **Esc**: the bar closes and the box you clicked is outlined (the keys are back on it). Fill
+     the last empty box and press **Done**: the bar closes and the keys go back to that box too.
 9. **Erg order.** Click **Erg order**.
    - [ ] A box lists the rowers numbered. Click one rower, then another: the first moves to that place. **Done** closes it,
      and the Scores table follows the new order. Next walks down it.
    - [ ] On the iPhone open the same workout's notepad: the same erg order.
+   - [ ] **The other way round.** On the iPhone add a text box and a table, type in them and in Notes, and drag a rower to
+     another erg. Go back from the notepad (it saves). On the laptop switch to another tab and back: the text, the table,
+     Notes and the erg order are the iPhone's.
+   - [ ] **Two coaches on the page.** On the laptop and on a second coach's phone or laptop, both type something
+     different into Notes within a few seconds of each other and wait. Switch tabs and back on the laptop (pull down on
+     the iPhone): both show the Notes of whoever saved last. The page is saved whole, so the last save wins (the iPhone
+     works the same way); scores are not affected, as each box saves on its own.
 10. **Typed on the web, scanned on the iPhone.** With the same workout's notepad open on the laptop and on the iPhone:
     1. On the laptop type a split for rower A on piece 2.
     2. On the iPhone, pull down to refresh the notepad: rower A's piece 2 shows the split you typed.
@@ -1349,8 +1362,12 @@ session** on. A second coach of the club on another laptop or phone helps for st
 11. **Errors.** Turn the laptop's Wi-Fi off.
     - [ ] Type a split and press Return: the box goes back to what it was and the database's (or the browser's) message shows
       in red under the bar. Turn Wi-Fi on and press Return again: it saves.
-    - [ ] Reload the notepad with Wi-Fi off: **Couldn’t load the notepad.** with the reason and **Try again**, which works
-      once Wi-Fi is back.
+    - [ ] With Wi-Fi still off, switch to another tab and back (or, if the notepad already shows an error, press **Try
+      again**): **Couldn’t load the notepad.** with the reason and **Try again**. (Don't reload the browser tab: with
+      Wi-Fi off the browser shows its own offline page instead of the app.) Turn Wi-Fi on and press **Try again**: the
+      notepad loads.
+    - [ ] With Wi-Fi off, type in Notes and click **‹ Workouts**: you stay on the notepad and the message shows in red.
+      Turn Wi-Fi on and click **‹ Workouts** again: it saves and goes.
 12. **The Notebook.** Sidebar → **Notepad** (or **Workouts** → **Notebook ›**).
     - [ ] The page is headed **Notebook** with a squad picker (**All squads**) on the right, and **Splits** / **Against
       target** under it.
