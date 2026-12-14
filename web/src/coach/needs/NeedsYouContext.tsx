@@ -3,14 +3,20 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { getSupabase } from "../../lib/supabase";
 import { NEEDS } from "../tokens";
 import { dismiss as storeDismiss, dismissedKeys, undo as storeUndo } from "./dismissals";
-import { boatLines, weekLines, type NeedLine, type NeedsWeekData } from "./needsYouRules";
-import { loadNeedsWeek } from "./needsYouService";
+import { defaultRunner, usePredictions, type PredictionRunner } from "../predictions/usePredictions";
+import type { RosterData } from "../predictions/rosterData";
+import {
+  boatLines, fasterTally, progressDays, progressLines, weekLines, type NeedLine, type NeedsWeekData, type ProgressStatus, type ProgressTotal,
+} from "./needsYouRules";
+import { loadNeedsProgress, loadNeedsWeek } from "./needsYouService";
 
 export interface NeedsYou {
   /** Null until the first load answers, and with no club. */
   data: NeedsWeekData | null;
   error: string | null;
   today: Date;
+  /** How the progress lines (no faster, no erg posts) stand, and a note when they are held or partly missing. */
+  progress: ProgressTotal & { note: string | null };
   /** Every line whose reason is true now, cleared or not. */
   lines: NeedLine[];
   /** The lines not cleared today: what is open (the side bar's count). Null until loaded. */
@@ -25,7 +31,7 @@ export interface NeedsYou {
 }
 
 const NONE: NeedsYou = {
-  data: null, error: null, today: new Date(), lines: [], open: null, done: [], clear: () => {}, undoLast: () => {}, refresh: () => {},
+  data: null, error: null, today: new Date(), progress: { status: "loading", tally: null, note: null }, lines: [], open: null, done: [], clear: () => {}, undoLast: () => {}, refresh: () => {},
 };
 
 const Ctx = createContext<NeedsYou>(NONE);
@@ -35,13 +41,20 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 
 /** Loads Needs you's data once for the whole shell, so the side bar's count and the home page agree. Only the answer to
  * the latest request applies. Cleared lines are remembered per club and local day (`dismissals`). */
-export function NeedsYouProvider({ clubId, client, now, children }: { clubId: string | null; client?: SupabaseClient; now?: Date; children: ReactNode }) {
+export function NeedsYouProvider(
+  { clubId, client, now, runner = defaultRunner, children }:
+  { clubId: string | null; client?: SupabaseClient; now?: Date; runner?: PredictionRunner; children: ReactNode },
+) {
   const [today, setToday] = useState(() => startOfDay(now ?? new Date()));
   const [data, setData] = useState<NeedsWeekData | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The keys cleared today are kept here; localStorage (`dismissals`) is a best-effort copy so a reload remembers them.
   // With storage blocked or full, ✓ and Undo still work until the page closes.
   const [cleared, setCleared] = useState<string[]>(() => dismissedKeys(today));
+  // The progress lines' own read and prediction run: a failure of either never hides the week's lines.
+  const [roster, setRoster] = useState<RosterData | null>(null);
+  const [rosterError, setRosterError] = useState<string | null>(null);
+  const progressRequest = useRef(0);
   const todayRef = useRef(today);
   todayRef.current = today;
   const request = useRef(0);
@@ -50,6 +63,19 @@ export function NeedsYouProvider({ clubId, client, now, children }: { clubId: st
 
   const load = useCallback(() => {
     if (!clubId) return;
+    const progressMine = ++progressRequest.current;
+    setRosterError(null);
+    (async () => {
+      try {
+        const loaded = await loadNeedsProgress(client ?? getSupabase(), clubId, now ?? new Date());
+        if (progressMine === progressRequest.current) setRoster(loaded);
+      } catch (e) {
+        if (progressMine === progressRequest.current) {
+          setRoster(null);
+          setRosterError(e instanceof Error ? e.message : "");
+        }
+      }
+    })();
     const mine = ++request.current;
     setError(null);
     inFlight.current = true;
@@ -70,11 +96,14 @@ export function NeedsYouProvider({ clubId, client, now, children }: { clubId: st
 
   useEffect(() => {
     setData(null);
+    setRoster(null);
+    setHeld(null);
     loadedAt.current = null;
     inFlight.current = false;
     load();
     return () => {
       request.current += 1;
+      progressRequest.current += 1;
     };
   }, [load]);
 
@@ -105,14 +134,40 @@ export function NeedsYouProvider({ clubId, client, now, children }: { clubId: st
     load();
   }, [load, syncDay]);
 
+  // Predictions at four weeks ago and today. The days are the same every render of a day (usePredictions keys by day).
+  const days = useMemo(() => progressDays(today), [today]);
+  const { predictions, error: predictionError, settledFor } = usePredictions(roster, days, runner);
+  const settled = roster !== null && settledFor === roster;
+  // The last answer that was complete is held while a refresh works, so the lines don't vanish and come back every 30 s.
+  const [held, setHeld] = useState<{ roster: RosterData; predictions: typeof predictions; predictionError: string | null } | null>(null);
+  useEffect(() => {
+    if (settled && roster !== null) setHeld({ roster, predictions, predictionError });
+  }, [settled, roster, predictions, predictionError]);
+  const progress = useMemo<NeedsYou["progress"]>(() => {
+    if (rosterError !== null) {
+      return { status: "failed", tally: null, note: `Couldn’t work out who isn’t getting faster or has no erg posts. ${rosterError}`.trim() };
+    }
+    if (!data || held === null) return { status: "loading", tally: null, note: null };
+    if (held.predictionError !== null) {
+      return { status: "noPredictions", tally: null, note: `Predictions couldn’t be worked out, so who isn’t getting faster isn’t shown. ${held.predictionError}`.trim() };
+    }
+    return { status: "ready", tally: fasterTally({ roster: held.roster, members: data.members, predictions: held.predictions }, today), note: null };
+  }, [data, held, rosterError, today]);
+
   const keyOf = useCallback((line: NeedLine) => `${clubId}:${line.key}`, [clubId]);
-  const lines = useMemo(() => (data ? [...weekLines(data, today), ...boatLines(data, today)] : []), [data, today]);
+  const lines = useMemo(() => {
+    if (!data) return [];
+    // Progress lines wait for the predictions; if the run failed, the line that needs none is still made.
+    const input = held !== null && (progress.status === "ready" || progress.status === "noPredictions")
+      ? progressLines({ roster: held.roster, members: data.members, predictions: progress.status === "ready" ? held.predictions : null }, today) : [];
+    return [...weekLines(data, today), ...input, ...boatLines(data, today)];
+  }, [data, held, progress.status, today]);
   const value = useMemo<NeedsYou>(() => {
     const isDone = (l: NeedLine) => cleared.includes(keyOf(l));
     // A cleared key whose line is gone isn't counted; its line coming back tomorrow is handled by the day's reset.
     const done = cleared.map((k) => lines.find((l) => keyOf(l) === k)).filter((l): l is NeedLine => !!l);
     return {
-      data, error, today, lines, open: data ? lines.filter((l) => !isDone(l)) : null, done,
+      data, error, today, progress, lines, open: data ? lines.filter((l) => !isDone(l)) : null, done,
       clear: (line) => {
         storeDismiss(keyOf(line), today);
         setCleared((keys) => (keys.includes(keyOf(line)) ? keys : [...keys, keyOf(line)]));
@@ -125,7 +180,7 @@ export function NeedsYouProvider({ clubId, client, now, children }: { clubId: st
       },
       refresh,
     };
-  }, [cleared, data, error, keyOf, lines, refresh, today]);
+  }, [cleared, data, error, keyOf, lines, progress, refresh, today]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

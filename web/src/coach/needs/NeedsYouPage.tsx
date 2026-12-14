@@ -14,7 +14,7 @@ import { firstName, remindAllLink, remindLink } from "./remind";
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
 /** The line's fix: Remind opens WhatsApp with the message written; Open rower opens the rower. Crew boat opens the boat or its
- * session. The fixes of later phases (See pieces, Add a test score) get their case when their pages exist. */
+ * session; See pieces opens Compare with that rower ticked and Pieces in view; Add a test score opens the test score form. */
 function FixButton({ line }: { line: NeedLine }) {
   if (line.fix === "remind") {
     return (
@@ -24,6 +24,8 @@ function FixButton({ line }: { line: NeedLine }) {
     );
   }
   if (line.fix === "openRower" && line.rowerId) return <Link className="ny-fix" to={links.rower(line.rowerId)}>{FIX_LABELS.openRower}</Link>;
+  if (line.fix === "seePieces" && line.rowerId) return <Link className="ny-fix" to={links.comparePieces(line.rowerId)}>{FIX_LABELS.seePieces}</Link>;
+  if (line.fix === "addTestScore" && line.rowerId) return <Link className="ny-fix" to={links.newTestScore(line.rowerId)}>{FIX_LABELS.addTestScore}</Link>;
   if (line.fix === "crewBoat" && line.sessionId) {
     // A boat with an empty seat opens its crewing; a boat only unsent, or no boats yet, opens the session (Send, Add boat).
     const to = line.boatId && (line.emptySeats ?? 0) > 0
@@ -73,10 +75,10 @@ function TotalCard({ total, picked, onPick }: { total: NeedTotal; picked: boolea
 }
 
 /** Needs you, the home (spec §2.2; the V1 board): one list of what needs the coach, each line with its fix and a ✓. The
- * week's lines are built; boat lines join the same list, progress lines in a later phase. */
+ * week's lines, boat lines and progress lines are one list. Progress waits for predictions; its note says so, or why it is missing. */
 export function NeedsYouPage() {
   const needs = useNeedsYou();
-  const { data, error, today, open, done, refresh } = needs;
+  const { data, error, today, open, done, refresh, progress } = needs;
   const [filter, setFilter] = useState<FilterId>("all");
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -118,8 +120,10 @@ export function NeedsYouPage() {
 
       {data && open && (
         <>
+          {progress.note && <p className="cal-error" role="alert">{progress.note}</p>}
+          {progress.status === "loading" && <p className="cal-note" aria-busy="true">Working out who isn’t getting faster…</p>}
           <div className="ny-totals">
-            {totals(data, needs.lines, today).map((t) => (
+            {totals(data, needs.lines, today, { status: progress.status, tally: progress.tally }).map((t) => (
               <TotalCard key={t.filter} total={t} picked={filter === t.filter} onPick={() => setFilter(filter === t.filter ? "all" : t.filter)} />
             ))}
           </div>
@@ -128,7 +132,7 @@ export function NeedsYouPage() {
               <div className="ny-chips" role="group" aria-label="Show">
                 {FILTERS.filter((f) => f.live).map((f) => (
                   <button key={f.id} type="button" className={filter === f.id ? "ny-chip ny-chip-on" : "ny-chip"} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
-                    {f.label} · <span className="num">{linesFor(open, f.id).length}</span>
+                    {f.label} · <span className="num">{f.id === "notImproving" && progress.status === "loading" ? "…" : f.id === "notImproving" && progress.status === "failed" ? "–" : linesFor(open, f.id).length}</span>
                   </button>
                 ))}
               </div>

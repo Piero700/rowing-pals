@@ -451,6 +451,21 @@ describe("ComparePage", () => {
     expect(screen.getByText("1 ticked")).toBeInTheDocument();
   });
 
+  test("piecesFlagTicksTheRowerAndScrollsToPiecesOnce", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      open("/compare?with=ben&pieces=1");
+      await settledTable();
+      expect(screen.getByRole("checkbox", { name: "Tick Ben Brook" })).toBeChecked();
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll.mock.contexts[0]).toBe(document.getElementById("cmp-pieces"));
+    } finally {
+      // @ts-expect-error jsdom has no scrollIntoView: restore that
+      delete Element.prototype.scrollIntoView;
+    }
+  });
+
   test("aFailedLoadSaysSoWithTryAgain", async () => {
     loadCompare.mockRejectedValueOnce(new Error("permission denied"));
     render(

@@ -1,6 +1,6 @@
 // Needs you (spec §2.2): the lines the coach has to deal with, as plain functions of what was loaded. Task 1.11 builds
-// the week's lines (not answered, coming less); Task 2.8 adds the boat lines (`boatLines`). Progress lines (Task 3.8)
-// are added to the same `NeedLine` list by their own function.
+// the week's lines (not answered, coming less); Task 2.8 adds the boat lines (`boatLines`); Task 3.8 adds the progress
+// lines (`progressLines`: no faster in 4 weeks, no erg posts) to the same `NeedLine` list.
 import { addDays, counts, dayLabel, dayText, percentText, share, time, totalsOf, weekStart } from "../rules/calendarRules";
 import type { Totals } from "../rules/calendarRules";
 import type { AttendanceMark, ClubMember, Practice, WeekStart } from "../rules/calendarTypes";
@@ -10,6 +10,11 @@ import type { SessionBoat } from "../boats/boatService";
 import type { WaterSession } from "../rules/calendarTypes";
 import { NEEDS } from "../tokens";
 import type { NextWeekData } from "../calendar/calendarTypes";
+import { changeText, improved, improvedTone, lastWeeks } from "../compare/compareRules";
+import type { SquadPredictions } from "../predictions/computePredictions";
+import { isoDay } from "../predictions/predictionHistory";
+import type { RosterData } from "../predictions/rosterData";
+import { predictedTime } from "../rules/coachingRules";
 
 export type NeedKind = "notAnswered" | "comingLess" | "notFaster" | "noErgPosts" | "boatUnfinished" | "notCrewed";
 export type NeedFix = "remind" | "openRower" | "seePieces" | "addTestScore" | "crewBoat";
@@ -51,13 +56,13 @@ export const FIX_LABELS: Record<NeedFix, string> = {
 
 export type FilterId = "all" | "notAnswered" | "comingLess" | "notImproving" | "emptySeats";
 
-/** The filter chips, in order. `live` is false until the phase that makes their lines is built; a chip that cannot have a
- * real count isn't shown. Flip it when Task 3.8 adds "Not improving". */
+/** The filter chips, in order. `live` is false for a chip whose lines aren't built yet; a chip that cannot have a real
+ * count isn't shown. All are live since Task 3.8. */
 export const FILTERS: { id: FilterId; label: string; kinds: NeedKind[] | null; live: boolean }[] = [
   { id: "all", label: "All", kinds: null, live: true },
   { id: "notAnswered", label: "Not answered", kinds: ["notAnswered"], live: true },
   { id: "comingLess", label: "Coming less", kinds: ["comingLess"], live: true },
-  { id: "notImproving", label: "Not improving", kinds: ["notFaster", "noErgPosts"], live: false },
+  { id: "notImproving", label: "Not improving", kinds: ["notFaster", "noErgPosts"], live: true },
   { id: "emptySeats", label: "Empty seats", kinds: ["boatUnfinished", "notCrewed"], live: true },
 ];
 
@@ -176,6 +181,82 @@ export function boatLines(data: NeedsWeekData, today: Date): NeedLine[] {
   return lines;
 }
 
+// MARK: - Progress lines (Task 3.8)
+
+/** The days progress is judged between: four weeks ago (the EARLIEST, so `loadRosterData` reads from it) and today. These are
+ * Compare's own "4 weeks" period ends, so Needs you and Compare work out the same change. */
+export function progressDays(today: Date): Date[] {
+  const period = lastWeeks(NEEDS.weeks, today);
+  return [period.from, period.to];
+}
+
+/** What the progress lines are worked out from. `predictions` is null while they aren't known (still working out, or the
+ * run failed): then only the line that needs none, "No erg posts", is made. */
+export interface ProgressInput {
+  roster: RosterData;
+  /** The club's rowing members, for who coxes (as Compare: `side` is "cox"). */
+  members: ClubMember[];
+  predictions: SquadPredictions | null;
+}
+
+const predictionOn = (p: SquadPredictions, id: string, day: Date) => p.get(id)?.get(isoDay(day)) ?? null;
+
+/** Every non-cox rower's change in predicted 2k split over four weeks (Compare's Improved: null unless both ends can be
+ * shown), the rower's profile with it. */
+function changes(input: ProgressInput, today: Date) {
+  const [from, to] = progressDays(today);
+  const coxes = new Set(input.members.filter((m) => m.side === "cox").map((m) => m.id));
+  return input.roster.profiles.filter((p) => !coxes.has(p.id)).map((p) => {
+    const start = input.predictions ? predictionOn(input.predictions, p.id, from) : null;
+    const end = input.predictions ? predictionOn(input.predictions, p.id, to) : null;
+    return { profile: p, change: improved(start, end), end };
+  });
+}
+
+/** "Getting faster" (rowers at or under −0.3 s/500m, of rowers with a change): the counts. Null without predictions. */
+export function fasterTally(input: ProgressInput, today: Date): { faster: number; counted: number } | null {
+  if (input.predictions === null) return null;
+  const withChange = changes(input, today).filter((c) => c.change !== null);
+  return { faster: withChange.filter((c) => improvedTone(c.change) === "faster").length, counted: withChange.length };
+}
+
+/** The progress lines. "No faster in 4 weeks (+0.4 s/500m)" when the predicted 2k split now minus four weeks ago is above
+ * −0.3 s/500m (both predictions showable, rounded to tenths as Compare shows it). "No erg posts" when the rower has no erg
+ * session in the last 90 days and no declared best. A cox is never listed. */
+export function progressLines(input: ProgressInput, today: Date): NeedLine[] {
+  const coxes = new Set(input.members.filter((m) => m.side === "cox").map((m) => m.id));
+  const base = (p: RosterData["profiles"][number]) => ({ rowerId: p.id, name: p.display_name, group: rowerGroupOf(p) });
+  const lines: NeedLine[] = [];
+  for (const { profile: p, change, end } of changes(input, today)) {
+    if (change === null || improvedTone(change) !== "notFaster") continue;
+    lines.push({
+      ...base(p), kind: "notFaster", fix: "seePieces", key: `notFaster:${p.id}`,
+      text: `No faster in ${NEEDS.weeks} weeks (${changeText(change)}/500m)`,
+      facts: [
+        { label: `Predicted 2k split · ${NEEDS.weeks} wks`, value: `${changeText(change)}/500m`, tone: "warn" },
+        ...(end && predictedTime(end) ? [{ label: "Predicted 2k", value: predictedTime(end) as string }] : []),
+      ],
+    });
+  }
+  const earliest = isoDay(addDays(startOfDay(today), -NEEDS.noErgDays));
+  const last = isoDay(today);
+  for (const p of input.roster.profiles) {
+    if (coxes.has(p.id)) continue;
+    const posted = input.roster.sessions.some((s) => s.user_id === p.id && s.session_date >= earliest && s.session_date <= last);
+    const declared = input.roster.declaredBests.some((b) => b.user_id === p.id);
+    if (posted || declared) continue;
+    lines.push({
+      ...base(p), kind: "noErgPosts", fix: "addTestScore", key: `noErgPosts:${p.id}`,
+      text: "No erg posts", facts: [{ label: "Erg sessions · 90 days", value: "0" }],
+    });
+  }
+  return lines;
+}
+
+/** How the progress lines stand: still being worked out, all there, only "No erg posts" (the prediction run failed), or
+ * not available (the roster couldn't be read). A failure is never "all fine". */
+export type ProgressStatus = "loading" | "ready" | "noPredictions" | "failed";
+
 export type TotalTone = "normal" | "warn" | "good";
 
 /** One of the four totals across the top; tapping it sets the filter. */
@@ -187,9 +268,15 @@ export interface NeedTotal {
   tone: TotalTone;
 }
 
-/** The totals the built phases can state. "Getting faster" (Phase 3) is added when its data exists; none is shown with
- * a made-up number. */
-export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date): NeedTotal[] {
+/** What "Getting faster" says: the tally once predictions are known, else why there is none. Without `progress` the card
+ * isn't shown at all. */
+export interface ProgressTotal {
+  status: ProgressStatus;
+  tally: { faster: number; counted: number } | null;
+}
+
+/** The four totals. "Getting faster" is shown whenever `progress` is given, with "–" and a reason until it has a number. */
+export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date, progress?: ProgressTotal): NeedTotal[] {
   const { audience, answered } = nextWeekAnswers(data);
   const everyone = data.members.filter((m) => audience.has(m.id));
   const said = everyone.filter((m) => answered.has(m.id)).length;
@@ -198,6 +285,14 @@ export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date): Nee
   const under = lines.filter((l) => l.kind === "comingLess").length;
   const percent = percentText(club);
   const toFinish = new Set(lines.filter((l) => l.kind === "boatUnfinished" || l.kind === "notCrewed").map((l) => l.sessionId)).size;
+  const notFaster = lines.filter((l) => l.kind === "notFaster").length;
+  const gettingFaster: NeedTotal[] = !progress ? [] : [{
+    filter: "notImproving", label: "Getting faster", tone: progress.tally && progress.tally.counted > 0 ? (notFaster > 0 ? "warn" : "good") : "normal",
+    value: progress.tally ? (progress.tally.counted === 0 ? "–" : `${progress.tally.faster} of ${progress.tally.counted}`) : "–",
+    sub: progress.tally
+      ? (progress.tally.counted === 0 ? "No predictions to compare yet" : `${NEEDS.weeks} wks · ${changeText(NEEDS.fasterBy)}/500m or better`)
+      : progress.status === "loading" ? "Working out predictions…" : "Couldn’t be worked out",
+  }];
   return [
     {
       filter: "notAnswered", label: "Answered next week", tone: "normal",
@@ -209,6 +304,7 @@ export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date): Nee
       value: percent ?? "–",
       sub: `${under} rower${under === 1 ? "" : "s"} under ${Math.round(NEEDS.attendanceBelow * 100)}%`,
     },
+    ...gettingFaster,
     {
       filter: "emptySeats", label: "Boats to finish", tone: toFinish > 0 ? "warn" : "normal",
       value: String(toFinish),

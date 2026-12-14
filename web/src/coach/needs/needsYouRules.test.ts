@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { at, practice } from "../rules/testFixtures";
-import { boatLines, FILTERS, isAmber, linesFor, nextWeekDays, totals, weekLines } from "./needsYouRules";
+import type { Prediction } from "../../paceEngine/prediction";
+import type { SquadPredictions } from "../predictions/computePredictions";
+import type { RosterData, RosterProfile, UserSessionRow } from "../predictions/rosterData";
+import {
+  boatLines, FILTERS, fasterTally, isAmber, linesFor, nextWeekDays, progressDays, progressLines, totals, weekLines, type ProgressInput,
+} from "./needsYouRules";
 import { mark, member, nextWeekFor, pastFour, TODAY, weekData } from "./testData";
 
 describe("not answered", () => {
@@ -129,7 +134,7 @@ describe("totals and filters", () => {
     expect(linesFor(lines, "all")).toHaveLength(2);
     expect(linesFor(lines, "notAnswered").map((l) => l.kind)).toEqual(["notAnswered"]);
     expect(linesFor(lines, "comingLess").map((l) => l.kind)).toEqual(["comingLess"]);
-    expect(FILTERS.filter((f) => f.live).map((f) => f.id)).toEqual(["all", "notAnswered", "comingLess", "emptySeats"]);
+    expect(FILTERS.filter((f) => f.live).map((f) => f.id)).toEqual(["all", "notAnswered", "comingLess", "notImproving", "emptySeats"]);
   });
 });
 
@@ -180,5 +185,118 @@ describe("boat lines", () => {
     expect(t?.value).toBe("2"); // s1 (two boats, one session) and s2 (not crewed)
     expect(FILTERS.find((f) => f.id === "emptySeats")?.live).toBe(true);
     expect(linesFor(ls, "emptySeats").length).toBe(3);
+  });
+});
+
+// MARK: - Progress lines (Task 3.8)
+
+const pred = (split: number, confidenceScore = "High") => ({ confidenceScore, predictedTotalTimeSeconds: split * 4 }) as unknown as Prediction;
+const profile = (id: string, name: string): RosterProfile => ({
+  id, display_name: name, avatar_path: null, category: "senior", gender: "M", is_private: false, is_coach: false, weekly_target_m: 0, created_at: "2026-01-01",
+});
+const erg = (userId: string, date: string) => ({ user_id: userId, session_date: date }) as unknown as UserSessionRow;
+const roster = (o: Partial<RosterData> = {}): RosterData => ({
+  profiles: [], squads: [], totals: [], sessions: [], twoKs: [], privateDetails: {}, declaredBests: [], ...o,
+});
+const [FROM, TO] = progressDays(TODAY);
+/** Predictions for one rower at four weeks ago and today. */
+const preds = (id: string, start: Prediction | null, end: Prediction | null): SquadPredictions =>
+  new Map([[id, new Map([[`${FROM.getFullYear()}-${String(FROM.getMonth() + 1).padStart(2, "0")}-${String(FROM.getDate()).padStart(2, "0")}`, start], ["2026-12-13", end]])]]);
+const input = (o: Partial<ProgressInput> = {}): ProgressInput => ({ roster: roster(), members: [], predictions: new Map(), ...o });
+
+describe("progress lines", () => {
+  test("progressIsJudgedFromFourWeeksAgoToToday", () => {
+    expect([FROM, TO].map((d) => [d.getMonth() + 1, d.getDate()])).toEqual([[11, 16], [12, 13]]);
+  });
+
+  test("notFasterLine", () => {
+    const ben = profile("ben", "Ben Carter");
+    const lines = progressLines(input({
+      roster: roster({ profiles: [ben], sessions: [erg("ben", "2026-12-10")] }), members: [member("ben", "Ben Carter")],
+      predictions: preds("ben", pred(104), pred(104.4)),
+    }), TODAY);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      kind: "notFaster", rowerId: "ben", fix: "seePieces", key: "notFaster:ben", text: "No faster in 4 weeks (+0.4 s/500m)", group: "seniorMen",
+    });
+  });
+
+  test("slowerOrUnchangedIsStillNotFasterAndMinusPointTwoToo", () => {
+    const text = (end: number) => progressLines(input({
+      roster: roster({ profiles: [profile("ben", "Ben")], sessions: [erg("ben", "2026-12-10")] }), predictions: preds("ben", pred(104), pred(end)),
+    }), TODAY).map((l) => l.text);
+    expect(text(104)).toEqual(["No faster in 4 weeks (0.0 s/500m)"]);
+    expect(text(103.8)).toEqual(["No faster in 4 weeks (−0.2 s/500m)"]);
+    expect(text(103.7)).toEqual([]); // −0.3 is faster (at or under)
+  });
+
+  test("agreesWithCompareAtTheHalfwayRounding", () => {
+    // 104 -> 103.65 is -0.35: rounds half away to -0.4 (faster); 103.75 is -0.25 -> -0.3 (faster: at the line).
+    const run = (end: number) => progressLines(input({
+      roster: roster({ profiles: [profile("ben", "Ben")], sessions: [erg("ben", "2026-12-10")] }), predictions: preds("ben", pred(104), pred(end)),
+    }), TODAY).length;
+    expect(run(103.75)).toBe(0);
+    expect(run(103.8)).toBe(1);
+  });
+
+  test("noLineWhenEitherPredictionIsMissingOrHidden", () => {
+    const run = (a: Prediction | null, b: Prediction | null) => progressLines(input({
+      roster: roster({ profiles: [profile("ben", "Ben")], sessions: [erg("ben", "2026-12-10")] }), predictions: preds("ben", a, b),
+    }), TODAY);
+    expect(run(null, pred(104))).toEqual([]);
+    expect(run(pred(104), null)).toEqual([]);
+    expect(run(pred(104, "Insufficient Data"), pred(105))).toEqual([]);
+  });
+
+  test("noErgPostsLine", () => {
+    const lines = progressLines(input({
+      roster: roster({
+        profiles: [profile("ben", "Ben"), profile("tom", "Tom"), profile("sam", "Sam"), profile("old", "Old")],
+        sessions: [erg("tom", "2026-12-01"), erg("old", "2026-09-01")], // Old's last post is 103 days ago
+        declaredBests: [{ id: "d", distance_m: 2000, time_ms: 420_000, set_on: "2026-01-01", user_id: "sam" }],
+      }),
+      predictions: null,
+    }), TODAY);
+    expect(lines.map((l) => [l.kind, l.rowerId, l.fix, l.text])).toEqual([
+      ["noErgPosts", "ben", "addTestScore", "No erg posts"], ["noErgPosts", "old", "addTestScore", "No erg posts"],
+    ]);
+    expect(lines[0].key).toBe("noErgPosts:ben");
+  });
+
+  test("ninetyDaysIsInsideAndNinetyOneIsOut", () => {
+    const run = (date: string) => progressLines(input({ roster: roster({ profiles: [profile("ben", "Ben")], sessions: [erg("ben", date)] }), predictions: null }), TODAY).length;
+    expect(run("2026-09-14")).toBe(0); // 90 days before 13 Dec
+    expect(run("2026-09-13")).toBe(1);
+  });
+
+  test("coxNeverListed", () => {
+    const cox = { ...member("cox", "Cat Cox"), side: "cox" as const };
+    const lines = progressLines(input({
+      roster: roster({ profiles: [profile("cox", "Cat Cox")] }), members: [cox], predictions: preds("cox", pred(104), pred(106)),
+    }), TODAY);
+    expect(lines).toEqual([]);
+    expect(fasterTally(input({ roster: roster({ profiles: [profile("cox", "Cat Cox")] }), members: [cox], predictions: preds("cox", pred(104), pred(100)) }), TODAY))
+      .toEqual({ faster: 0, counted: 0 });
+  });
+
+  test("gettingFasterTotal", () => {
+    const profiles = [profile("a", "A"), profile("b", "B"), profile("c", "C")];
+    const predictions: SquadPredictions = new Map([
+      ...preds("a", pred(104), pred(103)), // -1.0 faster
+      ...preds("b", pred(104), pred(104.5)), // +0.5 not faster
+      ...preds("c", null, pred(104)), // no start: not counted
+    ]);
+    const i = input({ roster: roster({ profiles, sessions: profiles.map((p) => erg(p.id, "2026-12-10")) }), predictions });
+    expect(fasterTally(i, TODAY)).toEqual({ faster: 1, counted: 2 });
+    const lines = progressLines(i, TODAY);
+    const card = (progress: Parameters<typeof totals>[3]) => totals(weekData(), lines, TODAY, progress).find((t) => t.filter === "notImproving");
+    expect(card({ status: "ready", tally: fasterTally(i, TODAY) })).toMatchObject({ label: "Getting faster", value: "1 of 2", tone: "warn" });
+    expect(card({ status: "loading", tally: null })).toMatchObject({ value: "–", sub: "Working out predictions…" });
+    expect(card({ status: "noPredictions", tally: null })).toMatchObject({ value: "–", sub: "Couldn’t be worked out" });
+    expect(totals(weekData(), [], TODAY).find((t) => t.filter === "notImproving")).toBeUndefined();
+  });
+
+  test("fasterTallyIsNullWithoutPredictions", () => {
+    expect(fasterTally(input({ predictions: null }), TODAY)).toBeNull();
   });
 });

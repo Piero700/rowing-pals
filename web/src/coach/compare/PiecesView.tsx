@@ -5,7 +5,7 @@ import type { PiecesTable } from "./compareModel";
 /** Pieces: the ticked rowers on the same set workouts, rep by rep (each rep's split per 500 m), newest workout first. */
 export function PiecesView({ tables, tickedCount }: { tables: readonly PiecesTable[]; tickedCount: number }) {
   return (
-    <section className="cmp-card cmp-section" aria-labelledby="cmp-pieces-title">
+    <section className="cmp-card cmp-section" id="cmp-pieces" aria-labelledby="cmp-pieces-title">
       <div className="cmp-section-head">
         <h2 className="cmp-section-title" id="cmp-pieces-title">Pieces · the same set workouts, piece by piece</h2>
       </div>

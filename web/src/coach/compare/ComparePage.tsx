@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { links } from "../calendar/calendarLinks";
@@ -46,6 +46,8 @@ export function ComparePage(
   const today = startOfDay(moment);
   const [params] = useSearchParams();
   const withId = params.get("with");
+  // Needs you's "See pieces" comes with ?pieces=1: the page opens scrolled to Pieces (once the table is there).
+  const wantPieces = params.get("pieces") === "1";
 
   const [choice, setChoice] = useState<PeriodChoice>("weeks");
   const [terms, setTerms] = useState<ClubTerm[] | null>(null);
@@ -98,6 +100,13 @@ export function ComparePage(
   const days = useMemo(() => (period ? predictionDays(period) : []), [periodKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const { predictions, error: predictionError, settledFor } = usePredictions(fresh?.data ?? null, days, runner);
   const settled = fresh !== null && settledFor === fresh.data;
+
+  const scrolledToPieces = useRef(false);
+  useEffect(() => {
+    if (!wantPieces || fresh === null || scrolledToPieces.current) return;
+    scrolledToPieces.current = true;
+    document.getElementById("cmp-pieces")?.scrollIntoView?.({ block: "start" });
+  }, [wantPieces, fresh]);
 
   const rows = useMemo(
     () => (fresh && period ? compareRows({ ...fresh, predictions, settled, period, now: moment }) : []),

@@ -3,8 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "../rules/calendarRules";
 import { boatsOfSessions, sessionsBetween } from "../boats/boatService";
 import { loadClubPractices, loadMarksFor, loadMembers, loadNextWeek, loadWeekStart } from "../calendar/calendarService";
+import { loadRosterData, type RosterData } from "../predictions/rosterData";
 import { NEEDS } from "../tokens";
-import type { NeedsWeekData } from "./needsYouRules";
+import { progressDays, type NeedsWeekData } from "./needsYouRules";
 
 /** The club's rowers, next week's answers, the last four weeks' practices with the register's marks, and the water
  * sessions of the next seven days with their boats (the boats service's own reads). A database
@@ -24,4 +25,11 @@ export async function loadNeedsWeek(client: SupabaseClient, clubId: string, now:
   ]);
   const boats = await boatsOfSessions(client, sessions.map((s) => s.id));
   return { weekStartsOn, members, nextWeek, practices, marks, water: { sessions, boats } };
+}
+
+/** What the progress lines need: the club's roster and sessions read from four weeks ago (the EARLIEST day predictions are
+ * asked for, so every later day has its full 90-day window; `loadRosterData` pages past 1,000 sessions). A database error
+ * is thrown with the database's own message. */
+export function loadNeedsProgress(client: SupabaseClient, clubId: string, now: Date = new Date()): Promise<RosterData> {
+  return loadRosterData(client, clubId, progressDays(now)[0]);
 }

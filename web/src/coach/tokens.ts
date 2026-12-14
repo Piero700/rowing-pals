@@ -11,6 +11,8 @@ export const NEEDS = {
   fasterBy: -0.3,
   /** The look-back for attendance and progress, in weeks. */
   weeks: 4,
+  /** A rower with no erg session in this many days (and no declared best) is a "No erg posts" line. */
+  noErgDays: 90,
   /** How far ahead a water session still needs a crew, in days (Phase 2). */
   boatDays: 7,
   /** A practice next week turns amber when fewer than this share of its audience can come. */

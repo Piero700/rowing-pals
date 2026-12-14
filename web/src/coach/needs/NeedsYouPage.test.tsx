@@ -5,13 +5,30 @@ import { at, practice } from "../rules/testFixtures";
 import { CoachShell } from "../shell/CoachShell";
 import { NeedsYouProvider } from "./NeedsYouContext";
 import { NeedsYouPage } from "./NeedsYouPage";
+import type { Prediction } from "../../paceEngine/prediction";
+import type { SquadPredictions } from "../predictions/computePredictions";
+import type { RosterData, RosterProfile } from "../predictions/rosterData";
+import type { PredictionRunner } from "../predictions/usePredictions";
 import type { NeedsWeekData } from "./needsYouRules";
 import { mark, member, nextWeekFor, pastFour, TODAY, weekData } from "./testData";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({}) }));
 vi.mock("../shell/useWide", () => ({ useWide: () => true }));
 const loadNeedsWeek = vi.fn();
-vi.mock("./needsYouService", () => ({ loadNeedsWeek: (...a: unknown[]) => loadNeedsWeek(...a) }));
+const loadNeedsProgress = vi.fn();
+vi.mock("./needsYouService", () => ({
+  loadNeedsWeek: (...a: unknown[]) => loadNeedsWeek(...a), loadNeedsProgress: (...a: unknown[]) => loadNeedsProgress(...a),
+}));
+
+const emptyRoster = (o: Partial<RosterData> = {}): RosterData => ({
+  profiles: [], squads: [], totals: [], sessions: [], twoKs: [], privateDetails: {}, declaredBests: [], ...o,
+});
+const rosterProfile = (id: string, name: string): RosterProfile => ({
+  id, display_name: name, avatar_path: null, category: "senior", gender: "M", is_private: false, is_coach: false, weekly_target_m: 0, created_at: "2026-01-01",
+});
+/** A stable runner: usePredictions runs again when the runner changes. */
+let predictions: SquadPredictions = new Map();
+const runner: PredictionRunner = () => Promise.resolve(predictions);
 
 /** Ben hasn't answered; Amy has missed all four past practices. Tom answered and came to all four. */
 function club(): NeedsWeekData {
@@ -28,7 +45,7 @@ function open(data: NeedsWeekData = club()) {
   loadNeedsWeek.mockResolvedValue(data);
   return render(
     <MemoryRouter initialEntries={["/"]}>
-      <NeedsYouProvider clubId="c-1" now={TODAY}>
+      <NeedsYouProvider clubId="c-1" now={TODAY} runner={runner}>
         <Routes>
           <Route path="/" element={<NeedsYouPage />} />
         </Routes>
@@ -42,6 +59,9 @@ const lines = () => screen.queryAllByRole("listitem");
 beforeEach(() => {
   localStorage.clear();
   loadNeedsWeek.mockReset();
+  loadNeedsProgress.mockReset();
+  loadNeedsProgress.mockResolvedValue(emptyRoster());
+  predictions = new Map();
 });
 
 describe("Needs you", () => {
@@ -80,7 +100,11 @@ describe("Needs you", () => {
     open();
     await screen.findByText("Ben Carter");
     const chips = within(screen.getByRole("group", { name: "Show" })).getAllByRole("button").map((b) => b.textContent);
-    expect(chips).toEqual(["All · 2", "Not answered · 1", "Coming less · 1", "Empty seats · 0"]);
+    await waitFor(() => {
+      expect(within(screen.getByRole("group", { name: "Show" })).getAllByRole("button").map((b) => b.textContent))
+        .toEqual(["All · 2", "Not answered · 1", "Coming less · 1", "Not improving · 0", "Empty seats · 0"]);
+    });
+    expect(chips).toHaveLength(5);
   });
 
   test("doneTodayUndo", async () => {
@@ -254,6 +278,69 @@ describe("Needs you", () => {
     release(club());
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByText("Ben Carter")).not.toBeInTheDocument();
+  });
+});
+
+const pred = (split: number, confidenceScore = "High") => ({ confidenceScore, predictedTotalTimeSeconds: split * 4 }) as unknown as Prediction;
+
+describe("Needs you: progress lines", () => {
+  const ben = rosterProfile("ben", "Ben Carter");
+  const eve = rosterProfile("eve", "Eve Hall");
+  const post = (id: string) => ({ user_id: id, session_date: "2026-12-10" }) as unknown as RosterData["sessions"][number];
+
+  test("noFasterAndNoErgPostsLinesWithTheirFixesAndTheTotal", async () => {
+    loadNeedsProgress.mockResolvedValue(emptyRoster({ profiles: [ben, eve, rosterProfile("zed", "Zed Fox")], sessions: [post("ben"), post("eve")] }));
+    predictions = new Map([
+      ["ben", new Map([["2026-11-16", pred(104)], ["2026-12-13", pred(104.4)]])],
+      ["eve", new Map([["2026-11-16", pred(104)], ["2026-12-13", pred(103)]])],
+    ]);
+    open(weekData({ members: [member("ben", "Ben Carter"), member("eve", "Eve Hall"), member("zed", "Zed Fox")] }));
+    expect(await screen.findByText("No faster in 4 weeks (+0.4 s/500m)")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See pieces" })).toHaveAttribute("href", "/compare?with=ben&pieces=1");
+    expect(screen.getByRole("link", { name: "Add a test score" })).toHaveAttribute("href", "/rowers/zed/test/new");
+    expect(screen.getByRole("button", { name: /Getting faster/ })).toHaveTextContent("1 of 2");
+    expect(screen.getByRole("button", { name: /Not improving · 2/ })).toBeInTheDocument();
+    // Not improving shows both; ticking one is remembered under the club's prefix like the other lines.
+    fireEvent.click(screen.getByRole("button", { name: /Not improving/ }));
+    expect(lines()).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: /Mark done: Zed Fox/ }));
+    expect(JSON.parse(localStorage.getItem("rowingpals.coach.needsYouDone") ?? "{}").keys).toEqual(["c-1:noErgPosts:zed"]);
+  });
+
+  test("progressLinesWaitForPredictionsInsteadOfFlashingWrongOnes", async () => {
+    loadNeedsProgress.mockResolvedValue(emptyRoster({ profiles: [rosterProfile("zed", "Zed Fox")] }));
+    let release: (p: SquadPredictions) => void = () => {};
+    const slow: PredictionRunner = () => new Promise((r) => { release = r; });
+    loadNeedsWeek.mockResolvedValue(club());
+    render(<MemoryRouter><NeedsYouProvider clubId="c-1" now={TODAY} runner={slow}><NeedsYouPage /></NeedsYouProvider></MemoryRouter>);
+    await screen.findByText("Ben Carter");
+    expect(screen.getByText("Working out who isn’t getting faster…")).toBeInTheDocument();
+    expect(screen.queryByText("Zed Fox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Getting faster/ })).toHaveTextContent("Working out predictions…");
+    release(new Map());
+    expect(await screen.findByText("Zed Fox")).toBeInTheDocument();
+  });
+
+  test("aFailedPredictionRunShowsANoteKeepsTheWeekAndStillListsNoErgPosts", async () => {
+    loadNeedsProgress.mockResolvedValue(emptyRoster({ profiles: [rosterProfile("zed", "Zed Fox")] }));
+    const failing: PredictionRunner = () => Promise.reject(new Error("worker crashed"));
+    loadNeedsWeek.mockResolvedValue(club());
+    render(<MemoryRouter><NeedsYouProvider clubId="c-1" now={TODAY} runner={failing}><NeedsYouPage /></NeedsYouProvider></MemoryRouter>);
+    expect(await screen.findByText("Zed Fox")).toBeInTheDocument();
+    expect(screen.getByText("Ben Carter")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Predictions couldn’t be worked out, so who isn’t getting faster isn’t shown. worker crashed");
+    expect(screen.getByRole("button", { name: /Getting faster/ })).toHaveTextContent("Couldn’t be worked out");
+  });
+
+  test("aFailedRosterReadShowsANoteAndKeepsTheWeekLines", async () => {
+    loadNeedsProgress.mockRejectedValue(new Error("roster offline"));
+    open();
+    expect(await screen.findByText("Ben Carter")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t work out who isn’t getting faster or has no erg posts. roster offline");
+    expect(screen.getByRole("button", { name: /Getting faster/ })).toHaveTextContent("Couldn’t be worked out");
+    // The chip never reads 0 as if all were fine while the answer is missing.
+    expect(screen.getByRole("button", { name: /Not improving/ })).toHaveTextContent("Not improving · –");
+    expect(screen.getByText("Amy Moss")).toBeInTheDocument();
   });
 });
 
