@@ -7176,3 +7176,55 @@
   gap: var(--space-2);
   flex-wrap: wrap;
 }
+
+/* New version, remaining pages (task 15): Workouts, Announcements and Boats lists widen to --wide-list; Compare, Attendance,
+   Register and Notepad run the window; Who's available's groups sit side by side; Profile is two columns of grouped cards. */
+.coach-v2 .coach-split-list {
+  flex: 0 0 var(--wide-list);
+  width: var(--wide-list);
+}
+
+.coach-v2 .coach-split {
+  gap: var(--wide-gap);
+}
+
+.coach-v2 .coach-split-detail .pe-page {
+  margin-inline: auto;
+}
+
+.coach-v2 :is(.cmp-page, .att-page, .av-page, .wk-page, .bt-page, .np-page, .reg-page) {
+  width: 100%;
+}
+
+.coach-v2 .att-columns-wide {
+  gap: var(--wide-gap);
+}
+
+.coach-v2 .av-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--wide-list), 1fr));
+  gap: var(--space-2) var(--wide-gap);
+  align-items: start;
+}
+
+/* Profile: the Edit profile card and the Account card side by side from 1200 px (PANEL_STACK_PX in tokens.ts). */
+@media (min-width: 1200px) {
+  .coach-v2 .pf-page {
+    max-width: calc(var(--pe-max-width) * 2 + var(--wide-gap));
+    column-count: 2;
+    column-gap: var(--wide-gap);
+  }
+
+  .coach-v2 .pf-page > h1,
+  .coach-v2 .pf-page > .pf-identity {
+    column-span: all;
+  }
+
+  .coach-v2 .pf-page .pe-heading ~ .pe-heading {
+    break-before: column;
+  }
+
+  .coach-v2 .pf-page .cm-card {
+    break-inside: avoid;
+  }
+}
