@@ -50,3 +50,14 @@ describe("seriesDates", () => {
     expect(seriesDates(tue, new Date(2026, 11, 1))).toEqual([tue]);
   });
 });
+
+describe("with nobody to tell", () => {
+  it("neverSaysZeroRowers", () => {
+    expect(practiceNotifySummary({ ...base, rowers: 0 })).toBe("No one is notified");
+    expect(changeNotifySummary({ action: "change", practices: 7, rowers: 0, remind: true })).toBe("Changes 7 practices · no one is notified");
+    expect(announcementNotifySummary({ alert: true, rowers: 0 })).toBe("No one is notified");
+  });
+  it("saysOnePracticeWhenTheSeriesEndsBeforeItStarts", () => {
+    expect(practiceNotifySummary({ ...base, repeatUntil: new Date(2026, 11, 1) })).toContain("(1 practice)");
+  });
+});

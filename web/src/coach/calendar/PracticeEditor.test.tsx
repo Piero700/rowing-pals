@@ -462,6 +462,22 @@ describe("who is notified", () => {
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel series" })).toHaveAccessibleDescription("Cancels 7 practices · notifies 1 rower");
   });
 
+  it("cancellingAlwaysNotifiesWhateverTheReminderSays", async () => {
+    await openSeries();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Remind rowers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel this practice" }));
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel practice" })).toHaveAccessibleDescription("Cancels 1 practice · notifies 1 rower");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Keep it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel the whole series" }));
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel series" })).toHaveAccessibleDescription("Cancels 7 practices · notifies 1 rower");
+  });
+
+  it("anEmptyClubSaysNoOneIsNotified", async () => {
+    svc.loadMembers.mockResolvedValue([]);
+    await openIn("new");
+    expect(summary()).toHaveTextContent("No one is notified");
+  });
+
   it("oldVersionDialogsHaveNoCounts", async () => {
     svc.loadPractice.mockResolvedValue(series());
     await openIn("old", "/calendar/practice/p-1");

@@ -179,9 +179,10 @@ describe("an existing announcement", () => {
 });
 
 describe("who is notified", () => {
-  function openIn(version: "old" | "new") {
+  function openIn(version: "old" | "new", failing = false) {
     localStorage.setItem("rp.coach.version", version);
-    vi.mocked(loadMembers).mockResolvedValue(Array.from({ length: 27 }, (_, i) => ({ id: `m${i}`, displayName: `m${i}`, side: null, gender: null, category: null })));
+    if (failing) vi.mocked(loadMembers).mockRejectedValue(new Error("offline"));
+    else vi.mocked(loadMembers).mockResolvedValue(Array.from({ length: 27 }, (_, i) => ({ id: `m${i}`, displayName: `m${i}`, side: null, gender: null, category: null })));
     const router = createMemoryRouter([{ path: "/", element: <AnnouncementEditor clubId="c-1" announcementId={null} onDone={vi.fn()} now={NOW} /> }]);
     render(<VersionProvider><RouterProvider router={router} /></VersionProvider>);
   }
@@ -190,6 +191,13 @@ describe("who is notified", () => {
     openIn("old");
     expect(document.querySelector(".notify-summary")).toBeNull();
     expect(loadMembers).not.toHaveBeenCalled();
+  });
+
+  it("showsNoLineAndNoErrorWhenTheMembersWontLoad", async () => {
+    openIn("new", true);
+    await waitFor(() => expect(loadMembers).toHaveBeenCalled());
+    expect(document.querySelector(".notify-summary")).toBeNull();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("newVersionSaysWhoGetsTheAlert", async () => {

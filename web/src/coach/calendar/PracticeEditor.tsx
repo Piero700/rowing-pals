@@ -128,7 +128,8 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   // How many practices a change or cancel reaches: this one, or this day to the series' last.
   const restCount = state.repeats ? seriesDates(state.day, state.repeatUntil).length : 1;
   const changeSummary = (action: "change" | "cancel", practices: number) =>
-    isNewVersion ? changeNotifySummary({ action, practices, rowers: count, remind: state.remind }) : undefined;
+    // A cancel always notifies (cancel_practice has no reminder switch); a change follows Remind rowers.
+    isNewVersion ? changeNotifySummary({ action, practices, rowers: count, remind: action === "cancel" || state.remind }) : undefined;
   const summary = practiceNotifySummary({
     remind: state.remind, rowers: count, squadNames, day: state.day, start: state.start,
     repeats: isNew && state.repeats, repeatUntil: state.repeats ? state.repeatUntil : null,

@@ -19,7 +19,7 @@ export function seriesDates(first: Date, until: Date): Date[] {
 export function practiceNotifySummary(p: {
   remind: boolean; rowers: number; squadNames: string[]; day: Date; start: string; repeats: boolean; repeatUntil: Date | null;
 }): string {
-  if (!p.remind) return NO_ONE;
+  if (!p.remind || p.rowers === 0) return NO_ONE;
   const who = p.squadNames.length === 0 ? "whole club" : p.squadNames.join(", ");
   const parts = [`Notifies ${countText(p.rowers, "rower")} (${who})`, `${dayLabel(p.day)} ${p.start}`];
   if (p.repeats && p.repeatUntil) {
@@ -32,10 +32,10 @@ export function practiceNotifySummary(p: {
 
 export function changeNotifySummary(c: { action: "change" | "cancel"; practices: number; rowers: number; remind: boolean }): string {
   const verb = c.action === "change" ? "Changes" : "Cancels";
-  const tail = c.remind ? `notifies ${countText(c.rowers, "rower")}` : "no one is notified";
+  const tail = c.remind && c.rowers > 0 ? `notifies ${countText(c.rowers, "rower")}` : "no one is notified";
   return `${verb} ${countText(c.practices, "practice")} · ${tail}`;
 }
 
 export function announcementNotifySummary(a: { alert: boolean; rowers: number }): string {
-  return a.alert ? `Notifies ${countText(a.rowers, "rower")} now` : NO_ONE;
+  return a.alert && a.rowers > 0 ? `Notifies ${countText(a.rowers, "rower")} now` : NO_ONE;
 }
