@@ -1,6 +1,6 @@
-// Needs you (spec §2.2): the lines the coach has to deal with, as plain functions of what was loaded. Task 1.11 builds
-// the week's lines (not answered, coming less); Task 2.8 adds the boat lines (`boatLines`); Task 3.8 adds the progress
-// lines (`progressLines`: no faster in 4 weeks, no erg posts) to the same `NeedLine` list.
+// Needs you (spec §2.2): the lines the coach has to deal with, as plain functions of what was loaded: the
+// week's lines (not answered, coming less), the boat lines (`boatLines`) and the progress lines (`progressLines`: no
+// faster in 4 weeks, no erg posts), all in the same `NeedLine` list.
 import { addDays, counts, dayLabel, dayText, percentText, share, time, totalsOf, weekStart } from "../rules/calendarRules";
 import type { Totals } from "../rules/calendarRules";
 import type { AttendanceMark, ClubMember, Practice, WeekStart } from "../rules/calendarTypes";
@@ -57,7 +57,7 @@ export const FIX_LABELS: Record<NeedFix, string> = {
 export type FilterId = "all" | "notAnswered" | "comingLess" | "notImproving" | "emptySeats";
 
 /** The filter chips, in order. `live` is false for a chip whose lines aren't built yet; a chip that cannot have a real
- * count isn't shown. All are live since Task 3.8. */
+ * count isn't shown. All of them are live. */
 export const FILTERS: { id: FilterId; label: string; kinds: NeedKind[] | null; live: boolean }[] = [
   { id: "all", label: "All", kinds: null, live: true },
   { id: "notAnswered", label: "Not answered", kinds: ["notAnswered"], live: true },
@@ -181,7 +181,7 @@ export function boatLines(data: NeedsWeekData, today: Date): NeedLine[] {
   return lines;
 }
 
-// MARK: - Progress lines (Task 3.8)
+// MARK: - Progress lines
 
 /** The days progress is judged between: four weeks ago (the EARLIEST, so `loadRosterData` reads from it) and today. These are
  * Compare's own "4 weeks" period ends, so Needs you and Compare work out the same change. */

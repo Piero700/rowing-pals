@@ -164,10 +164,6 @@ export async function boatsOfSessions(client: SupabaseClient, ids: string[]): Pr
   return (await pagedIn(client, "session_boats", BOAT_COLUMNS, "session_id", ids, ["session_id", "position", "id"])).map(decodeSessionBoat);
 }
 
-export async function boatById(client: SupabaseClient, id: string): Promise<SessionBoat> {
-  return decodeSessionBoat(await one(client.from("session_boats").select(BOAT_COLUMNS).eq("id", id).single()));
-}
-
 export async function savedBoats(client: SupabaseClient, clubId: string): Promise<SavedBoatRecord[]> {
   const rows = await paged<Json>((a, b) =>
     client.from("saved_boats").select(SAVED_COLUMNS).eq("club_id", clubId).order("name").order("id").range(a, b));
@@ -176,26 +172,6 @@ export async function savedBoats(client: SupabaseClient, clubId: string): Promis
 
 export async function savedBoatById(client: SupabaseClient, id: string): Promise<SavedBoatRecord> {
   return decodeSavedBoat(await one(client.from("saved_boats").select(SAVED_COLUMNS).eq("id", id).single()));
-}
-
-/** The signed-in rower's sent boats whose session hasn't ended by `from` (decision 79), soonest first, each with its session. */
-export async function myBoats(client: SupabaseClient, from: Date = new Date()): Promise<Array<{ boat: SessionBoat; session: WaterSession }>> {
-  const rows = (await call(client, "my_boats", { p_from: iso(from) })) as Json[] | null;
-  if (!rows || rows.length === 0) return [];
-  const sessionIds = [...new Set(rows.map((r) => str(r, "session_id")))];
-  const [boats, sessionRows] = await Promise.all([
-    boatsOfSessions(client, sessionIds),
-    pagedIn(client, "water_sessions", "*", "id", sessionIds, ["id"]),
-  ]);
-  const boatsById = new Map(boats.map((b) => [b.id, b]));
-  const sessionsById = new Map(sessionRows.map(decodeWater).map((s) => [s.id, s]));
-  const out: Array<{ boat: SessionBoat; session: WaterSession }> = [];
-  for (const row of rows) {
-    const boat = boatsById.get(str(row, "id"));
-    const session = sessionsById.get(str(row, "session_id"));
-    if (boat && session) out.push({ boat, session });
-  }
-  return out.sort((a, b) => a.session.startsAt.getTime() - b.session.startsAt.getTime());
 }
 
 /** Who said they can go to a session (its practice's Available, or its race's yes) and who said they can't, with

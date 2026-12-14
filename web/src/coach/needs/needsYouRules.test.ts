@@ -188,7 +188,7 @@ describe("boat lines", () => {
   });
 });
 
-// MARK: - Progress lines (Task 3.8)
+// MARK: - Progress lines
 
 const pred = (split: number, confidenceScore = "High") => ({ confidenceScore, predictedTotalTimeSeconds: split * 4 }) as unknown as Prediction;
 const profile = (id: string, name: string): RosterProfile => ({

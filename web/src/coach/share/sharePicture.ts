@@ -1,5 +1,5 @@
 // Making the shared picture into a PNG and handing it on: the browser's share sheet (tablets and phones), the clipboard
-// or a download (laptops). Reused by Share workout (Task 4.3).
+// or a download (laptops). Reused by Share workout.
 
 /** The SVG drawn on a canvas `scale` times its size and returned as a PNG. */
 export async function svgToPng(svg: SVGSVGElement, scale: number): Promise<Blob> {

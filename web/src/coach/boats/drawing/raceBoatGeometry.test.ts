@@ -1,4 +1,4 @@
-// Expected numbers are worked out by hand from RaceBoatGeometry.swift (see the Task 2.4 report), not from this code.
+// Expected numbers are worked out by hand from RaceBoatGeometry.swift, not from this code.
 import { describe, expect, it } from "vitest";
 import { raceBoatGeometry, raceBoatHeight, tagRows, tagRowsFor } from "./raceBoatGeometry";
 import { raceBoatLayout } from "./raceBoatLayout";

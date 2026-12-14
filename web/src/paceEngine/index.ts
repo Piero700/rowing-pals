@@ -1,5 +1,5 @@
 // The Pace Engine 1.7 ("anchor-impulse/1.7"), ported from Packages/PaceEngine (Swift) and PaceEngine/pace_engine.py.
-// Pure logic: no React, no DOM, no clock, so it runs in a Web Worker (Task 2.2).
+// Pure logic: no React, no DOM, no clock, so it runs in a Web Worker.
 
 export { predict, schemaVersion } from "./pacePredictor";
 export { makeEngineConfig, defaultEngineConfig } from "./engineConfig";

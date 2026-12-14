@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { vi } from "vitest";
 import {
-  addSavedBoat, availabilityOf, boatsOfSessions, deleteSavedBoat, deleteSessionBoat, deleteWaterSession, myBoats, savedBoats,
+  addSavedBoat, availabilityOf, boatsOfSessions, deleteSavedBoat, deleteSessionBoat, deleteWaterSession, savedBoats,
   saveSavedBoat, saveSessionBoat, saveWaterSession, sendWaterSession, sessionForEvent, sessionForPractice, sessionsFrom,
 } from "./boatService";
 import type { BoatDraft, SessionDraft } from "./boatService";
@@ -190,20 +190,6 @@ describe("boat reads", () => {
     const f = fake({ water_sessions: [sessionRow()] });
     await sessionsFrom(f.client, "c-1", new Date("2026-10-20T05:30:00.123Z"));
     expect(f.queries[0].q.calls).toContainEqual(["gte", ["starts_at", "2026-10-20T05:30:00Z"]]);
-  });
-
-  it("myBoatsPairsEachBoatWithItsSessionSoonestFirst", async () => {
-    const f = fake({
-      session_boats: [
-        { id: "b-1", session_id: "ws-2", position: 0, name: "Late", boat_type: "1x", rigging: "stroke", session_boat_seats: [] },
-        { id: "b-2", session_id: "ws-1", position: 0, name: "Early", boat_type: "1x", rigging: "stroke", session_boat_seats: [] },
-      ],
-      water_sessions: [sessionRow({ id: "ws-2", starts_at: "2026-10-22T05:30:00Z" }), sessionRow()],
-    }, { my_boats: [{ id: "b-1", session_id: "ws-2" }, { id: "b-2", session_id: "ws-1" }] });
-    const mine = await myBoats(f.client, new Date("2026-10-19T00:00:00Z"));
-    expect(f.rpc).toHaveBeenCalledWith("my_boats", { p_from: "2026-10-19T00:00:00Z" });
-    expect(mine.map((m) => m.boat.name)).toEqual(["Early", "Late"]);
-    expect(mine[0].session.id).toBe("ws-1");
   });
 
   it("availabilityFromAPracticeSplitsGoingAndCant", async () => {

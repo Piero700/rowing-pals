@@ -6,7 +6,7 @@ import { JoinClubScreen } from "./JoinClubScreen";
 import { AccountScreen } from "../account/AccountScreen";
 import { isSessionExpired } from "./sessionExpired";
 import { nextStep } from "./nextStep";
-import { loadSetupState } from "./setupService";
+import { loadSetupState, SIGNED_OUT } from "./setupService";
 import { UsernameScreen } from "./UsernameScreen";
 import { WaitingScreen } from "./WaitingScreen";
 import { WeekScreen } from "../week/WeekScreen";
@@ -26,7 +26,7 @@ export function Home() {
     } catch {
       /* ignored */
     }
-    setState({ signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false, clubName: null, clubId: null });
+    setState(SIGNED_OUT);
     setFailed(false);
   }, []);
 

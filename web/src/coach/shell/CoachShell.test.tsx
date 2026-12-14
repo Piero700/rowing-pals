@@ -6,8 +6,20 @@ import { CoachShell } from "./CoachShell";
 let wide = true;
 vi.mock("./useWide", () => ({ useWide: () => wide }));
 
+// Each page is its own tested screen: here each is a heading, to show the shell routes to it.
+vi.mock("../needs/NeedsYouContext", () => ({ NeedsYouProvider: ({ children }: { children: React.ReactNode }) => children, useNeedsYou: () => ({}) }));
+vi.mock("../needs/NeedsYouPage", () => ({ NeedsYouPage: () => <h1>Needs you</h1> }));
+vi.mock("../calendar/CalendarPage", () => ({ CalendarPage: () => <h1>Calendar</h1> }));
+vi.mock("../boats/BoatsPage", () => ({ BoatsPage: () => <h1>Boats</h1> }));
+vi.mock("../workouts/WorkoutsPage", () => ({ WorkoutsPage: () => <h1>Workouts</h1> }));
+vi.mock("../rowers/RowersPage", () => ({ RowersPage: () => <h1>Rowers</h1> }));
+vi.mock("../compare/ComparePage", () => ({ ComparePage: () => <h1>Compare</h1> }));
+vi.mock("../announcements/AnnouncementsPage", () => ({ AnnouncementsPage: () => <h1>Announcements</h1> }));
+vi.mock("../notepad/NotebookPage", () => ({ NotebookPage: () => <h1>Notepad</h1> }));
+vi.mock("../club/ClubPage", () => ({ ClubPage: () => <h1>Club</h1> }));
+
 function open(path = "/", clubName: string | null = "Riverside BC") {
-  render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName={clubName} /> }], { initialEntries: [path] })} />);
+  render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName={clubName} clubId="c-1" /> }], { initialEntries: [path] })} />);
 }
 
 test("sideBarOrder", () => {

@@ -4,7 +4,7 @@ import { getSupabase } from "../lib/supabase";
 import { BirthDateScreen } from "../setup/BirthDateScreen";
 import { JoinClubScreen } from "../setup/JoinClubScreen";
 import { isSessionExpired } from "../setup/sessionExpired";
-import { loadSetupState } from "../setup/setupService";
+import { loadSetupState, SIGNED_OUT } from "../setup/setupService";
 import { UsernameScreen } from "../setup/UsernameScreen";
 import { WaitingScreen } from "../setup/WaitingScreen";
 import { coachGate } from "./gate/coachGate";
@@ -13,10 +13,6 @@ import { NotCoachScreen } from "./gate/NotCoachScreen";
 import { CoachShell } from "./shell/CoachShell";
 
 type Loaded = Awaited<ReturnType<typeof loadSetupState>>;
-
-const SIGNED_OUT: Loaded = {
-  signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false, clubName: null, clubId: null,
-};
 
 /** The signed-in front door of /coach: reads the setup state and shows whichever screen the gate picks. */
 export function CoachGate() {
@@ -82,7 +78,6 @@ export function CoachGate() {
     case "askOwner":
       return <NotCoachScreen canMakeMeCoach={false} onDone={load} />;
     case "ready":
-    case "week":
       return <CoachShell name={state.username ?? "Coach"} clubName={state.clubName} clubId={state.clubId} onClubChanged={load} onSignedOut={load} />;
   }
 }

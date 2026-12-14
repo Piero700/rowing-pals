@@ -16,8 +16,8 @@ export const links = {
   /** `day` is the event's first day: the Calendar beside the editor shows that month. */
   editEvent: (id: string, day?: Date) => `/calendar/event/${id}/edit${day ? `?day=${dayText(day)}` : ""}`,
   newEvent: (day: Date, kind: "race" | "event") => `/calendar/event/new?day=${dayText(day)}&kind=${kind}`,
-  /** Plan boats for a practice: a water session made from it (or the one already planned; Task 2.6). */
-  /** Crew boats for a race: a water session made from it (or the one already planned; Task 2.6). */
+  /** Plan boats for a practice: a water session made from it (or the one already planned). */
+  /** Crew boats for a race: a water session made from it (or the one already planned). */
   crewBoats: (eventId: string) => `/boats/new?event=${eventId}`,
   planBoats: (practiceId: string) => `/boats/new?practice=${practiceId}`,
   rowers: "/rowers",
@@ -26,11 +26,11 @@ export const links = {
   pbHistory: (id: string, test: string) => `/rowers/${id}/pb/${encodeURIComponent(test)}`,
   /** One of a rower's posts. */
   post: (id: string, sessionId: string) => `/rowers/${id}/post/${sessionId}`,
-  /** Compare with this rower ticked (Compare, Task 3.6). */
+  /** Compare with this rower ticked (Compare). */
   compareWith: (id: string) => `/compare?with=${id}`,
   /** Compare with this rower ticked and the page scrolled to Pieces (Needs you's See pieces). */
   comparePieces: (id: string) => `/compare?with=${id}&pieces=1`,
-  /** A rower's test score form (Task 3.7). */
+  /** A rower's test score form. */
   newTestScore: (id: string) => `/rowers/${id}/test/new`,
   /** A new water session with these rowers at the top of the crewing picker (Compare → Crew a boat with these). */
   crewWith: (ids: string[]) => `/boats/new?with=${ids.join(",")}`,

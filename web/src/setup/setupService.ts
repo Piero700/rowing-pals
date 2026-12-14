@@ -90,12 +90,17 @@ export async function searchClubs(client: SupabaseClient, text: string): Promise
   });
 }
 
+export type LoadedSetupState = SetupState & { clubRole: ClubRole | null; requestClub: ClubSummary | null; requestDeclined: boolean; clubName: string | null; clubId: string | null };
+
+/** What the setup state is with nobody signed in (and after a dead session is signed out): every screen sends them to sign in. */
+export const SIGNED_OUT: LoadedSetupState = {
+  signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false, clubName: null, clubId: null,
+};
+
 /** A signed-in rower's own setup state: username, birth date, club status and coach role. */
-export async function loadSetupState(client: SupabaseClient): Promise<SetupState & { clubRole: ClubRole | null; requestClub: ClubSummary | null; requestDeclined: boolean; clubName: string | null; clubId: string | null }> {
+export async function loadSetupState(client: SupabaseClient): Promise<LoadedSetupState> {
   const id = await userId(client);
-  if (!id) {
-    return { signedIn: false, username: null, birthDate: null, clubStatus: "none", isCoach: false, clubRole: null, requestClub: null, requestDeclined: false, clubName: null, clubId: null };
-  }
+  if (!id) return SIGNED_OUT;
   // A first Google sign-in comes back here (/go/) without passing through sign in, so make the profile now.
   await ensureProfileExists(client);
   const profile = await client.from("profiles").select("username, club_id, is_coach, club_role, clubs(name)").eq("id", id).maybeSingle();
