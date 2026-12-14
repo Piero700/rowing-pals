@@ -406,5 +406,6 @@ describe("deleting and loading", () => {
     await open();
     expect(row("Ann")).toHaveTextContent("Stroke side");
     expect(row("Ann")).not.toHaveTextContent("2k pred.");
+    expect(screen.getByText("Predicted times couldn’t be loaded.")).toBeInTheDocument();
   });
 });

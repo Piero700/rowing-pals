@@ -76,6 +76,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
   const [crew, setCrew] = useState<CrewDraft>(() => Crew.newCrewDraft());
   const [baseline, setBaseline] = useState<string>(() => snapshot({ name: "", colour: null, keepSaved: true }, Crew.newCrewDraft()));
   const [members, setMembers] = useState<ClubMember[]>([]);
+  const [rosterFailed, setRosterFailed] = useState(false);
   const [session, setSession] = useState<WaterSession | null>(null);
   const [availability, setAvailability] = useState<SessionAvailability | null>(null);
   const [otherBoats, setOtherBoats] = useState<Map<string, string>>(new Map());
@@ -100,10 +101,14 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
         const m = modeRef.current;
         const found = m.kind === "session" ? await sessionById(supabase, m.sessionId) : null;
         const day = startOfDay(found?.startsAt ?? now ?? new Date());
+        let rosterMissing = false;
         const [people, roster, boats, answers, savedBoat] = await Promise.all([
           loadMembers(supabase, clubId),
-          // Without the roster the picker simply shows no categories or predicted times.
-          loadRosterData(supabase, clubId, day).catch(() => null),
+          // Without the roster the picker shows no categories or predicted times, and says so.
+          loadRosterData(supabase, clubId, day).catch(() => {
+            rosterMissing = true;
+            return null;
+          }),
           m.kind === "session" ? boatsOfSessions(supabase, [m.sessionId]) : Promise.resolve([]),
           found ? availabilityOf(supabase, found) : Promise.resolve(null),
           m.kind === "saved" && m.id ? savedBoatById(supabase, m.id) : Promise.resolve(null),
@@ -132,6 +137,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
         setAvailability(answers);
         setOtherBoats(others);
         setRosterData(roster);
+        setRosterFailed(rosterMissing);
         setAsOf(day);
         setForm(nextForm);
         setCrew(nextCrew);
@@ -272,7 +278,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
     caption: Crew.availabilityCaption(session, answered),
     note: unanswered === null ? null : Crew.unansweredNote(unanswered),
     problem: issue,
-    dirty, saving, error, finished, save, remove, predictionsError,
+    dirty, saving, error, finished, save, remove, predictionsError, rosterFailed,
     memberName: (id: string) => byId.get(id)?.displayName ?? null,
   };
 }

@@ -199,6 +199,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
       seatTitleOf={(seat) => seatTitle(seat, type)} onChoose={c.choose} onEmpty={c.emptySeat}
     />
     {c.predictionsError !== null && <p className="form-notice">Predicted times aren’t available.</p>}
+    {c.rosterFailed && <p className="form-notice">Predicted times couldn’t be loaded.</p>}
     </>
   );
 

@@ -145,6 +145,12 @@ describe("PostPage", () => {
     expect(banner).toHaveTextContent("3rd overall, 1st novice women");
   });
 
+  test("aTestResultThatCantBeReadSaysSo", async () => {
+    svc.loadTestBanner.mockRejectedValue(new Error("offline"));
+    open();
+    expect(await screen.findByText("Couldn’t load the test result.")).toBeInTheDocument();
+  });
+
   test("reactionsShowOnlyWhenThereAreSomeAndNoOneCanReactHere", async () => {
     svc.loadReactions.mockResolvedValue([{ kind: { key: "fire", emoji: "🔥", name: "Fire" }, count: 4 }]);
     open();

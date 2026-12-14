@@ -21,6 +21,7 @@ interface Loaded {
   comments: PostComment[] | null;
   tags: TrainedWith[];
   readOnly: boolean;
+  bannerFailed: boolean;
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
@@ -56,15 +57,19 @@ export function PostPage({ rowerId, sessionId, clubId, client, now }: { rowerId:
           return;
         }
         // The rest is read together; the banner, reactions, comments and tags each leave out only their own part.
+        let bannerFailed = false;
         const [urls, banner, reactions, comments, tags, readOnly] = await Promise.all([
           postPhotoUrls(supabase, post, sessionId),
-          loadTestBanner(supabase, sessionId, post.userId, clubId).catch(() => null),
+          loadTestBanner(supabase, sessionId, post.userId, clubId).catch(() => {
+            bannerFailed = true;
+            return null;
+          }),
           loadReactions(supabase, sessionId).catch(() => []),
           loadComments(supabase, sessionId).catch(() => null),
           loadTags(supabase, sessionId),
           isReadOnlyForCoach(supabase, sessionId),
         ]);
-        if (current) setLoaded({ post, urls, banner, reactions, comments, tags, readOnly });
+        if (current) setLoaded({ post, urls, banner, reactions, comments, tags, readOnly, bannerFailed });
       } catch (e) {
         if (current) setError(message(e));
       }
@@ -97,7 +102,7 @@ export function PostPage({ rowerId, sessionId, clubId, client, now }: { rowerId:
   }
   if (!loaded) return <article className="po-page"><div className="pb-head">{back}</div><p className="cal-note" aria-busy="true">Loading…</p></article>;
 
-  const { post, urls, banner, reactions, comments, tags, readOnly } = loaded;
+  const { post, urls, banner, reactions, comments, tags, readOnly, bannerFailed } = loaded;
   const selfie = photos.find((p) => p.bucket === "selfies") ?? null;
   const pages = photos.filter((p) => p.bucket === "monitors");
   const title = post.workoutLabel ?? "Training";
@@ -122,6 +127,7 @@ export function PostPage({ rowerId, sessionId, clubId, client, now }: { rowerId:
       <PostPhotoPager pages={pages} selfie={selfie} urls={urls} onOpen={(photo) => setOpen(photos.findIndex((p) => p.bucket === photo.bucket && p.path === photo.path))} />
       {open !== null && open >= 0 && <PhotoViewer photos={photos} start={open} urls={urls} onClose={() => setOpen(null)} />}
 
+      {bannerFailed && <p className="cal-note">Couldn’t load the test result.</p>}
       {banner && (
         <div className="rp-card pp-banner">
           <div className="pp-overline num">{`${banner.label} test`}</div>

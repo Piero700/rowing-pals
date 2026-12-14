@@ -138,6 +138,13 @@ describe("members and squads service", () => {
     expect(profiles.limit).toHaveBeenCalledWith(40);
   });
 
+  it("searchFailsWhenTheBlocksCantBeRead", async () => {
+    const profiles = query({ data: [{ id: "a", display_name: "Ann", clubs: null }], error: null });
+    const blocks = query({ data: null, error: { message: "permission denied" } });
+    const from = vi.fn((table: string) => (table === "profiles" ? profiles : blocks));
+    await expect(searchRowers({ from } as unknown as SupabaseClient, "ann", "me")).rejects.toThrow("permission denied");
+  });
+
   it("searchFallsBackToNamesBeforeTheUsernamesMigration", async () => {
     const failing = query({ data: null, error: { message: "column profiles.username does not exist" } });
     const working = query({ data: [{ id: "a", display_name: "Ann", clubs: null }], error: null });

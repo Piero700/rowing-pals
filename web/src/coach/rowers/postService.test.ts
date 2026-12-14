@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, test } from "vitest";
-import { allPhotos, badgeText, loadPost, loadReactions, rankOf, selfiePath, type Post } from "./postService";
+import { allPhotos, badgeText, loadPost, loadTestBanner, loadReactions, rankOf, selfiePath, type Post } from "./postService";
 
 /** A client whose one query chain answers with `result` and records every call made on it. */
 function client(result: { data?: unknown; error?: unknown }) {
@@ -13,6 +13,35 @@ function client(result: { data?: unknown; error?: unknown }) {
   (chain as { then?: unknown }).then = (resolve: (r: unknown) => void) => resolve(result);
   return { client: { from: () => chain } as unknown as SupabaseClient, calls };
 }
+
+/** A client answering each table with its own result. */
+function tables(results: Record<string, { data?: unknown; error?: unknown }>) {
+  return {
+    from: (table: string) => {
+      const chain: Record<string, unknown> = {};
+      for (const name of ["select", "eq"]) chain[name] = () => chain;
+      (chain as { then?: unknown }).then = (resolve: (r: unknown) => void) => resolve(results[table] ?? { data: [], error: null });
+      return chain;
+    },
+  } as unknown as SupabaseClient;
+}
+const result = (key: string) => ({ data: [{ distance_key: key, distance_m: 2000, time_ms: 425_200, gender_at_time: "female", category_at_time: "novice" }], error: null });
+
+describe("loadTestBanner when the club's tests can't be read", () => {
+  test("aStandardTestStillGetsItsBanner", async () => {
+    const banner = await loadTestBanner(tables({ test_results: result("2k"), club_tests: { data: null, error: { message: "offline" } } }), "s1", "u1", "c1");
+    expect(banner?.label).toBe("2k");
+  });
+
+  test("aClubTestSaysWhyItCantBeShownInsteadOfVanishing", async () => {
+    await expect(loadTestBanner(tables({ test_results: result("club:abc"), club_tests: { data: null, error: { message: "offline" } } }), "s1", "u1", "c1"))
+      .rejects.toThrow("offline");
+  });
+
+  test("anUnknownKeyWithTheClubTestsReadIsNoBanner", async () => {
+    expect(await loadTestBanner(tables({ test_results: result("club:abc"), club_tests: { data: [], error: null } }), "s1", "u1", "c1")).toBeNull();
+  });
+});
 
 describe("postService", () => {
   test("aPostTheDatabaseReturnsNothingForIsNull", async () => {

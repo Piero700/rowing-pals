@@ -195,14 +195,18 @@ export async function loadTestBanner(client: SupabaseClient, sessionId: string, 
     return query;
   };
   const [club, own, overall, byCategory] = await Promise.all([
-    clubTests(client, clubId).catch(() => []),
+    clubTests(client, clubId, true).catch((e: unknown) => failure(e)),
     client.from("test_results").select("distance_m, time_ms").eq("user_id", authorId).eq("distance_key", key),
     board(null),
     board(thisResult.category_at_time),
   ]);
   for (const r of [own, overall, byCategory]) if (r.error) throw failure(r.error);
-  const test: TestEntry | undefined = catalogue(club).find((t) => t.key === key);
-  if (!test) return null;
+  // Without the club's own tests only the standard ones can be named: a result for another one can't be shown, and says why.
+  const test: TestEntry | undefined = catalogue(club instanceof Error ? [] : club).find((t) => t.key === key);
+  if (!test) {
+    if (club instanceof Error) throw club;
+    return null;
+  }
   const ownRows = (own.data ?? []) as { distance_m: number; time_ms: number }[];
   const ownBest = test.isDurationBased ? Math.max(...ownRows.map((r) => r.distance_m)) : Math.min(...ownRows.map((r) => r.time_ms));
   const isPersonalBest = ownRows.length > 0 && ownBest === (test.isDurationBased ? thisResult.distance_m : thisResult.time_ms);

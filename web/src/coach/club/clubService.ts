@@ -181,6 +181,12 @@ interface FoundRow {
   clubs: { name: string; is_verified?: boolean | null } | null;
 }
 
+const failure = (error: unknown): Error => {
+  if (error instanceof Error) return error;
+  const text = (error as { message?: unknown } | null)?.message;
+  return new Error(typeof text === "string" ? text : "Couldn’t search.");
+};
+
 /** Name or @username search (FollowService.search): not you, and nobody on either side of a block; at most 40, by name.
  * Before the usernames migration there is no username column, so a failed search by both falls back to names only. */
 export async function searchRowers(client: SupabaseClient, query: string, myId: string): Promise<FoundRower[]> {
@@ -203,7 +209,9 @@ export async function searchRowers(client: SupabaseClient, query: string, myId: 
   } catch {
     found = await request(false);
   }
-  const { data: blocks } = await client.from("blocks").select("blocker_id, blocked_id");
+  const { data: blocks, error: blocksError } = await client.from("blocks").select("blocker_id, blocked_id");
+  // Without the blocks the search could list someone on either side of one: fail rather than show them.
+  if (blocksError) throw failure(blocksError);
   const hidden = new Set(((blocks ?? []) as { blocker_id: string; blocked_id: string }[]).flatMap((b) => [b.blocker_id, b.blocked_id]));
   return found
     .filter((r) => !hidden.has(r.id))
