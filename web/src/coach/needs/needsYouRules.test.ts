@@ -231,7 +231,7 @@ describe("progress lines", () => {
   });
 
   test("agreesWithCompareAtTheHalfwayRounding", () => {
-    // 104 -> 103.65 is -0.35: rounds half away to -0.4 (faster); 103.75 is -0.25 -> -0.3 (faster: at the line).
+    // 104 -> 103.75 is -0.25: half away rounds to -0.3, at the line, so faster (no line); 103.8 is -0.2, a line.
     const run = (end: number) => progressLines(input({
       roster: roster({ profiles: [profile("ben", "Ben")], sessions: [erg("ben", "2026-12-10")] }), predictions: preds("ben", pred(104), pred(end)),
     }), TODAY).length;
@@ -263,6 +263,14 @@ describe("progress lines", () => {
       predictions: preds("tom", pred(104), pred(105)),
     });
     expect(progressLines(i, TODAY).map((l) => [l.kind, l.rowerId])).toEqual([["notFaster", "tom"]]);
+  });
+
+  test("oneOldSessionGivesOnlyNoErgPostsAndARecentOneNeverDoes", () => {
+    const run = (date: string) => progressLines(input({
+      roster: roster({ profiles: [profile("ben", "Ben")], sessions: [erg("ben", date)] }), predictions: preds("ben", pred(104), pred(106)),
+    }), TODAY).map((l) => l.kind);
+    expect(run("2026-09-04")).toEqual(["noErgPosts"]); // 100 days ago: no faster line, one line
+    expect(run("2026-12-03")).toEqual(["notFaster"]); // 10 days ago: no "No erg posts"
   });
 
   test("noErgPostsLine", () => {

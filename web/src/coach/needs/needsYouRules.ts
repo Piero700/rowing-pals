@@ -207,9 +207,11 @@ function changes(input: ProgressInput, today: Date) {
   const [from, to] = progressDays(today);
   const coxes = new Set(input.members.filter((m) => m.side === "cox").map((m) => m.id));
   const last = isoDay(to);
+  // The same 90 days as "No erg posts", so a rower never gets both lines.
+  const recent = input.roster.sessions.filter((s) => s.session_date >= isoDay(addDays(startOfDay(today), -NEEDS.noErgDays)));
   return input.roster.profiles.filter((p) => !coxes.has(p.id)).map((p) => {
     // A prediction that comes only from a declared best (no erg post) isn't progress: Compare shows "No erg posts" there.
-    const posted = hasErgPosts(input.roster.sessions, p.id, last);
+    const posted = hasErgPosts(recent, p.id, last);
     const start = input.predictions && posted ? predictionOn(input.predictions, p.id, from) : null;
     const end = input.predictions && posted ? predictionOn(input.predictions, p.id, to) : null;
     return { profile: p, change: improved(start, end), end };

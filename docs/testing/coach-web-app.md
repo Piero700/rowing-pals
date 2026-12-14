@@ -1063,6 +1063,8 @@ erg sessions for a few weeks, some who haven't, and a cox (Club → Members: set
    - [ ] The line reads **No erg posts**; **Add a test score** opens the test score form for that rower (3.7).
    - [ ] Save a score for them, go back to Needs you: the line is gone (after the page refreshes, at most half a minute
      or on reload).
+   - [ ] The two lines never appear together for one rower. Compare's own **No erg posts** cell looks back from its period's
+     start, so it can differ from Needs you for a rower whose last session was 3 to 4 months ago.
    - [ ] The cox never has a line, and is not counted in **Getting faster**.
 4. **Getting faster card.** Click it.
    - [ ] It sets the filter to **Not improving** (click it again to show all). The number is rowers at or under −0.3
@@ -1086,11 +1088,14 @@ erg sessions for a few weeks, some who haven't, and a cox (Club → Members: set
 ### 3.9 Phase 3 cross-checks
 
 1. **Compare against the coach's iPhone** for three rowers (a fast improver, a steady one, one who has posted little).
-   On the web: sidebar → **Compare** → **4 weeks**; note each rower's **2k**, **Attendance** and **Volume**. On the iPhone:
-   open the coach version → **Rowers** → the rower's name.
-   - [ ] **2k** in Compare matches the **Predicted 2k** on the rower's iPhone page (or the typed test, marked **Test**).
-   - [ ] **Attendance** matches the iPhone rower page's attendance for the same period (4 weeks to today).
-   - [ ] **Volume** matches the **Metres** (distance rowed) figure for the same four weeks on the iPhone rower page.
+   On the iPhone: coach version → **Rowers** → the rower's name. The top card has the predicted 2k (labelled **pred.** with
+   its range), **km this week** and sessions; further down is **Attendance · N weeks** with "X of Y".
+   On the web: sidebar → **Compare**.
+   - [ ] With **4 weeks** picked, **2k** matches the predicted 2k on the iPhone card (or the typed test, marked **Test**).
+   - [ ] Pick **Your dates**, From = the first day of the iPhone's **Attendance · N weeks** span, To = today: Compare's
+     **Attendance** matches the iPhone's "X of Y".
+   - [ ] Pick **Your dates**, From = this week's first day, To = today: Compare's **Volume** matches the iPhone's **km this
+     week** (the iPhone has no four-week volume figure to compare).
 2. **Enter a score and see it on the board and the phone.** Rowers → a rower with the iPhone app and a gender set →
    **Add a test score**, a 2k of 7:05.2, Save.
    - [ ] On the iPhone, Rankings → the 2k test board shows that rower marked **ENTERED**.
