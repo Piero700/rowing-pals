@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Calendar: today vs dense</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0c0e; color: #f7f8fc; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .wrap { padding: 24px 32px 48px; }
+  h1.q { font-size: 20px; margin: 0 0 4px; }
+  p.sub { color: #a3abba; margin: 0 0 20px; font-size: 14px; }
+  .label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #a3abba; margin: 28px 0 8px; }
+  .frame { border: 1px solid #2a2c33; border-radius: 10px; overflow: hidden; display: flex; height: 470px; }
+  .choice { cursor: pointer; border: 2px solid transparent; border-radius: 12px; padding: 4px; }
+  .choice.selected { border-color: #91b8ff; }
+  .choice h3 { margin: 8px 6px 6px; font-size: 15px; }
+  .choice p { margin: 0 6px 10px; color: #bbc0ce; font-size: 13px; }
+
+  /* ---------- TODAY (as built) ---------- */
+  .old { background: #101114; font-size: 17px; }
+  .old .rail { width: 72px; border-right: 1px solid #464a56; padding: 16px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .old .rail i { width: 44px; height: 44px; border-radius: 12px; display: block; border: 2px solid #bbc0ce33; }
+  .old .rail i.on { background: #2a3550; border-color: #91b8ff; }
+  .old main { flex: 1; padding: 20px 28px; overflow: hidden; }
+  .old .top { display: flex; align-items: center; justify-content: space-between; }
+  .old h2 { font-size: 34px; margin: 0; font-weight: 700; }
+  .old .btns { display: flex; gap: 8px; }
+  .old .btn { height: 44px; padding: 0 14px; border: 1px solid #464a56; border-radius: 12px; display: flex; align-items: center; font-size: 15px; color: #91b8ff; }
+  .old .filters { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; color: #bbc0ce; }
+  .old .sel { height: 44px; border: 1px solid #464a56; border-radius: 12px; padding: 0 12px; display: flex; align-items: center; color: #f7f8fc; }
+  .old .seg { display: inline-flex; border: 1px solid #464a56; border-radius: 12px; overflow: hidden; }
+  .old .seg span { padding: 10px 20px; font-size: 15px; }
+  .old .seg span.on { background: #91b8ff; color: #101114; }
+  .old .row { display: flex; gap: 16px; align-items: center; border: 1px solid #464a56; border-radius: 12px; padding: 12px 16px; margin-top: 8px; background: #1b1c21; }
+  .old .row .d { width: 170px; color: #91b8ff; font-size: 15px; }
+  .old .row .t { color: #bbc0ce; width: 56px; }
+  .old .row b { flex: 1; }
+  .old .pill { border: 1px solid #464a56; border-radius: 8px; padding: 2px 8px; font-size: 13px; color: #bbc0ce; }
+
+  /* ---------- DENSE (Linear-like) ---------- */
+  .new { font-size: 13px; }
+  .new .side { width: 200px; padding: 10px 8px; display: flex; flex-direction: column; gap: 1px; }
+  .new .side .club { font-weight: 600; font-size: 13px; padding: 6px 8px 12px; color: var(--ink); opacity: .85; }
+  .new .side a { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: 6px; color: var(--nav); }
+  .new .side a i { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid currentColor; opacity: .8; }
+  .new .side a.on { background: var(--navOn); color: var(--ink); }
+  .new .side a .n { margin-left: auto; font-size: 11px; color: var(--faint); }
+  .new .side .grp { font-size: 11px; color: var(--faint); padding: 14px 8px 4px; }
+  .new .panel { flex: 1; margin: 8px 8px 8px 0; border-radius: 8px; background: var(--card); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--edge); }
+  .new .hdr { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--sep); }
+  .new .hdr b { font-size: 14px; font-weight: 600; }
+  .new .hdr .crumb { color: var(--faint); }
+  .new .sp { flex: 1; }
+  .new .ghost { height: 26px; padding: 0 9px; border-radius: 6px; display: flex; align-items: center; gap: 6px; color: var(--sec); }
+  .new .primary { height: 26px; padding: 0 10px; border-radius: 6px; display: flex; align-items: center; background: #91b8ff; color: #0e1525; font-weight: 600; }
+  .new .kbd { font-size: 10px; color: var(--faint); border: 1px solid var(--sep); border-radius: 4px; padding: 0 4px; }
+  .new .bar { height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border-bottom: 1px solid var(--sep); }
+  .new .tabs { display: inline-flex; background: var(--well); border-radius: 7px; padding: 2px; }
+  .new .tabs span { padding: 3px 10px; border-radius: 5px; color: var(--sec); }
+  .new .tabs span.on { background: var(--raised); color: var(--ink); box-shadow: 0 0 0 1px var(--edge); }
+  .new .chip { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px dashed var(--sep); display: flex; align-items: center; color: var(--sec); }
+  .new .chip.set { border-style: solid; background: var(--well); color: var(--ink); }
+  .new .week { margin-left: auto; display: flex; gap: 2px; }
+  .new .day { padding: 10px 14px 4px; font-size: 12px; color: var(--faint); display: flex; gap: 8px; }
+  .new .day.today b { color: #91b8ff; }
+  .new .item { height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 22px; }
+  .new .item:hover { background: var(--hover); }
+  .new .item.sel { background: var(--hover); box-shadow: inset 2px 0 0 #91b8ff; }
+  .new .item .tm { width: 40px; color: var(--sec); }
+  .new .item .k { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--sec); }
+  .new .item .ttl { flex: 1; color: var(--ink); }
+  .new .item .ans { color: var(--sec); display: flex; gap: 10px; }
+  .new .item .ans .y { color: #78d7ac; }
+  .new .item .tag { font-size: 11px; color: var(--faint); border: 1px solid var(--sep); border-radius: 4px; padding: 0 5px; }
+  .new .split { display: flex; flex: 1; min-height: 0; }
+  .new .list { flex: 1; overflow: hidden; }
+  .new .det { width: 260px; border-left: 1px solid var(--sep); padding: 14px; }
+  .new .det h4 { margin: 0 0 2px; font-size: 15px; }
+  .new .det .when { color: var(--sec); margin-bottom: 14px; }
+  .new .prop { display: flex; height: 28px; align-items: center; }
+  .new .prop span:first-child { width: 100px; color: var(--faint); }
+  .pa { --bg:#101114; --card:#16171b; --raised:#292c34; --well:#1b1c21; --edge:#2b2d34; --sep:#24262c; --hover:#1f2127; --ink:#f7f8fc; --sec:#bbc0ce; --faint:#7d8494; --nav:#8f96a5; --navOn:#1f2127; background: var(--bg); color: var(--ink); }
+  .pb { --bg:#111110; --card:#171716; --raised:#2c2b29; --well:#1d1c1b; --edge:#2e2d2b; --sep:#262523; --hover:#21201e; --ink:#f6f5f2; --sec:#bdbab4; --faint:#85827c; --nav:#95928b; --navOn:#21201e; background: var(--bg); color: var(--ink); }
+  .new * { white-space: nowrap; }
+  .swatch { display:flex; align-items:center; gap:8px; margin:0 0 10px; font-size:13px; color:#a3abba; }
+  .sw { font:inherit; font-size:13px; height:30px; padding:0 12px; border-radius:7px; border:1px solid #2a2c33; background:#16171b; color:#bbc0ce; cursor:pointer; }
+  .sw.on { border-color:#91b8ff; color:#f7f8fc; background:#1f2430; }
+  .hint { color:#7d8494; font-size:12px; }
+
+  .wrap { min-width: 1180px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+</style></head>
+<body><div class="wrap">
+<h1 class="q">The Calendar page: as built today, and at Linear's density</h1>
+<p class="sub">Same week, same kind of data (the numbers are made up). Mockups only: nothing in the app has changed. Use the Colours switch above the dense version to flip between the app's colours and warmer greys.</p>
+
+<div class="label">Today, as built (iPhone sizes: 34 px title, 17 px text, 44 px rows and buttons)</div>
+<div class="frame old">
+  <div class="rail"><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div>
+  <main>
+    <div class="top"><h2>Calendar</h2>
+      <div class="btns"><span class="btn">Share week</span><span class="btn">Who's available</span><span class="btn">Attendance</span><span class="btn">+ Add</span></div></div>
+    <div class="filters">Coach <span class="sel">All ⌄</span> Squad <span class="sel">All ⌄</span></div>
+    <div style="display:flex;align-items:center;gap:18px"><span class="seg"><span class="on">Week</span><span>Month</span></span><span style="color:#91b8ff;font-size:15px">Previous week &nbsp; This week &nbsp; Next week</span></div>
+    <div class="row"><span class="d">Mon 14 Dec · Today</span><span class="t">07:00</span><b>Water</b></div>
+    <div class="row"><span class="d">Tue 15 Dec</span><span class="t">11:00</span><b>4 × 3,000m</b></div>
+    <div class="row"><span class="d">Wed 16 Dec</span><span class="t">17:30</span><b>Water</b><span style="color:#bbc0ce;font-size:15px">✓1 ✕0 · 22</span><span class="pill">Not set</span></div>
+    <div class="row"><span class="d">Fri 18 Dec</span><span class="t">06:30</span><b>Water</b><span class="pill">2−</span></div>
+  </main>
+</div>
+
+<div class="label">Dense, like Linear (13 px text, 32 px rows, 26 px buttons, quiet side bar with words, one blue button, detail beside the list)</div>
+<div class="swatch">Colours:
+  <button class="sw on" data-p="pa" onclick="pick(this)">A · The app's colours (cool blue-grey)</button>
+  <button class="sw" data-p="pb" onclick="pick(this)">B · Warmer greys, like Linear's refresh</button>
+  <span class="hint">or press the space bar to flip</span></div>
+<div id="dense" class="frame new pa">
+  <div class="side">
+    <div class="club">UEA Boat Club</div>
+    <a><i></i>Needs you<span class="n">5</span></a>
+    <a><i></i>Club overview</a>
+    <a class="on"><i></i>Calendar</a>
+    <a><i></i>Boats</a>
+    <a><i></i>Workouts</a>
+    <a><i></i>Rowers</a>
+    <div class="grp">Club</div>
+    <a><i></i>Announcements</a>
+    <a><i></i>Notepad</a>
+    <a><i></i>Club settings</a>
+  </div>
+  <div class="panel">
+    <div class="hdr"><b>Calendar</b><span class="crumb">/ Week of 14 Dec</span><span class="sp"></span>
+      <span class="ghost">Who's available</span><span class="ghost">Attendance</span><span class="ghost">Share week</span>
+      <span class="primary">+ Add</span><span class="kbd">C</span></div>
+    <div class="bar"><span class="tabs"><span class="on">Week</span><span>Month</span></span>
+      <span class="chip">+ Coach</span><span class="chip set">Squad: Senior men ✕</span>
+      <span class="week"><span class="ghost">‹</span><span class="ghost">This week</span><span class="ghost">›</span></span></div>
+    <div class="split">
+      <div class="list">
+        <div class="day today"><b>Mon 14</b>Today</div>
+        <div class="item"><span class="tm">07:00</span><span class="k"></span><span class="ttl">Water</span><span class="ans"><span class="y">✓ 4</span><span>✕ 1</span><span>? 17</span></span></div>
+        <div class="day"><b>Tue 15</b></div>
+        <div class="item sel"><span class="tm">11:00</span><span class="k"></span><span class="ttl">4 × 3,000m</span><span class="ans"><span class="y">✓ 9</span><span>✕ 2</span><span>? 11</span></span></div>
+        <div class="day"><b>Wed 16</b></div>
+        <div class="item"><span class="tm">17:30</span><span class="k"></span><span class="ttl">Water · Meet at boathouse</span><span class="tag">Not set</span><span class="ans"><span class="y">✓ 1</span><span>✕ 0</span><span>? 22</span></span></div>
+        <div class="day"><b>Fri 18</b></div>
+        <div class="item"><span class="tm">06:30</span><span class="k"></span><span class="ttl">Water</span><span class="tag">2−</span><span class="ans"><span class="y">✓ 6</span><span>✕ 3</span><span>? 14</span></span></div>
+        <div class="item"><span class="tm">17:00</span><span class="k"></span><span class="ttl">Weights</span><span class="ans"><span class="y">✓ 12</span><span>✕ 1</span><span>? 10</span></span></div>
+      </div>
+      <div class="det"><h4>4 × 3,000m</h4><div class="when">Tue 15 Dec · 11:00</div>
+        <div class="prop"><span>Kind</span><span>Erg</span></div>
+        <div class="prop"><span>Squad</span><span>Senior men</span></div>
+        <div class="prop"><span>Coach</span><span>Piero</span></div>
+        <div class="prop"><span>Coming</span><span style="color:#78d7ac">9 of 22</span></div>
+        <div class="prop"><span>Not answered</span><span>11</span></div>
+        <div style="margin-top:14px;display:flex;gap:6px"><span class="ghost" style="border:1px solid var(--sep)">Edit</span><span class="ghost" style="border:1px solid var(--sep)">Remind</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+function pick(b){document.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b));const f=document.getElementById('dense');f.classList.remove('pa','pb');f.classList.add(b.dataset.p);}
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();const o=document.querySelector('.sw:not(.on)');pick(o);}});
+</script></body></html>
