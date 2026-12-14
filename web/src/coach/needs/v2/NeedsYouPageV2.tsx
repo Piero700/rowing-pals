@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AddMenu } from "../../calendar/AddMenu";
 import { CalIcon } from "../../calendar/CalIcons";
@@ -17,6 +17,7 @@ const HIDE_TIP = "Hides this line on this browser until tomorrow; it doesn't fix
 
 function LineRowV2({ line, today, expanded, onToggle, onClear }: { line: NeedLine; today: Date; expanded: boolean; onToggle: () => void; onClear: () => void }) {
   const { when, since } = lineContext(line, today);
+  const hideNote = useId();
   const context = [when, since].filter((part): part is string => part !== null).join(" · ");
   return (
     <li className="ny-line">
@@ -31,7 +32,8 @@ function LineRowV2({ line, today, expanded, onToggle, onClear }: { line: NeedLin
           {context !== "" && <span className="ny-line-context num">{context}</span>}
         </button>
         <FixButton line={line} />
-        <button type="button" className="ny-tick ny-tick-hide" title={HIDE_TIP} aria-label={HIDE_TIP} onClick={onClear}>Hide until tomorrow</button>
+        <button type="button" className="ny-tick ny-tick-hide" title={HIDE_TIP} aria-describedby={hideNote} onClick={onClear}>Hide until tomorrow</button>
+        <span id={hideNote} className="coach-visually-hidden">{HIDE_TIP}</span>
       </div>
       {expanded && line.facts.length > 0 && (
         <dl className="ny-facts">

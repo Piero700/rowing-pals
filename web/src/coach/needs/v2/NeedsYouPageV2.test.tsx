@@ -52,19 +52,20 @@ describe("Needs you (new version)", () => {
     expect(screen.getByText("since 16 Nov")).toBeInTheDocument(); // Amy: no session, only a since
   });
 
-  test("theTickSaysWhatItDoes", async () => {
+  test("theTickIsNamedByItsLabelAndDescribedByWhatItDoes", async () => {
     open();
     await screen.findByText("Ben Carter");
     const tip = "Hides this line on this browser until tomorrow; it doesn't fix it";
-    const buttons = screen.getAllByRole("button", { name: tip });
-    expect(buttons[0]).toHaveTextContent("Hide until tomorrow");
-    expect(buttons[0]).toHaveAttribute("title", tip);
+    const button = screen.getAllByRole("button", { name: "Hide until tomorrow" })[0];
+    expect(button).toHaveAccessibleDescription(tip);
+    expect(button).toHaveAttribute("title", tip);
+    expect(button).not.toHaveAttribute("aria-label");
   });
 
   test("hidingStillGoesThroughDismissals", async () => {
     open();
     await screen.findByText("Ben Carter");
-    fireEvent.click(screen.getAllByRole("button", { name: /Hides this line/ })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Hide until tomorrow" })[0]);
     expect(screen.queryByText("Ben Carter")).not.toBeInTheDocument();
     expect(screen.getByText("Done today: 1")).toBeInTheDocument();
     expect(localStorage.getItem("rowingpals.coach.needsYouDone")).toContain("notAnswered:ben");

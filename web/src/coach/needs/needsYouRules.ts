@@ -137,12 +137,15 @@ export function weekLines(data: NeedsWeekData, today: Date): NeedLine[] {
   const firstPractice = (m: ClubMember): Practice | undefined =>
     [...openPractices].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()).find((p) => data.nextWeek.audiences[p.id]?.has(m.id));
 
-  const notAnswered = data.members.filter((m) => audience.has(m.id) && !answered.has(m.id)).map((m): NeedLine => ({
-    ...base(m), kind: "notAnswered", fix: "remind", key: `notAnswered:${m.id}`,
-    aboutDay: firstPractice(m)?.startsAt, aboutKind: firstPractice(m)?.kind === "practice" ? "practice" : "land", openSince: planningStart,
-    text: "Hasn’t said if they can come next week",
-    facts: [{ label: "Practices next week", value: String(openPractices.filter((p) => data.nextWeek.audiences[p.id]?.has(m.id)).length) }, ...factsOf(m)],
-  }));
+  const notAnswered = data.members.filter((m) => audience.has(m.id) && !answered.has(m.id)).map((m): NeedLine => {
+    const first = firstPractice(m);
+    return {
+      ...base(m), kind: "notAnswered", fix: "remind", key: `notAnswered:${m.id}`,
+      aboutDay: first?.startsAt, aboutKind: first?.kind === "practice" ? "practice" : "land", openSince: planningStart,
+      text: "Hasn’t said if they can come next week",
+      facts: [{ label: "Practices next week", value: String(openPractices.filter((p) => data.nextWeek.audiences[p.id]?.has(m.id)).length) }, ...factsOf(m)],
+    };
+  });
   const comingLess = data.members.flatMap((m): NeedLine[] => {
     const t = attendance.get(m.id);
     if (!t || t.counted < NEEDS.minPractices) return [];
