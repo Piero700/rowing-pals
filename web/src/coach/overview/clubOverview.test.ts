@@ -106,6 +106,23 @@ describe("club overview", () => {
     expect(records).toEqual({ registersTaken: 1, pastPractices: 2, workoutsComplete: 1, workouts: 2 });
   });
 
+  test("aWorkoutNobodyCheckedInForIsLeftOutOfBothRecordsCounts", () => {
+    const month = {
+      ...emptyMonth(),
+      practices: [practice("q1", at(11, 8))],
+      responses: { q1: [answer("q1", "r1", "going", true), answer("q1", "r2", "going", true)] },
+    };
+    const workouts = [
+      workout("w1", "2026-12-08", ["r1", "r2"], { r1: { kind: "done" }, r2: { kind: "notYet" } }), // came, one result missing
+      workout("w2", "2026-12-09", ["r1", "r2"], { r1: { kind: "done" }, r2: { kind: "done" } }), // no check-ins that day
+    ];
+    const { records } = clubOverview(input({ month, workouts }), TODAY);
+    expect(records).toMatchObject({ workoutsComplete: 0, workouts: 1 });
+    expect(partsText(records.workoutsComplete, records.workouts)).toBe("0% · 0 of 1");
+    const none = clubOverview(input({ month, workouts: [workouts[1]] }), TODAY).records;
+    expect(partsText(none.workoutsComplete, none.workouts)).toBe("No sessions yet");
+  });
+
   test("attentionCardCountsBySquadAndByCoachAndNamesAFormerCoach", () => {
     const lines = [line("k1", "r1"), line("k2", "r1"), line("k3", "r2"), line("k4", "r5"), line("k5")];
     const followUps = new Map([["k1", { coachId: "c1" }], ["k3", { coachId: "gone" }]]);

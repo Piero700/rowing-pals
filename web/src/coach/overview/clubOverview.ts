@@ -207,7 +207,6 @@ export function recordsCard(i: Pick<OverviewInput, "month" | "marks" | "workouts
   const mine = (id: string) => view === null || inView(of.get(id) ?? [], view);
   const from = dayText(window.from);
   const to = dayText(window.to);
-  const workouts = i.workouts.filter((w) => w.workoutDate >= from && w.workoutDate < to && (view === null || [...w.audience].some(mine)));
   // Who checked in that day, from the practices' check-ins.
   const checkedIn = (day: string): Set<string> => {
     const ids = new Set<string>();
@@ -217,11 +216,14 @@ export function recordsCard(i: Pick<OverviewInput, "month" | "marks" | "workouts
     }
     return ids;
   };
+  const came = (w: OverviewWorkout) => [...checkedIn(w.workoutDate)].filter((r) => w.audience.has(r) && mine(r));
+  // A workout nobody checked in for is left out of both counts: the missing register already shows in "registers taken".
+  const workouts = i.workouts.filter((w) => w.workoutDate >= from && w.workoutDate < to && came(w).length > 0);
   const hasResult = (w: OverviewWorkout, rower: string) => {
     const s = w.statuses.get(rower);
     return s !== undefined && (s.kind === "done" || s.kind === "partly");
   };
-  const complete = workouts.filter((w) => [...checkedIn(w.workoutDate)].filter((r) => w.audience.has(r) && mine(r)).every((r) => hasResult(w, r)));
+  const complete = workouts.filter((w) => came(w).every((r) => hasResult(w, r)));
   return {
     registersTaken: past.filter((p) => marked.has(p.id)).length,
     pastPractices: past.length,
