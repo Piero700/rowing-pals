@@ -17,7 +17,10 @@ vi.mock("../calendarService", () => ({
   loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
   loadMembers: (...a: unknown[]) => loadMembers(...a),
 }));
-vi.mock("../../announcements/announcementService", () => ({ loadAnnouncements: async () => [], loadAuthorNames: async () => ({}) }));
+vi.mock("../../announcements/announcementService", () => ({
+  loadAnnouncements: async () => [{ id: "a1", clubId: "c-1", heading: "Kit day", message: null, expiresAt: new Date(2027, 0, 1), createdBy: "u-1", createdAt: new Date(2026, 11, 1) }],
+  loadAuthorNames: async () => ({ "u-1": "Sarah Lin" }),
+}));
 vi.mock("../../club/challengeService", () => ({ loadChallenges: async () => [] }));
 vi.mock("../../club/ergEventService", () => ({ loadErgEvents: async () => [] }));
 vi.mock("../../shell/useWide", () => ({ useWide: () => true }));
@@ -108,6 +111,31 @@ describe("CalendarPageV2", () => {
     await open(m);
     expect(screen.getByRole("button", { name: "Month" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("heading", { name: "December 2026" })).toBeInTheDocument();
+  });
+
+  it("keepsTheAnnouncementsAndNextWeekUnderTheWeekAndTheMonth", async () => {
+    await open(emptyMonth());
+    await waitFor(() => expect(loadNextWeek).toHaveBeenCalled());
+    expect(loadNextWeek.mock.calls[0][2]).toBe("monday");
+    expect(await screen.findByRole("heading", { name: "Announcements" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    expect(screen.getByRole("heading", { name: "Announcements" })).toBeInTheDocument();
+  });
+
+  it("landAndWaterRowsShowNoCounts", async () => {
+    const m: MonthData = {
+      ...emptyMonth(),
+      workouts: [{ id: "w1", clubId: "c", title: "Steady", workoutDate: "2026-12-04", startTime: "07:00" }],
+      waterSessions: [{ id: "ws", clubId: "c", practiceId: null, eventId: null, title: "Row", startsAt: at(2026, 12, 4, 8), endsAt: at(2026, 12, 4, 10), meetAt: null, plan: null, createdBy: null }],
+    };
+    await open(m);
+    const land = await screen.findByRole("button", { name: /Steady/ });
+    const wet = screen.getByRole("button", { name: /Row/ });
+    for (const row of [land, wet]) {
+      expect(row.querySelector(".wa-counts")).toBeNull();
+      expect(row).not.toHaveTextContent(/[✓✕?]/);
+      expect(row.textContent?.replace(/\d{2}:\d{2}/, "")).not.toMatch(/\d/);
+    }
   });
 
   it("nextWeekMovesTheAddressByASevenDays", async () => {

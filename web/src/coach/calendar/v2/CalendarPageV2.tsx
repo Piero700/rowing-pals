@@ -9,8 +9,9 @@ import { ListPanel } from "../../shell/ListPanel";
 import { AddMenu } from "../AddMenu";
 import { CalIcon } from "../CalIcons";
 import { links } from "../calendarLinks";
-import { loadMembers, loadMonth } from "../calendarService";
-import type { MonthData } from "../calendarTypes";
+import { BelowMonth } from "../BelowMonth";
+import { loadMembers, loadMonth, loadNextWeek } from "../calendarService";
+import type { MonthData, NextWeekData } from "../calendarTypes";
 import { MonthCard } from "../MonthCard";
 import { readCalendarView, storeCalendarView, type CalendarView } from "./calendarViewStore";
 import { WeekAgenda } from "./WeekAgendaList";
@@ -36,6 +37,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
   };
 
   const [data, setData] = useState<MonthData | null>(null);
+  const [nextWeek, setNextWeek] = useState<NextWeekData | null>(null);
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
@@ -46,17 +48,20 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
     const first = parseDay(monthKey);
     if (!first) return;
     setData(null);
+    setNextWeek(null);
     setError(null);
     (async () => {
       try {
         const supabase = client ?? getSupabase();
-        const [loaded, people] = await Promise.all([
-          loadMonth(supabase, clubId, first),
+        const loaded = await loadMonth(supabase, clubId, first);
+        const [upcoming, people] = await Promise.all([
+          loadNextWeek(supabase, clubId, loaded.weekStartsOn, now ?? new Date()),
           // The groups are extra: without the members every answer counts as Not set.
           loadMembers(supabase, clubId).catch(() => [] as ClubMember[]),
         ]);
         if (!current) return;
         setData(loaded);
+        setNextWeek(upcoming);
         setMembers(people);
       } catch (e) {
         if (current) setError(`Couldn’t load the calendar. ${e instanceof Error ? e.message : ""}`.trim());
@@ -65,7 +70,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
     return () => {
       current = false;
     };
-  }, [client, clubId, monthKey, tries]);
+  }, [client, clubId, monthKey, now, tries]);
 
   const goTo = (day: Date) => navigate(links.day(day));
   const startsOn = data?.weekStartsOn ?? "monday";
@@ -125,6 +130,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
       {data && view === "month" && (
         <MonthCard data={data} month={month} selected={selected} today={today} onSelect={goTo} onMonth={showMonth} linesOn={linesOn} />
       )}
+      <BelowMonth clubId={clubId} client={client} now={now} data={data} nextWeek={nextWeek} today={today} />
     </>
   );
 
