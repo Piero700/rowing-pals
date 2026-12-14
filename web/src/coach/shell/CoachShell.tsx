@@ -16,6 +16,7 @@ import { ClubPage } from "../club/ClubPage";
 import { ComparePage } from "../compare/ComparePage";
 import { WorkoutsPage } from "../workouts/WorkoutsPage";
 import { RowersPage } from "../rowers/RowersPage";
+import { RowersPageV2 } from "../rowers/v2/RowersPageV2";
 import { NeedsYouProvider } from "../needs/NeedsYouContext";
 import { NeedsYouPage } from "../needs/NeedsYouPage";
 import { NeedsYouPageV2 } from "../needs/v2/NeedsYouPageV2";
@@ -82,7 +83,7 @@ function CoachShellFrame({ name, clubName = null, clubId = null, onClubChanged, 
               <Route path="/calendar/attendance" element={<AttendancePage clubId={clubId} />} />
               <Route path="/boats/*" element={<BoatsPage clubId={clubId} />} />
               <Route path="/workouts/*" element={<WorkoutsPage clubId={clubId} clubName={clubName} />} />
-              <Route path="/rowers/*" element={<RowersPage clubId={clubId} clubName={clubName} />} />
+              <Route path="/rowers/*" element={<ByVersion old={<RowersPage clubId={clubId} clubName={clubName} />} new={<RowersPageV2 clubId={clubId} clubName={clubName} />} />} />
               <Route path="/compare" element={<ComparePage clubId={clubId} />} />
               <Route path="/announcements/*" element={<AnnouncementsPage clubId={clubId} />} />
               <Route path="/notepad" element={<NotepadRoute clubId={clubId} />} />

@@ -6854,3 +6854,13 @@
   margin: 0 0 var(--space-1);
   text-align: start;
 }
+
+/* Rowers, new version: the selected row of the table is marked in brand blue, as the old list's selected card. */
+.coach-v2 .rt-row-selected {
+  background: var(--surface-raised);
+  box-shadow: inset var(--rc-selected-edge) 0 0 var(--accent-brand);
+}
+
+.coach-v2 .rt-table .cmp-td {
+  white-space: nowrap;
+}

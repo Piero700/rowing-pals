@@ -112,7 +112,7 @@ export function attendanceOf(data: NeedsWeekData, today: Date): Map<string, Tota
 }
 
 /** Everyone in the audience of at least one practice next week that isn't cancelled, and who answered at least one. */
-function nextWeekAnswers(data: NeedsWeekData): { audience: Set<string>; answered: Set<string> } {
+export function nextWeekAnswers(data: Pick<NeedsWeekData, "nextWeek">): { audience: Set<string>; answered: Set<string> } {
   const audience = new Set<string>();
   const answered = new Set<string>();
   for (const p of data.nextWeek.practices.filter((x) => !x.cancelled)) {

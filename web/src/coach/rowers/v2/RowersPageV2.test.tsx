@@ -1,0 +1,150 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { SquadPredictions } from "../../predictions/computePredictions";
+import { ByVersion } from "../../version/ByVersion";
+import { VersionProvider } from "../../version/VersionContext";
+import { RowersPage } from "../RowersPage";
+import { ASOF, ann, ben, prediction, rosterData } from "../rowersFixtures";
+import { RowersPageV2 } from "./RowersPageV2";
+
+vi.mock("../../shell/useWide", () => ({ useWide: () => true }));
+vi.mock("../../../lib/supabase", () => ({ getSupabase: () => ({}) }));
+const loadCompare = vi.fn();
+vi.mock("../../compare/compareService", () => ({ loadCompare: (...a: unknown[]) => loadCompare(...a) }));
+const loadRosterData = vi.fn();
+vi.mock("../../predictions/rosterData", () => ({ loadRosterData: (...a: unknown[]) => loadRosterData(...a) }));
+const loadWeekStart = vi.fn();
+const loadNextWeek = vi.fn();
+vi.mock("../../calendar/calendarService", () => ({
+  loadWeekStart: (...a: unknown[]) => loadWeekStart(...a),
+  loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
+}));
+vi.mock("../rowersService", () => ({ rosterAttendance: async () => new Map() }));
+vi.mock("../RowerPage", () => ({ RowerPage: ({ rower }: { rower: { displayName: string } }) => <p>{`Rower page for ${rower.displayName}`}</p> }));
+
+// Ann: predicted 7:01 now, 7:05 four weeks ago (−1.0 s/500m); Ben is the cox.
+const shown = (seconds: number) => ({ ...prediction(seconds), confidenceScore: "High" }) as ReturnType<typeof prediction>;
+const answers: SquadPredictions = new Map([[ann, new Map([["2026-09-10", shown(425)], ["2026-10-07", shown(421)]])]]);
+const runner = async () => answers;
+
+function Where() {
+  const l = useLocation();
+  return <p data-testid="where">{l.pathname + l.search}</p>;
+}
+
+function open(version: "old" | "new", path = "/rowers") {
+  localStorage.setItem("rp.coach.version", version);
+  const data = rosterData();
+  loadCompare.mockResolvedValue({
+    data, readsError: null,
+    members: [
+      { id: ann, displayName: "Ann Archer", side: "stroke", gender: "F", category: "novice" },
+      { id: ben, displayName: "Ben Brook", side: "cox", gender: "M", category: "senior" },
+    ],
+    // Five workouts set for Ann in the period; she posted for four.
+    reads: {
+      workouts: [1, 2, 3, 4, 5].map((n) => ({ id: `w${n}`, workoutDate: `2026-09-1${n}`, title: `Piece ${n}`, pieces: [] })),
+      audiences: new Map([1, 2, 3, 4, 5].map((n) => [`w${n}`, new Set([ann])])),
+      posted: new Map([1, 2, 3, 4].map((n) => [`w${n}`, new Set([ann])])),
+      practices: [], marks: [], linked: [],
+    },
+  });
+  loadRosterData.mockResolvedValue(data);
+  const practiceA = { id: "p1", cancelled: false, startsAt: new Date(2026, 9, 12, 7) };
+  loadNextWeek.mockResolvedValue({
+    practices: [practiceA], audiences: { p1: new Set([ann]) }, responses: { p1: [{ userId: ann, answer: "available" }] },
+  });
+  render(
+    <VersionProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Where />
+        <Routes>
+          <Route path="/rowers/*" element={
+            <ByVersion old={<RowersPage clubId="c-1" clubName="Riverside BC" now={ASOF} runner={runner} />}
+              new={<RowersPageV2 clubId="c-1" clubName="Riverside BC" now={ASOF} runner={runner} />} />
+          } />
+        </Routes>
+      </MemoryRouter>
+    </VersionProvider>,
+  );
+}
+
+const rowNames = () => screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("link")[0].textContent);
+
+beforeEach(() => {
+  loadWeekStart.mockReset().mockResolvedValue("monday");
+  loadCompare.mockReset();
+  loadNextWeek.mockReset();
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe("RowersPageV2", () => {
+  test("theOldVersionRendersTodaysListNotTheTable", async () => {
+    open("old");
+    await screen.findByText("Ann Archer", { selector: ".rr-name" });
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  test("theNewVersionShowsTheEightHeadings", async () => {
+    open("new");
+    await screen.findByRole("table");
+    const headings = screen.getAllByRole("columnheader").map((h) => h.textContent?.replace(/[↑↓]/g, "").trim());
+    expect(headings).toEqual([
+      "Rower", "Group", "Side", "Predicted 2k", "Change · 4 wks (s/500m)", "Attendance · 4 wks", "Erg km · 4 wks", "Answered next week",
+    ]);
+    expect(screen.getByRole("link", { name: "Squads" })).toHaveAttribute("href", "/club#squads");
+  });
+
+  test("cellsShowTheNumbersAndTheDashesForACox", async () => {
+    open("new");
+    const annRow = (await screen.findByRole("link", { name: "Ann Archer" })).closest("tr") as HTMLElement;
+    const cells = within(annRow).getAllByRole("cell").map((c) => c.textContent);
+    expect(cells).toEqual(["Novice women", "Stroke", "7:01.0", "−1.0 s", "80% · 4 of 5", "52 km", "Yes"]);
+    const benRow = screen.getByRole("link", { name: "Ben Brook" }).closest("tr") as HTMLElement;
+    const benCells = within(benRow).getAllByRole("cell").map((c) => c.textContent);
+    expect(benCells).toEqual(["Senior men", "Cox", "—", "—", "No sessions yet", "No erg posts yet", "—"]);
+  });
+
+  test("clickingARowOpensThatRowerInThePanelAndMarksIt", async () => {
+    open("new");
+    fireEvent.click(await screen.findByRole("link", { name: "Ann Archer" }));
+    expect(screen.getByTestId("where").textContent).toBe("/rowers/ann");
+    expect(await screen.findByText("Rower page for Ann Archer")).toBeInTheDocument();
+    const row = screen.getByRole("link", { name: "Ann Archer" }).closest("tr");
+    expect(row).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("link", { name: "Ben Brook" }).closest("tr")).not.toHaveAttribute("aria-current");
+  });
+
+  test("clickingAHeadingSortsAndClickingItAgainFlipsIt", async () => {
+    open("new");
+    await screen.findByRole("table");
+    const th = (name: string) => screen.getByRole("columnheader", { name: new RegExp(name) });
+    // It opens by name, A to Z; the other headings carry no aria-sort.
+    expect(th("Rower")).toHaveAttribute("aria-sort", "ascending");
+    expect(th("Group")).not.toHaveAttribute("aria-sort");
+    expect(rowNames()).toEqual(["Ann Archer", "Ben Brook"]);
+    fireEvent.click(within(th("Rower")).getByRole("button"));
+    expect(th("Rower")).toHaveAttribute("aria-sort", "descending");
+    expect(rowNames()).toEqual(["Ben Brook", "Ann Archer"]);
+    // Attendance starts with the biggest.
+    fireEvent.click(within(th("Attendance")).getByRole("button"));
+    expect(th("Attendance")).toHaveAttribute("aria-sort", "descending");
+    expect(th("Rower")).not.toHaveAttribute("aria-sort");
+  });
+
+  test("theSquadFilterNarrowsTheTable", async () => {
+    open("new");
+    await screen.findByRole("table");
+    fireEvent.change(screen.getByRole("combobox", { name: "Squad" }), { target: { value: "q2" } });
+    await waitFor(() => expect(rowNames()).toEqual(["Ben Brook"]));
+  });
+
+  test("anAddressForARowerOpensThePanelOnLoad", async () => {
+    open("new", "/rowers/ann");
+    expect(await screen.findByText("Rower page for Ann Archer")).toBeInTheDocument();
+  });
+});
