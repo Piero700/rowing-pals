@@ -4,8 +4,23 @@
     {
       "name": "marketing",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "marketing"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--directory",
+        "marketing"
+      ],
       "port": 8765
+    },
+    {
+      "name": "coach-web",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd web && npx vite preview -c vite.coach.config.ts --port 5174 --strictPort"
+      ],
+      "port": 5174
     }
   ]
 }

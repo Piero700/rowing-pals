@@ -123,6 +123,16 @@ describe("RowersPageV2", () => {
     expect(benCells).toEqual(["Senior men", "Cox", "—", "—", "No sessions yet", "No erg posts yet", "—"]);
   });
 
+  test("wordsInACellMayWrapButFiguresStayOnOneLine", async () => {
+    open("new");
+    const annRow = (await screen.findByRole("link", { name: "Ann Archer" })).closest("tr") as HTMLElement;
+    const wraps = within(annRow).getAllByRole("cell").map((c) => c.classList.contains("rt-words"));
+    expect(wraps).toEqual([true, false, false, false, false, false, false]);
+    const benRow = screen.getByRole("link", { name: "Ben Brook" }).closest("tr") as HTMLElement;
+    const benWraps = within(benRow).getAllByRole("cell").map((c) => c.classList.contains("rt-words"));
+    expect(benWraps).toEqual([true, false, false, false, true, true, false]);
+  });
+
   test("clickingARowOpensThatRowerInThePanelAndMarksIt", async () => {
     open("new");
     fireEvent.click(await screen.findByRole("link", { name: "Ann Archer" }));

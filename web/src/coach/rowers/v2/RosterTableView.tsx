@@ -14,6 +14,9 @@ const sideText = (side: string | null) => (side === null ? missingText("na") : s
 /** Why a non-cox rower has no predicted 2k or change: no erg posts yet, or posts but nothing to show. */
 const unknown = (row: RosterRow) => (row.hasErgPosts ? missingText("notRecorded") : missingText("none", "erg posts"));
 
+/** A cell that says something in words ("No erg posts yet", "Senior women") may wrap; figures stay on one line. */
+const WORDS = /\p{L}{3,}\s+\p{L}/u;
+
 /** What each column's cell says for a row. */
 function cellText(row: RosterRow, column: RosterColumn, answersLoaded: boolean): string {
   switch (column) {
@@ -71,9 +74,10 @@ export function RosterTable(
                   <Link className="cmp-name" to={keep(links.rower(r.id))}>{r.name}</Link>
                   {r.cox && <span className="cmp-tag">Cox</span>}
                 </th>
-                {ROSTER_COLUMNS.slice(1).map((c) => (
-                  <td key={c} className="cmp-td num">{cellText(r, c, answersLoaded)}</td>
-                ))}
+                {ROSTER_COLUMNS.slice(1).map((c) => {
+                  const text = cellText(r, c, answersLoaded);
+                  return <td key={c} className={WORDS.test(text) ? "cmp-td num rt-words" : "cmp-td num"}>{text}</td>;
+                })}
               </tr>
             );
           })}
