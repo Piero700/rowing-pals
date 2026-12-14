@@ -72,16 +72,22 @@ describe("leaving the notepad", () => {
     confirm.mockRestore();
   });
 
-  it("a failed save on leave stays on the page and shows the database's message", async () => {
+  it("a failed save on leave asks Leave anyway?: Cancel stays with the message, OK goes", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     svc.savePage.mockRejectedValue(new Error("Only your club's coaches can use the notepad."));
     const router = open();
     await screen.findByText("Scores");
     fireEvent.change(screen.getByRole("textbox", { name: "Notes" }), { target: { value: "Rates high." } });
     fireEvent.click(screen.getByRole("link", { name: "‹ Workouts" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith("Couldn’t save: Only your club's coaches can use the notepad. Leave anyway?"));
     expect(await screen.findByText("Only your club's coaches can use the notepad.")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/notepad");
-    expect(screen.queryByText("Workouts list")).toBeNull();
     expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("Rates high.");
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole("link", { name: "‹ Workouts" }));
+    expect(await screen.findByText("Workouts list")).toBeInTheDocument();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    confirm.mockRestore();
   });
 
   it("a score save in flight is waited for before leaving", async () => {

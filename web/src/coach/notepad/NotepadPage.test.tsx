@@ -276,6 +276,19 @@ describe("the notepad", () => {
     expect(names()).toEqual(["Ann A.", "Ben B.", "Cat C."]);
     await waitFor(() => expect(svc.savePage).toHaveBeenCalled(), { timeout: 2000 });
     expect(svc.savePage.mock.calls[0][4]).toEqual(["ann", "ben", "cat"]);
+    await waitFor(() => expect(guard).toHaveBeenLastCalledWith(false));
+  });
+
+  it("the page going away some other way sends what's waiting once, and an error is dropped", async () => {
+    svc.savePage.mockRejectedValue(new Error("offline"));
+    const { unmount } = render(<MemoryRouter><NotepadPage workoutId="w1" clubId="c1" /></MemoryRouter>);
+    await screen.findByText("Scores");
+    fireEvent.change(screen.getByRole("textbox", { name: "Notes" }), { target: { value: "Last words." } });
+    unmount();
+    expect(svc.savePage).toHaveBeenCalledTimes(1);
+    expect(svc.savePage.mock.calls[0][3]).toBe("Last words.");
+    await act(() => new Promise((r) => setTimeout(r, 1000)));
+    expect(svc.savePage).toHaveBeenCalledTimes(1);
   });
 
   it("loading never saves the page", async () => {

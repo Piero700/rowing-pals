@@ -1366,8 +1366,11 @@ session** on. A second coach of the club on another laptop or phone helps for st
       again**): **Couldn’t load the notepad.** with the reason and **Try again**. (Don't reload the browser tab: with
       Wi-Fi off the browser shows its own offline page instead of the app.) Turn Wi-Fi on and press **Try again**: the
       notepad loads.
-    - [ ] With Wi-Fi off, type in Notes and click **‹ Workouts**: you stay on the notepad and the message shows in red.
-      Turn Wi-Fi on and click **‹ Workouts** again: it saves and goes.
+    - [ ] With Wi-Fi off, type in Notes and click **‹ Workouts**: the browser asks **Couldn’t save: <the reason>. Leave
+      anyway?** Click **Cancel**: you stay on the notepad, Notes keeps what you typed and the message shows in red. Turn
+      Wi-Fi on and click **‹ Workouts** again: it saves and goes. (With Wi-Fi off, **OK** leaves without the Notes.)
+    - [ ] Click **‹ Workouts** twice quickly while it's saving: the second click is ignored (one save, one move, no second
+      question).
 12. **The Notebook.** Sidebar → **Notepad** (or **Workouts** → **Notebook ›**).
     - [ ] The page is headed **Notebook** with a squad picker (**All squads**) on the right, and **Splits** / **Against
       target** under it.

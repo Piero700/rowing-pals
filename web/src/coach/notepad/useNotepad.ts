@@ -95,8 +95,10 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   const latest = useRef<Page>({ blocks: [], notes: "", order: [] });
   latest.current = { blocks, notes, order };
   // Score saves and deletes still on their way, by box: leaving waits for them, and a reload keeps what they show.
-  const inFlight = useRef(new Set<Promise<boolean>>());
+  const inFlight = useRef(new Set<Promise<string | null>>());
   const inFlightKeys = useRef(new Map<string, number>());
+  // The page text a save is sending right now, if any.
+  const sending = useRef<string | null>(null);
 
   // Only the latest load applies: an answer for another workout, or an earlier try, is dropped.
   useEffect(() => {
@@ -174,24 +176,27 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
 
   // MARK: - Saving the page
 
-  /** Saves the page now if it changed; false if the save failed (the database's message is shown). */
-  const savePageNow = useCallback(async (): Promise<boolean> => {
+  /** Saves the page now if it changed. Null when it's saved; otherwise the database's message, which is also shown. */
+  const savePageNow = useCallback(async (): Promise<string | null> => {
     if (timer.current !== null) {
       clearTimeout(timer.current);
       timer.current = null;
     }
     const page = clippedPage(latest.current);
     const text = pageText(page);
-    if (text === saved.current) return true;
+    if (text === saved.current) return null;
+    sending.current = text;
     try {
       await savePageRpc(db(), workoutId, page.blocks, page.notes, page.order);
       saved.current = text;
       setSavedText(text);
       setError(null);
-      return true;
+      return null;
     } catch (e) {
       setError(message(e));
-      return false;
+      return message(e);
+    } finally {
+      if (sending.current === text) sending.current = null;
     }
   }, [db, workoutId]);
 
@@ -204,10 +209,19 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
       void savePageNow();
     }, PAGE_SAVE_DELAY_MS);
   }, [blocks, notes, order, pageDirty, savePageNow]);
-  // Leaving waits for the page to save (useNotepadLeave), so a timer still set when the page goes has nothing to save.
+  // The page going away some other way than moving to another page (signing out, say), which useNotepadLeave can't hold
+  // up: whatever is waiting is sent once, straight to the database, and nothing is set on the page that's gone. An error
+  // can't be shown any more, so it's dropped. A save already on its way with the same page isn't sent twice.
+  const unmountSave = useRef({ db, workoutId });
+  unmountSave.current = { db, workoutId };
   useEffect(() => () => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
+    const page = clippedPage(latest.current);
+    const text = pageText(page);
+    if (text === saved.current || text === sending.current) return;
+    const { db: client, workoutId: id } = unmountSave.current;
+    savePageRpc(client(), id, page.blocks, page.notes, page.order).catch(() => {});
   }, []);
 
   /** True while anything on the page isn't on the server yet: page edits waiting or saving, or a score on its way. */
@@ -217,15 +231,15 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   );
 
   /** Leaving the page (NotepadView's onDisappear): saves the page now and waits for every score still on its way.
-   *  False if any of it failed, so the coach stays on the page with the database's message. */
-  const saveBeforeLeaving = useCallback(async (): Promise<boolean> => {
+   *  Null when all of it is saved; otherwise the first database message, so the coach can choose to stay. */
+  const saveBeforeLeaving = useCallback(async (): Promise<string | null> => {
     const scores = [...inFlight.current];
     const results = await Promise.all([savePageNow(), ...scores]);
-    return results.every(Boolean);
+    return results.find((r) => r !== null) ?? null;
   }, [savePageNow]);
 
   /** Runs a score save or delete, counted as on its way until it settles. */
-  const track = useCallback((key: string, work: Promise<boolean>): Promise<boolean> => {
+  const track = useCallback((key: string, work: Promise<string | null>): Promise<string | null> => {
     inFlightKeys.current.set(key, (inFlightKeys.current.get(key) ?? 0) + 1);
     const done = work.finally(() => {
       inFlight.current.delete(done);
@@ -332,7 +346,7 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   }
 
   /** Shows the score at once and saves it; puts the old one back if the save fails. */
-  function save(score: NotepadScore): Promise<boolean> {
+  function save(score: NotepadScore): Promise<string | null> {
     const key = rules.spotKey({ rowerId: score.userId, rep: score.pieceIndex });
     const previous = noted.get(key);
     setNoted((m) => new Map(m).set(key, score));
@@ -340,7 +354,7 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
       try {
         await saveScore(db(), score);
         setError(null);
-        return true;
+        return null;
       } catch (e) {
         setNoted((m) => {
           const back = new Map(m);
@@ -349,7 +363,7 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
           return back;
         });
         setError(message(e));
-        return false;
+        return message(e);
       }
     })());
   }
@@ -402,11 +416,11 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
       try {
         await deleteScore(db(), workoutId, rowerId, rep);
         setError(null);
-        return true;
+        return null;
       } catch (e) {
         setNoted((m) => new Map(m).set(key, previous));
         setError(message(e));
-        return false;
+        return message(e);
       }
     })());
   }
