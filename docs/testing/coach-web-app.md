@@ -24,7 +24,8 @@ Do these once, in this order. Nothing in the sections below works until the firs
 
 1. **Allow the coach address to sign in** (section 0.1, about 3 minutes). Without it, signing in shows "redirect URL not allowed".
 2. **Run the 3.0 migration on staging** (section 3.0, about 5 minutes): `docs/migrations/2026-12-14-coach-entered-bests.sql`. Without it,
-   **Add a test score** (3.7) and the iPhone's saving of typed-in bests (3.2) fail. It is safe to run twice.
+   **Add a test score** (3.7) fails and the iPhone's **Entered by your coach** line can't appear. Bests typed in on the iPhone itself
+   still save without it. It is safe to run twice.
 3. **Which logins to use.**
    - **Coach:** your own Piero account (or any account that is a coach in a staging club). Use it for almost everything.
    - **Rower:** a second account that is in the same club and is **not** a coach. Use it for the "does the rower see it" lines and in
@@ -328,8 +329,8 @@ Between each one click **Log out** on your Profile page, or use a private (incog
 10. A day with nothing:
     - [ ] It says **Nothing on. Use Add to set a practice, a land or water session, a race or an event.**
 11. Under the month (laptop: under the month card; narrow: at the foot):
-    - [ ] **Announcements** lists those on rowers’ Feeds and those that came off in the last two weeks (checked in 5.1) and
-      is left out when there are none. **Challenges and erg events** lists those on now and coming up, and is left out when there are none
+    - [ ] **Announcements** lists those on rowers’ Feeds and those that came off in the last two weeks (checked in 5.1), is left
+      out when there are none, and says **Couldn’t load the announcements.** with **Try again** when they can't be read. **Challenges and erg events** lists those on now and coming up, and is left out when there are none
       (checked in 5.3 and 5.3b).
     - [ ] A card **Next week’s availability** with a summary, which opens Who's available.
     - [ ] **Races and events coming up** lists the next ones.
@@ -382,10 +383,12 @@ On a **laptop**:
      the first day: a red line **Repeat until a day on or after the first practice.**
 5. Click **Save**.
    - [ ] You go back to the day. The practice is there, and each following week has one until **Until**.
-   - [ ] The week the clocks change (25 Oct 2026 in London): make a weekly 06:30 practice starting Mon 19 Oct 2026 with
+   - [ ] The week the clocks change (25 Oct 2026 in London). First, so no real rower gets an alert: in the editor turn
+     **Remind rowers** off, and under **Squads** pick a squad that holds only your test rower (no such squad yet? make
+     one first in **Club** → **Squads**, section 5.2). Then make a weekly 06:30 practice starting Mon 19 Oct 2026 with
      **Until** 9 Nov 2026 (the editor lets you pick past days), then go to October and November on the Calendar. It
      starts at **06:30** on 19 Oct, 26 Oct and 2 Nov, and the week of 25 Oct shows seven separate days. Cancel the
-     series afterwards (step 8).
+     series afterwards (step 8): it is only for that one squad, so only your test rower gets **Practice cancelled**.
    - [ ] **iPhone (rower):** an alert **New practice** arrives, once, naming the coach and the practice (a series says
      it repeats every week). Tapping it opens the practice; **Available** and **Can’t** answer it. A rower outside the
      chosen squads gets no alert and no practice.
@@ -621,6 +624,12 @@ pixels. On a narrow window it is one column; check that too.
    - [ ] **Delete Norwich Autumn Head?** says it comes off everyone's calendar with every answer, with **Delete** (red)
      and **Cancel**. **Delete** takes it off; **iPhone:** gone from the rower's Calendar.
 8. Leaving the editor with a changed **Name** asks **Leave without saving?** (as 1.4, step 10).
+9. **Try again.** Turn Wi-Fi off, then open an existing race from the Calendar and click **Edit race** (or open the editor by
+   going Back and forward in the browser's history, without reloading the tab).
+   - [ ] A red message starts **Couldn’t load this.** with the reason, and a **Try again** button. Turn Wi-Fi on and click
+     **Try again**: the form fills in with the race.
+   - [ ] On a **new** race with Wi-Fi off the squads can't load: the same message and **Try again** show above the form. Type a
+     **Name**, turn Wi-Fi on and click **Try again**: the message goes and the **Name** is still there.
 
 ### 1.11 Share week: laptop, iPad and the iPhone's picture
 
@@ -683,6 +692,18 @@ them if you have no iPhone and say so). Do 2.1 to 2.5 on the **laptop** at about
 4. Boats tab → **New water session** (top right). Fill **Title**, **Date**, **Starts**, **Ends**. **Save**.
    - [ ] The session opens and saves. Press **New water session** again straight away.
    - [ ] The form is **empty** (no title or times left over from the one you just made).
+5. **Try again.** Turn Wi-Fi off and click **Boats** in the side bar (or go to another page and back).
+   - [ ] A red message starts **Couldn’t load boats.** with the reason, and a **Try again** button. Turn Wi-Fi on and click
+     **Try again**: the sessions list appears and the message goes.
+6. **Leaving a water session asks if it couldn't save.** Open a water session, change its **Title**, then turn Wi-Fi
+   **off** and click another side-bar page (for example **Calendar**).
+   - [ ] The page waits a moment, then the browser asks **Couldn’t save: …. Leave anyway?** with the reason. Click **Cancel**:
+     you stay on the water session, and a red line says **Couldn’t save the session.**
+   - [ ] Click another page again and this time **OK**: you leave, and the change isn't kept.
+   - [ ] Change the **Title** again with Wi-Fi **on** and click another page: you leave straight away with no question, and
+     coming back to the session shows the new **Title** (it saved first).
+   - [ ] With the **Title** changed and not yet saved, close the browser tab: the browser's own "leave site?" warning shows.
+     After **Save changes** (button reads **Saved ✓**), closing the tab shows no warning.
 
 ### 2.2 Crew a boat on the laptop
 
@@ -1542,6 +1563,9 @@ signed in as a rower in the same club (or the rower's own phone), with the app o
 1. **The list.** On the laptop open rowingpals.com/coach and sign in. Click **Calendar** in the sidebar.
    - [ ] Under the month, **Announcements** shows **N on rowers’ Feeds** and the same cards as the coach's iPhone Calendar;
      clicking a card opens it in the editor. The section is not there when the club has none.
+   - [ ] With Wi-Fi off when the Calendar opens (go to another page and back), the **Announcements** heading shows a red
+     **Couldn’t load the announcements.** with the reason and **Try again**. Turn Wi-Fi on and click **Try again**: the cards
+     appear (or the section goes, if there are none).
    - [ ] **Add** has an **Announcement** row (after **Mixed session**) that opens a new announcement.
 
    Now click **Announcements** in the sidebar.
