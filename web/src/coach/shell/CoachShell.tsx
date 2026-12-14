@@ -72,7 +72,7 @@ function CoachShellFrame({ name, clubName = null, clubId = null, onClubChanged, 
           <Route path="/profile" element={<ProfilePage clubName={clubName} onSignedOut={onSignedOut} />} />
           {clubId && (
             <>
-              <Route path="/" element={<ByVersion old={<NeedsYouPage />} new={<NeedsYouPageV2 />} />} />
+              <Route path="/" element={<ByVersion old={<NeedsYouPage />} new={<NeedsYouPageV2 clubId={clubId} />} />} />
               <Route path="/calendar" element={<ByVersion old={<CalendarPage clubId={clubId} />} new={<CalendarPageV2 clubId={clubId} />} />} />
               <Route path="/calendar/practice/new" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />

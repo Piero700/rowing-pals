@@ -9,9 +9,11 @@ import { ClubPageV2 } from "./ClubPageV2";
 vi.mock("../../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const svc = vi.hoisted(() => ({
   loadMyClubRole: vi.fn(), loadClubMembers: vi.fn(), verificationStatus: vi.fn(), loadClubDetails: vi.fn(), loadJoinRequests: vi.fn(),
-  loadInvitations: vi.fn(), clubInviteCode: vi.fn(), transferClubOwnership: vi.fn(), deleteClub: vi.fn(), applyForVerification: vi.fn(),
+  loadInvitations: vi.fn(), loadSquads: vi.fn(), clubInviteCode: vi.fn(), transferClubOwnership: vi.fn(), deleteClub: vi.fn(), applyForVerification: vi.fn(),
 }));
 vi.mock("../clubService", async (importActual) => ({ ...(await importActual<typeof import("../clubService")>()), ...svc }));
+const coachSvc = vi.hoisted(() => ({ loadSquadCoaches: vi.fn(), loadFollowUps: vi.fn(), setSquadCoaches: vi.fn() }));
+vi.mock("../coachingTeamService", () => coachSvc);
 vi.mock("../SquadsSection", () => ({ SquadsSection: () => <p>squads stub</p> }));
 vi.mock("../SeasonSection", () => ({ SeasonSection: () => <p>season stub</p> }));
 vi.mock("../ChallengesSection", () => ({ ChallengesSection: () => <p>challenges stub</p> }));
@@ -30,6 +32,10 @@ beforeEach(() => {
   svc.loadInvitations.mockResolvedValue([]);
   svc.clubInviteCode.mockResolvedValue("AB12CD34");
   svc.transferClubOwnership.mockResolvedValue(undefined);
+  svc.loadSquads.mockResolvedValue([]);
+  coachSvc.loadSquadCoaches.mockResolvedValue(new Map());
+  coachSvc.loadFollowUps.mockResolvedValue(new Map());
+  coachSvc.setSquadCoaches.mockResolvedValue(undefined);
   svc.deleteClub.mockResolvedValue(undefined);
 });
 
@@ -155,5 +161,71 @@ describe("ownerActions prop", () => {
     expect(await screen.findByRole("heading", { name: "Ownership" })).toBeInTheDocument();
     render(<ClubDetailsSection clubId="c-1" />);
     expect(await screen.findByRole("region", { name: "Verification" })).toBeInTheDocument();
+  });
+});
+
+describe("Squad coaches in the Squads card", () => {
+  const squads = [{ id: "s1", name: "Seniors", memberIds: [] }, { id: "s2", name: "Novices", memberIds: [] }];
+  const sam = { ...joe, id: "u-sam", displayName: "Sam Lee", role: "member" as const };
+  const squadsCard = () => document.getElementById("squads") as HTMLElement;
+
+  it("anOwnerSeesEachSquadsCoachesAndCanEditThemThroughTheDialog", async () => {
+    svc.loadSquads.mockResolvedValue(squads);
+    svc.loadClubMembers.mockResolvedValue([joe, ines, sam]);
+    coachSvc.loadSquadCoaches.mockResolvedValue(new Map([["s1", ["u-sam", "u-gone"]]]));
+    open();
+    const card = squadsCard();
+    expect(await within(card).findByText("Sam Lee")).toBeInTheDocument();
+    expect(within(card).getByText("No coaches yet")).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole("button", { name: "Coaches of Seniors" }));
+    const dialog = screen.getByRole("dialog", { name: "Coaches of Seniors" });
+    expect(within(dialog).getByRole("checkbox", { name: "Sam Lee" })).toBeChecked();
+    expect(within(dialog).getByRole("checkbox", { name: joe.displayName })).not.toBeChecked();
+    expect(within(dialog).queryByRole("checkbox", { name: ines.displayName })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: joe.displayName }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    // Someone stored for the squad who isn't a coach now is kept, not dropped.
+    await waitFor(() => expect(coachSvc.setSquadCoaches).toHaveBeenCalledWith(expect.anything(), "s1", ["u-sam", joe.id, "u-gone"]));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Coaches of Seniors" })).toBeNull());
+  });
+
+  it("aCoOwnerCanEditToo", async () => {
+    svc.loadMyClubRole.mockResolvedValue({ id: ines.id, role: "co_owner" });
+    svc.loadSquads.mockResolvedValue(squads);
+    svc.loadClubMembers.mockResolvedValue([joe, ines]);
+    open();
+    expect(await within(squadsCard()).findByRole("button", { name: "Coaches of Novices" })).toBeInTheDocument();
+  });
+
+  it("anAdminOrCoachReadsTheNamesWithNoEditControl", async () => {
+    svc.loadMyClubRole.mockResolvedValue({ id: marcus.id, role: "admin" });
+    svc.loadSquads.mockResolvedValue(squads);
+    svc.loadClubMembers.mockResolvedValue([joe, marcus]);
+    coachSvc.loadSquadCoaches.mockResolvedValue(new Map([["s2", [joe.id]]]));
+    open();
+    expect(await within(squadsCard()).findByText(joe.displayName)).toBeInTheDocument();
+    expect(within(squadsCard()).queryByRole("button", { name: /^Coaches of/ })).toBeNull();
+  });
+
+  it("aFailedSaveKeepsTheDialogOpenWithTheMessage", async () => {
+    svc.loadSquads.mockResolvedValue(squads);
+    svc.loadClubMembers.mockResolvedValue([joe]);
+    coachSvc.setSquadCoaches.mockRejectedValue(new Error("This needs the latest database update. Ask the club owner to run it."));
+    open();
+    fireEvent.click(await within(squadsCard()).findByRole("button", { name: "Coaches of Seniors" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("latest database update");
+  });
+
+  it("escapeClosesTheDialogAndFocusReturnsToTheButton", async () => {
+    svc.loadSquads.mockResolvedValue(squads);
+    svc.loadClubMembers.mockResolvedValue([joe]);
+    open();
+    const button = await within(squadsCard()).findByRole("button", { name: "Coaches of Seniors" });
+    button.focus();
+    fireEvent.click(button);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(button).toHaveFocus();
   });
 });

@@ -7024,3 +7024,38 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Coach and Squad filters, assigned follow-ups and squad coaches (decision 125, spec section 9). */
+.coach-v2 .cf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.coach-v2 .cf-prompt {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.coach-v2 .ny-assign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+}
+
+.coach-v2 .ny-assigned {
+  color: var(--accent-brand);
+  font-size: var(--font-subhead);
+}
+
+.coach-v2 .ny-assign .cal-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.coach-v2 .squad-coaches {
+  margin-top: var(--space-3);
+}

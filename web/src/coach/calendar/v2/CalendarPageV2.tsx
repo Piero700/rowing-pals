@@ -5,6 +5,10 @@ import { getSupabase } from "../../../lib/supabase";
 import { addDays, dayText, parseDay, time, weekStart } from "../../rules/calendarRules";
 import type { ClubMember } from "../../rules/calendarTypes";
 import { startOfDay } from "../../rules/dates";
+import { CoachFilterBar } from "../../shared/CoachFilterBar";
+import { filterPractices, resolveFilter, squadsInView } from "../../shared/coachFilter";
+import { useCoachFilter } from "../../shared/useCoachFilter";
+import { useCoachingTeam } from "../../shared/useCoachingTeam";
 import { ListPanel } from "../../shell/ListPanel";
 import { useWindowWidth } from "../../shell/useWindowWidth";
 import { PANEL_OVERLAY_PX } from "../../tokens";
@@ -75,11 +79,25 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
     };
   }, [client, clubId, monthKey, now, tries]);
 
+  // The Coach and Squad filter: practices for other squads drop out (whole-club ones stay), and so do the water sessions
+  // that belonged to a practice that dropped out, which would otherwise stand alone.
+  const team = useCoachingTeam(clubId, client);
+  const [coachFilter, setCoachFilter] = useCoachFilter();
+  const effective = resolveFilter(coachFilter, team.coaches.map((c) => c.id), team.squads.map((x) => x.id), team.ready);
+  const inView = squadsInView(effective, team.squadCoaches, team.myId);
+  const shown = useMemo<MonthData | null>(() => {
+    if (!data || inView === null) return data;
+    const practices = filterPractices(data.practices, inView);
+    const kept = new Set(practices.map((p) => p.id));
+    const dropped = new Set(data.practices.filter((p) => !kept.has(p.id)).map((p) => p.id));
+    return { ...data, practices, waterSessions: data.waterSessions.filter((w) => w.practiceId === null || !dropped.has(w.practiceId)) };
+  }, [data, inView]);
+
   const goTo = (day: Date) => navigate(links.day(day));
   const startsOn = data?.weekStartsOn ?? "monday";
   const openWeek = weekStart(selected, startsOn);
   const openWeekTime = openWeek.getTime();
-  const days = useMemo(() => (data ? weekAgenda(new Date(openWeekTime), data, today, members) : []), [data, openWeekTime, today, members]);
+  const days = useMemo(() => (shown ? weekAgenda(new Date(openWeekTime), shown, today, members) : []), [shown, openWeekTime, today, members]);
   const next = useMemo(() => nextSessionId(days, now ?? new Date()), [days, now]);
   const pickedId = query.get("session") ?? next;
 
@@ -101,7 +119,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
   };
 
   const linesOn = (day: Date): string[] =>
-    data ? sessionsOnDay(day, data, members).filter((s) => !s.cancelled).map((s) =>
+    shown ? sessionsOnDay(day, shown, members).filter((s) => !s.cancelled).map((s) =>
       [s.start ? time(s.start) : null, s.title, s.asksAvailability ? `✓${s.coming}` : null].filter(Boolean).join(" ")) : [];
 
   // The panel shows the session picked in the address; an editor opened from the Calendar's address takes its place.
@@ -140,7 +158,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
       {!data && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
       {data && view === "week" && <WeekAgenda days={days} selectedId={pickedId} onPick={pick} />}
       {data && view === "month" && (
-        <MonthCard data={data} month={month} selected={selected} today={today} onSelect={goTo} onMonth={showMonth} linesOn={linesOn} />
+        <MonthCard data={shown ?? data} month={month} selected={selected} today={today} onSelect={goTo} onMonth={showMonth} linesOn={linesOn} />
       )}
       <BelowMonth clubId={clubId} client={client} now={now} data={data} nextWeek={nextWeek} today={today} />
     </>
@@ -166,6 +184,10 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
           <AddMenu day={selected} />
         </div>
       </div>
+      <CoachFilterBar
+        filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={team.squads.map((x) => ({ id: x.id, name: x.name }))}
+        squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
+      />
       <ListPanel list={list} panel={editor ?? sessionPanel} panelLabel="Session" onClose={closePanel} />
     </section>
   );

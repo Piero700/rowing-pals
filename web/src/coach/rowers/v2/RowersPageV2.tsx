@@ -12,6 +12,10 @@ import { type PredictionRunner, usePredictions } from "../../predictions/usePred
 import type { WeekStart } from "../../rules/calendarRules";
 import type { NextWeekData } from "../../calendar/calendarTypes";
 import { startOfDay } from "../../rules/dates";
+import { CoachFilterBar } from "../../shared/CoachFilterBar";
+import { filterRowers, resolveFilter, squadsInView } from "../../shared/coachFilter";
+import { useCoachFilter } from "../../shared/useCoachFilter";
+import { useCoachingTeam } from "../../shared/useCoachingTeam";
 import { ListPanel } from "../../shell/ListPanel";
 import { AddTestScoreDialog } from "../AddTestScoreDialog";
 import { makeRower } from "../makeRower";
@@ -46,7 +50,8 @@ export function RowersPageV2(
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  const [squad, setSquad] = useState<string | null>(null);
+  const team = useCoachingTeam(clubId, client);
+  const [coachFilter, setCoachFilter] = useCoachFilter();
   const [sort, setSort] = useState<RosterSortState>({ by: "name", dir: "asc" });
 
   useEffect(() => {
@@ -105,12 +110,10 @@ export function RowersPageV2(
   }, [loaded, holding, predictions, period, asOf]);
 
   const squads = loaded?.compare.data.squads ?? [];
-  // A squad that's gone drops back to everyone.
-  const activeSquad = squad !== null && squads.some((s) => s.id === squad) ? squad : null;
-  const rows = useMemo(
-    () => sortRoster(allRows.filter((r) => activeSquad === null || r.squadIds.includes(activeSquad)), sort.by, sort.dir),
-    [allRows, activeSquad, sort],
-  );
+  // A coach or squad that's gone from the address drops back to everyone.
+  const effective = resolveFilter(coachFilter, team.coaches.map((c) => c.id), squads.map((x) => x.id), team.ready);
+  const view = squadsInView(effective, team.squadCoaches, team.myId);
+  const rows = useMemo(() => sortRoster(filterRowers(allRows, view), sort.by, sort.dir), [allRows, view, sort]);
 
   const onSort = (column: RosterColumn) =>
     setSort((s) => (s.by === column ? { by: column, dir: s.dir === "asc" ? "desc" : "asc" } : { by: column, dir: firstDirection(column) }));
@@ -131,18 +134,13 @@ export function RowersPageV2(
       {holding && <p className="cal-note" aria-busy="true">Working out predictions…</p>}
       {loaded && !holding && (
         <>
-          {squads.length > 0 && (
-            <label className="cmp-field">
-              <span className="cmp-field-label">Squad</span>
-              <select className="cmp-select" aria-label="Squad" value={activeSquad ?? ""} onChange={(e) => setSquad(e.target.value || null)}>
-                <option value="">All squads</option>
-                {squads.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-            </label>
-          )}
+          <CoachFilterBar
+            filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={squads.map((x) => ({ id: x.id, name: x.name }))}
+            squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
+          />
           {predictionError && <p className="cal-error" role="alert">{`Predictions couldn’t be worked out. ${predictionError}`}</p>}
           {rows.length === 0 ? (
-            <p className="cal-note">{activeSquad === null ? "Nobody who rows is in your club yet." : "Nobody is in this squad yet."}</p>
+            <p className="cal-note">{view === null ? "Nobody who rows is in your club yet." : "Nobody is in these squads yet."}</p>
           ) : (
             <RosterTable rows={rows} sort={sort} onSort={onSort} selectedId={openId || null} answersLoaded={loaded.nextWeek !== null} />
           )}

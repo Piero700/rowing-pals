@@ -17,6 +17,11 @@ vi.mock("../calendarService", () => ({
   loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
   loadMembers: (...a: unknown[]) => loadMembers(...a),
 }));
+const team = vi.hoisted(() => ({
+  loadMyClubRole: vi.fn(), loadClubMembers: vi.fn(), loadSquads: vi.fn(), loadSquadCoaches: vi.fn(), loadFollowUps: vi.fn(),
+}));
+vi.mock("../../club/clubService", () => ({ loadMyClubRole: team.loadMyClubRole, loadClubMembers: team.loadClubMembers, loadSquads: team.loadSquads }));
+vi.mock("../../club/coachingTeamService", () => ({ loadSquadCoaches: team.loadSquadCoaches, loadFollowUps: team.loadFollowUps }));
 vi.mock("../../announcements/announcementService", () => ({
   loadAnnouncements: async () => [{ id: "a1", clubId: "c-1", heading: "Kit day", message: null, expiresAt: new Date(2027, 0, 1), createdBy: "u-1", createdAt: new Date(2026, 11, 1) }],
   loadAuthorNames: async () => ({ "u-1": "Sarah Lin" }),
@@ -65,6 +70,12 @@ beforeEach(() => {
   loadNextWeek.mockReset();
   loadMembers.mockReset();
   loadMembers.mockResolvedValue([]);
+  for (const fn of Object.values(team)) fn.mockReset();
+  team.loadMyClubRole.mockResolvedValue({ id: "u-me", role: "owner" });
+  team.loadClubMembers.mockResolvedValue([{ id: "u-me", displayName: "Me Coach", isCoach: true }, { id: "u-sam", displayName: "Sam", isCoach: true }]);
+  team.loadSquads.mockResolvedValue([{ id: "s1", name: "Seniors", memberIds: [] }, { id: "s2", name: "Novices", memberIds: [] }]);
+  team.loadSquadCoaches.mockResolvedValue(new Map());
+  team.loadFollowUps.mockResolvedValue(new Map());
 });
 
 describe("CalendarPageV2", () => {
@@ -224,5 +235,51 @@ describe("CalendarPageV2", () => {
     expect(row).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     withWidth(1024);
+  });
+
+  describe("coach and squad filters", () => {
+    const sessions = () => {
+      const erg = practice(at(2026, 12, 4, 18, 0), { title: "Erg", squadIds: ["s1"] });
+      const water = practice(at(2026, 12, 4, 19, 0), { title: "Water", squadIds: ["s2"] });
+      const club = practice(at(2026, 12, 4, 20, 0), { title: "Club run", squadIds: [] });
+      return { ...emptyMonth(), practices: [erg, water, club] };
+    };
+    const rowFor = (name: string) => screen.queryByRole("button", { name: new RegExp(name) });
+
+    it("aSquadNarrowsToItsPracticesAndKeepsWholeClubOnes", async () => {
+      await open(sessions(), "new", "/calendar/2026-12-04?squad=s1");
+      expect(await screen.findByRole("button", { name: /Erg/ })).toBeInTheDocument();
+      expect(rowFor("Club run")).not.toBeNull();
+      expect(rowFor("Water")).toBeNull();
+    });
+
+    it("coachMeUsesTheSquadsILookAfter", async () => {
+      team.loadSquadCoaches.mockResolvedValue(new Map([["s2", ["u-me"]], ["s1", ["u-sam"]]]));
+      await open(sessions(), "new", "/calendar/2026-12-04?coach=me");
+      await waitFor(() => expect(rowFor("Erg")).toBeNull());
+      expect(rowFor("Water")).not.toBeNull();
+      expect(rowFor("Club run")).not.toBeNull();
+    });
+
+    it("coachMeWithNoSquadCoachesShowsEverythingAndThePrompt", async () => {
+      await open(sessions(), "new", "/calendar/2026-12-04?coach=me");
+      expect(await screen.findByRole("link", { name: "Club → Squads" })).toHaveAttribute("href", "/club#squads");
+      expect(rowFor("Erg")).not.toBeNull();
+      expect(rowFor("Water")).not.toBeNull();
+    });
+
+    it("changingTheSquadPushesAndKeepsTheOtherParams", async () => {
+      const m = sessions();
+      await open(m, "new", `/calendar/2026-12-04?session=${m.practices[0].id}&version=new`);
+      await screen.findByRole("option", { name: "Seniors" });
+      fireEvent.change(screen.getByRole("combobox", { name: "Squad" }), { target: { value: "s2" } });
+      expect(screen.getByTestId("where")).toHaveTextContent(`session=${m.practices[0].id}&version=new&squad=s2`);
+      await waitFor(() => expect(rowFor("Erg")).toBeNull());
+    });
+
+    it("theOldVersionHasNoFilterBar", async () => {
+      await open(sessions(), "old");
+      expect(screen.queryByRole("combobox", { name: "Squad" })).toBeNull();
+    });
   });
 });

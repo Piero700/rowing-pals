@@ -21,6 +21,9 @@ vi.mock("../../calendar/calendarService", () => ({
   loadWeekStart: (...a: unknown[]) => loadWeekStart(...a),
   loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
 }));
+const team = vi.hoisted(() => ({ loadMyClubRole: vi.fn(), loadClubMembers: vi.fn(), loadSquads: vi.fn(), loadSquadCoaches: vi.fn(), loadFollowUps: vi.fn() }));
+vi.mock("../../club/clubService", () => ({ loadMyClubRole: team.loadMyClubRole, loadClubMembers: team.loadClubMembers, loadSquads: team.loadSquads }));
+vi.mock("../../club/coachingTeamService", () => ({ loadSquadCoaches: team.loadSquadCoaches, loadFollowUps: team.loadFollowUps }));
 vi.mock("../rowersService", () => ({ rosterAttendance: async () => new Map() }));
 vi.mock("./RowerPageV2", () => ({ RowerPageV2: ({ rower }: { rower: { displayName: string } }) => <p>{`Rower page for ${rower.displayName}`}</p> }));
 
@@ -78,6 +81,12 @@ function open(
 const rowNames = () => screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("link")[0].textContent);
 
 beforeEach(() => {
+  for (const fn of Object.values(team)) fn.mockReset();
+  team.loadMyClubRole.mockResolvedValue({ id: "u-me", role: "owner" });
+  team.loadClubMembers.mockResolvedValue([{ id: "u-me", displayName: "Me Coach", isCoach: true }, { id: "u-sam", displayName: "Sam", isCoach: true }]);
+  team.loadSquads.mockResolvedValue([]);
+  team.loadSquadCoaches.mockResolvedValue(new Map());
+  team.loadFollowUps.mockResolvedValue(new Map());
   loadWeekStart.mockReset().mockResolvedValue("monday");
   loadCompare.mockReset();
   loadNextWeek.mockReset();
@@ -146,6 +155,46 @@ describe("RowersPageV2", () => {
     await screen.findByRole("table");
     fireEvent.change(screen.getByRole("combobox", { name: "Squad" }), { target: { value: "q2" } });
     await waitFor(() => expect(rowNames()).toEqual(["Ben Brook"]));
+  });
+
+  test("theSquadFilterIsInTheAddressAndKeepsOtherParams", async () => {
+    open("new", "/rowers?foo=1");
+    await screen.findByRole("table");
+    fireEvent.change(screen.getByRole("combobox", { name: "Squad" }), { target: { value: "q1" } });
+    expect(screen.getByTestId("where")).toHaveTextContent("/rowers?foo=1&squad=q1");
+    await waitFor(() => expect(rowNames()).toEqual(["Ann Archer"]));
+  });
+
+  test("anAddressWithASquadOpensFilteredAndASquadThatIsGoneReadsAsAll", async () => {
+    open("new", "/rowers?squad=q2");
+    await screen.findByRole("table");
+    await waitFor(() => expect(rowNames()).toEqual(["Ben Brook"]));
+    cleanup();
+    open("new", "/rowers?squad=gone");
+    await screen.findByRole("table");
+    expect(rowNames()).toHaveLength(2);
+  });
+
+  test("coachMeNarrowsToMySquadsAndWithNoLinksShowsEveryoneAndThePrompt", async () => {
+    team.loadSquadCoaches.mockResolvedValue(new Map([["q1", ["u-sam"]], ["q2", ["u-me"]]]));
+    open("new", "/rowers?coach=me");
+    await screen.findByRole("table");
+    await waitFor(() => expect(rowNames()).toEqual(["Ben Brook"]));
+    cleanup();
+    team.loadSquadCoaches.mockResolvedValue(new Map());
+    open("new", "/rowers?coach=me");
+    await screen.findByRole("table");
+    expect(await screen.findByRole("link", { name: "Club → Squads" })).toHaveAttribute("href", "/club#squads");
+    expect(rowNames()).toHaveLength(2);
+  });
+
+  test("aNamedCoachNarrowsToThatCoachsSquads", async () => {
+    team.loadSquadCoaches.mockResolvedValue(new Map([["q1", ["u-sam"]], ["q2", ["u-me"]]]));
+    open("new", "/rowers");
+    await screen.findByRole("table");
+    await screen.findByRole("option", { name: "Sam" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Coach" }), { target: { value: "u-sam" } });
+    await waitFor(() => expect(rowNames()).toEqual(["Ann Archer"]));
   });
 
   test("anAddressForARowerOpensThePanelOnLoad", async () => {

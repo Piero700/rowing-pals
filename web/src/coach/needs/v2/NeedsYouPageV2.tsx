@@ -1,5 +1,7 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { getSupabase } from "../../../lib/supabase";
 import { AddMenu } from "../../calendar/AddMenu";
 import { CalIcon } from "../../calendar/CalIcons";
 import { links } from "../../calendar/calendarLinks";
@@ -11,11 +13,55 @@ import { useNeedsYou } from "../NeedsYouContext";
 import { FixButton, TotalCard } from "../NeedsYouPage";
 import { FILTERS, linesFor, nextWeekDays, squadSize, totals, type FilterId, type NeedLine } from "../needsYouRules";
 import { remindAllLink } from "../remind";
+import { assignFollowUp, clearFollowUp, type FollowUpAssignment } from "../../club/coachingTeamService";
+import { CoachFilterBar } from "../../shared/CoachFilterBar";
+import { filterLines, resolveFilter, squadsInView } from "../../shared/coachFilter";
+import { useCoachFilter } from "../../shared/useCoachFilter";
+import { useCoachingTeam, type CoachingTeam } from "../../shared/useCoachingTeam";
 
 /** What the ✓ does, said in full: it only hides the line. */
 const HIDE_TIP = "Hides this line on this browser until tomorrow; it doesn't fix it";
 
-function LineRowV2({ line, today, expanded, onToggle, onClear }: { line: NeedLine; today: Date; expanded: boolean; onToggle: () => void; onClear: () => void }) {
+/** Who a follow-up is assigned to, in words. Someone who isn't a coach now is still named, and said to be. */
+function assignedText(a: FollowUpAssignment, team: CoachingTeam): string {
+  if (team.myId !== "" && a.coachId === team.myId) return "Assigned to you";
+  const name = team.people.get(a.coachId) ?? "someone";
+  return team.coaches.some((c) => c.id === a.coachId) ? `Assigned to ${name}` : `Assigned to ${name} (no longer a coach)`;
+}
+
+interface Assignment {
+  value: FollowUpAssignment | undefined;
+  team: CoachingTeam;
+  error: string | null;
+  onAssign: (coachId: string) => void;
+  onClear: () => void;
+}
+
+/** What assigning a line looks like: who has it, "Assign to…" and "Unassign" for owners and co-owners, "Clear" for the assignee. */
+function AssignRow({ line, assignment: { value, team, error, onAssign, onClear } }: { line: NeedLine; assignment: Assignment }) {
+  const mine = value !== undefined && team.myId !== "" && value.coachId === team.myId;
+  if (!value && !team.canManage) return null;
+  return (
+    <div className="ny-assign">
+      {value && <span className="ny-assigned">{assignedText(value, team)}</span>}
+      {team.canManage && (
+        <select className="cmp-select ny-assign-select" aria-label={`Assign ${line.name} to…`} value="" onChange={(e) => e.target.value !== "" && onAssign(e.target.value)}>
+          <option value="">Assign to…</option>
+          {team.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      )}
+      {value && team.canManage && (
+        <button type="button" className="cal-text-button" aria-label={`Unassign ${line.name}`} onClick={onClear}>Unassign</button>
+      )}
+      {mine && !team.canManage && (
+        <button type="button" className="cal-text-button" aria-label={`Clear assignment for ${line.name}`} onClick={onClear}>Clear</button>
+      )}
+      {error && <p className="cal-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function LineRowV2({ line, today, expanded, onToggle, onClear, assignment }: { line: NeedLine; today: Date; expanded: boolean; onToggle: () => void; onClear: () => void; assignment: Assignment }) {
   const { when, since } = lineContext(line, today);
   const hideNote = useId();
   const context = [when, since].filter((part): part is string => part !== null).join(" · ");
@@ -35,6 +81,7 @@ function LineRowV2({ line, today, expanded, onToggle, onClear }: { line: NeedLin
         <button type="button" className="ny-tick ny-tick-hide" title={HIDE_TIP} aria-describedby={hideNote} onClick={onClear}>Hide until tomorrow</button>
         <span id={hideNote} className="coach-visually-hidden">{HIDE_TIP}</span>
       </div>
+      <AssignRow line={line} assignment={assignment} />
       {expanded && line.facts.length > 0 && (
         <dl className="ny-facts">
           {line.facts.map((f) => (
@@ -50,9 +97,12 @@ function LineRowV2({ line, today, expanded, onToggle, onClear }: { line: NeedLin
 }
 
 /** Needs you in the new version: today's content in the wide layout, each line saying when its session is and since when
- * it has been open, and a ✓ that says what it does. Filters and assignees come later. */
-export function NeedsYouPageV2() {
+ * it has been open, and a ✓ that says what it does. The Coach and Squad filters narrow the lines; owners and co-owners assign a line to a coach. */
+export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: SupabaseClient } = {}) {
   const needs = useNeedsYou();
+  const team = useCoachingTeam(clubId, client);
+  const [coachFilter, setCoachFilter] = useCoachFilter();
+  const [assignError, setAssignError] = useState<{ key: string; message: string } | null>(null);
   const { data, error, today, open, done, refresh, progress } = needs;
   const [filter, setFilter] = useState<FilterId>("all");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -62,7 +112,30 @@ export function NeedsYouPageV2() {
     if (hadData.current) refresh();
   }, [refresh]);
 
-  const shown = open ? linesFor(open, filter) : [];
+  const effective = resolveFilter(coachFilter, team.coaches.map((c) => c.id), team.squads.map((x) => x.id), team.ready);
+  const view = squadsInView(effective, team.squadCoaches, team.myId);
+  // Today's lines are the only ones an assignment can show on: one whose cause is fixed has no line, so it isn't shown.
+  const assignedTo = (line: NeedLine) => team.followUps.get(line.key);
+  const assignedToMe = (line: NeedLine) => team.myId !== "" && assignedTo(line)?.coachId === team.myId;
+  const scoped = (() => {
+    if (!open) return [];
+    const inView = new Set(filterLines(open, view, team.squadsOf));
+    // A line assigned to you stays in your list unless you narrowed it to a squad yourself.
+    const kept = open.filter((l) => inView.has(l) || (effective.squad === "all" && assignedToMe(l)));
+    return [...kept.filter(assignedToMe), ...kept.filter((l) => !assignedToMe(l))];
+  })();
+  const shown = linesFor(scoped, filter);
+
+  async function change(line: NeedLine, write: (sb: SupabaseClient) => Promise<void>) {
+    if (!clubId) return;
+    setAssignError(null);
+    try {
+      await write(client ?? getSupabase());
+      team.reload();
+    } catch (e) {
+      setAssignError({ key: line.key, message: e instanceof Error && e.message ? e.message : "Couldn’t save that." });
+    }
+  }
   const squad = data ? squadSize(data) : 0;
   const days = data ? nextWeekDays(data, today) : [];
   const monday = data ? addDays(weekStart(today, data.weekStartsOn), 7) : null;
@@ -83,6 +156,10 @@ export function NeedsYouPageV2() {
         </Link>
         <AddMenu day={today} />
       </header>
+      <CoachFilterBar
+        filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={team.squads.map((x) => ({ id: x.id, name: x.name }))}
+        squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
+      />
 
       {error && (
         <div className="cal-error-row">
@@ -106,7 +183,7 @@ export function NeedsYouPageV2() {
               <div className="ny-chips" role="group" aria-label="Show">
                 {FILTERS.filter((f) => f.live).map((f) => (
                   <button key={f.id} type="button" className={filter === f.id ? "ny-chip ny-chip-on" : "ny-chip"} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
-                    {f.label} · <span className="num">{f.id === "notImproving" && progress.status === "loading" ? "…" : f.id === "notImproving" && progress.status === "failed" ? "—" : linesFor(open, f.id).length}</span>
+                    {f.label} · <span className="num">{f.id === "notImproving" && progress.status === "loading" ? "…" : f.id === "notImproving" && progress.status === "failed" ? "—" : linesFor(scoped, f.id).length}</span>
                   </button>
                 ))}
               </div>
@@ -123,6 +200,11 @@ export function NeedsYouPageV2() {
                         key={line.key} line={line} today={today} expanded={expanded === line.key}
                         onToggle={() => setExpanded(expanded === line.key ? null : line.key)}
                         onClear={() => needs.clear(line)}
+                        assignment={{
+                          value: assignedTo(line), team, error: assignError?.key === line.key ? assignError.message : null,
+                          onAssign: (coachId) => void change(line, (sb) => assignFollowUp(sb, clubId ?? "", line.key, coachId)),
+                          onClear: () => void change(line, (sb) => clearFollowUp(sb, clubId ?? "", line.key)),
+                        }}
                       />
                     ))}
                   </ul>

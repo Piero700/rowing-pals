@@ -9,6 +9,7 @@ import { SeasonSection } from "../SeasonSection";
 import { SquadsSection } from "../SquadsSection";
 import { loadClubMembers, loadMyClubRole, type ClubPerson } from "../clubService";
 import { OwnerOnlyCard } from "./OwnerOnlyCard";
+import { SquadCoachesList } from "./SquadCoachesList";
 
 const SECTIONS = [
   { id: "details", label: "Details" },
@@ -68,6 +69,7 @@ export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged 
           <section id="squads" className="club-card" aria-labelledby="club-squads-heading">
             <h2 id="club-squads-heading" className="pe-heading">Squads</h2>
             <SquadsSection clubId={clubId} />
+            <SquadCoachesList clubId={clubId} />
           </section>
           <section id="members" className="club-card" aria-labelledby="club-members-heading">
             <h2 id="club-members-heading" className="pe-heading">Members and roles</h2>
