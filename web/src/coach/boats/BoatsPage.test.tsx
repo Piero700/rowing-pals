@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { createMemoryRouter, Link, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, water } from "../rules/testFixtures";
 import { BoatsPage } from "./BoatsPage";
@@ -31,11 +31,8 @@ function Where() {
   return <><div data-testid="where">{l.pathname + l.search}</div><Link to="/boats/new?day=2026-12-20">Another on the 20th</Link></>;
 }
 function open(path = "/boats") {
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes><Route path="/boats/*" element={<><BoatsPage clubId="c-1" now={NOW} /><Where /></>} /></Routes>
-    </MemoryRouter>,
-  );
+  const router = createMemoryRouter([{ path: "/boats/*", element: <><BoatsPage clubId="c-1" now={NOW} /><Where /></> }], { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
 }
 
 beforeEach(() => {

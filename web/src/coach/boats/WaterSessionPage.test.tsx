@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { createMemoryRouter, Link, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, practice, water } from "../rules/testFixtures";
 import { boat, member, savedBoat } from "./boatFixtures";
@@ -23,13 +23,10 @@ function Where() {
   return <div data-testid="where">{l.pathname + l.search}</div>;
 }
 function mount(props: Partial<WaterSessionPageProps> = {}) {
-  return render(
-    <MemoryRouter initialEntries={["/boats/x"]}>
-      <Routes>
-        <Route path="*" element={<><WaterSessionPage clubId="c-1" sessionId={null} {...props} /><Where /></>} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  const router = createMemoryRouter([
+    { path: "*", element: <><WaterSessionPage clubId="c-1" sessionId={null} {...props} /><Where /><Link to="/elsewhere">Elsewhere</Link></> },
+  ], { initialEntries: ["/boats/x"] });
+  return render(<RouterProvider router={router} />);
 }
 async function ready() {
   await screen.findByLabelText("Title");
@@ -303,6 +300,74 @@ describe("an existing water session", () => {
     view.unmount();
     await act(async () => {});
     expect(svc.saveWaterSession).not.toHaveBeenCalled();
+  });
+
+  describe("leaving to another page", () => {
+    const leave = () => fireEvent.click(screen.getByRole("link", { name: "Elsewhere" }));
+
+    it("aSuccessfulSaveLeavesWithoutAsking", async () => {
+      const confirm = vi.spyOn(window, "confirm");
+      mount({ sessionId: "ws-1" });
+      await ready();
+      type("Title", "Evening row");
+      leave();
+      await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/elsewhere"));
+      expect(svc.saveWaterSession).toHaveBeenCalledTimes(1);
+      expect(confirm).not.toHaveBeenCalled();
+      confirm.mockRestore();
+    });
+
+    it("aFailedSaveAsksBeforeLeaving", async () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+      svc.saveWaterSession.mockRejectedValue(new Error("offline"));
+      mount({ sessionId: "ws-1" });
+      await ready();
+      type("Title", "Evening row");
+      leave();
+      await waitFor(() => expect(confirm).toHaveBeenCalledWith("Couldn’t save: offline. Leave anyway?"));
+      expect(screen.getByTestId("where")).toHaveTextContent("/boats/x");
+      expect(await screen.findByText("Couldn’t save the session. offline")).toBeInTheDocument();
+      confirm.mockReturnValue(true);
+      leave();
+      await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/elsewhere"));
+      confirm.mockRestore();
+    });
+
+    it("anUnchangedPageLeavesAtOnce", async () => {
+      const confirm = vi.spyOn(window, "confirm");
+      mount({ sessionId: "ws-1" });
+      await ready();
+      leave();
+      await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/elsewhere"));
+      expect(svc.saveWaterSession).not.toHaveBeenCalled();
+      expect(confirm).not.toHaveBeenCalled();
+      confirm.mockRestore();
+    });
+  });
+
+  describe("closing the tab", () => {
+    const closing = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    it("aDirtyPageWarns", async () => {
+      mount({ sessionId: "ws-1" });
+      await ready();
+      expect(closing()).toBe(false);
+      type("Title", "Evening row");
+      expect(closing()).toBe(true);
+    });
+
+    it("aSavedPageDoesNotWarn", async () => {
+      mount({ sessionId: "ws-1" });
+      await ready();
+      type("Title", "Evening row");
+      fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+      await screen.findByRole("button", { name: "Saved ✓" });
+      expect(closing()).toBe(false);
+    });
   });
 
   it("aFailedLoadOffersTryAgain", async () => {

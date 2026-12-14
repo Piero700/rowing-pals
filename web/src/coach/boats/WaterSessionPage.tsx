@@ -14,6 +14,7 @@ import { AddBoatDialog } from "./AddBoatDialog";
 import { BoatTile } from "./BoatTile";
 import { boatsSummary } from "./boatsModel";
 import { useWaterSession } from "./useWaterSession";
+import { useWaterSessionLeave } from "./useWaterSessionLeave";
 import type { Seed } from "./useWaterSession";
 import { endRange, endsAt, exampleAlert, hasTitle, sendTitle, startsAt, unsentRowers, withStart } from "./waterSessionModel";
 
@@ -37,6 +38,7 @@ const NO_SEED: Seed = { day: null, practiceId: null, eventId: null };
 export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, withIds = [], onChanged, onCreated, onExisting, openBoatId = null }: WaterSessionPageProps) {
   const navigate = useNavigate();
   const s = useWaterSession({ clubId, client, sessionId, seed, onChanged, onCreated, onExisting });
+  useWaterSessionLeave(s);
   const [adding, setAdding] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
   const [boatToDelete, setBoatToDelete] = useState<{ id: string; name: string } | null>(null);

@@ -65,6 +65,8 @@ export function useWaterSession(args: UseWaterSessionArgs) {
   const mounted = useRef(true);
   const deleted = useRef(false);
   const inFlight = useRef<Promise<unknown> | null>(null);
+  const failure = useRef<string | null>(null);
+  const ownNavigation = useRef(false);
   const [tries, setTries] = useState(0);
   const loadedRef = useRef(false);
   loadedRef.current = loaded;
@@ -160,7 +162,9 @@ export function useWaterSession(args: UseWaterSessionArgs) {
   const ensureSaved = useCallback(async (): Promise<string | null> => {
     while (inFlight.current) await inFlight.current.catch(() => undefined);
     const f = formRef.current;
+    failure.current = null;
     if (!hasTitle(f)) {
+      failure.current = NO_TITLE;
       setError(NO_TITLE);
       return null;
     }
@@ -180,9 +184,18 @@ export function useWaterSession(args: UseWaterSessionArgs) {
         void applyAvailability(linkRef.current, false, () => mounted.current);
         callbacks.current.onChanged?.();
         setError(null);
-        if (isNew && mounted.current) callbacks.current.onCreated?.(result.id);
+        if (isNew && mounted.current) {
+          // The address moving to the new session is this screen's own doing: leaving-guard stays out of it.
+          ownNavigation.current = true;
+          try {
+            callbacks.current.onCreated?.(result.id);
+          } finally {
+            ownNavigation.current = false;
+          }
+        }
         return result.id;
       } catch (e) {
+        failure.current = message(e) || "the session wasn’t saved";
         setError(`Couldn’t save the session. ${message(e)}`.trim());
         return null;
       }
@@ -285,10 +298,24 @@ export function useWaterSession(args: UseWaterSessionArgs) {
     })) === true;
   };
 
+  /** Whether there is anything to save right now, read from refs so a navigation the page itself makes after saving isn't held. */
+  const isDirty = useCallback((): boolean => {
+    if (deleted.current || ownNavigation.current || !loadedRef.current) return false;
+    const f = formRef.current;
+    return idRef.current === null ? hasTitle(f) : savedRef.current !== detailsOf(f);
+  }, []);
+
+  /** Leaving the page: saves now. Null when saved; otherwise the reason it wasn't, so the coach can choose to stay. */
+  const saveBeforeLeaving = useCallback(async (): Promise<string | null> => {
+    if (!isDirty()) return null;
+    const id = await ensureSaved();
+    return id === null ? failure.current ?? "the session wasn’t saved" : null;
+  }, [ensureSaved, isDirty]);
+
   const hasUnsavedChanges = sessionId === null ? hasTitle(form) : savedDetails !== detailsOf(form);
 
   return {
     form, setForm, sessionId, practiceId, eventId, boats, saved, names, available, cant, working, loaded, error, setError, loadError,
-    hasUnsavedChanges, ensureSaved, save, addSaved, deleteBoat, send, remove, reload,
+    hasUnsavedChanges, isDirty, saveBeforeLeaving, ensureSaved, save, addSaved, deleteBoat, send, remove, reload,
   };
 }
