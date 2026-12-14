@@ -6402,3 +6402,43 @@
   justify-content: flex-end;
   margin-top: var(--space-1);
 }
+
+/* The version switch in the side bar's foot (decision 125): a quiet grouped-row toggle above the profile link. */
+.coach-version-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-top: auto;
+  min-height: var(--row-height);
+  padding: 0 var(--space-1);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--font-subhead);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.coach-version-switch + .coach-nav-foot {
+  margin-top: 0;
+}
+
+.coach-version-switch[aria-checked="true"] {
+  color: var(--accent-brand);
+  border-color: var(--accent-brand);
+}
+
+.coach-sidebar-icons .coach-version-switch {
+  justify-content: center;
+}
+
+.coach-version-pill {
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  color: var(--ink-primary);
+  font-size: var(--font-footnote);
+}

@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useNeedsYou } from "../needs/NeedsYouContext";
+import { useVersion } from "../version/VersionContext";
 import { NavIcon, type NavIconName } from "./NavIcons";
 
 export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: boolean; gapBefore?: boolean }[] = [
@@ -17,6 +18,8 @@ export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: bo
 /** The coach's side bar: full names when wide, icons only (names still read aloud) when narrow. */
 export function SideBar({ name, clubName, wide }: { name: string; clubName: string | null; wide: boolean }) {
   const open = useNeedsYou().open?.length ?? 0;
+  const { version, setVersion } = useVersion();
+  const isNew = version === "new";
   const labelClass = wide ? "coach-nav-label" : "coach-nav-label coach-visually-hidden";
   return (
     <nav className={wide ? "coach-sidebar" : "coach-sidebar coach-sidebar-icons"} aria-label="Coach">
@@ -35,6 +38,10 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
           )}
         </NavLink>
       ))}
+      <button type="button" role="switch" aria-label="New version" aria-checked={isNew} className="coach-version-switch" onClick={() => setVersion(isNew ? "old" : "new")}>
+        <span className={labelClass}>New version</span>
+        <span className="coach-version-pill">{isNew ? "New" : "Old"}</span>
+      </button>
       <NavLink to="/profile" className="coach-nav coach-nav-foot">
         <span className="coach-avatar" aria-hidden="true">
           {name.slice(0, 1).toUpperCase()}
