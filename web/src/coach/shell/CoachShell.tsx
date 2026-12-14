@@ -20,6 +20,7 @@ import { NeedsYouPage } from "../needs/NeedsYouPage";
 import { NotebookPage } from "../notepad/NotebookPage";
 import { NotebookRowerPage } from "../notepad/NotebookRowerPage";
 import { NotepadPage } from "../notepad/NotepadPage";
+import { ProfilePage } from "../profile/ProfilePage";
 import { Placeholder } from "./Placeholder";
 import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
@@ -34,7 +35,6 @@ const SCREENS: { path: string; title: string }[] = [
   { path: "/announcements", title: "Announcements" },
   { path: "/notepad", title: "Notepad" },
   { path: "/club", title: "Club" },
-  { path: "/profile", title: "Profile" },
 ];
 
 /** An editor on a Calendar address: in the Calendar's right column beside the month on a wide window, a page of its own
@@ -58,7 +58,7 @@ function NotebookRowerRoute({ clubId }: { clubId: string }) {
 }
 
 /** The signed-in coach's frame: side bar on the left, the chosen screen in the main area. */
-export function CoachShell({ name, clubName = null, clubId = null, onClubChanged }: { name: string; clubName?: string | null; clubId?: string | null; onClubChanged?: () => void }) {
+export function CoachShell({ name, clubName = null, clubId = null, onClubChanged, onSignedOut }: { name: string; clubName?: string | null; clubId?: string | null; onClubChanged?: () => void; onSignedOut?: () => void }) {
   const wide = useWide();
   return (
     <NeedsYouProvider clubId={clubId}>
@@ -69,6 +69,7 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
           {SCREENS.filter((s) => !(clubId && (s.path === "/" || s.path === "/calendar" || s.path === "/club" || s.path === "/boats" || s.path === "/rowers" || s.path === "/compare" || s.path === "/workouts" || s.path === "/notepad" || s.path === "/announcements"))).map((s) => (
             <Route key={s.path} path={s.path} element={<Placeholder title={s.title} />} />
           ))}
+          <Route path="/profile" element={<ProfilePage clubName={clubName} onSignedOut={onSignedOut} />} />
           {clubId && (
             <>
               <Route path="/" element={<NeedsYouPage />} />

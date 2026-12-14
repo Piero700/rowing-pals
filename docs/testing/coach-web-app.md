@@ -2002,3 +2002,68 @@ rower in the same staging club (**Rower**). Names below are examples.
 - The card **Row your 2k and post it** says **Post it from the Rowing Pals app as usual.** where the iPhone says **Log it with the + as usual.**
   (the web has no + to log with). Shown, as on the iPhone, only while the event is open for posting and only if you row; the iPhone hides
   its second line after seven days of helper text, the web does not. (Keep or drop?)
+
+### 5.4 Profile and settings
+
+You need the laptop (a window at least 1,024 px wide) signed in to the coach web app, the coach's iPhone signed in as the same coach,
+and a small photo of you or anything else on the laptop (a JPEG, PNG or WebP under 20 MB). For the last part you also need a
+**throwaway staging account** (see step 7), never your real one.
+
+1. **Open it.** Click your name at the bottom of the left-hand bar.
+   - [ ] The page is called **Profile**: your picture (or a circle with your first letter), your name, **Coach · ** and your club's name,
+     then **Change photo**, then a card **Edit profile** with **Name**, **Username** and **Club**, a **Save** button, and a card
+     **Account** with **Sign out** and **Delete account** (red).
+   - [ ] **Save** is greyed out until you change the name.
+   - [ ] There is nothing about alerts or notifications here. Those stay in the iPhone app (**Settings → Notifications**).
+2. **Change your name.** Click in **Name**, type a different name (for example add " Test"), click **Save**.
+   - [ ] **Save** goes grey again and the name above the form changes. Clear the box completely: **Save** stays grey.
+   - [ ] On the iPhone, pull down to refresh the coach's **Profile** (or reopen the app): the new name shows there and in **Settings →
+     Edit profile**.
+   - [ ] Change the name back the same way.
+3. **Change your photo.** Click **Change photo** and pick the photo.
+   - [ ] The button says **Saving photo…**, then your photo shows in the circle and **Remove photo** (red) appears.
+   - [ ] On the iPhone, open **Settings → Edit profile** (or the coach's **Profile**): the same photo shows, cut to a square from the
+     middle. Your name on riders' lists and the Feed shows it too, after the iPhone next fetches pictures (reopen the app).
+   - [ ] Click **Change photo** again and pick a second, different photo: it replaces the first, on the web and the iPhone.
+   - [ ] Click **Change photo** and pick something that isn't a picture (a PDF, a spreadsheet): **That photo couldn’t be read. Try another.** in red
+     under the buttons, and your photo stays.
+   - [ ] **Remove photo**: the circle goes back to your first letter and **Remove photo** disappears. On the iPhone the photo is gone too.
+   - [ ] Wi-Fi off, then **Change photo** with a good photo: the reason in red, and the old photo stays.
+4. **Helper text: not on the web.** The iPhone keeps **Settings → Help → Helper text** on that phone only (it is not stored in your account),
+   and the web shows no helper text, so there is **no Helper text switch on this page**. It is listed under "Added beyond the iPhone"
+   below, as a question for you.
+   - [ ] On the iPhone, **Settings → Help → Helper text** still turns the grey hint lines on and off as before.
+5. **Sign out.** Click **Sign out**.
+   - [ ] You land on the sign-in page of the web page (rowingpals.com/coach/sign-in). Press the browser's Back button: you do not get
+     into the coach pages, you go back to sign-in.
+   - [ ] Sign in again: you land on **Needs you**.
+   - [ ] The iPhone is still signed in (signing out on the web does not sign the phone out).
+6. **Errors.** [ ] Wi-Fi off, reload the **Profile** page: **Couldn’t load your profile.** with the reason and **Try again**, which works once Wi-Fi
+   is on. Wi-Fi off, change the name and click **Save**: the reason in red under **Save**, and your typing stays.
+7. **Delete account: only on a throwaway account.** Deleting is permanent: your posts, sessions, club membership, everything. **Do not
+   do this with your own account or any account you want to keep.**
+   - Make the throwaway: on the web sign-up page (rowingpals.com/coach/sign-in then **Create account**) use an email you can get at (a
+     plus address of your own, such as yourname+throwaway@gmail.com, works), then finish the steps: username, date of birth, join or create
+     a small test club, then **Make me a coach** if asked.
+   - [ ] On the throwaway, click **Delete account**. A box **Delete your account?** with **This permanently deletes your account and
+     everything you’ve posted. This can’t be undone.**, **Delete** (red) and **Cancel**. **Cancel** closes it and nothing happens. The
+     **Escape** key closes it too.
+   - [ ] Click **Delete account** then **Delete**. The button says **Deleting…**, then you land on the sign-in page.
+   - [ ] Sign in with the throwaway's email and password: it is refused (the account is gone). On the iPhone, if you had signed that
+     account in, it goes back to the sign-in screen.
+8. **Look.** [ ] Dark and light, a laptop and an iPad (under 1,024 px): the page is readable, every button is at least 44 px tall, and
+   the page is centred in a column no wider than the other forms.
+
+**iPhone cross-check for 5.4.** Compare with the iPhone (the coach's **Profile**, **Edit profile**, **Settings**):
+- [ ] The same words: **Edit profile**, **Name**, **Change photo**, **Remove photo**, **Delete your account?**, **This permanently deletes
+  your account and everything you’ve posted. This can’t be undone.**
+- [ ] A name or photo set on the web shows on the iPhone, and one set on the iPhone shows on the web after reloading the page.
+
+**Added beyond the iPhone for 5.4: keep or drop?**
+- **Username** and **Club** shown as read-only rows under **Name** (on the iPhone the username is editable in Edit profile; on the web it is not,
+  because the spec asks only for the name and photo). (Keep or drop?)
+- The photo is checked for type (JPEG, PNG or WebP) and size (under 20 MB) before it is read. The iPhone also runs its on-device photo
+  check on a profile picture; a browser has no equivalent, so the web does not. (Keep or drop?)
+- **No Helper text switch** (see step 4): the setting lives only on each iPhone, so a web switch could not change anything there. If you want
+  one shared setting, it needs a column on your profile and a small change to the iPhone to read it. (Say if you want it.)
+- No **Leave club**, **Switch to rowing**, **Squads** or **Attendance totals** rows: they are the Club page's and the side bar's jobs on the web.

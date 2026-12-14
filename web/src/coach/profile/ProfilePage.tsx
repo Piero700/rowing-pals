@@ -1,0 +1,204 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { signOut } from "../../account/accountService";
+import { getSupabase } from "../../lib/supabase";
+import { deleteMyAccount } from "../../setup/setupService";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
+import { prepareAvatar } from "./avatarImage";
+import { avatarUrl, loadMyProfile, removeAvatar, saveDisplayName, setAvatar, type MyProfile } from "./profileService";
+
+const MAX_NAME = 40;
+
+function messageOf(e: unknown, fallback: string): string {
+  return e instanceof Error && e.message ? e.message : fallback;
+}
+
+/** Profile (CoachProfileView, EditProfileView, SettingsView's account rows): the coach's name and picture, their club, Sign
+ * out and Delete account. Alerts and the other settings stay in the iPhone app. `onSignedOut` runs after sign-out or a
+ * deleted account, and the gate then shows sign-in. */
+export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName?: string | null; onSignedOut?: () => void; client?: SupabaseClient }) {
+  const nameId = useId();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const latest = useRef(0);
+  const [profile, setProfile] = useState<MyProfile | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const load = useCallback(async () => {
+    const token = ++latest.current;
+    try {
+      const sb = client ?? getSupabase();
+      const mine = await loadMyProfile(sb);
+      const url = await avatarUrl(sb, mine.avatarPath);
+      if (token !== latest.current) return;
+      setProfile(mine);
+      setName(mine.displayName);
+      setPhoto(url);
+      setLoadError(null);
+    } catch (e) {
+      if (token === latest.current) setLoadError(`Couldn’t load your profile. ${messageOf(e, "")}`.trim());
+    }
+  }, [client]);
+
+  useEffect(() => {
+    void load();
+    return () => {
+      latest.current++;
+    };
+  }, [load]);
+
+  const trimmed = name.trim();
+  const dirty = profile !== null && trimmed !== profile.displayName;
+  const canSave = dirty && trimmed !== "" && !saving;
+
+  async function save() {
+    if (!profile || !canSave) return;
+    setSaving(true);
+    setNameError(null);
+    try {
+      await saveDisplayName(client ?? getSupabase(), profile.id, trimmed);
+      setProfile({ ...profile, displayName: trimmed });
+      setName(trimmed);
+    } catch (e) {
+      setNameError(messageOf(e, "Couldn’t save your name."));
+    }
+    setSaving(false);
+  }
+
+  /** The chosen file is squared and shrunk like the iPhone's, uploaded, and shown at once. */
+  async function choosePhoto(file: File) {
+    if (!profile) return;
+    setPhotoBusy(true);
+    setPhotoError(null);
+    try {
+      const sb = client ?? getSupabase();
+      const jpeg = await prepareAvatar(file);
+      const path = await setAvatar(sb, profile, jpeg);
+      setProfile({ ...profile, avatarPath: path });
+      setPhoto(await avatarUrl(sb, path));
+    } catch (e) {
+      setPhotoError(messageOf(e, "Couldn’t change your photo."));
+    }
+    setPhotoBusy(false);
+  }
+
+  async function removePhoto() {
+    if (!profile) return;
+    setPhotoBusy(true);
+    setPhotoError(null);
+    try {
+      await removeAvatar(client ?? getSupabase(), profile);
+      setProfile({ ...profile, avatarPath: null });
+      setPhoto(null);
+    } catch (e) {
+      setPhotoError(messageOf(e, "Couldn’t remove your photo."));
+    }
+    setPhotoBusy(false);
+  }
+
+  async function leave() {
+    setLeaving(true);
+    setAccountError(null);
+    try {
+      await signOut(client ?? getSupabase());
+      onSignedOut?.();
+    } catch (e) {
+      setAccountError(messageOf(e, "Couldn’t sign out."));
+      setLeaving(false);
+    }
+  }
+
+  async function deleteAccount() {
+    await deleteMyAccount(client ?? getSupabase());
+    onSignedOut?.();
+  }
+
+  const shownName = profile?.displayName ?? "";
+  return (
+    <section className="coach-page pf-page">
+      <h1>Profile</h1>
+      {loadError && (
+        <div className="cal-error-row">
+          <p className="form-error" role="alert">{loadError}</p>
+          <button type="button" className="cal-text-button" onClick={() => void load()}>Try again</button>
+        </div>
+      )}
+      {!profile && !loadError && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {profile && (
+        <>
+          <div className="pf-identity">
+            {photo ? (
+              <img className="pf-photo" src={photo} alt="Your profile picture" />
+            ) : (
+              <span className="pf-photo pf-initial" aria-hidden="true">{(shownName || "?").slice(0, 1).toUpperCase()}</span>
+            )}
+            <p className="pf-name">{shownName}</p>
+            <p className="pf-sub">{clubName ? `Coach · ${clubName}` : "Coach"}</p>
+            <div className="pf-photo-buttons">
+              <button type="button" className="cal-pill-button" disabled={photoBusy} onClick={() => fileInput.current?.click()}>
+                {photoBusy ? "Saving photo…" : "Change photo"}
+              </button>
+              {profile.avatarPath && (
+                <button type="button" className="cal-pill-button pf-destructive" disabled={photoBusy} onClick={() => void removePhoto()}>
+                  Remove photo
+                </button>
+              )}
+            </div>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="coach-visually-hidden"
+              aria-label="Choose a profile picture"
+              tabIndex={-1}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void choosePhoto(file);
+              }}
+            />
+            {photoError && <p className="cal-error" role="alert">{photoError}</p>}
+          </div>
+
+          <h2 className="pe-heading">Edit profile</h2>
+          <div className="cm-card">
+            <div className="grouped-row">
+              <label className="grouped-row-label" htmlFor={nameId}>Name</label>
+              <span className="grouped-row-value">
+                <input id={nameId} className="grouped-input" type="text" maxLength={MAX_NAME} placeholder="Your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+              </span>
+            </div>
+            <div className="grouped-row">
+              <span className="grouped-row-label">Username</span>
+              <span className="grouped-row-value">{profile.username ? `@${profile.username}` : ""}</span>
+            </div>
+            <div className="grouped-row">
+              <span className="grouped-row-label">Club</span>
+              <span className="grouped-row-value">{clubName ?? ""}</span>
+            </div>
+          </div>
+          <div className="pf-save-row">
+            <button type="button" className="cal-pill-button" disabled={!canSave} onClick={() => void save()}>{saving ? "Saving…" : "Save"}</button>
+          </div>
+          {nameError && <p className="cal-error" role="alert">{nameError}</p>}
+
+          <h2 className="pe-heading">Account</h2>
+          <div className="cm-card">
+            <button type="button" className="cm-card-button" disabled={leaving} onClick={() => void leave()}>{leaving ? "Signing out…" : "Sign out"}</button>
+            <button type="button" className="cm-card-button cm-card-destructive" disabled={leaving} onClick={() => setDeleting(true)}>Delete account</button>
+          </div>
+          {accountError && <p className="cal-error" role="alert">{accountError}</p>}
+        </>
+      )}
+      {deleting && <DeleteAccountDialog onDelete={deleteAccount} onClose={() => setDeleting(false)} />}
+    </section>
+  );
+}
