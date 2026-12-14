@@ -70,6 +70,10 @@ Open staging (Rowing-Pals-Dev) in a second browser tab so you can copy each sett
    says "Testing", only your test users can sign in with Google.
 4. Back in Supabase: **Authentication** → **URL Configuration** → **Redirect URLs** →
    **Add URL** → `rowingpals://auth-callback` → **Save**.
+   The web pages need two more addresses in this same list (full steps in `docs/production/web-launch.md`, section 4):
+   click **Add URL**, type `https://rowingpals.com/go/` and click **Save URL**; click **Add URL** again, type
+   `https://rowingpals.com/coach/` (the coach web app, decision 124) and click **Save URL**; then click **Save changes**
+   at the bottom. Both end with a slash.
 5. **Authentication** → **Emails** → **SMTP Settings**. Turn on **Enable custom SMTP**. Copy every
    field from staging's SMTP page (the Resend host, port, username, sender `noreply@rowingpals.com`,
    sender name). For the password, use the same Resend API key staging uses (it's in your

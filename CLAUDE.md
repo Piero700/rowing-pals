@@ -182,11 +182,19 @@ After any change:
 
 ## Current focus
 
-**Being built on branch `claude/wonderful-knuth-680278` (not yet on `main`, 2026-12-13): the coach web app** at
-rowingpals.com/coach (decision 124): the iPhone coach version plus Needs you and Compare, in a laptop or iPad browser.
-Spec `docs/superpowers/specs/2026-12-13-coach-web-app-design.md`, plan `docs/superpowers/plans/2026-12-13-coach-web-app.md`,
-phone-free checklist `docs/testing/coach-web-app.md` (a section per phase; section 0 starts with the staging Redirect
-URL step in `docs/production/web-launch.md`). Earlier:
+**Built on branch `claude/wonderful-knuth-680278` (not yet on `main`, 2026-12-14): the coach web app** at
+rowingpals.com/coach (decision 124), waiting on the user's one browser test. It is everything the iPhone coach version does
+(Calendar with the Add menu, practices, weights and mixed sessions, Who's available, register, Attendance, Season, races,
+Share week; Boats and crewing; Workouts, results, Share workout, Notepad and notebook; Rowers and a rower's page; Announcements;
+Club with members, squads, invitations, verification, challenges, club tests and erg events; Profile) plus **Needs you** (the home)
+and **Compare**, in a laptop or iPad browser. `/go` shows a coach a plain **Coach tools** link to `/coach/` (the only link to it; no
+noindex). Writes go only through the database functions the iPhone calls; predictions run in a Web Worker. **Stays in the iPhone
+app:** scanning, alerts settings, the helper-text switch (the iPhone stores it on the device), profiles for members who don't row,
+live updates, the metres/km setting. **Must be run on staging first:** `docs/migrations/2026-12-14-coach-entered-bests.sql` (coach-entered
+test scores; already in `MIGRATIONS`; section 3.0 of the checklist), and the staging Redirect URL `https://rowingpals.com/coach/`
+(`docs/production/web-launch.md`; production too at launch). One checklist, `docs/testing/coach-web-app.md` (Before you start,
+the consolidated keep-or-drop list, Not on the web, a section per phase, and section 6, a whole week with no iPhone). Spec
+`docs/superpowers/specs/2026-12-13-coach-web-app-design.md`, plan `docs/superpowers/plans/2026-12-13-coach-web-app.md`. Earlier:
 
 **Phone-tested by the user, 2026-12-13: all passed.** Every checklist from the WhatsApp/web page, edit posts, library
 tests, erg photos and turns, iPhone Duo, coach Calendar month, race-graphic boats, rower Calendar and weights, first-run

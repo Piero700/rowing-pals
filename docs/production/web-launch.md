@@ -29,6 +29,12 @@ No keys or project references go in this file: take them from `Staging.xcconfig`
 >    prints a different one, such as 5174, and you add that address instead.
 > 5. Click **Save changes** at the bottom. Leave **Site URL** as it is. Keep `https://rowingpals.com/go/` in the list.
 > 6. Google sign-in needs nothing new: `https://rowingpals.com` is already an Authorised JavaScript origin.
+>
+> **/coach on the site (13 Dec 2026).** `npm run build:site` now also builds the coach app into `web/dist/coach`, and
+> `web/netlify.toml` has a second rewrite (`/coach/*` to `/coach/index.html`), so nothing is added in Netlify by hand: the
+> same site, the same environment variables, the same Publish directory (`web/dist`). The coach app is not hidden from
+> search engines and is not listed on the website; the only link to it is **Coach tools** at the top of `/go` for a
+> signed-in coach (a plain link, not a hidden page).
 
 ## 1. Deploy the two Edge Functions to staging
 They gained CORS headers so a browser may call them.
@@ -91,7 +97,8 @@ Only after the production project exists (`docs/production/app-store-launch.md`)
 2. Production Supabase → **Edge Functions** → **Secrets** → **Add new secret**: `WEB_ORIGINS` is not needed for
    `https://rowingpals.com` (always allowed). Leave it empty unless you add another address.
 3. Production Supabase → **Authentication** → **URL Configuration** → **Redirect URLs** → **Add URL**:
-   `https://rowingpals.com/go/`, then **Add URL** again and add `https://rowingpals.com/coach/`. Click **Save changes**.
+   `https://rowingpals.com/go/`, then **Add URL** again and add `https://rowingpals.com/coach/` (with the slash at the end,
+   both). Click **Save changes**. Leave **Site URL** alone.
 4. Google Cloud → **Credentials** → the **Web** OAuth client → **Authorised JavaScript origins** → **Add URI**:
    `https://rowingpals.com`. Click **Save**.
 5. Make the production Netlify site. One site holds both the website and `/go`: `npm run build:site` builds the page into
@@ -113,5 +120,8 @@ Only after the production project exists (`docs/production/app-store-launch.md`)
    offers (the Edge Functions allow both addresses).
 7. Check it, on a phone that is not on your Wi-Fi:
    - [ ] https://rowingpals.com/go/ shows the sign-in screen, and https://rowingpals.com/go/anything does too.
+   - [ ] https://rowingpals.com/coach/ shows the coach sign-in screen, and https://rowingpals.com/coach/anything does too
+     (the second rewrite in `web/netlify.toml`; nothing to add by hand). Sign in with a production coach account: you land
+     on **Needs you**. Then open `/go/` with the same account: **Coach tools** at the top opens `/coach/`.
    - [ ] https://rowingpals.com, /privacy, /terms and /support still load.
    - [ ] A web account joins a real club and its answers show in the coach's Who's available on the iPhone app.

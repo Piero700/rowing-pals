@@ -60,3 +60,19 @@ test("a week with only a workout and a water session shows them instead of Nothi
   expect(screen.getByText("You’re at stroke in M1 four")).toBeInTheDocument();
   expect(screen.queryByText("Nothing scheduled.")).not.toBeInTheDocument();
 });
+
+test("coachSeesCoachToolsLink", async () => {
+  load.mockResolvedValue(week("A practice"));
+  render(<WeekScreen isCoach />);
+  const link = screen.getByRole("link", { name: "Coach tools" });
+  expect(link).toHaveAttribute("href", "/coach/");
+  expect(screen.queryByText(/Coach tools are in the iPhone app/)).not.toBeInTheDocument();
+  await screen.findByText("A practice");
+});
+
+test("a rower does not see the Coach tools link", async () => {
+  load.mockResolvedValue(week("A practice"));
+  render(<WeekScreen isCoach={false} />);
+  await screen.findByText("A practice");
+  expect(screen.queryByRole("link", { name: "Coach tools" })).not.toBeInTheDocument();
+});

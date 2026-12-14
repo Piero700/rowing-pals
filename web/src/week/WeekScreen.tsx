@@ -90,7 +90,12 @@ export function WeekScreen({
 
   return (
     <main className="form-page">
-      {isCoach && <p className="form-notice coach-notice" role="status">Coach tools are in the iPhone app for now.</p>}
+      {isCoach && (
+        // A plain link, not a router link: /coach is a separate build of this site, so the browser loads it afresh.
+        <a className="form-link coach-notice" href="/coach/">
+          Coach tools
+        </a>
+      )}
       <h1>Your week</h1>
       {onAccount && (
         <button className="form-link" type="button" onClick={onAccount}>
