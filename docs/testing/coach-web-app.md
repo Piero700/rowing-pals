@@ -2258,7 +2258,7 @@ if you have only one browser, use a private window.
 
 ### 6.9 Compare and progress
 1. **Compare**. Under **Compare chart**, pick **2k speed** for **Across** and **Getting faster** for **Up**, and tick a few rowers in the table.
-   - [ ] The chart draws, dots coloured by group, with the table beneath. A rower with no erg posts shows blank cells, never **NaN**.
+   - [ ] The chart draws, dots coloured by group, with the table beneath. A rower with no showable prediction shows a blank or **No erg posts**, never **NaN**, **0:00** or a made-up Improved.
 2. Click **Add a test score** on a rower's page and enter a 2k time.
    - [ ] **Needs you** drops the "No erg posts" line for that rower.
 
