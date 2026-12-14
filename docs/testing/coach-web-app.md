@@ -2011,15 +2011,22 @@ and a small photo of you or anything else on the laptop (a JPEG, PNG or WebP und
 
 1. **Open it.** Click your name at the bottom of the left-hand bar.
    - [ ] The page is called **Profile**: your picture (or a circle with your first letter), your name, **Coach · ** and your club's name,
-     then **Change photo**, then a card **Edit profile** with **Name**, **Username** and **Club**, a **Save** button, and a card
-     **Account** with **Sign out** and **Delete account** (red).
+     then **Change photo**, then a card **Edit profile** with **Name**, **Username** (with an @) and **Club**, a **Save** button, and a card
+     **Account** with **Log out** and **Delete account** (red).
    - [ ] **Save** is greyed out until you change the name.
    - [ ] There is nothing about alerts or notifications here. Those stay in the iPhone app (**Settings → Notifications**).
 2. **Change your name.** Click in **Name**, type a different name (for example add " Test"), click **Save**.
    - [ ] **Save** goes grey again and the name above the form changes. Clear the box completely: **Save** stays grey.
    - [ ] On the iPhone, pull down to refresh the coach's **Profile** (or reopen the app): the new name shows there and in **Settings →
      Edit profile**.
-   - [ ] Change the name back the same way.
+   - [ ] Change the name back the same way. A very long name is accepted (the database has no limit; the iPhone has none either).
+   - [ ] With a changed name, click another item in the left-hand bar: a question **Leave without saving?**. **Cancel** keeps you here, **OK** leaves.
+     Closing the browser tab with a change unsaved shows the browser's own warning.
+2b. **Change your username.** Click in **Username** and type **ab**.
+   - [ ] In red: **A username needs at least 3 characters.** and **Save** is grey. Type **my name**: **Use only letters, numbers, full stops and underscores.**
+   - [ ] Type a free name (for example your name and a number): after a moment **@name is free.** in green. Type a name another rower has: **That username is taken. Try another.** and **Save** stays grey.
+   - [ ] Click **Save** on the free one: the box shows it in lower case without any @ you typed. On the iPhone, **Settings → Edit profile** shows the same
+     **@username**, and you can sign in with it. Change it back the same way.
 3. **Change your photo.** Click **Change photo** and pick the photo.
    - [ ] The button says **Saving photo…**, then your photo shows in the circle and **Remove photo** (red) appears.
    - [ ] On the iPhone, open **Settings → Edit profile** (or the coach's **Profile**): the same photo shows, cut to a square from the
@@ -2033,11 +2040,11 @@ and a small photo of you or anything else on the laptop (a JPEG, PNG or WebP und
    and the web shows no helper text, so there is **no Helper text switch on this page**. It is listed under "Added beyond the iPhone"
    below, as a question for you.
    - [ ] On the iPhone, **Settings → Help → Helper text** still turns the grey hint lines on and off as before.
-5. **Sign out.** Click **Sign out**.
+5. **Log out.** Click **Log out**.
    - [ ] You land on the sign-in page of the web page (rowingpals.com/coach/sign-in). Press the browser's Back button: you do not get
      into the coach pages, you go back to sign-in.
    - [ ] Sign in again: you land on **Needs you**.
-   - [ ] The iPhone is still signed in (signing out on the web does not sign the phone out).
+   - [ ] The iPhone is still signed in (logging out on the web does not sign the phone out).
 6. **Errors.** [ ] Wi-Fi off, reload the **Profile** page: **Couldn’t load your profile.** with the reason and **Try again**, which works once Wi-Fi
    is on. Wi-Fi off, change the name and click **Save**: the reason in red under **Save**, and your typing stays.
 7. **Delete account: only on a throwaway account.** Deleting is permanent: your posts, sessions, club membership, everything. **Do not
@@ -2045,6 +2052,7 @@ and a small photo of you or anything else on the laptop (a JPEG, PNG or WebP und
    - Make the throwaway: on the web sign-up page (rowingpals.com/coach/sign-in then **Create account**) use an email you can get at (a
      plus address of your own, such as yourname+throwaway@gmail.com, works), then finish the steps: username, date of birth, join or create
      a small test club, then **Make me a coach** if asked.
+   - [ ] First, on the throwaway's **Profile** page check that the **Name** and **Username** are the throwaway's, not your real account's. If they are not, stop.
    - [ ] On the throwaway, click **Delete account**. A box **Delete your account?** with **This permanently deletes your account and
      everything you’ve posted. This can’t be undone.**, **Delete** (red) and **Cancel**. **Cancel** closes it and nothing happens. The
      **Escape** key closes it too.
@@ -2060,8 +2068,7 @@ and a small photo of you or anything else on the laptop (a JPEG, PNG or WebP und
 - [ ] A name or photo set on the web shows on the iPhone, and one set on the iPhone shows on the web after reloading the page.
 
 **Added beyond the iPhone for 5.4: keep or drop?**
-- **Username** and **Club** shown as read-only rows under **Name** (on the iPhone the username is editable in Edit profile; on the web it is not,
-  because the spec asks only for the name and photo). (Keep or drop?)
+- **Club** shown as a read-only row under **Name** and **Username**. (Keep or drop?)
 - The photo is checked for type (JPEG, PNG or WebP) and size (under 20 MB) before it is read. The iPhone also runs its on-device photo
   check on a profile picture; a browser has no equivalent, so the web does not. (Keep or drop?)
 - **No Helper text switch** (see step 4): the setting lives only on each iPhone, so a web switch could not change anything there. If you want

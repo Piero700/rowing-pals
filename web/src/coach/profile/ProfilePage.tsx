@@ -2,27 +2,30 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { signOut } from "../../account/accountService";
 import { getSupabase } from "../../lib/supabase";
-import { deleteMyAccount } from "../../setup/setupService";
+import { normalised, problem as usernameProblem } from "../../rules/username";
+import { deleteMyAccount, setUsername, usernameAvailable } from "../../setup/setupService";
+import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { prepareAvatar } from "./avatarImage";
 import { avatarUrl, loadMyProfile, removeAvatar, saveDisplayName, setAvatar, type MyProfile } from "./profileService";
-
-const MAX_NAME = 40;
 
 function messageOf(e: unknown, fallback: string): string {
   return e instanceof Error && e.message ? e.message : fallback;
 }
 
-/** Profile (CoachProfileView, EditProfileView, SettingsView's account rows): the coach's name and picture, their club, Sign
+/** Profile (CoachProfileView, EditProfileView, SettingsView's account rows): the coach's name, username and picture, their club, Log
  * out and Delete account. Alerts and the other settings stay in the iPhone app. `onSignedOut` runs after sign-out or a
  * deleted account, and the gate then shows sign-in. */
 export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName?: string | null; onSignedOut?: () => void; client?: SupabaseClient }) {
   const nameId = useId();
+  const usernameId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const latest = useRef(0);
   const [profile, setProfile] = useState<MyProfile | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [username, setUsernameText] = useState("");
+  const [free, setFree] = useState<boolean | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -41,6 +44,7 @@ export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName
       if (token !== latest.current) return;
       setProfile(mine);
       setName(mine.displayName);
+      setUsernameText(mine.username ?? "");
       setPhoto(url);
       setLoadError(null);
     } catch (e) {
@@ -56,19 +60,55 @@ export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName
   }, [load]);
 
   const trimmed = name.trim();
-  const dirty = profile !== null && trimmed !== profile.displayName;
-  const canSave = dirty && trimmed !== "" && !saving;
+  const nameDirty = profile !== null && trimmed !== profile.displayName;
+  const usernameDirty = profile !== null && normalised(username) !== (profile.username ?? "");
+  const usernameIssue = usernameDirty ? usernameProblem(username) : null;
+  const dirty = nameDirty || usernameDirty;
+  useUnsavedGuard(dirty);
+
+  // Asks the database whether a changed username is free once typing pauses; a late answer for older text is dropped.
+  useEffect(() => {
+    setFree(null);
+    if (!usernameDirty || usernameProblem(username) !== null) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const ok = await usernameAvailable(client ?? getSupabase(), username);
+        if (!cancelled) setFree(ok);
+      } catch {
+        /* the check is a courtesy: Save still answers */
+      }
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [username, usernameDirty, client]);
+
+  const usernameNote = usernameIssue ?? (usernameDirty && free !== null ? (free ? `@${normalised(username)} is free.` : "That username is taken. Try another.") : null);
+  const canSave = dirty && trimmed !== "" && usernameIssue === null && free !== false && !saving;
 
   async function save() {
     if (!profile || !canSave) return;
     setSaving(true);
     setNameError(null);
+    let current = profile;
     try {
-      await saveDisplayName(client ?? getSupabase(), profile.id, trimmed);
-      setProfile({ ...profile, displayName: trimmed });
-      setName(trimmed);
+      const sb = client ?? getSupabase();
+      if (usernameDirty) {
+        const saved = await setUsername(sb, username);
+        current = { ...current, username: saved };
+        setProfile(current);
+        setUsernameText(saved);
+      }
+      if (nameDirty) {
+        await saveDisplayName(sb, current.id, trimmed);
+        current = { ...current, displayName: trimmed };
+        setProfile(current);
+        setName(trimmed);
+      }
     } catch (e) {
-      setNameError(messageOf(e, "Couldn’t save your name."));
+      setNameError(messageOf(e, "Couldn’t save your profile."));
     }
     setSaving(false);
   }
@@ -111,7 +151,7 @@ export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName
       await signOut(client ?? getSupabase());
       onSignedOut?.();
     } catch (e) {
-      setAccountError(messageOf(e, "Couldn’t sign out."));
+      setAccountError(messageOf(e, "Couldn’t log out."));
       setLeaving(false);
     }
   }
@@ -173,12 +213,15 @@ export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName
             <div className="grouped-row">
               <label className="grouped-row-label" htmlFor={nameId}>Name</label>
               <span className="grouped-row-value">
-                <input id={nameId} className="grouped-input" type="text" maxLength={MAX_NAME} placeholder="Your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+                <input id={nameId} className="grouped-input" type="text" placeholder="Your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
               </span>
             </div>
             <div className="grouped-row">
-              <span className="grouped-row-label">Username</span>
-              <span className="grouped-row-value">{profile.username ? `@${profile.username}` : ""}</span>
+              <label className="grouped-row-label" htmlFor={usernameId}>Username</label>
+              <span className="grouped-row-value">
+                <span aria-hidden="true">@</span>
+                <input id={usernameId} className="grouped-input" type="text" placeholder="username" autoComplete="username" autoCapitalize="none" spellCheck={false} aria-describedby={usernameNote ? `${usernameId}-note` : undefined} value={username} onChange={(e) => setUsernameText(e.target.value)} />
+              </span>
             </div>
             <div className="grouped-row">
               <span className="grouped-row-label">Club</span>
@@ -188,11 +231,12 @@ export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName
           <div className="pf-save-row">
             <button type="button" className="cal-pill-button" disabled={!canSave} onClick={() => void save()}>{saving ? "Saving…" : "Save"}</button>
           </div>
+          {usernameNote && <p id={`${usernameId}-note`} className={free === true && !usernameIssue ? "cd-success" : "cal-error"}>{usernameNote}</p>}
           {nameError && <p className="cal-error" role="alert">{nameError}</p>}
 
           <h2 className="pe-heading">Account</h2>
           <div className="cm-card">
-            <button type="button" className="cm-card-button" disabled={leaving} onClick={() => void leave()}>{leaving ? "Signing out…" : "Sign out"}</button>
+            <button type="button" className="cm-card-button" disabled={leaving} onClick={() => void leave()}>{leaving ? "Logging out…" : "Log out"}</button>
             <button type="button" className="cm-card-button cm-card-destructive" disabled={leaving} onClick={() => setDeleting(true)}>Delete account</button>
           </div>
           {accountError && <p className="cal-error" role="alert">{accountError}</p>}

@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { vi } from "vitest";
 import { CoachShell } from "./CoachShell";
 
@@ -7,11 +7,7 @@ let wide = true;
 vi.mock("./useWide", () => ({ useWide: () => wide }));
 
 function open(path = "/", clubName: string | null = "Riverside BC") {
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <CoachShell name="Sam" clubName={clubName} />
-    </MemoryRouter>,
-  );
+  render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName={clubName} /> }], { initialEntries: [path] })} />);
 }
 
 test("sideBarOrder", () => {
@@ -74,4 +70,12 @@ test("brandOmitsSubtitleWhenClubUnknown", () => {
   open("/", null);
   expect(screen.getByText("Rowing Pals")).toBeInTheDocument();
   expect(screen.queryByText(/^Coach ·/)).not.toBeInTheDocument();
+});
+
+test.each([["Riverside BC", "c-1"], [null, null]])("profileOpensWithAndWithoutAClub (%s)", (clubName, clubId) => {
+  wide = true;
+  // Profile guards unsaved changes, which needs a data router.
+  render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName={clubName} clubId={clubId} /> }], { initialEntries: ["/profile"] })} />);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Profile");
+  expect(screen.queryByRole("heading", { level: 1, name: "Needs you" })).toBeNull();
 });

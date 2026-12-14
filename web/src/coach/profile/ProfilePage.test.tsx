@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { ProfilePage } from "./ProfilePage";
 
 const client = { tag: "client" } as never;
@@ -10,7 +11,7 @@ const image = vi.hoisted(() => ({ prepareAvatar: vi.fn() }));
 vi.mock("./avatarImage", () => image);
 const account = vi.hoisted(() => ({ signOut: vi.fn() }));
 vi.mock("../../account/accountService", () => account);
-const setup = vi.hoisted(() => ({ deleteMyAccount: vi.fn() }));
+const setup = vi.hoisted(() => ({ deleteMyAccount: vi.fn(), setUsername: vi.fn(), usernameAvailable: vi.fn() }));
 vi.mock("../../setup/setupService", () => setup);
 
 const me = { id: "u-1", displayName: "Sam Coach", username: "sam", avatarPath: null as string | null };
@@ -25,10 +26,18 @@ beforeEach(() => {
   image.prepareAvatar.mockResolvedValue(new Blob(["x"], { type: "image/jpeg" }));
   account.signOut.mockResolvedValue(undefined);
   setup.deleteMyAccount.mockResolvedValue(undefined);
+  setup.setUsername.mockImplementation((_c: unknown, u: string) => Promise.resolve(u.trim().toLowerCase().replace(/^@/, "")));
+  setup.usernameAvailable.mockResolvedValue(true);
 });
 
+function mount(props: Parameters<typeof ProfilePage>[0] = {}) {
+  const router = createMemoryRouter([{ path: "/profile", element: <ProfilePage {...props} /> }, { path: "/elsewhere", element: <p>Elsewhere</p> }], { initialEntries: ["/profile"] });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
 async function open(onSignedOut = vi.fn()) {
-  render(<ProfilePage clubName="Tyne RC" onSignedOut={onSignedOut} />);
+  mount({ clubName: "Tyne RC", onSignedOut });
   await screen.findByLabelText("Name");
   return onSignedOut;
 }
@@ -79,7 +88,7 @@ describe("ProfilePage", () => {
 
   it("failedLoadOffersTryAgain", async () => {
     svc.loadMyProfile.mockRejectedValueOnce(new Error("offline"));
-    render(<ProfilePage />);
+    mount();
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load your profile. offline");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByLabelText("Name")).toHaveValue("Sam Coach");
@@ -93,15 +102,15 @@ describe("ProfilePage", () => {
 
   it("signOut", async () => {
     const onSignedOut = await open();
-    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
     expect(account.signOut).toHaveBeenCalledWith(client);
   });
 
-  it("signOutFailureShowsTheError", async () => {
+  it("logOutFailureShowsTheError", async () => {
     account.signOut.mockRejectedValue(new Error("offline"));
     const onSignedOut = await open();
-    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("offline");
     expect(onSignedOut).not.toHaveBeenCalled();
   });
@@ -128,5 +137,72 @@ describe("ProfilePage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t reach the server.");
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(onSignedOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProfilePage username and leaving", () => {
+  it("usernameIsEditedWithTheIphonesRules", async () => {
+    await open();
+    const box = screen.getByLabelText("Username");
+    expect(box).toHaveValue("sam");
+    fireEvent.change(box, { target: { value: "ab" } });
+    expect(screen.getByText("A username needs at least 3 characters.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.change(box, { target: { value: "Sam Row" } });
+    expect(screen.getByText("Use only letters, numbers, full stops and underscores.")).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "@Sam.Rows" } });
+    expect(await screen.findByText("@sam.rows is free.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(setup.setUsername).toHaveBeenCalledWith(client, "@Sam.Rows"));
+    await waitFor(() => expect(box).toHaveValue("sam.rows"));
+    expect(svc.saveDisplayName).not.toHaveBeenCalled();
+  });
+
+  it("aTakenUsernameCannotBeSaved", async () => {
+    setup.usernameAvailable.mockResolvedValue(false);
+    await open();
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "taken1" } });
+    expect(await screen.findByText("That username is taken. Try another.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("aLateAvailabilityAnswerForOlderTextIsDropped", async () => {
+    let resolveFirst: (v: boolean) => void = () => undefined;
+    setup.usernameAvailable.mockImplementationOnce(() => new Promise<boolean>((r) => { resolveFirst = r; }));
+    await open();
+    const box = screen.getByLabelText("Username");
+    fireEvent.change(box, { target: { value: "first1" } });
+    await waitFor(() => expect(setup.usernameAvailable).toHaveBeenCalledTimes(1));
+    fireEvent.change(box, { target: { value: "second1" } });
+    resolveFirst(false);
+    expect(await screen.findByText("@second1 is free.")).toBeInTheDocument();
+  });
+
+  it("theDatabasesUsernameErrorShowsAsItComes", async () => {
+    setup.setUsername.mockRejectedValue(new Error("That username is taken."));
+    await open();
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "newone" } });
+    await screen.findByText("@newone is free.");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("That username is taken.");
+  });
+
+  it("leavingWithUnsavedChangesAsks", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const router = mount();
+    await screen.findByLabelText("Name");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Changed" } });
+    await router.navigate("/elsewhere");
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith("Leave without saving?"));
+    expect(router.state.location.pathname).toBe("/profile");
+    confirm.mockReturnValue(true);
+    await router.navigate("/elsewhere");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/elsewhere"));
+    confirm.mockRestore();
+  });
+
+  it("longNamesAreNotCut", async () => {
+    await open();
+    expect(screen.getByLabelText("Name")).not.toHaveAttribute("maxlength");
   });
 });
