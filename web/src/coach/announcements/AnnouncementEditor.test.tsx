@@ -88,6 +88,7 @@ describe("a new announcement", () => {
     fireEvent.change(field("Heading"), { target: { value: "Kit" } });
     fireEvent.change(field("On the Feed for"), { target: { value: "custom" } });
     fireEvent.change(field("Until"), { target: { value: "2027-01-08T18:20" } });
+    expect(field("Until").min).toBe("2026-12-14T12:00");
     expect(screen.getByText("Comes off the Feed Fri 8 Jan, 18:20. It stays in the Calendar.")).toBeInTheDocument();
     post();
     await waitFor(() => expect(done).toHaveBeenCalled());

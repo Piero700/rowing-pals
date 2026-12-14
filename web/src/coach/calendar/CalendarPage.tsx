@@ -75,7 +75,7 @@ export function CalendarPage({ clubId, client, now, editor }: { clubId: string; 
     <MonthCard data={data} month={month} selected={selected} today={today} onSelect={select} onMonth={showMonth} />
   );
   const daySections = editor ?? (error ? null : <DaySections data={data} days={days} today={today} />);
-  const below = <BelowMonth data={data} nextWeek={nextWeek} today={today} />;
+  const below = <BelowMonth clubId={clubId} client={client} now={now} data={data} nextWeek={nextWeek} today={today} />;
 
   return (
     <section className="coach-page cal-page">

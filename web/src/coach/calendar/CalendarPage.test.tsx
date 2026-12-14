@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, vi } from "vitest";
 import type { Practice } from "../rules/calendarTypes";
@@ -9,6 +9,11 @@ import type { MonthData, NextWeekData } from "./calendarTypes";
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({}) }));
 const loadMonth = vi.fn();
 const loadNextWeek = vi.fn();
+const loadAnnouncements = vi.fn();
+vi.mock("../announcements/announcementService", () => ({
+  loadAnnouncements: (...a: unknown[]) => loadAnnouncements(...a),
+  loadAuthorNames: async () => ({ "u-1": "Sarah Lin" }),
+}));
 vi.mock("./calendarService", () => ({
   loadMonth: (...a: unknown[]) => loadMonth(...a),
   loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
@@ -61,6 +66,8 @@ beforeEach(() => {
   wide = true;
   loadMonth.mockReset();
   loadNextWeek.mockReset();
+  loadAnnouncements.mockReset();
+  loadAnnouncements.mockResolvedValue([]);
 });
 
 describe("the month", () => {
@@ -194,15 +201,16 @@ describe("the day", () => {
 });
 
 describe("Add", () => {
-  it("addMenuListsSevenKinds", async () => {
+  it("addMenuListsEightKinds", async () => {
     await open(emptyMonth());
     fireEvent.click((await screen.findAllByRole("button", { name: /^Add/ }))[0]);
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
     expect(items.map((i) => i.querySelector(".cal-menu-title")?.textContent)).toEqual([
-      "Practice", "Weights session", "Mixed session", "Land session", "Water session", "Race or regatta", "Other event",
+      "Practice", "Weights session", "Mixed session", "Announcement", "Land session", "Water session", "Race or regatta", "Other event",
     ]);
     expect(items[1]).toHaveAttribute("href", "/calendar/practice/new?day=2026-12-04&kind=weights");
-    expect(items[6]).toHaveAttribute("href", "/calendar/event/new?day=2026-12-04&kind=event");
+    expect(items[3]).toHaveAttribute("href", "/announcements/new");
+    expect(items[7]).toHaveAttribute("href", "/calendar/event/new?day=2026-12-04&kind=event");
   });
 
   it("escapeClosesTheMenu", async () => {
@@ -231,9 +239,42 @@ describe("the page", () => {
     expect(screen.getByRole("link", { name: /Head of the River/ })).toHaveAttribute("href", `/calendar/event/${e.id}`);
   });
 
-  it("announcementsAndChallengesHaveHeadings", async () => {
+  it("challengesHaveAHeading", async () => {
+    await open(emptyMonth());
+    expect(await screen.findByRole("heading", { name: "Challenges" })).toBeInTheDocument();
+  });
+
+  const note = (id: string, heading: string, posted: Date, expires: Date) =>
+    ({ id, clubId: "c-1", heading, message: null, expiresAt: expires, createdBy: "u-1", createdAt: posted });
+
+  it("announcementsListLiveAndEndedWithLinksToTheEditor", async () => {
+    loadAnnouncements.mockResolvedValue([
+      note("a-1", "Kit order closes Friday", at(2026, 12, 3, 18, 20), at(2026, 12, 10, 18, 20)),
+      note("a-2", "Erg room closed", at(2026, 11, 25, 9), at(2026, 11, 28, 9)),
+    ]);
     await open(emptyMonth());
     expect(await screen.findByRole("heading", { name: "Announcements" })).toBeInTheDocument();
+    expect(screen.getByText("1 on rowers’ Feeds")).toBeInTheDocument();
+    const live = screen.getByRole("link", { name: /Kit order closes Friday/ });
+    expect(live).toHaveAttribute("href", "/announcements/a-1");
+    expect(live).toHaveTextContent("Sarah Lin · posted Thu 3 Dec · until Thu 10 Dec, 18:20");
+    const ended = screen.getByRole("link", { name: /Erg room closed/ });
+    expect(ended).toHaveClass("an-ended");
+    expect(ended).toHaveTextContent("Sarah Lin · ended Sat 28 Nov");
+    expect(loadAnnouncements.mock.calls[0][1]).toBe("c-1");
+  });
+
+  it("announcementsAreLeftOutWhenThereAreNoneOrTheyCannotBeRead", async () => {
+    loadAnnouncements.mockResolvedValue([]);
+    await open(emptyMonth());
+    await screen.findByRole("heading", { name: "Challenges" });
+    await waitFor(() => expect(loadAnnouncements).toHaveBeenCalled());
+    expect(screen.queryByRole("heading", { name: "Announcements" })).not.toBeInTheDocument();
+    loadAnnouncements.mockRejectedValue(new Error("down"));
+    cleanup();
+    await open(emptyMonth());
+    await waitFor(() => expect(loadAnnouncements).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("heading", { name: "Announcements" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Challenges" })).toBeInTheDocument();
   });
 

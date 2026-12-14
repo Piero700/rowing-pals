@@ -178,7 +178,7 @@ export function AnnouncementEditor(
           </GroupedRow>
           {state.duration === "custom" && (
             <GroupedRow label="Until">
-              <input className="grouped-input num" type="datetime-local" aria-label="Until" value={toLocalInput(state.until)}
+              <input className="grouped-input num" type="datetime-local" aria-label="Until" min={toLocalInput(now)} value={toLocalInput(state.until)}
                 onChange={(e) => {
                   const moment = fromLocalInput(e.target.value);
                   if (moment) change({ until: moment });

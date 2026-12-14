@@ -8,13 +8,14 @@ const KINDS: { icon: CalIconName; title: string; detail: string; to: (day: Date)
   { icon: "calendar", title: "Practice", detail: "A time and place for squads. Can repeat every week, and rowers say if they can come.", to: (d) => links.newPractice(d, "practice") },
   { icon: "dumbbell", title: "Weights session", detail: "In the gym: a time and place, and the exercises with sets, reps and loads. Rowers say if they can come.", to: (d) => links.newPractice(d, "weights") },
   { icon: "dumbbell", title: "Mixed session", detail: "Circuits: erg pieces and exercises in order, repeated for a number of rounds. Rowers say if they can come.", to: (d) => links.newPractice(d, "mixed") },
+  { icon: "megaphone", title: "Announcement", detail: "A notice for every rower. Its heading sits at the top of their Feed; they tap it to read the rest.", to: () => "/announcements/new" },
   { icon: "stopwatch", title: "Land session", detail: "An erg workout with pieces and target splits.", to: (d) => links.newWorkout(d) },
   { icon: "boat", title: "Water session", detail: "The plan, then crew the boats from who’s available.", to: (d) => links.newWaterSession(d) },
   { icon: "flag", title: "Race or regatta", detail: "Rowers say if they can race. Crew the boats when you know.", to: (d) => links.newEvent(d, "race") },
   { icon: "calendar", title: "Other event", detail: "A meeting, social or kit day. Shows in everyone’s calendar.", to: (d) => links.newEvent(d, "event") },
 ];
 
-/** Add on a day of the coach's Calendar (CoachCalendarAdd; decisions 68, 116): a practice, a weights or mixed session, a land
+/** Add on a day of the coach's Calendar (CoachCalendarAdd; decisions 68, 116): a practice, a weights or mixed session, an announcement, a land
  * session, a water session, a race or regatta, or another event. Each leads to its editor. */
 export function AddMenu({ day }: { day: Date }) {
   const [open, setOpen] = useState(false);

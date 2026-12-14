@@ -236,8 +236,9 @@ There is no sign-out button until the Profile phase, so between each one use a p
 10. A day with nothing:
     - [ ] It says **Nothing on. Use Add to set a practice, a land or water session, a race or an event.**
 11. Under the month (laptop: under the month card; narrow: at the foot):
-    - [ ] **Announcements** and **Challenges** each have a one-line note (**Announcements will show here.**,
-      **Challenges will show here.**: they come in Phase 5).
+    - [ ] **Announcements** lists those on rowers’ Feeds and those that came off in the last two weeks (checked in 5.1) and
+      is left out when there are none. **Challenges** has a one-line note (**Challenges will show here.**: it comes in
+      Phase 5).
     - [ ] A card **Next week’s availability** with a summary, which opens Who's available.
     - [ ] **Races and events coming up** lists the next ones.
     - [ ] The last line: **Weekly practices fill in by themselves until their end date.**
@@ -247,14 +248,15 @@ There is no sign-out button until the Profile phase, so between each one use a p
 ### 1.3 Add menu: seven kinds
 
 1. Click **Add** on a day's section (on **Needs you** it's top right).
-   - [ ] A menu **Add to Fri 4 Dec** (the day's name) opens with seven rows, each with an icon, a bold name, a line
-     under it and a chevron: **Practice**, **Weights session**, **Mixed session**, **Land session**, **Water session**,
+   - [ ] A menu **Add to Fri 4 Dec** (the day's name) opens with eight rows, each with an icon, a bold name, a line
+     under it and a chevron: **Practice**, **Weights session**, **Mixed session**, **Announcement**, **Land session**, **Water session**,
      **Race or regatta**, **Other event**.
    - [ ] **Escape** or clicking outside closes it.
 2. Click **Practice**.
    - [ ] The editor opens (1.4) for that day. For **Weights session** and **Mixed session** the editor starts as a
      weights or mixed session (1.5). **Race or regatta** and **Other event** open the race editor (1.9).
-   - [ ] **Land session** and **Water session** go to Phase 4 and 2's pages: skip them here.
+   - [ ] **Land session** and **Water session** go to Phase 4 and 2's pages: skip them here. **Announcement** opens a new
+     announcement (5.1).
 
 ### 1.4 Practice editor: a practice, new and edit
 
@@ -1438,7 +1440,12 @@ session** on. A second coach of the club on another laptop or phone helps for st
 You need the laptop (a window at least 1,024 px wide), the coach's iPhone signed in as the same coach, and a second iPhone
 signed in as a rower in the same club (or the rower's own phone), with the app open on its **Feed**.
 
-1. **The list.** On the laptop open rowingpals.com/coach and sign in. Click **Announcements** in the sidebar.
+1. **The list.** On the laptop open rowingpals.com/coach and sign in. Click **Calendar** in the sidebar.
+   - [ ] Under the month, **Announcements** shows **N on rowers’ Feeds** and the same cards as the coach's iPhone Calendar;
+     clicking a card opens it in the editor. The section is not there when the club has none.
+   - [ ] **Add** has an **Announcement** row (after **Mixed session**) that opens a new announcement.
+
+   Now click **Announcements** in the sidebar.
    - [ ] The heading is **Announcements** with **+ New announcement** top right.
    - [ ] Under it a line reads **N on rowers’ Feeds**, and each card shows a megaphone, the heading, and a line such as
      **Sarah Lin · posted Fri 11 Dec · until Fri 18 Dec, 18:20**.
@@ -1500,14 +1507,13 @@ signed in as a rower in the same club (or the rower's own phone), with the app o
 11. **Errors.** Switch the laptop's Wi-Fi off, click **Post** on a new announcement.
     - [ ] A red line under the form reads **Couldn’t save the announcement.** with the reason, and the heading and details are
       still there. Switch Wi-Fi on, click **Post** again: it posts.
-    - [ ] With Wi-Fi off, reload the page: it reads **Couldn’t load the announcements.** with **Try again**. Switch Wi-Fi on
-      and click **Try again**: the list appears.
+    - [ ] With Wi-Fi still off, click **Calendar** and then **Announcements** in the sidebar (do not reload the page): it
+      reads **Couldn’t load the announcements.** with **Try again**. Switch Wi-Fi on and click **Try again**: the list appears.
 12. **Dark and light.** Look at the list and an editor in dark, then in light (the sidebar's **Light / Dark** control, or the
     computer's setting).
     - [ ] Text is readable, the megaphone tile is blue, ended cards are paler, and the button targets are at least 44 px tall.
 
 **Added beyond the iPhone for 5.1: keep or drop?**
-- Announcements has a page of its own in the sidebar (the iPhone lists them on the Calendar). The Calendar on the web still
-  says **Announcements will show here** under the month until a later task fills it.
+- Announcements has a page of its own in the sidebar (the iPhone lists them on the Calendar, which the web does too).
 - **Try again** after a failed load of the list or one announcement.
 - The list is paler for ended ones with the same line as the iPhone; a card you have open has a blue edge.
