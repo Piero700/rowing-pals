@@ -35,6 +35,12 @@ No keys or project references go in this file: take them from `Staging.xcconfig`
 > same site, the same environment variables, the same Publish directory (`web/dist`). The coach app is not hidden from
 > search engines and is not listed on the website; the only link to it is **Coach tools** at the top of `/go` for a
 > signed-in coach (a plain link, not a hidden page).
+>
+> **Deep links fixed (14 Dec 2026).** The live site kept a stale copy of `netlify.toml` from before the `/coach/*` rule
+> (603 bytes, only the `/go` rule), so opening `/coach/calendar` or refreshing any coach page showed Netlify's "Page not
+> found". The rules now also ship as `web/_redirects`, copied into `web/dist` by `npm run build:site`, which starts by
+> emptying `dist` (`web/src/siteRedirects.test.ts` checks both). Keep the two files' rules the same. Checked live: every
+> `/coach/…` and `/go/…` address answers 200.
 
 ## 1. Deploy the two Edge Functions to staging
 They gained CORS headers so a browser may call them.
