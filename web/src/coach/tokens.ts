@@ -228,3 +228,7 @@ export const OVER_TIME_CHART = {
 
 /** Compare's predictions: one each this many days through the period (plus its last day). */
 export const PREDICTION_STEP_DAYS = 7;
+
+/** Window widths (px) at which the list + panel frame changes; the stylesheet's media queries mirror them (decision 125). */
+export const PANEL_STACK_PX = 1200;
+export const PANEL_OVERLAY_PX = 900;

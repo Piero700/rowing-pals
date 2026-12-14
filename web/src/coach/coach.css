@@ -6442,3 +6442,67 @@
   color: var(--ink-primary);
   font-size: var(--font-footnote);
 }
+
+/* New version (decision 125) */
+:root {
+  --wide-panel: 440px;
+  --wide-list: 480px;
+  --wide-gap: var(--space-5);
+  --wide-page-margin: var(--space-5);
+}
+
+.coach-v2 .coach-main {
+  max-width: none;
+  padding-inline: var(--wide-page-margin);
+}
+
+.coach-v2 .cal-wide {
+  grid-template-columns: minmax(0, 1fr) var(--wide-panel);
+  gap: var(--wide-gap);
+}
+
+.coach-v2 .ny-week {
+  max-width: var(--wide-panel);
+}
+
+.coach-v2 .reg-page,
+.coach-v2 .np-page {
+  max-width: none;
+}
+
+.coach-v2 .pe-page {
+  max-width: var(--pe-max-width);
+  margin-inline: auto;
+}
+
+/* The list + panel frame; its breakpoints mirror PANEL_STACK_PX (1200) and PANEL_OVERLAY_PX (900) in tokens.ts. */
+.coach-v2 .list-panel-side {
+  display: grid;
+  grid-template-columns: minmax(var(--wide-list), 1fr) var(--wide-panel);
+  gap: var(--wide-gap);
+  align-items: start;
+}
+
+.coach-v2 .list-panel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wide-gap);
+}
+
+.coach-v2 .list-panel-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  padding: var(--space-3);
+  background: var(--base);
+}
+
+.coach-v2 .list-panel-back {
+  min-height: var(--row-height);
+  margin-bottom: var(--space-2);
+  color: var(--accent-brand);
+  background: none;
+  border: 0;
+  font: inherit;
+}
