@@ -104,13 +104,13 @@ describe("Club overview page", () => {
     expect(planned.getByRole("link", { name: "2 empty seats" })).toBeInTheDocument(); // a four with two seated
 
     const coming = card("Who’s coming");
-    expect(await coming.findByRole("link", { name: "Senior men: 1 of 3 answered" })).toHaveAttribute("href", "/calendar/available");
-    expect(coming.getByRole("link", { name: "Whole club: 1 of 3 answered" })).toBeInTheDocument();
+    expect(await coming.findByRole("link", { name: "Senior men: 33% · 1 of 3 answered" })).toHaveAttribute("href", "/calendar/available");
+    expect(coming.getByRole("link", { name: "Whole club: 33% · 1 of 3 answered" })).toBeInTheDocument();
 
     const records = card("Records up to date");
-    expect(await records.findByRole("link", { name: "1 of 2 registers taken" })).toHaveAttribute("href", "/calendar/attendance");
+    expect(await records.findByRole("link", { name: "Registers taken: 50% · 1 of 2" })).toHaveAttribute("href", "/calendar/attendance");
     expect(records.getByText(/Last 7 days/)).toBeInTheDocument();
-    expect(records.getByRole("link", { name: "0 of 0 workouts complete" })).toHaveAttribute("href", "/workouts");
+    expect(records.getByRole("link", { name: "Workouts complete: No sessions yet" })).toHaveAttribute("href", "/workouts");
     expect(records.getByText("No sessions yet")).toBeInTheDocument();
 
     const attention = card("Who needs attention");
@@ -134,7 +134,7 @@ describe("Club overview page", () => {
   test("theCalendarLinkCarriesTheFilterAndWhosAvailableStaysPlain", async () => {
     open("/club-overview?squad=sa");
     expect(await card("Sessions planned and crewed").findByRole("link", { name: "2 practices" })).toHaveAttribute("href", "/calendar?squad=sa");
-    expect(await card("Who’s coming").findByRole("link", { name: "Senior men: 1 of 3 answered" })).toHaveAttribute("href", "/calendar/available");
+    expect(await card("Who’s coming").findByRole("link", { name: "Senior men: 33% · 1 of 3 answered" })).toHaveAttribute("href", "/calendar/available");
   });
 
   test("workoutsWithNoCheckInsSayNoCheckInsYetNotNoSessions", async () => {
@@ -142,7 +142,7 @@ describe("Club overview page", () => {
     svc.workoutAudiences.mockResolvedValue(new Map([["w9", new Set(["r1"])]]));
     open();
     const records = card("Records up to date");
-    expect(await records.findByRole("link", { name: "0 of 0 workouts complete" })).toHaveTextContent("No check-ins yet");
+    expect(await records.findByRole("link", { name: "Workouts complete: No check-ins yet" })).toHaveTextContent("No check-ins yet");
   });
 
   test("aClubWithNothingShowsZerosAndNoSessionsYet", async () => {
@@ -174,7 +174,7 @@ describe("Club overview page", () => {
     expect(await card("Sessions planned and crewed").findByRole("link", { name: "2 practices" })).toBeInTheDocument();
     expect(card("Who needs attention").getByRole("link", { name: "2 rowers flagged" })).toBeInTheDocument();
     fireEvent.click(records.getByRole("button", { name: "Try again" }));
-    expect(await records.findByRole("link", { name: "1 of 2 registers taken" })).toBeInTheDocument();
+    expect(await records.findByRole("link", { name: "Registers taken: 50% · 1 of 2" })).toBeInTheDocument();
   });
 
   test("aCoachWhoIsNotAnOwnerStartsOnMeOnceTheClubHasSquadCoachesAndAnOwnerStartsOnAll", async () => {
@@ -227,5 +227,31 @@ describe("Club overview page", () => {
     open();
     expect(await card("Who needs attention").findByRole("alert")).toHaveTextContent("needs down");
     expect(await card("Sessions planned and crewed").findByRole("link", { name: "2 practices" })).toBeInTheDocument();
+  });
+});
+
+describe("Club overview page, team failures and ex-coaches", () => {
+  test("aSquadsFailureShowsTheAlertAndTryAgainReloadsTheTeam", async () => {
+    svc.loadSquads.mockRejectedValueOnce(new Error("squads down"));
+    open();
+    const alert = await screen.findByText(/Couldn’t load coaches and squads\. squads down/);
+    expect(alert).toHaveAttribute("role", "alert");
+    const calls = svc.loadSquads.mock.calls.length;
+    fireEvent.click(within(alert.closest(".cal-error-row") as HTMLElement).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(svc.loadSquads.mock.calls.length).toBeGreaterThan(calls));
+    await waitFor(() => expect(screen.queryByText(/Couldn’t load coaches and squads/)).not.toBeInTheDocument());
+  });
+
+  test("aMissingFollowUpsTableIsNotAnError", async () => {
+    svc.loadFollowUps.mockResolvedValue(new Map());
+    open();
+    await card("Who needs attention").findByRole("link", { name: "2 rowers flagged" });
+    expect(screen.queryByText(/Couldn’t load coaches and squads/)).not.toBeInTheDocument();
+  });
+
+  test("aRowOfSomeoneWhoIsNoLongerACoachLinksToThePlainPage", async () => {
+    svc.loadFollowUps.mockResolvedValue(new Map([["k1", { coachId: "r5" }]]));
+    open();
+    expect(await card("Who needs attention").findByRole("link", { name: "Rower r5 (no longer a coach): 1 assigned" })).toHaveAttribute("href", "/");
   });
 });

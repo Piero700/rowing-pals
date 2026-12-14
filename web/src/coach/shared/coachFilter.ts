@@ -53,3 +53,15 @@ export function resolveFilter(f: CoachFilter, coachIds: readonly string[], squad
     squad: f.squad === "all" || squadIds.includes(f.squad) ? f.squad : "all",
   };
 }
+
+/** `path` with the Coach and Squad filter (and `version`) of the current address's `search` carried over, so a link inside
+ * a page keeps the picked filter. Other params of `search` (`session`, `day`) are not copied. */
+export function withFilterQuery(path: string, search: string): string {
+  const current = new URLSearchParams(search);
+  const [bare, own = ""] = path.split("?");
+  const next = filterToParams(new URLSearchParams(own), paramsToFilter(current));
+  const version = current.get("version");
+  if (version !== null) next.set("version", version);
+  const text = next.toString();
+  return text === "" ? bare : `${bare}?${text}`;
+}

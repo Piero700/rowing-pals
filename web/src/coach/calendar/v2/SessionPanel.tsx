@@ -5,7 +5,7 @@ import { getSupabase } from "../../../lib/supabase";
 import { boatsOfSessions, type SessionBoat } from "../../boats/boatService";
 import { seatName } from "../../rules/boatRules";
 import { isCoxed } from "../../rules/boatType";
-import { dayLabel, dayText, eventDays, time } from "../../rules/calendarRules";
+import { dayLabel, dayText, eventDays, parseDay, time } from "../../rules/calendarRules";
 import type { ClubMember, PracticeResponse } from "../../rules/calendarTypes";
 import { summary } from "../../rules/planRules";
 import { ROWER_GROUPS, GROUP_NAMES } from "../../rules/rowerGroup";
@@ -24,10 +24,12 @@ const MARK: Record<ComingRow["mark"], { symbol: string; text: string }> = {
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 
-function Columns({ rows }: { rows: ReturnType<typeof whosComing> }) {
+function Columns({ rows, members }: { rows: ReturnType<typeof whosComing>; members: ClubMember[] }) {
   const groups = ROWER_GROUPS.filter((g) => g !== "notSet" || rows.notSet.length > 0);
   const unanswered = ROWER_GROUPS.flatMap((g) => rows[g]).filter((r) => r.mark === "none");
-  const firsts = unanswered.map((r) => firstName(r.name));
+  // Someone with no member record has no name to greet; they still count.
+  const known = new Set(members.map((x) => x.id));
+  const firsts = unanswered.filter((r) => known.has(r.id)).map((r) => firstName(r.name));
   return (
     <>
       {unanswered.length > 0 && (
@@ -92,7 +94,7 @@ function Crews({ sessionIds, members, client }: { sessionIds: string[]; members:
                 <li key={s.seat} className="sp-row">
                   <span className="sp-seat">{seatName(s.seat, b.boatType)}</span>
                   <span className="sp-name">{names.get(s.userId) ?? "Unknown rower"}</span>
-                  {s.seat === 0 && isCoxed(b.boatType) && <span className="sp-cox">COX</span>}
+                  {s.seat === 0 && isCoxed(b.boatType) && seatName(s.seat, b.boatType) !== "Cox" && <span className="sp-cox">COX</span>}
                 </li>
               ))}
             </ul>
@@ -126,7 +128,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
           <Link className="cal-head-button" to={links.editPractice(p.id, p.startsAt)}>Edit</Link>
           {canRegister && <Link className="cal-head-button" to={links.register(p.id)}>Take the register</Link>}
         </div>
-        {!p.cancelled && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this practice</p> : <Columns rows={rows} />)}
+        {!p.cancelled && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this practice</p> : <Columns rows={rows} members={members} />)}
         {boats.map((s) => (
           <Link key={s.id} className="sp-boats" to={links.waterSession(s.id)}>
             <span className="sp-boats-title">Boats</span>
@@ -153,7 +155,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.editEvent(e.id)}>Edit</Link>
         </div>
-        {e.asksAvailability && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this event</p> : <Columns rows={rows} />)}
+        {e.asksAvailability && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this event</p> : <Columns rows={rows} members={members} />)}
       </div>
     );
   }
@@ -161,10 +163,12 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
   const w = data.workouts.find((x) => x.id === id);
   if (w) {
     const start = workoutStart(w);
+    const day = parseDay(w.workoutDate);
+    const workoutDay = day ? dayLabel(day) : w.workoutDate;
     return (
       <div className="session-panel">
         <h2 className="sp-title">{w.title}</h2>
-        <p className="sp-time num">{[w.workoutDate, start ? time(start) : null].filter(Boolean).join(" · ")}</p>
+        <p className="sp-time num">{[workoutDay, start ? time(start) : null].filter(Boolean).join(" · ")}</p>
         {w.description && <p className="sp-plan">{w.description}</p>}
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.editWorkout(w.id)}>Edit</Link>

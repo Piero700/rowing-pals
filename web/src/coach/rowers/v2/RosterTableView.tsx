@@ -3,6 +3,7 @@ import { links } from "../../calendar/calendarLinks";
 import { changeText } from "../../compare/compareRules";
 import { durationMsText } from "../../rules/coachingRules";
 import { GROUP_NAMES } from "../../rules/rowerGroup";
+import { useFilterPath } from "../../shared/useCoachFilter";
 import { kmText, missingText, partsText } from "../../shared/display";
 import { ROSTER_COLUMNS, ROSTER_HEADINGS, type RosterColumn, type RosterRow } from "./rosterTable";
 
@@ -40,6 +41,7 @@ export function RosterTable(
   { rows, sort, onSort, selectedId, answersLoaded = true }: { rows: readonly RosterRow[]; sort: RosterSortState; onSort: (column: RosterColumn) => void; selectedId: string | null; answersLoaded?: boolean },
 ) {
   const navigate = useNavigate();
+  const keep = useFilterPath();
   return (
     <div className="cmp-card cmp-table-scroll">
       <table className="cmp-table rt-table">
@@ -64,9 +66,9 @@ export function RosterTable(
             const selected = r.id === selectedId;
             return (
               <tr key={r.id} className={selected ? "cmp-row rt-row rt-row-selected" : "cmp-row rt-row"} aria-current={selected ? "true" : undefined}
-                onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) navigate(links.rower(r.id)); }}>
+                onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) navigate(keep(links.rower(r.id))); }}>
                 <th scope="row" className="cmp-name-cell">
-                  <Link className="cmp-name" to={links.rower(r.id)}>{r.name}</Link>
+                  <Link className="cmp-name" to={keep(links.rower(r.id))}>{r.name}</Link>
                   {r.cox && <span className="cmp-tag">Cox</span>}
                 </th>
                 {ROSTER_COLUMNS.slice(1).map((c) => (

@@ -176,6 +176,21 @@ describe("CalendarPageV2", () => {
     expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-07");
   });
 
+  it("aPickedSquadSurvivesNextWeekAndDropsTheSessionPick", async () => {
+    await open(emptyMonth(), "new", "/calendar/2026-12-04?squad=s1&session=x");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Squad" })).toHaveValue("s1"));
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-07?squad=s1");
+    expect(screen.getByTestId("where")).not.toHaveTextContent("session=");
+  });
+
+  it("theMonthArrowsKeepThePickedSquad", async () => {
+    await open(emptyMonth(), "new", "/calendar/2026-12-04?coach=me&squad=s1");
+    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Next month/ }));
+    expect(screen.getByTestId("where")).toHaveTextContent(/\/calendar\/2027-01-01\?coach=me&squad=s1/);
+  });
+
   it("theOldVersionStillRendersTodaysCalendar", async () => {
     await open(emptyMonth(), "old");
     expect(screen.queryByRole("button", { name: "Week" })).not.toBeInTheDocument();

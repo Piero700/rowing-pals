@@ -47,6 +47,22 @@ describe("SessionPanel", () => {
     expect(within(ns).getByText("COX")).toBeInTheDocument();
   });
 
+  it("remindNeverGreetsAnInvitedPersonWithNoMemberRecordButStillCountsThem", () => {
+    const p = practice(at(2026, 12, 6, 9));
+    show(month({ practices: [p], practiceAudiences: { [p.id]: new Set(["a", "ghost"]) } }), p.id, [m("a", "Ann Archer")]);
+    const link = screen.getByRole("link", { name: "Remind the 2" });
+    const text = decodeURIComponent((link.getAttribute("href") ?? "").split("text=")[1]);
+    expect(text).toContain("Ann");
+    expect(text).not.toContain("Unknown");
+  });
+
+  it("aLandSessionShowsItsDayAsAWordedLabelNotRawIso", () => {
+    const w = workout("07:00", "2026-12-04");
+    show(month({ workouts: [w] }), w.id, []);
+    expect(screen.getByText(/Fri 4 Dec · /)).toBeInTheDocument();
+    expect(screen.queryByText(/2026-12-04/)).not.toBeInTheDocument();
+  });
+
   it("hidesNotSetWhenNobodyIsInIt", () => {
     const p = practice(at(2026, 12, 6, 9));
     show(month({ practices: [p], practiceAudiences: { [p.id]: new Set(["a"]) } }), p.id, [m("a", "Ann")]);
@@ -131,7 +147,7 @@ describe("SessionPanel", () => {
     const boat = (await screen.findByRole("heading", { name: "Spirit" })).closest("div")!;
     expect(boatsOfSessions).toHaveBeenCalledWith(expect.anything(), [ws.id]);
     const rows = within(boat).getAllByRole("listitem").map((li) => li.textContent);
-    expect(rows).toEqual(["BowAnn", "StrokeBea", "CoxCoxCOX"]);
+    expect(rows).toEqual(["BowAnn", "StrokeBea", "CoxCox"]);
     const empty = screen.getByRole("heading", { name: "Empty" }).closest("div")!;
     expect(within(empty).getByText("No crew yet")).toBeInTheDocument();
   });

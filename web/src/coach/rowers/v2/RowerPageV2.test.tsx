@@ -77,6 +77,11 @@ describe("RowerPageV2", () => {
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 
+  test("theTabLinksKeepThePickedSquadAndVersion", async () => {
+    open("/rowers/ann/tests?squad=q1&coach=me&session=x");
+    expect(tabs().getByRole("link", { name: "Training" })).toHaveAttribute("href", "/rowers/ann/training?coach=me&squad=q1");
+  });
+
   test("anAddressForTheTestsTabOpensOnTests", async () => {
     open("/rowers/ann/tests");
     expect(tabs().getByRole("link", { name: "Tests" })).toHaveAttribute("aria-current", "page");

@@ -4,6 +4,7 @@ import type { Prediction, SessionInput } from "../../../paceEngine";
 import { links } from "../../calendar/calendarLinks";
 import { explainedPieces, explainPrediction, explanationText } from "../../predictions/explainPrediction";
 import { durationMsText } from "../../rules/coachingRules";
+import { useFilterPath } from "../../shared/useCoachFilter";
 import { dayMonth } from "../dayMonth";
 
 /** The post a piece came from: its id is the session's, or the session's plus a segment suffix. Null when the session
@@ -27,6 +28,7 @@ export function PredictionExplainer(
 ) {
   const [open, setOpen] = useState(false);
   const listId = useId();
+  const keep = useFilterPath();
   const explanation = explainPrediction(prediction, history, today);
   const text = `${prefix}${explanationText(explanation)}`;
   if (explanation.pieces === 0) return <p className="rc-meta pe-explain">{text}</p>;
@@ -51,9 +53,9 @@ export function PredictionExplainer(
             return (
               <li key={p.id}>
                 {p.declared
-                  ? <Link className="pe-explain-piece" to={`${links.rower(rowerId)}/tests`}>{line}</Link>
+                  ? <Link className="pe-explain-piece" to={keep(`${links.rower(rowerId)}/tests`)}>{line}</Link>
                   : session !== null
-                    ? <Link className="pe-explain-piece" to={links.post(rowerId, session)}>{line}</Link>
+                    ? <Link className="pe-explain-piece" to={keep(links.post(rowerId, session))}>{line}</Link>
                     : <span className="pe-explain-piece">{line}</span>}
               </li>
             );

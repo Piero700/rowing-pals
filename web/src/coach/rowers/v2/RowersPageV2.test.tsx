@@ -165,6 +165,16 @@ describe("RowersPageV2", () => {
     await waitFor(() => expect(rowNames()).toEqual(["Ann Archer"]));
   });
 
+  test("aPickedSquadSurvivesOpeningARowerFromTheTable", async () => {
+    open("new", "/rowers?squad=q1");
+    await screen.findByRole("table");
+    await waitFor(() => expect(rowNames()).toEqual(["Ann Archer"]));
+    fireEvent.click(screen.getByRole("link", { name: "Ann Archer" }));
+    expect(screen.getByTestId("where")).toHaveTextContent("/rowers/ann?squad=q1");
+    expect(await screen.findByText("Rower page for Ann Archer")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Squad" })).toHaveValue("q1"));
+  });
+
   test("anAddressWithASquadOpensFilteredAndASquadThatIsGoneReadsAsAll", async () => {
     open("new", "/rowers?squad=q2");
     await screen.findByRole("table");

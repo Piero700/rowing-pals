@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  filterLines, filterPractices, filterRowers, filterToParams, needsPrompt, paramsToFilter, resolveFilter, squadsInView, type CoachFilter,
+  filterLines, filterPractices, filterRowers, filterToParams, needsPrompt, paramsToFilter, resolveFilter, squadsInView, withFilterQuery, type CoachFilter,
 } from "./coachFilter";
 
 const links = new Map<string, string[]>([["s1", ["sam"]], ["s2", ["sam", "ann"]], ["s3", ["ann"]]]);
@@ -71,5 +71,15 @@ describe("addressParams", () => {
     const next = filterToParams(new URLSearchParams("session=x"), { coach: "me", squad: "s1" });
     expect(next.toString()).toBe("session=x&coach=me&squad=s1");
     expect(paramsToFilter(next)).toEqual({ coach: "me", squad: "s1" });
+  });
+});
+
+describe("withFilterQuery", () => {
+  test("copiesTheFilterAndVersionOntoAPathAndLeavesTheRest", () => {
+    expect(withFilterQuery("/rowers/r1", "?coach=me&squad=s1&session=x&version=new")).toBe("/rowers/r1?coach=me&squad=s1&version=new");
+  });
+  test("leavesAPathAloneWithNothingToCopyAndMergesWithItsOwnQuery", () => {
+    expect(withFilterQuery("/rowers", "?session=x")).toBe("/rowers");
+    expect(withFilterQuery("/calendar/practice/p?day=2026-12-04", "?squad=s1")).toBe("/calendar/practice/p?day=2026-12-04&squad=s1");
   });
 });

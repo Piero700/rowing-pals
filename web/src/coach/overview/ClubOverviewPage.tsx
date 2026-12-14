@@ -87,7 +87,7 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
   const workouts = data.workouts.status === "ready" ? data.workouts.value : [];
   const members = data.members.status === "ready" ? data.members.value : [];
   const base = { squads: team.squads, filter, squadCoaches: team.squadCoaches, myId: team.myId };
-  const teamSource: Source<true> = team.ready ? { status: "ready", value: true } : { status: "loading" };
+  const teamSource: Source<true> = team.error ? { status: "error", message: team.error } : team.ready ? { status: "ready", value: true } : { status: "loading" };
 
   const planned = month ? plannedCard({ month, boats, ...base }, today) : null;
   const coming = month ? comingGroups({ month, members, ...base }, today) : [];
@@ -100,13 +100,14 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
   const needsSource: Source<true> = needs.error ? { status: "error", message: needs.error } : needs.open ? { status: "ready", value: true } : { status: "loading" };
   const unanswered = (ids: string[]) => ids.map((id) => firstName(team.people.get(id) ?? members.find((m) => m.id === id)?.displayName ?? ""));
 
-  const plannedStatus = combine([{ source: data.month, retry: data.retry.month }, { source: data.boats, retry: data.retry.boats }, { source: teamSource, retry: () => {} }]);
-  const comingStatus = combine([{ source: data.month, retry: data.retry.month }, { source: data.members, retry: data.retry.members }, { source: teamSource, retry: () => {} }]);
+  const plannedStatus = combine([{ source: data.month, retry: data.retry.month }, { source: data.boats, retry: data.retry.boats }, { source: teamSource, retry: team.reload }]);
+  const comingStatus = combine([{ source: data.month, retry: data.retry.month }, { source: data.members, retry: data.retry.members }, { source: teamSource, retry: team.reload }]);
   const recordsStatus = combine([
     { source: data.month, retry: data.retry.month }, { source: data.marks, retry: data.retry.marks },
-    { source: data.workouts, retry: data.retry.workouts }, { source: teamSource, retry: () => {} },
+    { source: data.workouts, retry: data.retry.workouts }, { source: teamSource, retry: team.reload },
   ]);
-  const attentionStatus = combine([{ source: needsSource, retry: () => refresh(true) }, { source: teamSource, retry: () => {} }]);
+  const attentionStatus = combine([{ source: needsSource, retry: () => refresh(true) }, { source: teamSource, retry: team.reload }]);
+  const noCheckIns = records !== null && records.workouts === 0 && workoutsInWindow > 0;
   const period = (from: Date, to: Date) => `${dayLabel(from)} – ${dayLabel(new Date(to.getFullYear(), to.getMonth(), to.getDate() - 1))}`;
   const retryOf = (s: ReturnType<typeof combine>) => (s.status === "error" ? s.retry : () => {});
 
@@ -120,6 +121,7 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
       <CoachFilterBar
         filter={requested} onChange={onChange} coaches={team.coaches} squads={team.squads.map((s) => ({ id: s.id, name: s.name }))}
         squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
+        error={team.error} onRetry={team.reload}
       />
       <div className="ov-grid">
         <Card title="Sessions planned and crewed" period={`Next 7 days · ${period(next.from, next.to)}`} source={plannedStatus} onRetry={retryOf(plannedStatus)}>
@@ -140,7 +142,7 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
               {coming.map((g) => (
                 <li key={g.name}>
                   <span className="ov-name">{g.name}</span>
-                  <Num to={links.availability} label={`${g.name}: ${g.answered} of ${g.of} answered`}>{partsText(g.answered, g.of)}</Num>
+                  <Num to={links.availability} label={`${g.name}: ${partsText(g.answered, g.of)} answered`}>{partsText(g.answered, g.of)}</Num>
                   {g.unansweredIds.length > 0 && (
                     <a className="cal-text-button" href={remindAllLink(unanswered(g.unansweredIds))} target="_blank" rel="noopener noreferrer" aria-label={`Remind ${g.name}`}>Remind</a>
                   )}
@@ -155,11 +157,11 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
             <ul className="ov-rows">
               <li>
                 <span className="ov-name">Registers taken</span>
-                <Num to={links.attendance} label={`${records.registersTaken} of ${records.pastPractices} registers taken`}>{partsText(records.registersTaken, records.pastPractices)}</Num>
+                <Num to={links.attendance} label={`Registers taken: ${partsText(records.registersTaken, records.pastPractices)}`}>{partsText(records.registersTaken, records.pastPractices)}</Num>
               </li>
               <li>
                 <span className="ov-name">Workouts complete</span>
-                <Num to="/workouts" label={`${records.workoutsComplete} of ${records.workouts} workouts complete`}>{records.workouts === 0 && workoutsInWindow > 0 ? "No check-ins yet" : partsText(records.workoutsComplete, records.workouts)}</Num>
+                <Num to="/workouts" label={`Workouts complete: ${noCheckIns ? "No check-ins yet" : partsText(records.workoutsComplete, records.workouts)}`}>{noCheckIns ? "No check-ins yet" : partsText(records.workoutsComplete, records.workouts)}</Num>
               </li>
             </ul>
           )}
@@ -178,7 +180,7 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
                 </ul>
                 <ul className="ov-rows" aria-label="By coach">
                   {attention.byCoach.map((c) => (
-                    <li key={c.coachId}><span className="ov-name">{c.name}</span><Num to={coachLink(c.coachId)} label={`${c.name}: ${c.assigned} assigned`}>{c.assigned}</Num></li>
+                    <li key={c.coachId}><span className="ov-name">{c.name}</span><Num to={team.coaches.some((x) => x.id === c.coachId) ? coachLink(c.coachId) : "/"} label={`${c.name}: ${c.assigned} assigned`}>{c.assigned}</Num></li>
                   ))}
                   <li><span className="ov-name">Unassigned</span><Num to={needsLink} label={`${attention.unassigned} unassigned`}>{attention.unassigned}</Num></li>
                 </ul>

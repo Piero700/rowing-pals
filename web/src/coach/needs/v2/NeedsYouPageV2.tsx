@@ -178,6 +178,7 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
       <CoachFilterBar
         filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={team.squads.map((x) => ({ id: x.id, name: x.name }))}
         squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
+        error={team.error} onRetry={team.reload}
       />
 
       {error && (

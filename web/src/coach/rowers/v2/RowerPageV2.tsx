@@ -24,6 +24,7 @@ import { athleteDetails, clubTests, coachEnteredBests, rowerPosts, rowerTests, t
 import { catalogue, testLines, type TestLine } from "../testLines";
 import { PredictionExplainer } from "./PredictionExplainer";
 import { LoadError } from "../../shared/LoadError";
+import { useFilterPath } from "../../shared/useCoachFilter";
 
 export type RowerTab = "overview" | "training" | "tests" | "notes";
 
@@ -65,6 +66,7 @@ export function RowerPageV2(
   },
 ) {
   const { pathname } = useLocation();
+  const keep = useFilterPath();
   const tab = tabOf(pathname);
   const detail = useMemo(() => rowerDetail(data, rower.id, asOf, startsOn), [data, rower.id, asOf, startsOn]);
   const history = useMemo(
@@ -101,7 +103,7 @@ export function RowerPageV2(
     };
   }, [client, clubId, rower.id, asOf, tries]);
 
-  if (tab === null) return <Navigate to={links.rower(rower.id)} />;
+  if (tab === null) return <Navigate to={keep(links.rower(rower.id))} />;
 
   const weightKg = extras?.details?.weightKg ?? null;
   const age = extras?.details?.birthDate ? Rules.age(extras.details.birthDate, asOf) : null;
@@ -112,7 +114,7 @@ export function RowerPageV2(
     <article className="rp-page rp-page-v2" aria-label={rower.displayName}>
       <nav className="rp-tabs" aria-label="Rower sections">
         {TABS.map((t) => (
-          <Link key={t.key} className="rp-tab" to={`${links.rower(rower.id)}${t.path}`} aria-current={t.key === tab ? "page" : undefined}>{t.label}</Link>
+          <Link key={t.key} className="rp-tab" to={keep(`${links.rower(rower.id)}${t.path}`)} aria-current={t.key === tab ? "page" : undefined}>{t.label}</Link>
         ))}
       </nav>
       {error !== null && (

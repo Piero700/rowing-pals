@@ -6436,7 +6436,7 @@
 }
 
 .coach-version-pill {
-  padding: 2px var(--space-1);
+  padding: var(--space-hair) var(--space-1);
   border-radius: var(--radius-card);
   background: var(--surface-raised);
   color: var(--ink-primary);
@@ -6812,6 +6812,8 @@
 
 .coach-v2 .sp-boats {
   display: flex;
+  align-items: center;
+  min-height: var(--row-height);
   flex-wrap: wrap;
   gap: var(--space-1);
   color: var(--ink-primary);

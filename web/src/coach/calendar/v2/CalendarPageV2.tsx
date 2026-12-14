@@ -6,7 +6,7 @@ import { addDays, dayText, parseDay, time, weekStart } from "../../rules/calenda
 import type { ClubMember } from "../../rules/calendarTypes";
 import { startOfDay } from "../../rules/dates";
 import { CoachFilterBar } from "../../shared/CoachFilterBar";
-import { filterPractices, resolveFilter, squadsInView } from "../../shared/coachFilter";
+import { filterPractices, resolveFilter, squadsInView, withFilterQuery } from "../../shared/coachFilter";
 import { useCoachFilter } from "../../shared/useCoachFilter";
 import { useCoachingTeam } from "../../shared/useCoachingTeam";
 import { ListPanel } from "../../shell/ListPanel";
@@ -97,7 +97,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
     return { ...data, practices, waterSessions: data.waterSessions.filter((w) => w.practiceId === null || !dropped.has(w.practiceId)) };
   }, [data, inView]);
 
-  const goTo = (day: Date) => navigate(links.day(day));
+  const goTo = (day: Date) => navigate(withFilterQuery(links.day(day), query.toString()));
   const startsOn = data?.weekStartsOn ?? "monday";
   const openWeek = weekStart(selected, startsOn);
   const openWeekTime = openWeek.getTime();
@@ -188,6 +188,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
       <CoachFilterBar
         filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={team.squads.map((x) => ({ id: x.id, name: x.name }))}
         squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
+        error={team.error} onRetry={team.reload}
       />
       <ListPanel list={list} panel={editor ?? sessionPanel} panelLabel="Session" onClose={closePanel} />
     </section>

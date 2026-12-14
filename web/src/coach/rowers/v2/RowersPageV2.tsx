@@ -14,7 +14,7 @@ import type { NextWeekData } from "../../calendar/calendarTypes";
 import { startOfDay } from "../../rules/dates";
 import { CoachFilterBar } from "../../shared/CoachFilterBar";
 import { filterRowers, resolveFilter, squadsInView } from "../../shared/coachFilter";
-import { useCoachFilter } from "../../shared/useCoachFilter";
+import { useCoachFilter, useFilterPath } from "../../shared/useCoachFilter";
 import { useCoachingTeam } from "../../shared/useCoachingTeam";
 import { ListPanel } from "../../shell/ListPanel";
 import { AddTestScoreDialog } from "../AddTestScoreDialog";
@@ -40,6 +40,7 @@ export function RowersPageV2(
   { clubId, client, now, runner }: { clubId: string; clubName?: string | null; client?: SupabaseClient; now?: Date; runner?: PredictionRunner },
 ) {
   const navigate = useNavigate();
+  const keep = useFilterPath();
   // /rowers/<id>, /rowers/<id>/pb/<test> or /rowers/<id>/post/<session>
   const [openId, subPage, subId] = ((useParams()["*"] ?? "").split("/").map((part) => decodeURIComponent(part)) as (string | undefined)[]);
   const [asOf, setAsOf] = useState(() => now ?? new Date());
@@ -138,6 +139,7 @@ export function RowersPageV2(
           <CoachFilterBar
             filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={squads.map((x) => ({ id: x.id, name: x.name }))}
             squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
+        error={team.error} onRetry={team.reload}
           />
           {predictionError && <p className="cal-error" role="alert">{`Predictions couldn’t be worked out. ${predictionError}`}</p>}
           {rows.length === 0 ? (
@@ -170,7 +172,7 @@ export function RowersPageV2(
           {subPage === "test" && subId === "new" && (
             <AddTestScoreDialog
               rowerId={selected.id} rowerName={selected.displayName} clubId={clubId} client={client} today={asOf}
-              onSaved={refreshAfterScore} onClose={() => navigate(`${links.rower(selected.id)}/tests`)}
+              onSaved={refreshAfterScore} onClose={() => navigate(keep(`${links.rower(selected.id)}/tests`))}
             />
           )}
         </>
@@ -182,7 +184,7 @@ export function RowersPageV2(
 
   return (
     <section className="coach-page rr-page">
-      <ListPanel list={list} panel={panel} panelLabel="Rower" onClose={() => navigate(links.rowers)} />
+      <ListPanel list={list} panel={panel} panelLabel="Rower" onClose={() => navigate(keep(links.rowers))} />
     </section>
   );
 }

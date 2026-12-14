@@ -26,6 +26,8 @@ export interface CoachingTeam {
   followUps: Map<string, FollowUpAssignment>;
   /** Squad ids by rower. */
   squadsOf: (rowerId: string) => string[];
+  /** Why a read failed (the filters and assignments can't be trusted), or null. A missing squad-coaches table is not a failure. */
+  error: string | null;
   reload: () => void;
 }
 
@@ -48,7 +50,12 @@ export function useCoachingTeam(clubId: string | null | undefined, client?: Supa
       } catch {
         return;
       }
-      const safe = <T,>(read: () => Promise<T>, fallback: T) => Promise.resolve().then(read).then((v) => v ?? fallback, () => fallback);
+      let failure: string | null = null;
+      const safe = <T,>(read: () => Promise<T>, fallback: T) =>
+        Promise.resolve().then(read).then((v) => v ?? fallback, (e: unknown) => {
+          failure ??= e instanceof Error && e.message !== "" ? e.message : "Try again in a moment.";
+          return fallback;
+        });
       const [me, members, squads, rawCoaches, followUps] = await Promise.all([
         safe(() => loadMyClubRole(sb), null),
         safe(() => loadClubMembers(sb, clubId), []),
@@ -66,7 +73,7 @@ export function useCoachingTeam(clubId: string | null | undefined, client?: Supa
       }
       setState({
         ready: true, myId: me?.id ?? "", canManage: me?.role === "owner" || me?.role === "co_owner", coaches,
-        people: new Map(members.map((m) => [m.id, m.displayName])), squads, squadCoaches, followUps,
+        people: new Map(members.map((m) => [m.id, m.displayName])), squads, squadCoaches, followUps, error: failure,
       });
     })();
     return () => {
@@ -77,7 +84,7 @@ export function useCoachingTeam(clubId: string | null | undefined, client?: Supa
   const reload = useCallback(() => setTries((n) => n + 1), []);
   return useMemo<CoachingTeam>(() => {
     const base = state ?? {
-      ready: false, myId: "", canManage: false, coaches: [], people: new Map(), squads: [], squadCoaches: new Map(), followUps: new Map(),
+      ready: false, myId: "", canManage: false, coaches: [], people: new Map(), squads: [], squadCoaches: new Map(), followUps: new Map(), error: null,
     };
     const memberOf = new Map<string, string[]>();
     for (const s of base.squads) for (const id of s.memberIds) memberOf.set(id, [...(memberOf.get(id) ?? []), s.id]);
