@@ -45,4 +45,10 @@ describe("whosComing", () => {
     expect(Object.values(out).every((rows) => rows.length === 0)).toBe(true);
     expect(Object.keys(out).sort()).toEqual(["notSet", "noviceMen", "noviceWomen", "seniorMen", "seniorWomen"]);
   });
+
+  it("anInvitedIdWithNoMemberRecordIsAnUnknownRowerUnderNotSet", () => {
+    const out = whosComing(new Set(["a", "ghost"]), [{ practiceId: "p", userId: "ghost", answer: "going", reason: null, checkedInAt: null }], [member("a", "A")]);
+    expect(out.notSet).toEqual([{ id: "ghost", name: "Unknown rower", mark: "going", reason: null, cox: false }]);
+    expect(out.seniorMen.map((r) => r.name)).toEqual(["A"]);
+  });
 });

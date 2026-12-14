@@ -1,10 +1,18 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClubMember } from "../../rules/calendarTypes";
 import { at, practice, water, workout } from "../../rules/testFixtures";
 import type { MonthData } from "../calendarTypes";
 import { SessionPanel } from "./SessionPanel";
+
+vi.mock("../../../lib/supabase", () => ({ getSupabase: () => ({}) }));
+const boatsOfSessions = vi.fn();
+vi.mock("../../boats/boatService", () => ({ boatsOfSessions: (...a: unknown[]) => boatsOfSessions(...a) }));
+beforeEach(() => {
+  boatsOfSessions.mockReset();
+  boatsOfSessions.mockResolvedValue([]);
+});
 
 const TODAY = at(2026, 12, 4);
 const month = (o: Partial<MonthData> = {}): MonthData => ({
@@ -111,15 +119,48 @@ describe("SessionPanel", () => {
     expect(screen.getByRole("heading", { name: "Head" })).toBeInTheDocument();
   });
 
-  it("listsBoatsOfAPracticeAndSaysNothingForAnUnknownId", () => {
+  it("showsEachBoatWithItsCrewInSeatOrderAndNoCrewYetForAnEmptyOne", async () => {
     const p = practice(at(2026, 12, 6, 9));
     const ws = water(at(2026, 12, 6, 9), { practiceId: p.id });
-    const data = month({ practices: [p], waterSessions: [ws], waterBoats: { [ws.id]: { boats: 1, rowers: 4, sent: 0 } }, waterBoatNames: { [ws.id]: ["Spirit of Cam"] } });
-    const { container, unmount } = show(data, p.id, []);
-    expect(screen.getByText("Spirit of Cam")).toBeInTheDocument();
-    unmount();
-    const r = show(data, "nope", []);
+    const data = month({ practices: [p], waterSessions: [ws], waterBoats: { [ws.id]: { boats: 2, rowers: 3, sent: 0 } } });
+    boatsOfSessions.mockResolvedValue([
+      { id: "b1", sessionId: ws.id, position: 0, name: "Spirit", boatType: "4+", seats: [{ seat: 0, userId: "c" }, { seat: 1, userId: "a" }, { seat: 4, userId: "b" }] },
+      { id: "b2", sessionId: ws.id, position: 1, name: "Empty", boatType: "2x", seats: [] },
+    ]);
+    show(data, p.id, [m("a", "Ann"), m("b", "Bea"), m("c", "Cox")]);
+    const boat = (await screen.findByRole("heading", { name: "Spirit" })).closest("div")!;
+    expect(boatsOfSessions).toHaveBeenCalledWith(expect.anything(), [ws.id]);
+    const rows = within(boat).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toEqual(["BowAnn", "StrokeBea", "CoxCoxCOX"]);
+    const empty = screen.getByRole("heading", { name: "Empty" }).closest("div")!;
+    expect(within(empty).getByText("No crew yet")).toBeInTheDocument();
+  });
+
+  it("aFailedBoatLoadShowsTheLoadErrorLine", async () => {
+    const p = practice(at(2026, 12, 6, 9));
+    const ws = water(at(2026, 12, 6, 9), { practiceId: p.id });
+    boatsOfSessions.mockRejectedValue(new Error("offline"));
+    show(month({ practices: [p], waterSessions: [ws] }), p.id, []);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load the boats. offline");
+  });
+
+  it("loadsCrewsOnlyWhenTheSessionHasBoatsAndUnknownIdsSaySo", async () => {
+    const p = practice(at(2026, 12, 6, 9));
+    show(month({ practices: [p], practiceAudiences: { [p.id]: new Set(["ghost"]) } }), p.id, []);
+    await waitFor(() => expect(screen.getByText("Unknown rower")).toBeInTheDocument());
+    expect(boatsOfSessions).not.toHaveBeenCalled();
+    expect(screen.getByText("1 not answered")).toBeInTheDocument();
+  });
+
+  it("anEventShowsItsDatesInTheCalendarsFormat", () => {
+    const ev = { id: "e1", clubId: "c", kind: "race" as const, name: "Head", firstDay: "2026-12-06", lastDay: "2026-12-07", place: null, note: null, asksAvailability: false, squadIds: [] };
+    show(month({ events: [ev] }), "e1", []);
+    expect(screen.getByText(/Sun 6 Dec/)).toBeInTheDocument();
+    expect(screen.queryByText(/2026-12-06/)).not.toBeInTheDocument();
+  });
+
+  it("saysNothingForAnUnknownId", () => {
+    const r = show(month(), "nope", []);
     expect(r.container).toBeEmptyDOMElement();
-    void container;
   });
 });

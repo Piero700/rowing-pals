@@ -6,6 +6,8 @@ import { addDays, dayText, parseDay, time, weekStart } from "../../rules/calenda
 import type { ClubMember } from "../../rules/calendarTypes";
 import { startOfDay } from "../../rules/dates";
 import { ListPanel } from "../../shell/ListPanel";
+import { useWindowWidth } from "../../shell/useWindowWidth";
+import { PANEL_OVERLAY_PX } from "../../tokens";
 import { AddMenu } from "../AddMenu";
 import { CalIcon } from "../CalIcons";
 import { links } from "../calendarLinks";
@@ -103,7 +105,10 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
       [s.start ? time(s.start) : null, s.title, s.asksAvailability ? `✓${s.coming}` : null].filter(Boolean).join(" ")) : [];
 
   // The panel shows the session picked in the address; an editor opened from the Calendar's address takes its place.
-  const openId = query.get("session");
+  // With none picked the next session shows on a window wide enough for a panel beside the week; a narrow one would
+  // cover the page with it, so there it is only highlighted. The default is never written into the address.
+  const width = useWindowWidth();
+  const openId = query.get("session") ?? (width >= PANEL_OVERLAY_PX && !editor ? next : null);
   const known = !!data && !!openId && [data.practices, data.events, data.workouts, data.waterSessions].some((list) => list.some((x) => x.id === openId));
   const sessionPanel = data && openId && known ? <SessionPanel id={openId} data={data} members={members} today={today} /> : null;
 

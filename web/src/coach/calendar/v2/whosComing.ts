@@ -17,6 +17,14 @@ export function whosComing(audience: Set<string>, responses: PracticeResponse[],
     const mark: ComingRow["mark"] = r?.answer === "going" ? "going" : r?.answer === "cant" ? "cant" : "none";
     out[rowerGroupOf(m)].push({ id: m.id, name: m.displayName, mark, reason: r?.reason?.trim() ? r.reason : null, cox: m.side === "cox" });
   }
+  // Invited people with no member record still count (the week list counts them), under Not set.
+  const known = new Set(members.map((m) => m.id));
+  for (const id of audience) {
+    if (known.has(id)) continue;
+    const r = byUser.get(id);
+    const mark: ComingRow["mark"] = r?.answer === "going" ? "going" : r?.answer === "cant" ? "cant" : "none";
+    out.notSet.push({ id, name: "Unknown rower", mark, reason: r?.reason?.trim() ? r.reason : null, cox: false });
+  }
   for (const g of ROWER_GROUPS) out[g].sort((a, b) => ORDER[a.mark] - ORDER[b.mark] || a.name.localeCompare(b.name));
   return out;
 }

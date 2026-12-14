@@ -1,5 +1,11 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { dayLabel, dayText, time } from "../../rules/calendarRules";
+import { getSupabase } from "../../../lib/supabase";
+import { boatsOfSessions, type SessionBoat } from "../../boats/boatService";
+import { seatName } from "../../rules/boatRules";
+import { isCoxed } from "../../rules/boatType";
+import { dayLabel, dayText, eventDays, time } from "../../rules/calendarRules";
 import type { ClubMember, PracticeResponse } from "../../rules/calendarTypes";
 import { summary } from "../../rules/planRules";
 import { ROWER_GROUPS, GROUP_NAMES } from "../../rules/rowerGroup";
@@ -55,9 +61,51 @@ function Columns({ rows }: { rows: ReturnType<typeof whosComing> }) {
   );
 }
 
+/** The crews of these water sessions' boats, loaded when shown: each boat's name and its crew in seat order. */
+function Crews({ sessionIds, members, client }: { sessionIds: string[]; members: ClubMember[]; client?: SupabaseClient }) {
+  const key = sessionIds.join(",");
+  const [boats, setBoats] = useState<SessionBoat[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    setBoats(null);
+    setError(null);
+    boatsOfSessions(client ?? getSupabase(), key.split(","))
+      .then((b) => { if (current) setBoats(b); })
+      .catch((e) => { if (current) setError(`Couldn’t load the boats. ${e instanceof Error ? e.message : ""}`.trim()); });
+    return () => { current = false; };
+  }, [client, key]);
+  if (error) return <p className="cal-error" role="alert">{error}</p>;
+  if (!boats) return null;
+  const names = new Map(members.map((m) => [m.id, m.displayName]));
+  return (
+    <>
+      {boats.map((b) => {
+        // Bow first and the cox last.
+        const crew = [...b.seats].sort((x, y) => (x.seat || 99) - (y.seat || 99));
+        return (
+          <div key={b.id} className="sp-crew">
+            <h3 className="sp-group-name">{b.name}</h3>
+            {crew.length === 0 && <p className="sp-none">No crew yet</p>}
+            <ul className="sp-rows">
+              {crew.map((s) => (
+                <li key={s.seat} className="sp-row">
+                  <span className="sp-seat">{seatName(s.seat, b.boatType)}</span>
+                  <span className="sp-name">{names.get(s.userId) ?? "Unknown rower"}</span>
+                  {s.seat === 0 && isCoxed(b.boatType) && <span className="sp-cox">COX</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 /** The session picked on the new Calendar, beside the week: its time and plan, Edit, the register, and who is coming by
  * group (decision 125). Land and water sessions, and events that don't ask, show no groups. */
-export function SessionPanel({ id, data, members, today }: { id: string; data: MonthData; members: ClubMember[]; today: Date }) {
+export function SessionPanel({ id, data, members, today, client }: { id: string; data: MonthData; members: ClubMember[]; today: Date; client?: SupabaseClient }) {
   const p = data.practices.find((x) => x.id === id);
   if (p) {
     const audience = data.practiceAudiences[p.id] ?? new Set<string>();
@@ -83,9 +131,9 @@ export function SessionPanel({ id, data, members, today }: { id: string; data: M
           <Link key={s.id} className="sp-boats" to={links.waterSession(s.id)}>
             <span className="sp-boats-title">Boats</span>
             <span className="sp-boats-detail num">{boatsLine(data, s)}</span>
-            {(data.waterBoatNames?.[s.id] ?? []).map((n) => <span key={n} className="sp-boat">{n}</span>)}
           </Link>
         ))}
+        {boats.length > 0 && <Crews sessionIds={boats.map((s) => s.id)} members={members} client={client} />}
       </div>
     );
   }
@@ -100,7 +148,7 @@ export function SessionPanel({ id, data, members, today }: { id: string; data: M
     return (
       <div className="session-panel">
         <h2 className="sp-title">{e.name}</h2>
-        <p className="sp-time num">{e.firstDay === e.lastDay ? e.firstDay : `${e.firstDay} to ${e.lastDay}`}{e.place ? ` · ${e.place}` : ""}</p>
+        <p className="sp-time num">{eventDays(e)}{e.place ? ` · ${e.place}` : ""}</p>
         {e.note && <p className="sp-plan">{e.note}</p>}
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.editEvent(e.id)}>Edit</Link>
@@ -136,7 +184,7 @@ export function SessionPanel({ id, data, members, today }: { id: string; data: M
           <Link className="cal-head-button" to={links.waterSession(ws.id)}>Edit</Link>
         </div>
         <p className="sp-boats-detail num">{boatsLine(data, ws)}</p>
-        <p className="sp-boats">{(data.waterBoatNames?.[ws.id] ?? []).join(", ")}</p>
+        <Crews sessionIds={[ws.id]} members={members} client={client} />
       </div>
     );
   }

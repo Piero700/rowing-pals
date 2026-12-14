@@ -6453,6 +6453,7 @@
   --wa-title-min: 160px;
   --cal-v2-cell-height: 120px;
   --sp-group-min: 140px;
+  --sp-seat-min: 56px;
 }
 
 .coach-v2 .coach-main {
@@ -6805,4 +6806,15 @@
 .coach-v2 .sp-boat {
   color: var(--ink-faint);
   font-size: var(--font-footnote);
+}
+
+.coach-v2 .sp-seat {
+  min-width: var(--sp-seat-min);
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
+}
+
+.coach-v2 .sp-crew {
+  display: flex;
+  flex-direction: column;
 }

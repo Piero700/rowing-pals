@@ -23,6 +23,7 @@ vi.mock("../../announcements/announcementService", () => ({
 }));
 vi.mock("../../club/challengeService", () => ({ loadChallenges: async () => [] }));
 vi.mock("../../club/ergEventService", () => ({ loadErgEvents: async () => [] }));
+vi.mock("../../boats/boatService", () => ({ boatsOfSessions: async () => [] }));
 vi.mock("../../shell/useWide", () => ({ useWide: () => true }));
 
 // Today is Friday 4 December 2026, 12:00; the week is Mon 30 Nov to Sun 6 Dec.
@@ -177,7 +178,6 @@ describe("CalendarPageV2", () => {
     const m: MonthData = { ...emptyMonth(), practices: [p], practiceAudiences: { [p.id]: new Set(["a"]) } };
     loadMembers.mockResolvedValue([{ id: "a", displayName: "Ann", side: null, gender: "M", category: "senior" }]);
     await open(m);
-    expect(screen.queryByRole("heading", { name: "Senior men" })).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: /Erg/ }));
     expect(await screen.findByRole("heading", { name: "Senior men" })).toBeInTheDocument();
     expect(screen.getByText("Ann")).toBeInTheDocument();
@@ -198,5 +198,31 @@ describe("CalendarPageV2", () => {
     );
     expect(await screen.findByText("The editor")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Senior men" })).not.toBeInTheDocument();
+  });
+
+  const withWidth = (w: number) => Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: w });
+  const twoSessions = () => {
+    const a = practice(at(2026, 12, 4, 18, 0), { title: "Evening" });
+    return { a, data: { ...emptyMonth(), practices: [a], practiceAudiences: { [a.id]: new Set(["a"]) } } as MonthData };
+  };
+
+  it("withNoSessionPickedAWideWindowShowsTheNextSessionInThePanelWithoutTouchingTheAddress", async () => {
+    withWidth(1400);
+    const { a, data } = twoSessions();
+    loadMembers.mockResolvedValue([{ id: "a", displayName: "Ann", side: null, gender: "M", category: "senior" }]);
+    await open(data);
+    expect(await screen.findByRole("heading", { name: "Senior men" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Evening", level: 2 })).toBeInTheDocument();
+    expect(screen.getByTestId("where")).not.toHaveTextContent(a.id);
+  });
+
+  it("aNarrowWindowOnlyHighlightsTheNextSessionAndOpensNoDialog", async () => {
+    withWidth(800);
+    const { data } = twoSessions();
+    await open(data);
+    const row = await screen.findByRole("button", { name: /Evening/ });
+    expect(row).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    withWidth(1024);
   });
 });
