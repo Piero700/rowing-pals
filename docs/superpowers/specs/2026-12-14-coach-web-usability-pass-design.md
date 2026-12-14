@@ -153,7 +153,8 @@ Everything in sections 2 to 11 is the **new version only**; the old version stay
 - **Assigned follow-ups:** an owner or co-owner assigns a Needs you item to a coach ("Assign to…"). New table
   `follow_up_assignments (club_id, item_key, coach_id, assigned_by, assigned_at)`, through database functions
   `assign_follow_up` / `clear_follow_up`; `item_key` is the existing Needs you `key`. The assignee sees it at the top of
-  their Needs you. It clears by hand, and stops showing once the item's cause is fixed.
+  their Needs you. It clears by hand, and stops showing once the item's cause is fixed. Coaches and managers read
+  follow-ups; other members can't (squad coaches stay readable by every club member).
 - **This is the first web-only data.** The iPhone doesn't show squad coaches or assignments in this pass. Migration
   `docs/migrations/2026-12-14-squad-coaches-and-follow-ups.sql`, added to `MIGRATIONS` in
   `scripts/build-production-sql.sh`; it must run on staging before the user's test.
@@ -196,8 +197,8 @@ Data: the queries Calendar, Who's available, Attendance, Workouts and Needs you 
 - Design tokens only (`tokens.css`, `coach/tokens.ts`); every numeral tabular (`.num`); UK English; no gradients; 44 px
   targets; each accent colour keeps its one job (brand `#91B8FF` interactive, rank `#EFC37C`, success `#78D7AC`, records
   `#C6ADFF`, error for destructive).
-- Writes only through database functions; the two new tables have row-level security (club members read, owner /
-  co-owner write through the functions).
+- Writes only through database functions; the two new tables have row-level security (squad coaches: club members read; follow-ups:
+  coaches and managers read; owner / co-owner write through the functions).
 - The old version behaves exactly as today: its tests keep passing untouched.
 
 ## Answers to the builder check (my calls, for the user to check)

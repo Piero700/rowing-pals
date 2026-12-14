@@ -10,8 +10,9 @@
 --   the web stops showing it once the item's cause is fixed (the row may stay until someone clears it).
 --
 -- Who may do what:
---   - Read: everyone in the same club (the squad's club, for squad_coaches). No insert, update or delete policies:
---     every write goes through the functions below.
+--   - Read: squad_coaches by everyone in the squad's club (a rower may see which coach runs their squad);
+--     follow_up_assignments only by the club's coaches (is_coach) and its managers (owner or co-owner), not by other
+--     members. No insert, update or delete policies: every write goes through the functions below.
 --   - set_squad_coaches: the owner or a co-owner of the squad's club. Every id must be a coach (is_coach) in that
 --     same club. Replaces the squad's coaches; an empty list clears them; repeated ids count once.
 --   - assign_follow_up: the owner or a co-owner of the club, to a coach (is_coach) in that club. One coach per item:
@@ -40,7 +41,7 @@ create index if not exists follow_up_assignments_club_coach on follow_up_assignm
 alter table squad_coaches enable row level security;
 alter table follow_up_assignments enable row level security;
 
--- Everyone in the club reads them; writes go through the functions below.
+-- Squad coaches: everyone in the club reads them. Follow-ups: coaches and managers only. Writes go through the functions below.
 drop policy if exists read_own_club on squad_coaches;
 create policy read_own_club on squad_coaches for select to authenticated
   using (exists (
@@ -48,8 +49,12 @@ create policy read_own_club on squad_coaches for select to authenticated
     where s.id = squad_id and s.club_id = (select p.club_id from profiles p where p.id = auth.uid())
   ));
 drop policy if exists read_own_club on follow_up_assignments;
-create policy read_own_club on follow_up_assignments for select to authenticated
-  using (club_id = (select p.club_id from profiles p where p.id = auth.uid()));
+drop policy if exists read_coaches_and_managers on follow_up_assignments;
+create policy read_coaches_and_managers on follow_up_assignments for select to authenticated
+  using (
+    is_club_manager(club_id, 'co_owner')
+    or exists (select 1 from profiles p where p.id = auth.uid() and p.club_id = follow_up_assignments.club_id and p.is_coach)
+  );
 
 -- Replaces a squad's coaches. The club is the squad's own, never one the caller names.
 create or replace function set_squad_coaches(p_squad_id uuid, p_coach_ids uuid[])
