@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { StrictMode, useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ListPanel } from "./ListPanel";
 
@@ -66,4 +67,78 @@ it.each([1400, 1000, 800])("rendersOnlyTheListWhenThereIsNoPanelAt%i", (w) => {
   expect(screen.getByTestId("list")).toBeInTheDocument();
   expect(screen.queryByTestId("panel")).toBeNull();
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+function Harness({ onClosed }: { onClosed: () => void }) {
+  const [open, setOpen] = useState(true);
+  return <ListPanel list={list} panel={open ? panel : null} panelLabel="Rower" onClose={() => { onClosed(); setOpen(false); }} />;
+}
+
+it("popsItsHistoryEntryOnceWhenEscapeClosesIt", () => {
+  vi.useFakeTimers();
+  setWidth(800);
+  const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+  const onClosed = vi.fn();
+  render(<Harness onClosed={onClosed} />);
+  fireEvent.keyDown(document, { key: "Escape" });
+  act(() => { vi.runAllTimers(); });
+  expect(onClosed).toHaveBeenCalledTimes(1);
+  expect(back).toHaveBeenCalledTimes(1);
+  back.mockRestore();
+  vi.useRealTimers();
+});
+
+it("popsItsHistoryEntryOnceWhenTheBackButtonClosesIt", () => {
+  vi.useFakeTimers();
+  setWidth(800);
+  const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+  render(<Harness onClosed={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  act(() => { vi.runAllTimers(); });
+  expect(back).toHaveBeenCalledTimes(1);
+  back.mockRestore();
+  vi.useRealTimers();
+});
+
+it("doesNotPopAgainWhenTheBrowsersBackClosedIt", () => {
+  vi.useFakeTimers();
+  setWidth(800);
+  const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+  const onClosed = vi.fn();
+  render(<Harness onClosed={onClosed} />);
+  act(() => { window.dispatchEvent(new PopStateEvent("popstate")); });
+  act(() => { vi.runAllTimers(); });
+  expect(onClosed).toHaveBeenCalledTimes(1);
+  expect(back).not.toHaveBeenCalled();
+  back.mockRestore();
+  vi.useRealTimers();
+});
+
+it("popsItsHistoryEntryWhenTheWindowWidensWithThePanelOpen", () => {
+  vi.useFakeTimers();
+  setWidth(800);
+  const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+  render(<ListPanel list={list} panel={panel} panelLabel="Rower" onClose={() => {}} />);
+  setWidth(1400);
+  act(() => { window.dispatchEvent(new Event("resize")); });
+  act(() => { vi.runAllTimers(); });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(back).toHaveBeenCalledTimes(1);
+  back.mockRestore();
+  vi.useRealTimers();
+});
+
+it("keepsTheRoutersHistoryStateKeysWhenItPushesItsEntry", () => {
+  setWidth(800);
+  window.history.replaceState({ idx: 3, key: "k" }, "");
+  render(<ListPanel list={list} panel={panel} panelLabel="Rower" onClose={() => {}} />);
+  expect(window.history.state).toMatchObject({ idx: 3, key: "k", listPanel: true });
+});
+
+it("pushesOnlyOneEntryUnderStrictMode", () => {
+  setWidth(800);
+  window.history.replaceState({}, "");
+  const before = window.history.length;
+  render(<StrictMode><ListPanel list={list} panel={panel} panelLabel="Rower" onClose={() => {}} /></StrictMode>);
+  expect(window.history.length).toBe(before + 1);
 });

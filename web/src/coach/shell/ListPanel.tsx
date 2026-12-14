@@ -30,12 +30,31 @@ function PanelOverlay({ label, onClose, children }: { label: string; onClose: ()
   closeRef.current = onClose;
   useDialog(root, onClose);
 
-  // The browser's back closes the panel: opening adds a history entry for it to take.
+  // The browser's back closes the panel: opening adds a history entry for it to take. Any other close (Escape, the Back
+  // button, the window widening) pops that entry itself. The pop waits a tick so StrictMode's re-run reuses the entry.
+  const poppedByBrowser = useRef(false);
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    window.history.pushState({ listPanel: true }, "");
-    const onPop = () => closeRef.current();
+    if (pending.current != null) {
+      clearTimeout(pending.current);
+      pending.current = null;
+    } else {
+      window.history.pushState({ ...window.history.state, listPanel: true }, "");
+    }
+    poppedByBrowser.current = false;
+    const onPop = () => {
+      poppedByBrowser.current = true;
+      closeRef.current();
+    };
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (poppedByBrowser.current) return;
+      pending.current = setTimeout(() => {
+        pending.current = null;
+        if (window.history.state?.listPanel) window.history.back();
+      }, 0);
+    };
   }, []);
 
   return (
