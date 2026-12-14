@@ -23,4 +23,9 @@ it.each([[true, "old"], [false, "old"], [true, "new"], [false, "new"]] as const)
   const controls = [...nav.querySelectorAll("a, button")];
   expect(controls.length).toBeGreaterThan(8);
   for (const control of controls) expect(control).toHaveAccessibleName();
+  // Icon-only (narrow) controls also carry a tooltip; wide ones show their text.
+  for (const control of controls) {
+    if (isWide) expect(control).not.toHaveAttribute("title");
+    else expect(control.getAttribute("title")).toBeTruthy();
+  }
 });

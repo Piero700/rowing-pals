@@ -38,3 +38,8 @@ it("hintsShowAndNothingCrashesWhenStorageThrows", () => {
   expect(hintsVisible(day(1))).toBe(true);
   spy.mockRestore();
 });
+
+it("nothingIsWrittenOnceMoreThanSevenDaysAreStored", () => {
+  for (let n = 1; n <= 9; n++) hintsVisible(day(n));
+  expect(JSON.parse(localStorage.getItem("rp.coach.hintDays") ?? "[]")).toHaveLength(8);
+});

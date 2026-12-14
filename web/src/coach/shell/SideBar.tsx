@@ -33,7 +33,7 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
         </div>
       )}
       {(isNew ? [NAV_ITEMS[0], OVERVIEW_ITEM, ...NAV_ITEMS.slice(1)] : NAV_ITEMS).map((item) => (
-        <NavLink key={item.to} to={item.to} end={item.end} className={item.gapBefore ? "coach-nav coach-nav-gap" : "coach-nav"}>
+        <NavLink key={item.to} to={item.to} end={item.end} className={item.gapBefore ? "coach-nav coach-nav-gap" : "coach-nav"} title={wide ? undefined : item.label}>
           <NavIcon name={item.icon} />
           <span className={labelClass}>{item.label}</span>
           {item.to === "/" && open > 0 && (
@@ -41,11 +41,11 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
           )}
         </NavLink>
       ))}
-      <button type="button" role="switch" aria-label="New version" aria-checked={isNew} className="coach-version-switch" onClick={() => setVersion(isNew ? "old" : "new")}>
+      <button type="button" role="switch" aria-label="New version" aria-checked={isNew} className="coach-version-switch" title={wide ? undefined : "New version"} onClick={() => setVersion(isNew ? "old" : "new")}>
         <span className={labelClass}>New version</span>
         <span className="coach-version-pill">{isNew ? "New" : "Old"}</span>
       </button>
-      <NavLink to="/profile" className="coach-nav coach-nav-foot">
+      <NavLink to="/profile" className="coach-nav coach-nav-foot" title={wide ? undefined : name}>
         <span className="coach-avatar" aria-hidden="true">
           {name.slice(0, 1).toUpperCase()}
         </span>

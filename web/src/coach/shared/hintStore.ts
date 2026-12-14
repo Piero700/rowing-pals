@@ -18,7 +18,7 @@ function read(): string[] {
 export function hintsVisible(today: Date): boolean {
   const day = dayText(today);
   const days = read();
-  if (!days.includes(day)) {
+  if (!days.includes(day) && days.length <= DAYS_SHOWN) {
     days.push(day);
     try {
       localStorage.setItem(KEY, JSON.stringify(days));

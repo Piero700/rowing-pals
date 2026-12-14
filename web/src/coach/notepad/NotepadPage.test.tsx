@@ -333,7 +333,8 @@ describe("the notepad in the new version", () => {
     wk.linkedSessions.mockResolvedValue([]);
     openVersion("new");
     expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Add scores" })).toHaveAttribute("href", "/notepad?workout=w1");
+    fireEvent.click(screen.getByRole("button", { name: "Add scores" }));
+    expect(box("Ann Archer, piece 1: empty")).toHaveAttribute("aria-pressed", "true");
     // The boxes stay, so the coach can type straight away.
     expect(box("Ann Archer, piece 1: empty")).toBeInTheDocument();
   });
@@ -344,11 +345,28 @@ describe("the notepad in the new version", () => {
     expect(screen.queryByText("No scores yet for this session")).toBeNull();
   });
 
+  it("aTestPageAndAManyPiecePageSayNoScoresToo", async () => {
+    wk.linkedSessions.mockResolvedValue([]);
+    setUp({ w: workout({ title: "2k test", testKey: "2k", pieces: [] }) });
+    openVersion("new");
+    expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add scores" }));
+    expect(screen.getByRole("button", { name: "Time" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("aManyPiecePageOnTheSummaryViewSaysNoScores", async () => {
+    wk.linkedSessions.mockResolvedValue([]);
+    setUp({ w: workout({ pieces: [piece({ reps: 8 })] }) });
+    openVersion("new");
+    expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Summary" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("theOldVersionHasNoEmptyState", async () => {
     wk.linkedSessions.mockResolvedValue([]);
     openVersion("old");
     await screen.findByText("Scores");
     expect(screen.queryByText("No scores yet for this session")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Add scores" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add scores" })).toBeNull();
   });
 });
