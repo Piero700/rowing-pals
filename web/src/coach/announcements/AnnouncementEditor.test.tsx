@@ -195,6 +195,7 @@ describe("who is notified", () => {
   it("newVersionSaysWhoGetsTheAlert", async () => {
     openIn("new");
     expect(await screen.findByText("Notifies 27 rowers now")).toBeInTheDocument();
+    expect(screen.getByText("Notifies 27 rowers now").nextElementSibling).toBe(screen.getByRole("button", { name: "Post" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Send an alert" }));
     expect(screen.getByText("No one is notified")).toBeInTheDocument();
   });

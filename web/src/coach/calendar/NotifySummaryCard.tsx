@@ -1,15 +1,15 @@
-import { GroupedCard } from "../../components/GroupedCard";
+import type { ReactNode } from "react";
 import { useVersion } from "../version/VersionContext";
 
-/** A small card saying who is notified. New version only: the old editors show nothing here. */
-export function NotifySummary({ text }: { text: string }) {
+/** The Save / Post button, with (new version only) one line above it saying who is notified. The old version gets the
+ * button alone, exactly as before. */
+export function SaveArea({ summary, children }: { summary: string | null; children: ReactNode }) {
   const { version } = useVersion();
-  if (version !== "new") return null;
+  if (version !== "new" || summary === null) return <>{children}</>;
   return (
-    <div className="pe-group">
-      <GroupedCard>
-        <p className="notify-summary num" aria-live="polite">{text}</p>
-      </GroupedCard>
+    <div className="pe-save-area">
+      <p className="notify-summary num" aria-live="polite">{summary}</p>
+      {children}
     </div>
   );
 }

@@ -6819,10 +6819,22 @@
   flex-direction: column;
 }
 
-/* The line saying who is notified, above Save / Post (new version). */
+/* The line saying who is notified, directly above Save / Post (new version). It may wrap on a narrow window. */
+.coach-v2 .pe-save-area {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+
 .coach-v2 .notify-summary {
   margin: 0;
-  padding: var(--space-2);
-  color: var(--ink-primary);
-  font-size: var(--font-subhead);
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  text-align: end;
+}
+
+.coach-v2 .pe-dialog .notify-summary {
+  margin: 0 0 var(--space-1);
+  text-align: start;
 }

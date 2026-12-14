@@ -396,35 +396,76 @@ describe("the shell", () => {
 });
 
 describe("who is notified", () => {
-  async function openIn(version: "old" | "new") {
+  async function openIn(version: "old" | "new", path = "/calendar/practice/new?day=2026-12-15") {
     localStorage.setItem("rp.coach.version", version);
     const router = createMemoryRouter(
-      [{ path: "/calendar/practice/new", element: <PracticeEditor clubId="c-1" /> }, { path: "/calendar/:day", element: <Where /> }],
-      { initialEntries: ["/calendar/practice/new?day=2026-12-15"] },
+      [{ path: "/calendar/practice/new", element: <PracticeEditor clubId="c-1" /> },
+        { path: "/calendar/practice/:id", element: <PracticeEditor clubId="c-1" /> },
+        { path: "/calendar/:day", element: <Where /> }],
+      { initialEntries: [path] },
     );
     render(<VersionProvider><RouterProvider router={router} /></VersionProvider>);
     await screen.findByLabelText("Starts");
+  }
+  const summary = () => document.querySelector(".pe-save-area > .notify-summary") as HTMLElement;
+  const series = () => practice(at(2026, 12, 14, 18), { id: "p-1", title: "Water", place: "Boathouse", series: true, squadIds: ["s-2"] });
+  async function openSeries() {
+    svc.loadPractice.mockResolvedValue(series());
+    svc.lastInSeries.mockResolvedValue(practice(at(2027, 1, 25, 18)));
+    await openIn("new", "/calendar/practice/p-1");
   }
 
   it("oldVersionShowsNoSummary", async () => {
     await openIn("old");
     expect(document.querySelector(".notify-summary")).toBeNull();
+    expect(document.querySelector(".pe-save-area")).toBeNull();
   });
 
-  it("newVersionSaysWhoIsNotifiedAndFollowsTheReminder", async () => {
+  it("newVersionPutsTheSummaryDirectlyAboveSaveAndFollowsTheReminder", async () => {
     await openIn("new");
-    const summary = () => document.querySelector(".notify-summary") as HTMLElement;
     expect(summary()).toHaveTextContent("Notifies 4 rowers (whole club) · Tue 15 Dec 06:30");
+    expect(summary().nextElementSibling).toBe(screen.getByRole("button", { name: "Save" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Remind rowers" }));
     expect(summary()).toHaveTextContent("No one is notified");
-    // It sits in the form column before the error and cancel area, after the Remind rowers card.
-    expect(screen.getByLabelText("Remind rowers").compareDocumentPosition(summary()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("newVersionCountsTheSeries", async () => {
     await openIn("new");
     fireEvent.click(screen.getByRole("checkbox", { name: "Every week" }));
     fireEvent.change(field("Until"), { target: { value: "2027-03-30" } });
-    expect(document.querySelector(".notify-summary")).toHaveTextContent("every Tuesday until 30 Mar (16 practices)");
+    expect(summary()).toHaveTextContent("every Tuesday until 30 Mar (16 practices)");
+  });
+
+  it("savingASeriesGivesEachChoiceItsOwnCount", async () => {
+    await openSeries();
+    save();
+    const dialog = screen.getByRole("dialog", { name: "Save the change for" });
+    expect(within(dialog).getByRole("button", { name: "This practice only" })).toHaveAccessibleDescription("Changes 1 practice · notifies 1 rower");
+    expect(within(dialog).getByRole("button", { name: "This and the rest of the series" })).toHaveAccessibleDescription("Changes 7 practices · notifies 1 rower");
+  });
+
+  it("savingASeriesWithTheReminderOffSaysNoOneIsNotified", async () => {
+    await openSeries();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Remind rowers" }));
+    save();
+    const dialog = screen.getByRole("dialog", { name: "Save the change for" });
+    expect(within(dialog).getByRole("button", { name: "This practice only" })).toHaveAccessibleDescription("Changes 1 practice · no one is notified");
+    expect(within(dialog).getByRole("button", { name: "This and the rest of the series" })).toHaveAccessibleDescription("Changes 7 practices · no one is notified");
+  });
+
+  it("cancellingNamesHowManyPracticesAndRowers", async () => {
+    await openSeries();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel this practice" }));
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel practice" })).toHaveAccessibleDescription("Cancels 1 practice · notifies 1 rower");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Keep it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel the whole series" }));
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel series" })).toHaveAccessibleDescription("Cancels 7 practices · notifies 1 rower");
+  });
+
+  it("oldVersionDialogsHaveNoCounts", async () => {
+    svc.loadPractice.mockResolvedValue(series());
+    await openIn("old", "/calendar/practice/p-1");
+    save();
+    expect(document.querySelector(".notify-summary")).toBeNull();
   });
 });

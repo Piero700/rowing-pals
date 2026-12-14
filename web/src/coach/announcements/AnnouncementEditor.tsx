@@ -8,7 +8,7 @@ import {
   type Announcement, type AnnouncementDuration,
 } from "../rules/announcementRules";
 import { loadMembers } from "../calendar/calendarService";
-import { NotifySummary } from "../calendar/NotifySummaryCard";
+import { SaveArea } from "../calendar/NotifySummaryCard";
 import { announcementNotifySummary } from "../calendar/notifySummary";
 import { SeriesChoice } from "../calendar/SeriesChoice";
 import { useVersion } from "../version/VersionContext";
@@ -174,7 +174,9 @@ export function AnnouncementEditor(
     <section className="coach-page pe-page">
       <div className="pe-head">
         <h1>{title}</h1>
-        <button type="button" className="pe-save" disabled={busy || stopper !== null} onClick={() => void save()}>{isNew ? "Post" : "Save"}</button>
+        <SaveArea summary={isNew && rowers !== null ? announcementNotifySummary({ alert: state.sendsAlert, rowers }) : null}>
+          <button type="button" className="pe-save" disabled={busy || stopper !== null} onClick={() => void save()}>{isNew ? "Post" : "Save"}</button>
+        </SaveArea>
       </div>
       {existing && <p className="form-notice num">{postedLine(existing, author, now)}</p>}
 
@@ -224,8 +226,6 @@ export function AnnouncementEditor(
           <p className="form-notice">{`Rowers also get “New announcement: ${state.heading === "" ? "…" : state.heading}”. Every rower in your club sees it on their Feed.`}</p>
         </div>
       )}
-
-      {isNew && rowers !== null && <NotifySummary text={announcementNotifySummary({ alert: state.sendsAlert, rowers })} />}
 
       {stopper && state.heading !== "" && <p className="form-error" role="alert">{stopper}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
