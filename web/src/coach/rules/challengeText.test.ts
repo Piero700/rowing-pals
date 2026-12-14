@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Challenge } from "./challengeRules";
-import { days, kilometres, metres, ordinal, when } from "./challengeText";
+import { days, kilometres, metres, ordinal, subtitle, when } from "./challengeText";
 import { at } from "./testFixtures";
 
 const challenge = (startsOn: string, endsOn: string): Challenge => ({
@@ -30,5 +30,11 @@ describe("ChallengeText", () => {
     expect(ordinal(3)).toBe("3rd");
     expect(ordinal(11)).toBe("11th");
     expect(ordinal(22)).toBe("22nd");
+  });
+
+  it("theSubtitleNamesTheGoalByKind", () => {
+    expect(subtitle(challenge("2026-11-01", "2026-11-30"))).toBe("1 – 30 Nov · 100,000m each");
+    expect(subtitle({ ...challenge("2026-11-01", "2026-11-30"), kind: "club_total", targetM: 2_000_000 })).toBe("1 – 30 Nov · 2,000,000m together");
+    expect(subtitle({ ...challenge("2026-11-01", "2026-11-30"), kind: "squads", targetM: null, squadIds: ["a", "b", "c"] })).toBe("1 – 30 Nov · 3 squads");
   });
 });

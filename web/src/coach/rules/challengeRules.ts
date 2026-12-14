@@ -82,6 +82,17 @@ export function daysLeft(challenge: Pick<Challenge, "startsOn" | "endsOn">, now:
   return gap < 0 ? 0 : gap + 1;
 }
 
+/** The Challenges list's groups (ChallengesViewModel.items): On now, the one that ends soonest first; Coming up, the one that
+ * starts soonest first; Finished, the most recent first. */
+export function groups<T extends Pick<Challenge, "startsOn" | "endsOn">>(challenges: readonly T[], today: string): { onNow: T[]; comingUp: T[]; finished: T[] } {
+  const by = (wanted: Status) => challenges.filter((c) => status(c, today) === wanted);
+  return {
+    onNow: by("running").sort((a, b) => a.endsOn.localeCompare(b.endsOn)),
+    comingUp: by("upcoming").sort((a, b) => a.startsOn.localeCompare(b.startsOn)),
+    finished: by("finished").sort((a, b) => b.endsOn.localeCompare(a.endsOn)),
+  };
+}
+
 /** Everyone's progress towards a personal target, most metres first (ties by name). */
 export function targetRows(standings: readonly ChallengeStanding[], target: number): TargetRow[] {
   return sorted(standings).map((standing) => ({

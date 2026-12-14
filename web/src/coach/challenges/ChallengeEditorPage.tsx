@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
 import { getSupabase } from "../../lib/supabase";
@@ -31,6 +31,8 @@ interface Form {
  * one; the page passes it in. */
 export function ChallengeEditorPage({ clubId, challengeId, client, now }: { clubId: string; challengeId: string | null; client?: SupabaseClient; now?: Date }) {
   const navigate = useNavigate();
+  // A first entry means the editor was opened from an address, with no page of ours behind it.
+  const cameFromAPage = useLocation().key !== "default";
   const isNew = challengeId === null;
   const [form, setForm] = useState<Form | null>(null);
   const [initial, setInitial] = useState("");
@@ -120,7 +122,10 @@ export function ChallengeEditorPage({ clubId, challengeId, client, now }: { club
     try {
       await deleteChallenge(client ?? getSupabase(), challengeId);
       flushSync(() => setFinished(true));
-      navigate("/club", { replace: true });
+      // The editor took the place of the challenge's own page in the history, so going back lands on the list it came from
+      // and the deleted challenge is in no page to return to.
+      if (cameFromAPage) navigate(-1);
+      else navigate("/club", { replace: true });
     } catch (e) {
       setError(`Couldn’t delete the challenge. ${message(e)}`.trim());
       setBusy(false);

@@ -6,6 +6,7 @@ const PATHS: Record<string, ReactNode> = {
   dumbbell: <path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12" />,
   stopwatch: (<><circle cx="12" cy="13" r="7" /><path d="M12 13V9M9.5 3h5M12 3v3" /></>),
   water: <path d="M2 9c2.5-2 4.5-2 7 0s4.5 2 7 0 4-2 6-1M2 15c2.5-2 4.5-2 7 0s4.5 2 7 0 4-2 6-1" />,
+  rankings: <path d="M5 20v-7h4v7M10 20V7h4v13M15 20v-10h4v10" />,
   flag: <path d="M5 21V4M5 4h13l-3 4 3 4H5" />,
   calendar: (<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>),
   boat: (<><path d="M2 15h20l-3 4H5z" /><path d="M12 4v11M12 4l6 8h-6" /></>),

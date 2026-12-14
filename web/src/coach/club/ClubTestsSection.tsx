@@ -59,7 +59,7 @@ export function ClubTestsSection({ clubId, client }: { clubId: string; client?: 
       {error && (
         <div className="cal-error-row">
           <p className="form-error" role="alert">{error}</p>
-          {tests === null && <button type="button" className="cal-text-button" onClick={() => void load()}>Try again</button>}
+          <button type="button" className="cal-text-button" onClick={() => void load()}>Try again</button>
         </div>
       )}
       {tests === null && !error && <p className="cal-note" aria-busy="true">Loading…</p>}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  clubTotal, contributors, daysLeft, day, eventBoard, eventStatus, accepts, isOpenForPosting, pieceLabel, problem, splitMs, squadRows, status, targetRows,
+  clubTotal, contributors, daysLeft, day, eventBoard, groups, eventStatus, accepts, isOpenForPosting, pieceLabel, problem, splitMs, squadRows, status, targetRows,
   type Challenge, type ChallengeKind, type ChallengeStanding, type ErgEvent, type ErgEventResult,
 } from "./challengeRules";
 import { progress } from "./challengeText";
@@ -120,6 +120,20 @@ describe("ChallengeRulesTests", () => {
     const timed = [result("Short", 7800, 1_800_000), result("Long", 8100, 1_800_000)];
     expect(eventBoard(timed, event(null, 1_800_000)).map((r) => r.displayName)).toEqual(["Long", "Short"]);
     expect(splitMs(rows[1])).toBe(100_250);
+  });
+});
+
+describe("ChallengeGroups", () => {
+  it("onNowEndsSoonestComingUpStartsSoonestFinishedMostRecentFirst", () => {
+    const c = (id: string, startsOn: string, endsOn: string) => challenge("target", { id, startsOn, endsOn });
+    const found = groups([
+      c("late", "2026-11-01", "2026-12-20"), c("soon", "2026-11-05", "2026-11-30"),
+      c("next", "2026-12-10", "2026-12-31"), c("later", "2027-01-05", "2027-01-31"),
+      c("old", "2026-09-01", "2026-09-30"), c("recent", "2026-10-01", "2026-10-31"),
+    ], "2026-11-28");
+    expect(found.onNow.map((x) => x.id)).toEqual(["soon", "late"]);
+    expect(found.comingUp.map((x) => x.id)).toEqual(["next", "later"]);
+    expect(found.finished.map((x) => x.id)).toEqual(["recent", "old"]);
   });
 });
 

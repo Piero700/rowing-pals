@@ -25,6 +25,13 @@ export function days(challenge: Pick<Challenge, "startsOn" | "endsOn">): string 
   return `${sameMonth ? start.getDate() : shortDay(start)} – ${shortDay(end)}`;
 }
 
+/** "1 – 30 Nov · 100,000m each", "… · 2,000,000m together", "… · 3 squads" (ChallengesView.subtitle). */
+export function subtitle(challenge: Pick<Challenge, "startsOn" | "endsOn" | "kind" | "targetM" | "squadIds">): string {
+  const goal = challenge.kind === "squads" ? `${challenge.squadIds.length} squads`
+    : challenge.targetM === null ? "" : `${metres(challenge.targetM)} ${challenge.kind === "target" ? "each" : "together"}`;
+  return `${days(challenge)} · ${goal}`;
+}
+
 /** "3 days left", "Last day", "Starts Sun 1 Nov", "Finished 30 Nov". */
 export function when(challenge: Pick<Challenge, "startsOn" | "endsOn">, now: Date = new Date()): string {
   switch (status(challenge, day(now))) {

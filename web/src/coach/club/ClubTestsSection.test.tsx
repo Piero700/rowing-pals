@@ -68,6 +68,21 @@ describe("ClubTestsSection", () => {
     await waitFor(() => expect(svc.createClubTest).toHaveBeenCalledWith(expect.anything(), null, 30));
   });
 
+  it("aTimeTheBoxCannotReadSaysSoInTheIPhonesWords", async () => {
+    render(<ClubTestsSection clubId="c-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add a club test" }));
+    const dialog = screen.getByRole("dialog", { name: "Add a club test" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Time" }));
+    const time = within(dialog).getByLabelText("Time");
+    // 1 then 7 then 5 reads 1:75, which is no time.
+    fireEvent.change(time, { target: { value: "1" } });
+    fireEvent.change(time, { target: { value: "0:017" } });
+    fireEvent.change(time, { target: { value: "0:175" } });
+    expect(time).toHaveValue("1:75");
+    expect(within(dialog).getByText("That isn't a time: minutes and seconds go up to 59.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: /^Add .* test$|^Add test$/ })).toBeDisabled();
+  });
+
   it("standardAndDuplicateAndOutOfRangeTestsAreRefusedBeforeAdd", async () => {
     render(<ClubTestsSection clubId="c-1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Add a club test" }));

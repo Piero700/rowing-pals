@@ -6555,3 +6555,42 @@ a {
   color: var(--ink-secondary);
   font-size: var(--font-footnote);
 }
+
+.ch-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.ch-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  min-height: var(--row-height);
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.ch-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.ch-card-title {
+  font-size: var(--font-body);
+}
+
+.ch-card-progress {
+  font-size: var(--font-footnote);
+  font-weight: 600;
+}

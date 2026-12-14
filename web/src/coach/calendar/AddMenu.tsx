@@ -9,7 +9,7 @@ const KINDS: { icon: CalIconName; title: string; detail: string; to: (day: Date)
   { icon: "dumbbell", title: "Weights session", detail: "In the gym: a time and place, and the exercises with sets, reps and loads. Rowers say if they can come.", to: (d) => links.newPractice(d, "weights") },
   { icon: "dumbbell", title: "Mixed session", detail: "Circuits: erg pieces and exercises in order, repeated for a number of rounds. Rowers say if they can come.", to: (d) => links.newPractice(d, "mixed") },
   { icon: "megaphone", title: "Announcement", detail: "A notice for every rower. Its heading sits at the top of their Feed; they tap it to read the rest.", to: () => "/announcements/new" },
-  { icon: "flag", title: "Challenge", detail: "Every rower aims for the same metres, the club rows towards one total, or squads race on metres per rower.", to: () => "/challenges/new" },
+  { icon: "rankings", title: "Challenge", detail: "A personal target, a club total or squad against squad, on erg metres between two days. It shows in Rankings and on rowers’ Feeds.", to: () => "/challenges/new" },
   { icon: "stopwatch", title: "Land session", detail: "An erg workout with pieces and target splits.", to: (d) => links.newWorkout(d) },
   { icon: "boat", title: "Water session", detail: "The plan, then crew the boats from who’s available.", to: (d) => links.newWaterSession(d) },
   { icon: "flag", title: "Race or regatta", detail: "Rowers say if they can race. Crew the boats when you know.", to: (d) => links.newEvent(d, "race") },

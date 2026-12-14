@@ -94,7 +94,7 @@ function ChallengesSection({ clubId, client, now: fixed }: { clubId: string; cli
       <div className="cal-cards">
         {live.map((c) => (
           <Link key={c.id} to={`/challenges/${c.id}`} className="cal-card cal-card-link">
-            <span className="cal-tile cal-tile-brand"><CalIcon name="flag" className="cal-icon" /></span>
+            <span className="cal-tile cal-tile-brand"><CalIcon name="rankings" className="cal-icon" /></span>
             <span className="cal-card-text">
               <span className="cal-card-title">{c.title}</span>
               <span className="cal-card-sub num">{`${kindLabel(c.kind)} · ${challengeDays(c)} · ${challengeWhen(c, now)}`}</span>

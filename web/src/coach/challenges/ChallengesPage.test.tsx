@@ -26,6 +26,15 @@ function open(path: string) {
   render(<RouterProvider router={router} />);
 }
 
+/** The list (the Club page) first, then the challenge's page, so Back has somewhere to go. */
+function openFromTheList(path: string) {
+  const router = createMemoryRouter([
+    { path: "/challenges/*", element: <><ChallengesPage clubId="c-1" now={NOW} /><Where /></> },
+    { path: "/club", element: <Where /> },
+  ], { initialEntries: ["/club", path], initialIndex: 1 });
+  render(<RouterProvider router={router} />);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   svc.loadChallenge.mockResolvedValue(target);
@@ -208,5 +217,28 @@ describe("Change a challenge", () => {
     open("/challenges/new");
     await screen.findByLabelText("Name");
     expect(screen.queryByRole("button", { name: "Delete challenge" })).toBeNull();
+  });
+
+  it("backAfterEditingAChallengeLandsOnTheList", async () => {
+    openFromTheList("/challenges/ch-1");
+    fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
+    expect(await screen.findByRole("button", { name: "Save" })).toBeInTheDocument();
+    expect(screen.getByTestId("where")).toHaveTextContent("/challenges/ch-1/edit");
+    svc.saveChallenge.mockResolvedValue("ch-1");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/challenges\/ch-1$/));
+    // The detail page and the Back button on it: one step back is the list, not the same page again.
+    fireEvent.click(await screen.findByRole("button", { name: /Back/ }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/club$/));
+  });
+
+  it("afterDeletingAChallengeBackNeverReturnsToIt", async () => {
+    openFromTheList("/challenges/ch-1");
+    fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete challenge" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    // Deleting takes the coach to the list they came from; nothing left behind it is the deleted challenge.
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/club$/));
+    expect(svc.deleteChallenge).toHaveBeenCalled();
   });
 });

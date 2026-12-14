@@ -4,6 +4,7 @@
 // the database's rules on private posts (decision 106).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sorted } from "../rules/clubTestRules";
 import { fetchAllPages } from "../../lib/fetchAllPages";
 import { audiences as audiencesOf, decodePieces, loadClubPractices, loadMarksFor, loadTerms, pagedIn, paged, str, type Json } from "../calendar/calendarService";
 import type { ResultRow } from "./pbHistory";
@@ -264,12 +265,7 @@ export async function clubTests(client: SupabaseClient, clubId: string, strict =
     }
     const rows = ((data ?? []) as { id: string; label: string; distance_m: number | null; duration_ms: number | null }[])
       .map((r) => ({ id: r.id, label: r.label, distanceM: r.distance_m, durationMs: r.duration_ms }));
-    return rows.sort((a, b) => {
-      if (a.distanceM !== null && b.distanceM !== null) return a.distanceM - b.distanceM;
-      if (a.distanceM !== null) return -1;
-      if (b.distanceM !== null) return 1;
-      return (a.durationMs ?? 0) - (b.durationMs ?? 0);
-    });
+    return sorted(rows);
   } catch (e) {
     if (strict) throw e;
     return [];

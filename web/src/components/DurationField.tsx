@@ -17,6 +17,7 @@ export function DurationField({
   allowsTenths = false,
   label,
   placeholder = "0:00",
+  onEntryChange,
 }: {
   valueMs: number | null;
   onChange: (ms: number | null) => void;
@@ -24,6 +25,8 @@ export function DurationField({
   label?: string;
   /** What shows while empty: "0:00", or "Auto" / "None" where empty means something. */
   placeholder?: string;
+  /** What is typed, as the entry's digits ("" when empty): lets a form tell an empty box from a time it cannot read. */
+  onEntryChange?: (entry: string) => void;
 }) {
   const fromValue = (ms: number | null) => (ms === null ? "" : entryFromMilliseconds(ms));
   const [entry, setEntry] = useState(() => fromValue(valueMs));
@@ -55,12 +58,14 @@ export function DurationField({
       next = entryFrom(value, allowsTenths);
     }
     setEntry(next);
+    onEntryChange?.(next);
     onChange(millisecondsFromEntry(next));
   }
 
   function leave() {
     if (!unreadable) return;
     setEntry(fromValue(restoreMs.current));
+    onEntryChange?.(fromValue(restoreMs.current));
     onChange(restoreMs.current);
   }
 

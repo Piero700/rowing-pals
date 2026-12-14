@@ -2,9 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
+import { useNow } from "../announcements/useNow";
 import { loadMyClubRole, loadSquads, type ClubSquad } from "../club/clubService";
 import { canSetChallenges, loadChallenge, loadStandings } from "../club/challengeService";
-import { clubTotal, contributors, kindExplanation, kindLabel, squadRows, targetRows, type Challenge, type ChallengeStanding } from "../rules/challengeRules";
+import { clubTotal, contributors, kindLabel, squadRows, targetRows, type Challenge, type ChallengeStanding } from "../rules/challengeRules";
 import { days, metres, when } from "../rules/challengeText";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
@@ -39,8 +40,9 @@ function PersonRow({ place, name, userId, value, fraction, done, viewerId }: { p
 /** One challenge (ChallengeDetailView, decision 91). A personal target: your progress, then every rower's bar, ticked when
  * done. A club total: the club's bar and who's rowed the most of it. Squad against squad: the squads on metres per rower,
  * each opening to its rowers. Coaches, the owner, co-owners and admins get Edit. The id comes in as a prop. */
-export function ChallengeDetailPage({ clubId, challengeId, client, now }: { clubId: string; challengeId: string; client?: SupabaseClient; now?: Date }) {
+export function ChallengeDetailPage({ clubId, challengeId, client, now: fixed }: { clubId: string; challengeId: string; client?: SupabaseClient; now?: Date }) {
   const navigate = useNavigate();
+  const now = useNow(fixed);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [standings, setStandings] = useState<ChallengeStanding[]>([]);
   const [squads, setSquads] = useState<ClubSquad[]>([]);
@@ -85,7 +87,7 @@ export function ChallengeDetailPage({ clubId, challengeId, client, now }: { club
     <div className="pe-head">
       <button type="button" className="pe-text-button" onClick={() => navigate(-1)}>Back</button>
       <h1>Challenge</h1>
-      {canEdit && challenge ? <Link className="pe-text-button pe-text-button-bold" to={`/challenges/${challenge.id}/edit`}>Edit</Link> : <span />}
+      {canEdit && challenge ? <Link replace className="pe-text-button pe-text-button-bold" to={`/challenges/${challenge.id}/edit`}>Edit</Link> : <span />}
     </div>
   );
 
@@ -116,7 +118,12 @@ export function ChallengeDetailPage({ clubId, challengeId, client, now }: { club
   return (
     <section className="coach-page pe-page ch-page">
       {head}
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <div className="cal-error-row">
+          <p className="form-error" role="alert">{error}</p>
+          <button type="button" className="cal-text-button" onClick={() => void load()}>Try again</button>
+        </div>
+      )}
       <p className="cm-pill ch-kind">{kindLabel(challenge.kind)}</p>
       <h2 className="ch-title">{challenge.title}</h2>
       <p className="cal-note num">{`${days(challenge)} · ${when(challenge, now)}`}</p>
@@ -199,7 +206,6 @@ export function ChallengeDetailPage({ clubId, challengeId, client, now }: { club
           </ul>
         </>
       )}
-      <p className="cal-note">{kindExplanation(challenge.kind)}</p>
     </section>
   );
 }

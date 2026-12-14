@@ -19,14 +19,17 @@ export function AddClubTestDialog({ existing, client, onAdded, onClose }: { exis
   const [kind, setKind] = useState<Kind>("distance");
   const [metres, setMetres] = useState("");
   const [timeMs, setTimeMs] = useState<number | null>(null);
+  // What is typed in the time box, so a time that cannot be read ("1:75") is told apart from an empty box.
+  const [timeEntry, setTimeEntry] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useDialog(root, onClose, { busy });
 
   const distanceM = kind === "distance" && metres !== "" ? parseInt(metres, 10) : null;
   const seconds = kind === "time" && timeMs !== null ? Math.trunc(timeMs / 1000) : null;
-  const typed = kind === "distance" ? metres !== "" : timeMs !== null;
-  const problem = testProblem(distanceM, seconds, existing);
+  const typed = kind === "distance" ? metres !== "" : timeEntry !== "";
+  const unreadable = kind === "time" && timeEntry !== "" && timeMs === null;
+  const problem = unreadable ? "That isn't a time: minutes and seconds go up to 59." : testProblem(distanceM, seconds, existing);
   const name = testLabel(distanceM, seconds);
 
   function choose(next: Kind) {
@@ -34,6 +37,7 @@ export function AddClubTestDialog({ existing, client, onAdded, onClose }: { exis
     setKind(next);
     setMetres("");
     setTimeMs(null);
+    setTimeEntry("");
     setError(null);
   }
 
@@ -79,7 +83,7 @@ export function AddClubTestDialog({ existing, client, onAdded, onClose }: { exis
                   <span className="cd-unit">m</span>
                 </>
               ) : (
-                <DurationField valueMs={timeMs} onChange={setTimeMs} label="Time" placeholder="20:00" />
+                <DurationField valueMs={timeMs} onChange={setTimeMs} onEntryChange={setTimeEntry} label="Time" placeholder="20:00" />
               )}
             </span>
           </div>

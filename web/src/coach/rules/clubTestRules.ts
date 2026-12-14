@@ -29,3 +29,13 @@ export function problem(distanceM: number | null, seconds: number | null, existi
   if (name !== null && existing.some((t) => t.label.toLowerCase() === name.toLowerCase())) return `Your club already has a ${name} test.`;
   return null;
 }
+
+/** Distance tests shortest first, then timed tests shortest first: the standard grid's order (ClubTest.sorted). */
+export function sorted<T extends { distanceM: number | null; durationMs: number | null }>(tests: readonly T[]): T[] {
+  return [...tests].sort((a, b) => {
+    if (a.distanceM !== null && b.distanceM !== null) return a.distanceM - b.distanceM;
+    if (a.distanceM !== null) return -1;
+    if (b.distanceM !== null) return 1;
+    return (a.durationMs ?? 0) - (b.durationMs ?? 0);
+  });
+}

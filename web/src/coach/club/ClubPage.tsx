@@ -7,9 +7,10 @@ import { MembersSection } from "./MembersSection";
 import { SeasonSection } from "./SeasonSection";
 import { SquadsSection } from "./SquadsSection";
 
-/** Club (decision 124): the club's own settings. Club details (with Verification for the owner), Squads, Members, Season,
- * Challenges and Club tests. `#squads` in the address (the Rowers page's Squads button)
- * scrolls to Squads. `onClubGone` runs after Leave club or Delete club, when this coach has no club any more. */
+/** Club (decision 124): the club's own settings, in this order: Club details (with Verification for the owner), Squads,
+ * Members, Season, Challenges and Club tests. `#squads` in the address (the Rowers page's Squads button) scrolls to Squads.
+ * `onClubGone` runs after Leave club or Delete club, when this coach has no club any more; `onClubChanged` after Edit club,
+ * so the sidebar shows the new name. */
 export function ClubPage({ clubId, clubName = null, onClubGone, onClubChanged }: { clubId: string; clubName?: string | null; onClubGone?: () => void; onClubChanged?: () => void }) {
   const { hash } = useLocation();
   useEffect(() => {

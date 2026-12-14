@@ -1751,11 +1751,16 @@ Keep an iPhone signed in as the Owner (and one signed in as a rower in the club)
    6. To test the database's own refusals, open the page in two tabs while the club is **Not verified**, and apply in both.
    - [ ] The second tab shows the database's words in red, such as **Your application is already waiting to be looked at.**
 4. **Challenges list.** Click **Club**, scroll to **Challenges**.
-   - [ ] The heading, then every challenge the club has, latest-ending first, each with its name and a line such as **Personal
-     target · 1 – 30 Nov · 3 days left**, **Club total · 1 – 31 Oct · Finished 31 Oct** or **Squad vs squad · 20 Dec – 10 Jan ·
-     Starts Sun 20 Dec**, and a **›**. With none it reads **No challenges yet.**
-   - [ ] The line **Every rower in the club is in a challenge. It shows in Rankings and on their Feed while it’s on.** and a **New
-     challenge** button, at least 44 px tall.
+   - [ ] The challenges sit in the iPhone's groups: **On now** (the one ending soonest first, with **You · 40,000m of 100,000m** and a
+     progress bar for your own metres), **Coming up** (the one starting soonest first) and **Finished** (the most recent first). Each
+     is a card with its kind (**Personal target**, **Club total** or **Squad vs squad**), **3 days left** / **Starts Sun 20 Dec** /
+     **Finished 31 Oct**, its name and a line such as **1 – 30 Nov · 100,000m each**, **… · 2,000,000m together** or **… · 3 squads**.
+     A group with nothing in it is missing. With none at all: **No challenges yet. Set one: a personal target, a club total or squad
+     against squad.** (a rower-only coach sees the iPhone's **No challenges yet. Your coaches and club admins set them; they show here and
+     on your Feed.**). Compare the groups and words with Rankings → Challenges on the iPhone.
+   - [ ] A **New challenge** button, at least 44 px tall, when the database says you can set challenges (the same test that shows **Edit**
+     on a challenge page); without it, no button.
+   - [ ] Leave the page open past midnight (or change the computer's clock): **days left** and the groups move on by themselves.
 5. **A personal target.** Click **New challenge**.
    - [ ] A page **New challenge** with **Set** (greyed out), **Kind** (**Personal target**, **Club total**, **Squad vs squad**),
      **Name**, **Metres each**, **Starts** (today) and **Ends** (29 days later), and the lines **Every rower aims for the same metres by the
@@ -1801,13 +1806,14 @@ Keep an iPhone signed in as the Owner (and one signed in as a rower in the club)
    - [ ] The editor opens with its values; **Save** instead of **Set**; **Delete challenge** in red at the foot, and the line
      **Coaches, the owner, co-owners and admins can set, change and delete challenges.**
    1. Change the name and the end date, then click **Save**.
-   - [ ] The challenge page shows the change; the iPhone shows it too.
+   - [ ] The challenge page shows the change; the iPhone shows it too. Click **Back** once: you are on **Club**, the list you came from,
+     not on the same challenge page again.
    2. Click **Edit**, change the name, then click another item in the sidebar without saving.
    - [ ] The browser asks **Leave without saving?** Stay. Close the tab with a change made: the browser's own warning shows.
    3. Click **Delete challenge**.
    - [ ] A box asks **Delete this challenge?** with **It goes from Rankings and every Feed. Nobody’s metres change.**, **Delete** and
      **Cancel**. Click **Cancel**: nothing happens. Click **Delete challenge** and **Delete**: you land on **Club** and the challenge
-     is gone from the list and from the iPhone.
+     is gone from the list and from the iPhone. Click the browser's Back button: you do not return to the deleted challenge's page.
    4. In a second browser, as the **Member** (a coach), make a challenge.
    - [ ] It works: coaches can set challenges whatever their club role. If the database refuses, its words show in red under the
      form (**Couldn’t save the challenge.** then the reason) and your edits stay.
@@ -1837,14 +1843,16 @@ Keep an iPhone signed in as the Owner (and one signed in as a rower in the club)
     - [ ] The box is cleared and reads **Time**, hint **Minutes and seconds, e.g. 20:00 or 0:30.** Type **3 0**: it reads **0:30** (the
       colon put in as you type) and **Shown as 30s. Results rank by furthest distance.** Type **2 0 0 0**: **20:00** and **Shown as 20min.**
       Type **4 0 0**: **4:00** and **That's already a standard test.** Type **5**: **0:05** and **A timed test must be from 10 seconds
-      to 120 minutes.** Type **2 0 0 0 0 0** (20:00:00): the same message (over 120 minutes).
+      to 120 minutes.** Type **1 7 5**: **That isn't a time: minutes and seconds go up to 59.** in red, button greyed out. Type **2 0 0 0 0 0** (20:00:00): the same message (over 120 minutes).
     5. Type **750** under **Distance** and click **Add 750m test**.
     - [ ] The box closes, **750m** is in the list, and on the iPhone Rankings → Tests shows a **750m** tile (an empty board). As a rower,
       you can post a 750m test.
     6. Add a timed test of **30s**.
     - [ ] It works, and is listed after the distance tests.
-    7. With the database rejecting (for example make the Member an admin, add the same test in two tabs at once).
-    - [ ] The second add shows the database's words in red in the box, such as **Your club already has a 750m test.**, and the box stays.
+    7. Check the database's own refusal. Open the **Club** page in two browser tabs. In the first tab, add a **1500m** test. In the second
+       tab (do not refresh it, so its list does not show **1500m** yet), click **Add test**, type **1500** and click **Add 1500m test**.
+    - [ ] The second tab shows the database's words in red in the box, such as **Your club already has a 1500m test.**, and the box stays
+      open. Close it and click **Delete** beside **1500m** to tidy up.
     8. Click **Delete** beside **750m**.
     - [ ] A box asks **Delete the 750m test?** with **Its leaderboard and every result posted to it are deleted for the whole club. The
       sessions stay on the feed.**, **Delete** and **Cancel**. **Cancel** does nothing. **Delete** removes it from the list and from the
@@ -1874,9 +1882,12 @@ Challenges and Tests) and compare:
 - [ ] A plain member (coach) sees no Add a club test on either.
 
 **Added beyond the iPhone for 5.3: keep or drop?**
-- A **Challenge** row in the Calendar's **Add** menu, after **Announcement**. The iPhone has Challenge in its "+" sheet; the web
-  menu is the Calendar's **Add**, so the row is here too. (Kept so a coach can set a challenge from the Calendar as on the phone.)
-- The club's challenges and tests are listed on the **Club** page (all challenges, finished ones too, latest first). The iPhone lists
+- A **Challenge** row in the Calendar's **Add** menu, after **Announcement**, with the iPhone's "+" sheet words and its rankings
+  icon. The iPhone has Challenge in its "+" sheet; the web menu is the Calendar's **Add**, so the row is here too. (Kept so a coach
+  can set a challenge from the Calendar as on the phone.)
+- Under each club test, **Distance: fastest time ranks first** or **Time: furthest distance ranks first**. The iPhone has no such
+  line; the add box has its **Results rank by…** hints. (Keep or drop?)
+- The club's challenges and tests are listed on the **Club** page (challenges in the iPhone's On now, Coming up and Finished groups). The iPhone lists
   challenges in Rankings (which the coach version has no tab for) and club tests on the Tests screen.
 - **Club details** shows the club card to every coach, including a plain member. On the iPhone the card is on Manage club (admins and
   up), and members see the club in the hub. Only co-owners and the owner can **Edit club** and only the owner sees **Verification**, as

@@ -48,7 +48,7 @@ export function ClubDetailsSection({ clubId, client, onChanged }: { clubId: stri
     return (
       <div className="cal-error-row">
         <p className="form-error" role="alert">{error}</p>
-        {data === null && <button type="button" className="cal-text-button" onClick={() => void load()}>Try again</button>}
+        <button type="button" className="cal-text-button" onClick={() => void load()}>Try again</button>
       </div>
     );
   }
