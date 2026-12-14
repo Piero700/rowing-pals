@@ -131,3 +131,28 @@ Only after the production project exists (`docs/production/app-store-launch.md`)
      on **Needs you**. Then open `/go/` with the same account: **Coach tools** at the top opens `/coach/`.
    - [ ] https://rowingpals.com, /privacy, /terms and /support still load.
    - [ ] A web account joins a real club and its answers show in the coach's Who's available on the iPhone app.
+
+## The Netlify badge ("Powered by Netlify")
+
+Netlify puts a small "Powered by Netlify" badge in the bottom-right corner of every page of a **public** project created on
+a **Free** plan on or after 19 August 2026. It is a project setting, not part of our code, so nothing in `web/` needs
+changing. (The Collaboration tools setting is a different thing, and its heads-up display is already off.) I could not see
+your Netlify account, so this is from Netlify's own pages; check the result in step 5.
+
+Sources: https://docs.netlify.com/manage/projects/powered-by-netlify-badge/ and
+https://www.netlify.com/changelog/2026-08-19-pre-launch-toolbar-and-powered-by-netlify-badge/ (read 2026-12-14).
+Netlify's page does not mention the `/.netlify/scripts/hud?variant=public` address, so I could not confirm that is the
+badge's script; it does not matter, because the switch below is what controls it.
+
+1. Open https://app.netlify.com and sign in.
+2. Click the site that serves rowingpals.com (the site called `earnest-lokum-3b10a8`).
+3. In the left column click **Project configuration**, then **General**.
+4. Scroll to **Powered by Netlify badge**. Turn it **off**, then click **Save**. (Direct link:
+   `https://app.netlify.com/projects/earnest-lokum-3b10a8/configuration/general#powered-by-netlify-badge`.)
+   - It takes effect on the next page load; you do **not** need to deploy again.
+   - If the switch is greyed out ("locked"), your plan does not allow turning it off. Netlify says: "If the setting is
+     locked, upgrading to Personal or Pro lets you turn it off." The Free plan cannot remove it; the choice is then to
+     upgrade, or accept the badge. Nothing we build can hide it, and we should not try to hide it with our own code.
+5. Check: open https://rowingpals.com/coach/ in a private window and look at the bottom-right corner. The badge should be
+   gone. A visitor can hide it for themselves with **Hide this badge** on it, but that only affects their own browser.
+6. The same setting is per project: if you make the production site in section 4, repeat steps 2 to 5 on it.

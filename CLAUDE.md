@@ -182,6 +182,17 @@ After any change:
 
 ## Current focus
 
+**On `main` (2026-12-14): the coach web app usability pass, as a New version you can compare** (decision 125), waiting on the
+user's browser test. A **New version / Old version** switch at the foot of the coach web app's side bar (or `?version=new`)
+swaps between today's pages and the new ones on the same data: wide layouts, a Calendar agenda with who's coming, "who is
+notified" summaries before Save, Needs you with dates and Hide until tomorrow, a sortable Rowers table with rower tabs and
+explained predictions, a Club page with a section index, coach and squad filters with assigned follow-ups, and a Club
+overview. **It MUST run first on staging:** `docs/migrations/2026-12-14-squad-coaches-and-follow-ups.sql` (already in
+`MIGRATIONS`; section 0 of the checklist). Checklist `docs/testing/coach-web-usability-pass.md` (ends with the keep-or-drop list).
+Spec `docs/superpowers/specs/2026-12-14-coach-web-usability-pass-design.md`, plan
+`docs/superpowers/plans/2026-12-14-coach-web-usability-pass.md`. The "Powered by Netlify" badge steps are in
+`docs/production/web-launch.md`. Earlier:
+
 **On `main` (2026-12-14, branch `claude/wonderful-knuth-680278`): the coach web app** at
 rowingpals.com/coach (decision 124), waiting on the user's one browser test. It is everything the iPhone coach version does
 (Calendar with the Add menu, practices, weights and mixed sessions, Who's available, register, Attendance, Season, races,
