@@ -7,6 +7,8 @@ import { ChallengesSection } from "./ChallengesSection";
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const svc = vi.hoisted(() => ({ loadChallenges: vi.fn(), canSetChallenges: vi.fn(), loadStandings: vi.fn() }));
 vi.mock("./challengeService", () => svc);
+const events = vi.hoisted(() => ({ loadErgEvents: vi.fn() }));
+vi.mock("./ergEventService", () => events);
 const club = vi.hoisted(() => ({ loadMyClubRole: vi.fn(), loadSquads: vi.fn() }));
 vi.mock("./clubService", () => club);
 
@@ -15,6 +17,7 @@ const row = (id: string, title: string, kind: string, startsOn: string, endsOn: 
 beforeEach(() => {
   vi.clearAllMocks();
   svc.canSetChallenges.mockResolvedValue(true);
+  events.loadErgEvents.mockResolvedValue([]);
   svc.loadStandings.mockResolvedValue([{ userId: "me", displayName: "Me", metres: 40_000, squadIds: [] }]);
   club.loadMyClubRole.mockResolvedValue({ id: "me", role: "admin" });
   club.loadSquads.mockResolvedValue([]);
@@ -42,18 +45,46 @@ describe("ChallengesSection", () => {
     expect(screen.getByRole("link", { name: "New challenge" })).toHaveAttribute("href", "/challenges/new");
   });
 
+  it("ergEventsSitInTheGroupsWithChallengesAndOpenTheirOwnPage", async () => {
+    svc.loadChallenges.mockResolvedValue([row("ch-1", "100km in November", "target", "2026-11-01", "2026-11-30")]);
+    const event = (id: string, title: string, startsAt: Date, endsAt: Date) => ({ id, clubId: "c-1", title, distanceM: 2000, durationMs: null, startsAt, endsAt });
+    events.loadErgEvents.mockResolvedValue([
+      event("e-0", "Old 2k", at(2026, 11, 7, 9), at(2026, 11, 7, 12)),
+      event("e-1", "Club 2k day", at(2026, 11, 28, 8), at(2026, 11, 28, 12)),
+      event("e-2", "Christmas 2k", at(2026, 12, 20, 9), at(2026, 12, 20, 12)),
+    ]);
+    render(<MemoryRouter><ChallengesSection clubId="c-1" now={at(2026, 11, 28, 9)} /></MemoryRouter>);
+    const links = await screen.findAllByRole("link", { name: /November|2k/ });
+    // On now: what ends soonest first (the 12:00 event before the end of 30 Nov); then Coming up; then Finished.
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/challenges/event/e-1", "/challenges/ch-1", "/challenges/event/e-2", "/challenges/event/e-0"]);
+    expect(links[0]).toHaveTextContent("Erg event · 2k");
+    expect(links[0]).toHaveTextContent("On until 12:00");
+    expect(links[0]).toHaveTextContent("Sat 28 Nov, 08:00–12:00");
+    expect(links[2]).toHaveTextContent("Starts Sun 20 Dec 09:00");
+    expect(links[3]).toHaveTextContent("Finished Sat 7 Nov");
+    expect(screen.getByRole("link", { name: "New erg event" })).toHaveAttribute("href", "/challenges/event/new");
+  });
+
+  it("anEventListThatCannotBeReadOffersTryAgainLikeTheIPhone", async () => {
+    svc.loadChallenges.mockResolvedValue([]);
+    events.loadErgEvents.mockRejectedValueOnce(new Error("offline")).mockResolvedValue([]);
+    render(<MemoryRouter><ChallengesSection clubId="c-1" /></MemoryRouter>);
+    expect(await screen.findByText("Couldn’t load the challenges. offline")).toBeInTheDocument();
+  });
+
   it("newChallengeIsLeftOutWhenTheDatabaseSaysTheCoachCannotSetThem", async () => {
     svc.canSetChallenges.mockResolvedValue(false);
     svc.loadChallenges.mockResolvedValue([]);
     render(<MemoryRouter><ChallengesSection clubId="c-1" /></MemoryRouter>);
     expect(await screen.findByText("No challenges yet. Your coaches and club admins set them; they show here and on your Feed.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "New challenge" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "New erg event" })).toBeNull();
   });
 
   it("noChallengesYetSaysSo", async () => {
     svc.loadChallenges.mockResolvedValue([]);
     render(<MemoryRouter><ChallengesSection clubId="c-1" /></MemoryRouter>);
-    expect(await screen.findByText(/^No challenges yet\. Set one/)).toBeInTheDocument();
+    expect(await screen.findByText("No challenges yet. Set one: a personal target, a club total or squad against squad, or an erg event like a club 2k day.")).toBeInTheDocument();
   });
 
   it("aFailedLoadOffersTryAgain", async () => {

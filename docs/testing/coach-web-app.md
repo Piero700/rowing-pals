@@ -237,8 +237,8 @@ There is no sign-out button until the Profile phase, so between each one use a p
     - [ ] It says **Nothing on. Use Add to set a practice, a land or water session, a race or an event.**
 11. Under the month (laptop: under the month card; narrow: at the foot):
     - [ ] **Announcements** lists those on rowers’ Feeds and those that came off in the last two weeks (checked in 5.1) and
-      is left out when there are none. **Challenges** lists those on now and coming up, and is left out when there are none
-      (checked in 5.3).
+      is left out when there are none. **Challenges and erg events** lists those on now and coming up, and is left out when there are none
+      (checked in 5.3 and 5.3b).
     - [ ] A card **Next week’s availability** with a summary, which opens Who's available.
     - [ ] **Races and events coming up** lists the next ones.
     - [ ] The last line: **Weekly practices fill in by themselves until their end date.**
@@ -1756,7 +1756,7 @@ Keep an iPhone signed in as the Owner (and one signed in as a rower in the club)
      is a card with its kind (**Personal target**, **Club total** or **Squad vs squad**), **3 days left** / **Starts Sun 20 Dec** /
      **Finished 31 Oct**, its name and a line such as **1 – 30 Nov · 100,000m each**, **… · 2,000,000m together** or **… · 3 squads**.
      A group with nothing in it is missing. With none at all: **No challenges yet. Set one: a personal target, a club total or squad
-     against squad.** (a rower-only coach sees the iPhone's **No challenges yet. Your coaches and club admins set them; they show here and
+     against squad, or an erg event like a club 2k day.** (a rower-only coach sees the iPhone's **No challenges yet. Your coaches and club admins set them; they show here and
      on your Feed.**). Compare the groups and words with Rankings → Challenges on the iPhone.
    - [ ] A **New challenge** button, at least 44 px tall, when the database says you can set challenges (the same test that shows **Edit**
      on a challenge page); without it, no button.
@@ -1818,10 +1818,10 @@ Keep an iPhone signed in as the Owner (and one signed in as a rower in the club)
    - [ ] It works: coaches can set challenges whatever their club role. If the database refuses, its words show in red under the
      form (**Couldn’t save the challenge.** then the reason) and your edits stay.
 10. **Challenges on the Calendar.** Click **Calendar**, scroll under the month.
-    - [ ] **Challenges** lists those on now and coming up (not finished ones), soonest start first, each with its flag, name and a
-      line like **Personal target · 1 – 30 Nov · 3 days left**, and the note **Tap one to see how it’s going, change it or delete it. New
+    - [ ] **Challenges and erg events** lists those on now and coming up (not finished ones), soonest start first (erg events are
+      in 5.3b), each with its icon, name and a line like **Personal target · 1 – 30 Nov · 3 days left**, and the note **Tap one to see how it’s going, change it or delete it. New
       ones come from Add.** Click one: its page opens.
-    - [ ] With no challenge on now or coming up, the whole **Challenges** section is missing (as on the iPhone).
+    - [ ] With no challenge on now or coming up, the whole **Challenges and erg events** section is missing (as on the iPhone).
     - [ ] Click **Add** on a day: a **Challenge** row (after **Announcement**) opens **New challenge**.
 11. **Club tests.** Click **Club**, scroll to **Club tests**.
     - [ ] Each club test by its name (**750m**, **3k**, **20min**, **30s**), shortest distance tests first, then the timed ones,
@@ -1898,5 +1898,101 @@ Challenges and Tests) and compare:
   metres/km setting.
 - A club's challenge opens as a page with **Back**, not a pushed screen; **Back** goes to where you came from.
 
-**Not on the web yet for 5.3:** erg events (the iPhone's Calendar lists them beside challenges, and Rankings has their editor and
-boards); the web has none. The checks `ChallengeRules` has for events are ported but have no screen.
+Erg events (the iPhone's Calendar lists them beside challenges, and Rankings has their editor and boards) are in 5.3b below.
+
+### 5.3b Erg events
+
+You need the Owner coach on the laptop (signed in to the web page), an iPhone signed in as the Owner, and an iPhone signed in as a
+rower in the same staging club (**Rower**). Names below are examples.
+
+1. **Make an erg event on the web.** Click **Club**, scroll to **Challenges**.
+   - [ ] Two buttons, each at least 44 px tall: **New challenge** and **New erg event**. (A coach the database says cannot set them sees
+     neither.) With no challenges and no events at all, the line reads **No challenges yet. Set one: a personal target, a club total
+     or squad against squad, or an erg event like a club 2k day.**
+   1. Click **New erg event**.
+   - [ ] The page is titled **New erg event**, with **Set** at the top right (greyed out). **Name** has the hint **Club 2k day**.
+     **Distance** and **Time** are two buttons under it with **Distance** chosen, and a **Distance** row ending in **m**, with the note
+     **A whole number of metres, e.g. 2000.**
+   - [ ] **Starts** is the next whole hour from now and **Ends** is three hours after it, each a date and a time. The note under them
+     reads **A piece posted during it, or up to six hours after, can count: the rower turns on “Count for this event” when posting.**
+   2. Type **Club 2k day** in **Name**.
+   - [ ] A red line reads **Set the distance: 100 to 100,000 metres.** and **Set** stays greyed out. The note under the buttons
+     now reads **A 2k. The board ranks by fastest time.** once you type 2000 below. The note under **Starts** and **Ends** now says
+     **“Count for Club 2k day”**.
+   3. Type 2000 in **Distance**. Try typing letters: they do not appear. Type more than six digits: only six stay.
+   - [ ] **Set** turns on. Change **Starts** to a time after **Ends**: **Ends** moves to three hours after the new start.
+   4. Click **Time**.
+   - [ ] The **Distance** row becomes **Time**, empty, with the note **Minutes and seconds, e.g. 30:00.** and a red line **Set the time: 30
+     seconds to 2 hours.** Type 3000: it reads **30:00** (the colon goes in as you type) and the note reads **A 30min. The board ranks
+     by furthest distance.** Type **175**: it turns red, a red line reads **That isn’t a time: minutes and seconds go up to 59.** and
+     **Set** is greyed out. Click **Distance**, then **Time** again: the time is empty, as the iPhone does.
+   5. Click **Distance**, type 2000, and set **Starts** to 09:00 today (or the next hour) and **Ends** to a time **after** now, so the
+      event is on now. Set **Ends** two weeks and an hour after **Starts**.
+   - [ ] A red line reads **An erg event can last up to two weeks.** and **Set** is greyed out. Move **Ends** back inside two weeks.
+   6. Click **Set**.
+   - [ ] The event's own page opens (the address ends **/challenges/event/** and a long code). Press **Back**: you are on the Club page.
+2. **The event's page.**
+   - [ ] A blue tag **Erg event · 2k**, the name in large type, the window (**Sat 7 Nov, 09:00–12:00**, or both days when it crosses
+     midnight), and in bold **On until 12:00** (or **Starts Sat 12 Dec 09:00** / **Finished · post a piece rowed in it until 14:00** /
+     **Finished Sat 7 Nov**).
+   - [ ] If you also row, a card **Row your 2k and post it** with **Log it with the + as usual. With a 2k as the main piece, the post screen
+     offers “Count for Club 2k day”, on already.** A coach who does not row does not see it.
+   - [ ] **Board** with **Fastest first** and, while nobody has posted, **No results yet.** (before it starts: **Results show here once
+     rowers post their 2k.**). **Edit** is at the top right.
+3. **A rower posts a matching piece on the iPhone.** On the **Rower** iPhone, open **Log**, photograph an erg monitor showing a **2000m**
+   piece with the **Rower**'s own camera (the same as any test), and on the **Review** screen turn on **Count for Club 2k day**
+   (it is already on when the 2k is the main piece), then post.
+4. **The board fills.** On the laptop, pull the event's page again (reload).
+   - [ ] The **Rower** appears as 1, with their group under the name (**Senior men**, **Novice women** and so on, or **Rower** with none
+     set), their time (**7:01.3**) large and their split under it (**1:45.3**), and **1 result**. Click the row: the rower's page opens.
+   - [ ] Post a quicker 2k as a second rower: they go above. On a **Time** event the board ranks **furthest distance first** and the large figure is
+     the distance (**8,123m**).
+   - [ ] Your own row, if you rowed it, is **You** in blue and the line above the board reads **2 results · you’re 2nd**.
+   - [ ] A 2k posted outside the window (more than six hours after **Ends**), a private post, and a piece with no monitor photo do not
+     appear (the board is the database's, as on the iPhone).
+5. **Edit.** Click **Edit** on the event's page.
+   - [ ] **Erg event** with **Save** greyed out until you change something; **Name**, the piece and the times are filled in; **Delete event**
+     is a red row at the foot. Change **Name** to **Club 2k day (rowed)**, then click **Calendar** in the sidebar instead of **Save**: a box asks
+     **Leave without saving?**. Cancel, then click **Save**: the event's page shows the new name. Press **Back**: you land on the
+     Club page, not on the editor.
+   - [ ] Open the event of a **Time** piece: **Time** is chosen and the time shows as **30:00**.
+6. **Lists.**
+   - [ ] **Club** → **Challenges**: erg events sit in the same groups as challenges. Each is a card with **Erg event · 2k**, **On until
+     12:00** (or the **Starts…** / **Finished…** words), the name and the window. **On now** puts what ends soonest first, **Coming up**
+     what starts soonest first, **Finished** the most recent first, challenges and events together. Click a card: its page opens.
+   - [ ] **Calendar**, under the month: the section is titled **Challenges and erg events**, erg events first (soonest start first), then
+     challenges; each event has a flag, its name and **Erg event · 2k · On until 12:00**; finished ones are left out; the note reads **Tap
+     one to see how it’s going, change it or delete it. New ones come from Add.**
+   - [ ] Click **Add** on a day in the Calendar: **Erg event** (a flag, then **A set piece rowed in a window, like a club 2k day.
+     Everyone’s best goes on one board.**) comes after **Challenge**, and opens **New erg event**.
+7. **Delete.** Open the event, click **Edit**, click **Delete event**.
+   - [ ] A box **Delete this event?** with **Its board goes. The pieces stay on everyone’s profile and Feed.**, **Delete** (red) and
+     **Cancel**. **Cancel** closes it and nothing changes. **Delete** takes you to the Club page and the event is gone from it and
+     the Calendar.
+   - [ ] Open the same event's address directly in a new tab (copy it first) and click **Edit** then **Delete event** then **Delete**:
+     you land on the Club page inside the web page, not on a page outside it.
+   - [ ] The **Rower**'s 2k is still on their profile and Feed on the iPhone, without the **Count for** tag.
+8. **Failures and the database's words.**
+   - [ ] Wi-Fi off, open an event: **Couldn’t load the event.** with the reason and **Try again**, which works once Wi-Fi is on. Click **Set** or
+     **Save** or **Delete** with Wi-Fi off: **Couldn’t save the event.** / **Couldn’t delete the event.** with the reason in red, and your edits stay.
+   - [ ] Sign in as a plain member (a coach who is not an owner or admin) and open an event: no **Edit**. The database refuses a save made
+     another way with **Only your club’s coaches, owner, co-owners and admins can set erg events.**
+9. **Look.** [ ] Dark and light, a laptop and an iPad (under 1,024 px): the cards, board rows and form are readable, every control is at
+   least 44 px tall, and the numbers line up in the board.
+
+**iPhone cross-check for 5.3b.** Compare with the iPhone (Rankings → Challenges, **New erg event**, an event's page):
+- [ ] The same words: **Erg event · 2k**, **On until 12:00**, **Fastest first** / **Furthest first**, **Row your 2k and post it**, **Results show
+  here once rowers post their 2k.**, **Delete this event?**, **Its board goes. The pieces stay on everyone’s profile and Feed.**
+- [ ] An event made on the web appears on the iPhone with the same window and board; one made on the iPhone appears on the web; an edit or
+  delete on either shows on the other (the iPhone after pulling to refresh).
+- [ ] The iPhone's board and the web's list the same rowers in the same order with the same times and splits.
+
+**Added beyond the iPhone for 5.3b: keep or drop?**
+- An **Erg event** row in the Calendar's **Add** menu, after **Challenge**, with the iPhone's "+" sheet words and its flag icon, the same as
+  **Challenge** and **Announcement** (the iPhone has it in its "+" sheet; the web menu is the Calendar's **Add**). (Keep or drop?)
+- **New erg event** next to **New challenge** on the Club page (on the iPhone both buttons are at the top of Rankings → Challenges).
+- An event's page is a page with **Back** (as a challenge's is), and **Back** from an address opened cold goes to the Club page.
+- The window, **On until…** and **Starts…** lines use the browser's own clock and 24-hour times, like the iPhone's in en-GB.
+- Distances are always metres (**8,123m**); the iPhone follows its Rankings metres/km setting. Splits are always shown as splits (never watts).
+- The iPhone's hint under the Name/Starts/Ends notes uses a dash; the web page uses a colon in **A piece posted during it… can count:
+  the rower turns on…**.

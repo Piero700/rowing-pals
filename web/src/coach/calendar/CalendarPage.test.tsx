@@ -20,6 +20,8 @@ vi.mock("./calendarService", () => ({
 }));
 const loadChallenges = vi.fn();
 vi.mock("../club/challengeService", () => ({ loadChallenges: (...a: unknown[]) => loadChallenges(...a) }));
+const loadErgEvents = vi.fn();
+vi.mock("../club/ergEventService", () => ({ loadErgEvents: (...a: unknown[]) => loadErgEvents(...a) }));
 let wide = true;
 vi.mock("../shell/useWide", () => ({ useWide: () => wide }));
 
@@ -72,6 +74,8 @@ beforeEach(() => {
   loadAnnouncements.mockResolvedValue([]);
   loadChallenges.mockReset();
   loadChallenges.mockResolvedValue([]);
+  loadErgEvents.mockReset();
+  loadErgEvents.mockResolvedValue([]);
 });
 
 describe("the month", () => {
@@ -205,17 +209,18 @@ describe("the day", () => {
 });
 
 describe("Add", () => {
-  it("addMenuListsNineKinds", async () => {
+  it("addMenuListsTenKinds", async () => {
     await open(emptyMonth());
     fireEvent.click((await screen.findAllByRole("button", { name: /^Add/ }))[0]);
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
     expect(items.map((i) => i.querySelector(".cal-menu-title")?.textContent)).toEqual([
-      "Practice", "Weights session", "Mixed session", "Announcement", "Challenge", "Land session", "Water session", "Race or regatta", "Other event",
+      "Practice", "Weights session", "Mixed session", "Announcement", "Challenge", "Erg event", "Land session", "Water session", "Race or regatta", "Other event",
     ]);
     expect(items[1]).toHaveAttribute("href", "/calendar/practice/new?day=2026-12-04&kind=weights");
     expect(items[3]).toHaveAttribute("href", "/announcements/new");
     expect(items[4]).toHaveAttribute("href", "/challenges/new");
-    expect(items[8]).toHaveAttribute("href", "/calendar/event/new?day=2026-12-04&kind=event");
+    expect(items[5]).toHaveAttribute("href", "/challenges/event/new");
+    expect(items[9]).toHaveAttribute("href", "/calendar/event/new?day=2026-12-04&kind=event");
   });
 
   it("escapeClosesTheMenu", async () => {
@@ -254,7 +259,7 @@ describe("the page", () => {
       challenge("ch-0", "November", "2026-11-01", "2026-11-30"),
     ]);
     await open(emptyMonth());
-    expect(await screen.findByRole("heading", { name: "Challenges" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Challenges and erg events" })).toBeInTheDocument();
     const links = screen.getAllByRole("link", { name: /100km in December|Squad battle|November/ });
     // Finished ones are left out; the one on now comes before the one coming up.
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/challenges/ch-1", "/challenges/ch-2"]);
@@ -263,16 +268,44 @@ describe("the page", () => {
     expect(screen.getByText("Tap one to see how it’s going, change it or delete it. New ones come from Add.")).toBeInTheDocument();
   });
 
+  const ergEvent = (id: string, title: string, startsAt: Date, endsAt: Date) => ({ id, clubId: "c-1", title, distanceM: 2000, durationMs: null, startsAt, endsAt });
+
+  it("ergEventsComeFirstSoonestFirstThenChallengesAndFinishedOnesAreLeftOut", async () => {
+    loadChallenges.mockResolvedValue([challenge("ch-1", "100km in December", "2026-12-01", "2026-12-31")]);
+    loadErgEvents.mockResolvedValue([
+      ergEvent("e-2", "Club 2k day", at(2026, 12, 12, 9), at(2026, 12, 12, 12)),
+      ergEvent("e-1", "Tuesday 2k", at(2026, 12, 4, 9), at(2026, 12, 4, 12)),
+      ergEvent("e-0", "Old 2k", at(2026, 11, 7, 9), at(2026, 11, 7, 12)),
+    ]);
+    await open(emptyMonth());
+    expect(await screen.findByRole("heading", { name: "Challenges and erg events" })).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: /100km in December|Club 2k day|Tuesday 2k|Old 2k/ });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/challenges/event/e-1", "/challenges/event/e-2", "/challenges/ch-1"]);
+    expect(links[0]).toHaveTextContent("Erg event · 2k · On until 12:00");
+    expect(links[1]).toHaveTextContent("Erg event · 2k · Starts Sat 12 Dec 09:00");
+  });
+
+  it("ergEventsAloneStillShowTheSectionAndOneThatCannotBeReadLeavesOnlyItsKindOut", async () => {
+    loadErgEvents.mockResolvedValue([ergEvent("e-1", "Tuesday 2k", at(2026, 12, 4, 9), at(2026, 12, 4, 12))]);
+    await open(emptyMonth());
+    expect(await screen.findByRole("link", { name: /Tuesday 2k/ })).toBeInTheDocument();
+    cleanup();
+    loadChallenges.mockResolvedValue([challenge("ch-1", "100km in December", "2026-12-01", "2026-12-31")]);
+    loadErgEvents.mockRejectedValue(new Error("down"));
+    await open(emptyMonth());
+    expect(await screen.findByRole("link", { name: /100km in December/ })).toBeInTheDocument();
+  });
+
   it("challengesAreLeftOutWhenThereAreNoneOrTheyCannotBeRead", async () => {
     loadChallenges.mockResolvedValue([]);
     await open(emptyMonth());
     await waitFor(() => expect(loadChallenges).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole("heading", { name: "Challenges" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Challenges and erg events" })).not.toBeInTheDocument();
     loadChallenges.mockRejectedValue(new Error("down"));
     cleanup();
     await open(emptyMonth());
     await waitFor(() => expect(loadChallenges).toHaveBeenCalledTimes(2));
-    expect(screen.queryByRole("heading", { name: "Challenges" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Challenges and erg events" })).not.toBeInTheDocument();
   });
 
   const note = (id: string, heading: string, posted: Date, expires: Date) =>

@@ -5,9 +5,10 @@ import { getSupabase } from "../../lib/supabase";
 import { loadAnnouncements, loadAuthorNames } from "../announcements/announcementService";
 import { useNow } from "../announcements/useNow";
 import { isLive, listLine, type Announcement } from "../rules/announcementRules";
-import { day, kindLabel, status, type Challenge } from "../rules/challengeRules";
-import { days as challengeDays, when as challengeWhen } from "../rules/challengeText";
+import { day, eventStatus, kindLabel, pieceLabel, status, type Challenge, type ErgEvent } from "../rules/challengeRules";
+import { days as challengeDays, eventWhen, when as challengeWhen } from "../rules/challengeText";
 import { loadChallenges } from "../club/challengeService";
+import { loadErgEvents } from "../club/ergEventService";
 import { CalIcon } from "./CalIcons";
 import { links } from "./calendarLinks";
 import { nextWeekSummary, upcomingEvents } from "./calendarModel";
@@ -63,22 +64,30 @@ function AnnouncementsSection({ clubId, client, now: fixed }: { clubId: string; 
   );
 }
 
-/** Under the month: Announcements, Challenges, next week's
+/** Under the month: Announcements, Challenges and erg events, next week's
  * availability as one card that opens Who's available, and the races and events coming up. */
-/** Challenges on now and coming up, soonest first (CalendarChallengesSection, CoachChallengesModel; decision 91), so a coach can
- * follow and change them. Extra on the Calendar: if they can't be read, or there are none, the section is left out. The iPhone
- * also lists erg events here; the web app has no erg events yet. */
+/** Challenges and erg events on now and coming up (CalendarChallengesSection, CoachChallengesModel; decision 91), so a coach can
+ * follow and change them: erg events first, soonest first, then challenges, soonest first. Extra on the Calendar: if they
+ * can't be read, or there are none, the section is left out. */
 function ChallengesSection({ clubId, client, now: fixed }: { clubId: string; client?: SupabaseClient; now?: Date }) {
   const now = useNow(fixed);
   const [rows, setRows] = useState<Challenge[]>([]);
+  const [events, setEvents] = useState<ErgEvent[]>([]);
   useEffect(() => {
     let current = true;
     (async () => {
       try {
-        const found = await loadChallenges(client ?? getSupabase(), clubId);
-        if (current) setRows(found);
+        const db = client ?? getSupabase();
+        // The iPhone reads each on its own: one that can't be read leaves just that kind out.
+        const [foundChallenges, foundEvents] = await Promise.all([loadChallenges(db, clubId).catch((): Challenge[] => []), loadErgEvents(db, clubId).catch((): ErgEvent[] => [])]);
+        if (!current) return;
+        setRows(foundChallenges);
+        setEvents(foundEvents);
       } catch {
-        if (current) setRows([]);
+        if (current) {
+          setRows([]);
+          setEvents([]);
+        }
       }
     })();
     return () => {
@@ -86,12 +95,23 @@ function ChallengesSection({ clubId, client, now: fixed }: { clubId: string; cli
     };
   }, [client, clubId]);
   const today = day(now);
+  const liveEvents = events.filter((e) => eventStatus(e, now) !== "finished").sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   const live = rows.filter((c) => status(c, today) !== "finished").sort((a, b) => a.startsOn.localeCompare(b.startsOn));
-  if (live.length === 0) return null;
+  if (live.length === 0 && liveEvents.length === 0) return null;
   return (
     <section>
-      <h2 className="cal-section-title">Challenges</h2>
+      <h2 className="cal-section-title">Challenges and erg events</h2>
       <div className="cal-cards">
+        {liveEvents.map((e) => (
+          <Link key={e.id} to={`/challenges/event/${e.id}`} className="cal-card cal-card-link">
+            <span className="cal-tile cal-tile-brand"><CalIcon name="flag" className="cal-icon" /></span>
+            <span className="cal-card-text">
+              <span className="cal-card-title">{e.title}</span>
+              <span className="cal-card-sub num">{`Erg event · ${pieceLabel(e)} · ${eventWhen(e, now)}`}</span>
+            </span>
+            <CalIcon name="chevronRight" className="cal-icon cal-icon-faint" />
+          </Link>
+        ))}
         {live.map((c) => (
           <Link key={c.id} to={`/challenges/${c.id}`} className="cal-card cal-card-link">
             <span className="cal-tile cal-tile-brand"><CalIcon name="rankings" className="cal-icon" /></span>

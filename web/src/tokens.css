@@ -6594,3 +6594,49 @@ a {
   font-size: var(--font-footnote);
   font-weight: 600;
 }
+
+/* Coach web app: erg events (Task 5.3b) */
+.ch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.ee-when {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-footnote);
+  font-weight: 600;
+}
+
+.ee-card-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ee-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--row-height);
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.ee-who,
+.ee-result {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ee-who {
+  flex: 1;
+}
+
+.ee-result {
+  align-items: flex-end;
+}

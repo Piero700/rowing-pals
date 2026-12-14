@@ -7,6 +7,7 @@ import { loadMyClubRole, loadSquads, type ClubSquad } from "../club/clubService"
 import { canSetChallenges, loadChallenge, loadStandings } from "../club/challengeService";
 import { clubTotal, contributors, kindLabel, squadRows, targetRows, type Challenge, type ChallengeStanding } from "../rules/challengeRules";
 import { days, metres, when } from "../rules/challengeText";
+import { leave } from "./leave";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -85,7 +86,7 @@ export function ChallengeDetailPage({ clubId, challengeId, client, now: fixed }:
 
   const head = (
     <div className="pe-head">
-      <button type="button" className="pe-text-button" onClick={() => navigate(-1)}>Back</button>
+      <button type="button" className="pe-text-button" onClick={() => leave(navigate)}>Back</button>
       <h1>Challenge</h1>
       {canEdit && challenge ? <Link replace className="pe-text-button pe-text-button-bold" to={`/challenges/${challenge.id}/edit`}>Edit</Link> : <span />}
     </div>

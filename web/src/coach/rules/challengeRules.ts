@@ -144,6 +144,10 @@ export interface ErgEventResult {
   displayName: string;
   distanceM: number;
   timeMs: number;
+  /** "M" or "F" when the rower has set it. */
+  gender?: string | null;
+  /** "senior" or "novice" when set. */
+  category?: string | null;
 }
 
 /** How long after the window a piece can still be posted for it. */
@@ -221,5 +225,61 @@ export function problem(d: ChallengeDraft): string | null {
     if (length < 0) return "The challenge has to end on or after the day it starts.";
     if (length > 366) return "A challenge can last up to a year.";
   }
+  return null;
+}
+
+// MARK: - Challenges and erg events in one list (ChallengesViewModel.items)
+
+export type ListItem = { type: "challenge"; challenge: Challenge } | { type: "event"; event: ErgEvent };
+
+const startKey = (item: ListItem): number => item.type === "event" ? item.event.startsAt.getTime() : (parseDay(item.challenge.startsOn)?.getTime() ?? Infinity);
+/** A challenge ends when its last day does. */
+const endKey = (item: ListItem): number => {
+  if (item.type === "event") return item.event.endsAt.getTime();
+  const end = parseDay(item.challenge.endsOn);
+  return end ? new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1).getTime() : -Infinity;
+};
+
+/** The list's groups with challenges and erg events together: On now, what ends soonest first; Coming up, what starts soonest
+ * first; Finished, the most recent first. */
+export function listGroups(challenges: readonly Challenge[], events: readonly ErgEvent[], now: Date): { onNow: ListItem[]; comingUp: ListItem[]; finished: ListItem[] } {
+  const today = day(now);
+  const by = (wanted: Status): ListItem[] => [
+    ...challenges.filter((c) => status(c, today) === wanted).map((challenge): ListItem => ({ type: "challenge", challenge })),
+    ...events.filter((e) => eventStatus(e, now) === wanted).map((event): ListItem => ({ type: "event", event })),
+  ];
+  return {
+    onNow: by("running").sort((a, b) => endKey(a) - endKey(b)),
+    comingUp: by("upcoming").sort((a, b) => startKey(a) - startKey(b)),
+    finished: by("finished").sort((a, b) => endKey(b) - endKey(a)),
+  };
+}
+
+// MARK: - The erg event editor (ErgEventEditorViewModel.problem)
+
+export interface ErgEventDraft {
+  title: string;
+  isDistance: boolean;
+  /** Whole metres, or null when empty. */
+  distanceM: number | null;
+  /** The time in milliseconds, or null when empty or unreadable. */
+  durationMs: number | null;
+  /** Whether something is typed in the time box, even if it can't be read. */
+  timeTyped: boolean;
+  startsAt: Date;
+  endsAt: Date;
+}
+
+/** What's missing, in plain words; null when it can be saved. */
+export function ergEventProblem(d: ErgEventDraft): string | null {
+  if (d.title.trim() === "") return "Give the event a name.";
+  if (d.isDistance) {
+    if (d.distanceM === null || d.distanceM < 100 || d.distanceM > 100_000) return "Set the distance: 100 to 100,000 metres.";
+  } else {
+    if (d.timeTyped && d.durationMs === null) return "That isn’t a time: minutes and seconds go up to 59.";
+    if (d.durationMs === null || d.durationMs < 30_000 || d.durationMs > 7_200_000) return "Set the time: 30 seconds to 2 hours.";
+  }
+  if (d.endsAt.getTime() <= d.startsAt.getTime()) return "The event has to end after it starts.";
+  if ((d.endsAt.getTime() - d.startsAt.getTime()) / 1000 > 14 * 86_400) return "An erg event can last up to two weeks.";
   return null;
 }

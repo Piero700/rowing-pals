@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  clubTotal, contributors, daysLeft, day, eventBoard, groups, eventStatus, accepts, isOpenForPosting, pieceLabel, problem, splitMs, squadRows, status, targetRows,
+  clubTotal, contributors, daysLeft, day, eventBoard, groups, eventStatus, accepts, ergEventProblem, isOpenForPosting, listGroups, pieceLabel, problem, splitMs, squadRows, status, targetRows,
   type Challenge, type ChallengeKind, type ChallengeStanding, type ErgEvent, type ErgEventResult,
 } from "./challengeRules";
 import { progress } from "./challengeText";
@@ -162,5 +162,53 @@ describe("ChallengeEditorRules", () => {
     expect(problem(draft({ startsOn: "2026-01-01", endsOn: "2027-01-02" }))).toBeNull();
     expect(problem(draft({ startsOn: "2026-01-01", endsOn: "2027-01-03" }))).toBe("A challenge can last up to a year.");
     expect(problem(draft({ startsOn: "2026-11-02", endsOn: "2026-11-01" }))).toBe("The challenge has to end on or after the day it starts.");
+  });
+});
+
+describe("ErgEventEditorRules", () => {
+  const draft = (o: Partial<Parameters<typeof ergEventProblem>[0]> = {}) => ({
+    title: "Club 2k day", isDistance: true, distanceM: 2000, durationMs: null, timeTyped: false,
+    startsAt: when("2026-11-07", 9), endsAt: when("2026-11-07", 12), ...o,
+  });
+
+  it("aNameAndAPieceAreNeeded", () => {
+    expect(ergEventProblem(draft())).toBeNull();
+    expect(ergEventProblem(draft({ title: "  " }))).toBe("Give the event a name.");
+    expect(ergEventProblem(draft({ distanceM: null }))).toBe("Set the distance: 100 to 100,000 metres.");
+    expect(ergEventProblem(draft({ distanceM: 99 }))).toBe("Set the distance: 100 to 100,000 metres.");
+    expect(ergEventProblem(draft({ distanceM: 100_001 }))).toBe("Set the distance: 100 to 100,000 metres.");
+    expect(ergEventProblem(draft({ distanceM: 100 }))).toBeNull();
+  });
+
+  it("aTimeIsThirtySecondsToTwoHoursAndMustBeReadable", () => {
+    const timed = { isDistance: false, distanceM: null };
+    expect(ergEventProblem(draft({ ...timed, durationMs: 1_800_000 }))).toBeNull();
+    expect(ergEventProblem(draft({ ...timed, durationMs: null }))).toBe("Set the time: 30 seconds to 2 hours.");
+    expect(ergEventProblem(draft({ ...timed, durationMs: 29_000 }))).toBe("Set the time: 30 seconds to 2 hours.");
+    expect(ergEventProblem(draft({ ...timed, durationMs: 7_200_001 }))).toBe("Set the time: 30 seconds to 2 hours.");
+    expect(ergEventProblem(draft({ ...timed, durationMs: null, timeTyped: true }))).toBe("That isn’t a time: minutes and seconds go up to 59.");
+  });
+
+  it("itEndsAfterItStartsAndLastsUpToTwoWeeks", () => {
+    expect(ergEventProblem(draft({ endsAt: when("2026-11-07", 9) }))).toBe("The event has to end after it starts.");
+    expect(ergEventProblem(draft({ endsAt: when("2026-11-21", 9) }))).toBeNull();
+    expect(ergEventProblem(draft({ endsAt: when("2026-11-21", 10) }))).toBe("An erg event can last up to two weeks.");
+  });
+});
+
+describe("ChallengesAndErgEventsInOneList", () => {
+  const ev = (id: string, startsAt: Date, endsAt: Date): ErgEvent => ({ id, clubId: "club-1", title: id, distanceM: 2000, durationMs: null, startsAt, endsAt });
+  const ids = (items: { type: string; challenge?: Challenge; event?: ErgEvent }[]) => items.map((i) => (i.type === "event" ? i.event!.id : i.challenge!.id));
+
+  it("eachGroupIsOrderedAcrossBothKinds", () => {
+    const now = when("2026-11-28", 9);
+    const g = listGroups(
+      [challenge("target", { id: "c-ends-30th" }), challenge("target", { id: "c-later", startsOn: "2026-12-20", endsOn: "2027-01-05" }), challenge("target", { id: "c-old", startsOn: "2026-10-01", endsOn: "2026-10-31" })],
+      [ev("e-today", when("2026-11-28", 8), when("2026-11-28", 12)), ev("e-next", when("2026-12-05", 9), when("2026-12-05", 12)), ev("e-old", when("2026-11-07", 9), when("2026-11-07", 12))],
+      now,
+    );
+    expect(ids(g.onNow)).toEqual(["e-today", "c-ends-30th"]);
+    expect(ids(g.comingUp)).toEqual(["e-next", "c-later"]);
+    expect(ids(g.finished)).toEqual(["e-old", "c-old"]);
   });
 });
