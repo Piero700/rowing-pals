@@ -8,7 +8,7 @@ export function TextBlock({ block, onChange, onRemove }: { block: NotepadBlock; 
     <div className="np-block">
       <div className="np-block-head">
         <span className="np-kicker">Text</span>
-        <button type="button" className="np-remove" aria-label="Remove text" onClick={onRemove}>✕</button>
+        <button type="button" className="np-remove" aria-label="Remove text" title="Remove text" onClick={onRemove}>✕</button>
       </div>
       <textarea
         className="np-textarea" aria-label="Text" placeholder="Write anything…" rows={3} value={block.text}
@@ -34,7 +34,7 @@ export function TableBlock({ block, onChange, onRemove }: { block: NotepadBlock;
           className="grouped-field np-table-title" aria-label="Table name" placeholder="Table name" value={block.title}
           onChange={(e) => onChange({ ...block, title: rules.clipped(e.target.value, rules.maxTitleLength) })}
         />
-        <button type="button" className="np-remove" aria-label="Remove table" onClick={onRemove}>✕</button>
+        <button type="button" className="np-remove" aria-label="Remove table" title="Remove table" onClick={onRemove}>✕</button>
       </div>
       <div className="np-grid" role="group" aria-label={block.title || "Table"}>
         {block.cells.map((row, r) => (

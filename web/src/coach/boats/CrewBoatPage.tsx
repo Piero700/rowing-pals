@@ -18,7 +18,9 @@ import type { Rigging } from "../rules/boatType";
 import { fittedPointsPerMetre } from "../rules/crewRules";
 import { setupOf } from "../rules/crewPicker";
 import { useWide } from "../shell/useWide";
+import { BOAT_TYPE_HINT, Hint, RIGGING_HINT } from "../shared/Hint";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
+import { useVersion } from "../version/VersionContext";
 import { BOAT, RACE } from "../tokens";
 import { ColourPicker } from "./ColourPicker";
 import { CrewPicker } from "./CrewPicker";
@@ -63,6 +65,7 @@ function useWidth<T extends HTMLElement>() {
 export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFinished }: CrewBoatPageProps): ReactElement {
   const navigate = useNavigate();
   const wide = useWide();
+  const isNew = useVersion().version === "new";
   const c = useCrewBoat({ clubId, client, mode, withIds, now, runner });
   const [asking, setAsking] = useState(false);
   const inner = useWidth<HTMLDivElement>();
@@ -157,6 +160,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
   const typeRow = (
     <div className="pe-group">
       <h2 className="pe-heading">Boat type</h2>
+      {isNew && <Hint text={BOAT_TYPE_HINT} />}
       <div className="cb-types" role="group" aria-label="Boat type">
         {BOAT_TYPES.map((t) => (
           <button key={t} type="button" className="pe-chip num" aria-pressed={type === t} onClick={() => c.setType(t)}>{label(t)}</button>
@@ -168,6 +172,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
   const riggingRow = sweep ? (
     <div className="pe-group">
       <h2 className="pe-heading">Rigging</h2>
+      {isNew && <Hint text={RIGGING_HINT} />}
       <div className="pe-segments cb-segments" role="radiogroup" aria-label="Rigging">
         {RIGGINGS.map((r) => (
           <button key={r} type="button" role="radio" aria-checked={crew.rigging === r} className="pe-segment" onClick={() => c.setRigging(r)}>

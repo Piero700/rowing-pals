@@ -14,6 +14,7 @@ import { useToday } from "../shared/useToday";
 import { useCoachingTeam } from "../shared/useCoachingTeam";
 import { attentionCard, comingGroups, lastWindow, nextWindow, plannedCard, recordsCard, windowWorkouts } from "./clubOverview";
 import { useOverviewData, type Source } from "./useOverviewData";
+import { LoadError } from "../shared/LoadError";
 
 /** One card: its heading with the period it covers, and its own loading, error and Try again. */
 function Card({ title, period, source, onRetry, children }: { title: string; period: string; source: Source<unknown> | { status: "ready" }; onRetry: () => void; children: ReactNode }) {
@@ -24,10 +25,7 @@ function Card({ title, period, source, onRetry, children }: { title: string; per
       </h2>
       {source.status === "loading" && <p className="cal-note" aria-busy="true">Loading…</p>}
       {source.status === "error" && (
-        <div className="cal-error-row">
-          <p className="cal-error" role="alert">{`Couldn’t load ${title.toLowerCase()}. ${source.message}`.trim()}</p>
-          <button type="button" className="cal-text-button" onClick={onRetry}>Try again</button>
-        </div>
+        <LoadError what={title.toLowerCase()} detail={source.message} onRetry={onRetry} />
       )}
       {source.status === "ready" && children}
     </section>

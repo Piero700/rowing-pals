@@ -17,11 +17,11 @@ export function ColourPicker({ colour, onChange }: ColourPickerProps): ReactElem
   const isCustom = current !== null && !SWATCHES.some((swatch) => swatch.hex === current);
   return (
     <div className="cb-colours" role="group" aria-label="Colour">
-      <button type="button" className="cb-swatch-button" aria-label="No colour" aria-pressed={current === null} onClick={() => onChange(null)}>
+      <button type="button" className="cb-swatch-button" aria-label="No colour" title="No colour" aria-pressed={current === null} onClick={() => onChange(null)}>
         <span className="cb-swatch cb-swatch-none" />
       </button>
       {SWATCHES.map((swatch) => (
-        <button key={swatch.hex} type="button" className="cb-swatch-button" aria-label={swatch.name} aria-pressed={current === swatch.hex}
+        <button key={swatch.hex} type="button" className="cb-swatch-button" aria-label={swatch.name} title={swatch.name} aria-pressed={current === swatch.hex}
           onClick={() => onChange(swatch.hex)}>
           <span className="cb-swatch" style={{ background: swatch.hex }} />
         </button>

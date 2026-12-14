@@ -213,7 +213,7 @@ export function PostPage({ rowerId, sessionId, clubId, client, now }: { rowerId:
 function SegmentRow({ segment, workoutLabel, url, onOpen }: { segment: PostSegment; workoutLabel: string | null; url?: string; onOpen: () => void }) {
   return (
     <div className="pp-segment">
-      <button type="button" className="pp-thumb" aria-label="Open photo" onClick={onOpen} disabled={!segment.monitorPhotoPath}>
+      <button type="button" className="pp-thumb" aria-label="Open photo" title="Open photo" onClick={onOpen} disabled={!segment.monitorPhotoPath}>
         {url ? <img src={url} alt="Monitor photo for this piece" /> : null}
       </button>
       <span className="rc-label pp-badge">{badgeText(segment, workoutLabel)}</span>

@@ -10,12 +10,15 @@ import * as nb from "../rules/notebookRules";
 import type { NotebookPage as Page, NotebookRow } from "../rules/notebookRules";
 import { grouped } from "../rules/notepadRules";
 import { rateText, splitTenthsText, whenText } from "../rules/workoutRules";
+import { useVersion } from "../version/VersionContext";
 import { useNotebook } from "./useNotebook";
 
 interface Shown {
   text: string;
   tone?: "faint" | "secondary" | "ahead" | "behind";
   bold?: boolean;
+  /** The cell opens this page (the new version's "not yet": the rower, to chase). */
+  to?: string;
 }
 
 const dash: Shown = { text: "–", tone: "faint" };
@@ -24,6 +27,7 @@ const deltaCell = (delta: number | null): Shown =>
 
 export function NotebookPage({ clubId, client, now, runner }: { clubId: string; client?: SupabaseClient; now?: Date; runner?: PredictionRunner }) {
   const book = useNotebook(clubId, { client, now, runner });
+  const isNew = useVersion().version === "new";
   const [squadId, setSquadId] = useState<string | null>(null);
   const [againstTarget, setAgainstTarget] = useState(false);
   const pages = book.pages(squadId);
@@ -68,15 +72,22 @@ export function NotebookPage({ clubId, client, now, runner }: { clubId: string; 
         <>
           <div className="np-card">
             <div className="nb-page-head">
-              <button type="button" className="nb-arrow" aria-label="Older page" disabled={at <= 0} onClick={() => setIndex(at - 1)}>‹</button>
+              <button type="button" className="nb-arrow" aria-label="Older page" title="Older page" disabled={at <= 0} onClick={() => setIndex(at - 1)}>‹</button>
               <div className="nb-page-title num">
                 <span className="np-meta">{whenText(page.workout)}</span>
                 <h2 className="wk-title">{page.workout.title}</h2>
                 <span className="np-meta">{subtitle(page)}</span>
               </div>
-              <button type="button" className="nb-arrow" aria-label="Newer page" disabled={at >= pages.length - 1} onClick={() => setIndex(at + 1)}>›</button>
+              <button type="button" className="nb-arrow" aria-label="Newer page" title="Newer page" disabled={at >= pages.length - 1} onClick={() => setIndex(at + 1)}>›</button>
             </div>
-            <PageTable page={page} againstTarget={againstTarget} />
+            {isNew && pageHasNoScores(page)
+              ? (
+                <div className="np-pad np-empty-state">
+                  <p className="np-meta">No scores yet for this session</p>
+                  <Link className="cal-pill-button" to={links.notepad(page.workout.id)}>Add scores</Link>
+                </div>
+              )
+              : <PageTable page={page} againstTarget={againstTarget} linkNotYet={isNew} />}
           </div>
           {page.notes !== "" && (
             <div className="np-block">
@@ -111,17 +122,22 @@ function subtitle(page: Page): string {
   return parts.length > 0 ? parts.join(" · ") : page.workout.testKey != null ? "Test" : "Erg workout";
 }
 
+/** Nobody has a split, a sat-out mark or a test result on the page. */
+function pageHasNoScores(page: Page): boolean {
+  return page.rows.every((r) => r.origin === "none" && r.splits.every((s) => s === null) && !r.satOut.some(Boolean));
+}
+
 function columns(page: Page): string[] {
   if (nb.isTestPage(page)) return [page.reps[0]?.kind === "time" ? "Metres" : "Time", "Split"];
   return [...page.reps.map((_, i) => String(i + 1)), "Avg"];
 }
 
-function rowCells(row: NotebookRow, page: Page, againstTarget: boolean): Shown[] {
+function rowCells(row: NotebookRow, page: Page, againstTarget: boolean, linkNotYet = false): Shown[] {
   if (nb.isTestPage(page)) {
     const timed = page.reps[0]?.kind === "time";
     const result = timed ? (row.metres === null ? null : grouped(row.metres)) : (row.timeMs === null ? null : splitTenthsText(row.timeMs));
     const split = row.splits[0] ?? null;
-    if (result === null || split === null) return [{ text: "not yet", tone: "faint" }, dash];
+    if (result === null || split === null) return [{ text: "not yet", tone: "faint", to: linkNotYet ? links.rower(row.rowerId) : undefined }, dash];
     return [{ text: result, bold: true }, { text: splitTenthsText(split), tone: "secondary" }];
   }
   if (nb.isAllSatOut(row)) return [...row.splits.map((): Shown => ({ text: "out", tone: "faint" })), dash];
@@ -151,10 +167,10 @@ function squadCells(page: Page, againstTarget: boolean): Shown[] {
 
 function ShownCell({ cell }: { cell: Shown }) {
   const tone = cell.tone ? ` nb-${cell.tone}` : "";
-  return <td className={`num nb-value${tone}${cell.bold ? " nb-bold" : ""}`}>{cell.text}</td>;
+  return <td className={`num nb-value${tone}${cell.bold ? " nb-bold" : ""}`}>{cell.to ? <Link className="nb-name" to={cell.to}>{cell.text}</Link> : cell.text}</td>;
 }
 
-function PageTable({ page, againstTarget }: { page: Page; againstTarget: boolean }) {
+function PageTable({ page, againstTarget, linkNotYet }: { page: Page; againstTarget: boolean; linkNotYet: boolean }) {
   const heads = columns(page);
   return (
     <div className="np-scroll" role="group" aria-label={`${page.workout.title} scores`} tabIndex={0}>
@@ -169,7 +185,7 @@ function PageTable({ page, againstTarget }: { page: Page; againstTarget: boolean
           {page.rows.map((row) => (
             <tr key={row.rowerId}>
               <th scope="row" className="np-name"><Link className="nb-name" to={links.notebookRower(row.rowerId)}>{row.name}</Link></th>
-              {rowCells(row, page, againstTarget).map((c, i) => <ShownCell key={i} cell={c} />)}
+              {rowCells(row, page, againstTarget, linkNotYet).map((c, i) => <ShownCell key={i} cell={c} />)}
             </tr>
           ))}
           <tr className="nb-squad">

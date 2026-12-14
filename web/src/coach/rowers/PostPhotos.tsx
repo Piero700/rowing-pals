@@ -57,13 +57,13 @@ export function PostPhotoPager(
       </div>
       {pages.length > 1 && (
         <>
-          <button type="button" className="pp-arrow pp-arrow-prev" aria-label="Previous photo" disabled={at === 0} onClick={() => go(at - 1)}>{"‹"}</button>
-          <button type="button" className="pp-arrow pp-arrow-next" aria-label="Next photo" disabled={at === count - 1} onClick={() => go(at + 1)}>{"›"}</button>
+          <button type="button" className="pp-arrow pp-arrow-prev" aria-label="Previous photo" title="Previous photo" disabled={at === 0} onClick={() => go(at - 1)}>{"‹"}</button>
+          <button type="button" className="pp-arrow pp-arrow-next" aria-label="Next photo" title="Next photo" disabled={at === count - 1} onClick={() => go(at + 1)}>{"›"}</button>
         </>
       )}
       <PageDots count={pages.length} current={at} />
       {inset && (
-        <button type="button" className="pp-inset" aria-label={inset.bucket === "selfies" ? "Show the selfie as the main photo" : "Show the monitor photo as the main photo"} onClick={() => setSelfieFirst(!selfieFirst)}>
+        <button type="button" className="pp-inset" aria-label={inset.bucket === "selfies" ? "Show the selfie as the main photo" : "Show the monitor photo as the main photo"} title={inset.bucket === "selfies" ? "Show the selfie as the main photo" : "Show the monitor photo as the main photo"} onClick={() => setSelfieFirst(!selfieFirst)}>
           {urls.get(photoKey(inset)) ? <img src={urls.get(photoKey(inset))} alt={alt(inset)} /> : <span className="pp-placeholder">{inset.bucket === "selfies" ? "SELFIE" : "MONITOR"}</span>}
         </button>
       )}
@@ -109,8 +109,8 @@ export function PhotoViewer(
       {photo.caption && <p className="pp-viewer-caption num">{photo.caption}</p>}
       {photos.length > 1 && (
         <>
-          <button type="button" className="pp-arrow pp-arrow-prev" aria-label="Previous photo" disabled={index === 0} onClick={() => move(-1)}>{"‹"}</button>
-          <button type="button" className="pp-arrow pp-arrow-next" aria-label="Next photo" disabled={index === photos.length - 1} onClick={() => move(1)}>{"›"}</button>
+          <button type="button" className="pp-arrow pp-arrow-prev" aria-label="Previous photo" title="Previous photo" disabled={index === 0} onClick={() => move(-1)}>{"‹"}</button>
+          <button type="button" className="pp-arrow pp-arrow-next" aria-label="Next photo" title="Next photo" disabled={index === photos.length - 1} onClick={() => move(1)}>{"›"}</button>
           <PageDots count={photos.length} current={index} />
         </>
       )}

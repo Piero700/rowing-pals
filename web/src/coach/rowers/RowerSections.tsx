@@ -158,7 +158,7 @@ export function PostsGrid({ posts, rowerId }: { posts: readonly PostTile[]; rowe
     <ul className="rp-posts">
       {posts.map((post) => (
         <li key={post.sessionId} className="rp-post">
-          <Link className="rp-post-link" to={links.post(rowerId, post.sessionId)} aria-label="Open post">
+          <Link className="rp-post-link" to={links.post(rowerId, post.sessionId)} aria-label="Open post" title="Open post">
             {post.photoUrl
               ? <img src={post.photoUrl} alt="Monitor photo from a post" loading="lazy" />
               : <span className="rp-post-empty" role="img" aria-label="Post without a photo" />}

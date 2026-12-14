@@ -24,6 +24,7 @@ import { PostPage } from "../PostPage";
 import { RowerPageV2 } from "./RowerPageV2";
 import { firstDirection, sortRoster, type RosterColumn, type RosterRow } from "./rosterTable";
 import { RosterTable, type RosterSortState } from "./RosterTableView";
+import { LoadError } from "../../shared/LoadError";
 
 interface Loaded {
   compare: CompareData;
@@ -69,7 +70,7 @@ export function RowersPageV2(
         ]);
         if (current) setLoaded({ compare, startsOn, nextWeek });
       } catch (e) {
-        if (current) setError(`Couldn’t load your rowers. ${message(e)}`.trim());
+        if (current) setError(message(e));
       }
     })();
     return () => {
@@ -127,13 +128,10 @@ export function RowersPageV2(
         <h1>Rowers</h1>
         <Link className="cal-head-button" to="/club#squads">Squads</Link>
       </div>
-      {error && (
-        <div className="cal-error-row">
-          <p className="cal-error" role="alert">{error}</p>
-          <button type="button" className="cal-text-button" onClick={() => { setAsOf(now ?? new Date()); setTries(tries + 1); }}>Try again</button>
-        </div>
+      {error !== null && (
+        <LoadError what="your rowers" detail={error} onRetry={() => { setAsOf(now ?? new Date()); setTries(tries + 1); }} />
       )}
-      {!loaded && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {!loaded && error === null && <p className="cal-note" aria-busy="true">Loading…</p>}
       {holding && <p className="cal-note" aria-busy="true">Working out predictions…</p>}
       {loaded && !holding && (
         <>

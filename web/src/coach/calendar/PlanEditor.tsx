@@ -44,9 +44,9 @@ export function PlanEditor({
                 <span>{title(entry.item)}</span>
                 <span className="pe-plan-detail num">{detail(entry.item)}</span>
               </button>
-              <button type="button" className="pe-icon-button" aria-label="Move up" disabled={index === 0}
+              <button type="button" className="pe-icon-button" aria-label="Move up" title="Move up" disabled={index === 0}
                 onClick={() => onPlan(swapEntries(plan, index, -1))}>↑</button>
-              <button type="button" className="pe-icon-button" aria-label="Move down" disabled={index === plan.length - 1}
+              <button type="button" className="pe-icon-button" aria-label="Move down" title="Move down" disabled={index === plan.length - 1}
                 onClick={() => onPlan(swapEntries(plan, index, 1))}>↓</button>
             </div>
           ))}

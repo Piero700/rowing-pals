@@ -283,3 +283,41 @@ describe("CalendarPageV2", () => {
     });
   });
 });
+
+describe("Calendar controls and load errors", () => {
+  const everyControlIsNamed = () => {
+    const controls = [...screen.getAllByRole("button"), ...screen.getAllByRole("link")];
+    expect(controls.length).toBeGreaterThan(3);
+    for (const control of controls) expect(control).toHaveAccessibleName();
+    // An icon-only control also says what it is as a tooltip.
+    for (const control of controls.filter((c) => !c.textContent?.trim() && c.querySelector("svg"))) {
+      expect(control).toHaveAttribute("title", control.getAttribute("aria-label") ?? "");
+    }
+  };
+
+  it.each(["old", "new"] as const)("everyButtonAndLinkOnTheCalendarHasAnAccessibleName (%s)", async (version) => {
+    await open(emptyMonth(), version);
+    await waitFor(() => expect(loadMonth).toHaveBeenCalled());
+    everyControlIsNamed();
+    if (version === "new") {
+      fireEvent.click(screen.getByRole("button", { name: "Month" }));
+      everyControlIsNamed();
+    }
+  });
+
+  it("aFailedLoadSaysWhatFailedAndTryAgainLoadsAgain", async () => {
+    localStorage.setItem("rp.coach.version", "new");
+    loadMonth.mockRejectedValueOnce(new Error("offline"));
+    loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
+    loadMonth.mockResolvedValue(emptyMonth());
+    render(
+      <VersionProvider>
+        <MemoryRouter initialEntries={["/calendar/2026-12-04"]}><Routes><Route path="/calendar/:day" element={pageFor()} /></Routes></MemoryRouter>
+      </VersionProvider>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load the calendar. offline");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(loadMonth).toHaveBeenCalledTimes(2);
+  });
+});

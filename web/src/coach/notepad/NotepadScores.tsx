@@ -5,7 +5,10 @@
 import { useEffect, useState } from "react";
 import * as rules from "../rules/notepadRules";
 import type { Cell, Spot } from "../rules/notepadRules";
+import { Link } from "react-router-dom";
+import { links } from "../calendar/calendarLinks";
 import { splitTenthsText } from "../rules/workoutRules";
+import { useVersion } from "../version/VersionContext";
 import type { Notepad, NotepadRower, TestLine } from "./useNotepad";
 
 const sameSpot = (a: Spot | null, b: Spot) => a !== null && a.rowerId === b.rowerId && a.rep === b.rep;
@@ -56,11 +59,27 @@ function Box({ np, spot, rower }: { np: Notepad; spot: Spot; rower: NotepadRower
   );
 }
 
+/** The new version's empty state: no box on the page has a score yet. Add scores opens the first box. */
+function EmptySession({ np }: { np: Notepad }) {
+  const isNew = useVersion().version === "new";
+  const workoutId = np.workout?.id ?? null;
+  const first = np.rowers[0] ? { rowerId: np.rowers[0].id, rep: 0 } : null;
+  const empty = np.rowers.length > 0 && np.rowers.every((r) => np.reps.every((_, rep) => np.cellAt({ rowerId: r.id, rep }).kind === "empty"));
+  if (!isNew || !empty || workoutId === null) return null;
+  return (
+    <div className="np-pad np-empty-state">
+      <p className="np-meta">No scores yet for this session</p>
+      <Link className="cal-pill-button" to={links.notepad(workoutId)} onClick={() => first && np.select(first)}>Add scores</Link>
+    </div>
+  );
+}
+
 /** A box per rep, one row per rower in erg order; the boxes scroll sideways when there are more than fit, names stay put. */
 export function ScoresTable({ np, everyPiece = false }: { np: Notepad; everyPiece?: boolean }) {
   const timed = np.reps.some((p) => p?.kind === "time");
   return (
     <div className="np-card">
+      <EmptySession np={np} />
       {!everyPiece && (
         <div className="np-card-head">
           <h2 className="np-card-title">Scores</h2>

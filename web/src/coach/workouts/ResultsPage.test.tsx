@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prediction } from "../../paceEngine/prediction";
 import type { RosterData } from "../predictions/rosterData";
 import type { CoachWorkout } from "../rules/calendarTypes";
 import { deltaText, splitTenthsText, targetSplitMs } from "../rules/workoutRules";
+import { VersionProvider } from "../version/VersionContext";
 import { ResultsPage } from "./ResultsPage";
 
 let wide = true;
@@ -320,5 +321,31 @@ describe("Share workout", () => {
     await openShare();
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("the results page in the new version", () => {
+  const openVersion = (version: "old" | "new") => {
+    localStorage.setItem("rp.coach.version", version);
+    svc.loadWorkout.mockResolvedValue(workout({ workoutDate: "2026-12-16" }));
+    render(<MemoryRouter><VersionProvider><ResultsPage workoutId="w1" clubId="c-1" clubName="Riverside BC" now={NOW} runner={runner} onChanged={vi.fn()} /></VersionProvider></MemoryRouter>);
+  };
+  afterEach(() => localStorage.clear());
+
+  it("aNotYetChipLinksToThatRowersResultsRow", async () => {
+    openVersion("new");
+    await screen.findByText("Showing 4 of 4.");
+    const chips = screen.getAllByRole("link", { name: "Not yet" });
+    expect(chips).toHaveLength(2);
+    expect(chips.map((c) => c.getAttribute("href"))).toEqual(["#result-cat", "#result-dan"]);
+    expect(document.getElementById("result-cat")).not.toBeNull();
+    expect(document.getElementById("result-cat")).toContainElement(chips[0]);
+  });
+
+  it("theOldVersionHasNoChipLinksOrRowIds", async () => {
+    openVersion("old");
+    await screen.findByText("Showing 4 of 4.");
+    expect(screen.queryByRole("link", { name: "Not yet" })).toBeNull();
+    expect(document.getElementById("result-cat")).toBeNull();
   });
 });

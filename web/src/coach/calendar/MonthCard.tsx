@@ -70,10 +70,10 @@ export function MonthCard({ data, month, selected, today, onSelect, onMonth, lin
         {away && (
           <button type="button" className="cal-text-button" onClick={() => onSelect(today)}>Today</button>
         )}
-        <button type="button" className="cal-icon-button" aria-label="Previous month" onClick={() => onMonth(-1)}>
+        <button type="button" className="cal-icon-button" aria-label="Previous month" title="Previous month" onClick={() => onMonth(-1)}>
           <CalIcon name="chevronLeft" />
         </button>
-        <button type="button" className="cal-icon-button" aria-label="Next month" onClick={() => onMonth(1)}>
+        <button type="button" className="cal-icon-button" aria-label="Next month" title="Next month" onClick={() => onMonth(1)}>
           <CalIcon name="chevronRight" />
         </button>
       </div>

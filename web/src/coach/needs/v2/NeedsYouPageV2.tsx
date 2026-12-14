@@ -18,6 +18,7 @@ import { CoachFilterBar } from "../../shared/CoachFilterBar";
 import { filterLines, resolveFilter, squadsInView } from "../../shared/coachFilter";
 import { useCoachFilter } from "../../shared/useCoachFilter";
 import { useCoachingTeam, type CoachingTeam } from "../../shared/useCoachingTeam";
+import { LoadError } from "../../shared/LoadError";
 
 /** What the ✓ does, said in full: it only hides the line. */
 const HIDE_TIP = "Hides this line on this browser until tomorrow; it doesn't fix it";
@@ -180,10 +181,7 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
       />
 
       {error && (
-        <div className="cal-error-row">
-          <p className="cal-error" role="alert">{error}</p>
-          <button type="button" className="cal-text-button" onClick={() => refresh(true)}>Try again</button>
-        </div>
+        <LoadError what="Needs you" detail={error.replace(/^Couldn’t load Needs you\.\s*/, "")} onRetry={() => refresh(true)} />
       )}
       {!data && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
 

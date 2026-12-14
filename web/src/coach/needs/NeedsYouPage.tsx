@@ -48,7 +48,7 @@ function LineRow({ line, expanded, onToggle, onClear }: { line: NeedLine; expand
           <span className="ny-line-why">{line.text}</span>
         </button>
         <FixButton line={line} />
-        <button type="button" className="ny-tick" aria-label={`Mark done: ${line.name}, ${line.text}`} onClick={onClear}>✓</button>
+        <button type="button" className="ny-tick" aria-label={`Mark done: ${line.name}, ${line.text}`} title={`Mark done: ${line.name}, ${line.text}`} onClick={onClear}>✓</button>
       </div>
       {expanded && line.facts.length > 0 && (
         <dl className="ny-facts">

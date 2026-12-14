@@ -17,6 +17,7 @@ import { RowerAvatar } from "../rowers/RowerAvatar";
 import { FlagChip } from "../rowers/FlagChip";
 import { useToday } from "../shared/useToday";
 import { useWide } from "../shell/useWide";
+import { useVersion } from "../version/VersionContext";
 import { counts, resultRows, shownRows, type RepCell, type ResultFilter, type ResultRow } from "./resultsModel";
 import { ShareWorkoutDialog } from "./ShareWorkoutCard";
 import { deleteWorkout, linkedSessions, loadWorkout, workoutAudiences } from "./workoutService";
@@ -198,17 +199,31 @@ function StatusChip({ row }: { row: ResultRow }) {
 }
 
 function RowerResult({ row, hasPieces, wide }: { row: ResultRow; hasPieces: boolean; wide: boolean }) {
+  const isNew = useVersion().version === "new";
   const showsReps = hasPieces && row.status.kind !== "notYet" && row.status.kind !== "absent";
+  const who = (
+    <>
+      <RowerAvatar name={row.name} />
+      <span className="rs-row-text">
+        <span className="rs-name">{row.name}</span>
+        <span className="rs-target num">{row.targetText}</span>
+      </span>
+    </>
+  );
   return (
-    <li className="rs-row">
-      <Link className="rs-row-head" to={links.rower(row.id)}>
-        <RowerAvatar name={row.name} />
-        <span className="rs-row-text">
-          <span className="rs-name">{row.name}</span>
-          <span className="rs-target num">{row.targetText}</span>
-        </span>
-        <StatusChip row={row} />
-      </Link>
+    <li className="rs-row" id={isNew ? `result-${row.id}` : undefined}>
+      {isNew && row.status.kind === "notYet" ? (
+        // A link can't sit inside a link: the chip leads to this rower's row, the name still opens the rower.
+        <div className="rs-row-line">
+          <Link className="rs-row-head" to={links.rower(row.id)}>{who}</Link>
+          <a className="rs-chip-link" href={`#result-${row.id}`}><FlagChip text="Not yet" /></a>
+        </div>
+      ) : (
+        <Link className="rs-row-head" to={links.rower(row.id)}>
+          {who}
+          <StatusChip row={row} />
+        </Link>
+      )}
       {showsReps && (
         <div
           className={wide ? "rs-reps rs-reps-row" : "rs-reps rs-reps-grid"}

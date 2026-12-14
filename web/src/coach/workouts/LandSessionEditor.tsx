@@ -198,7 +198,7 @@ export function LandSessionEditor({ clubId, client, workoutId }: { clubId: strin
               <>
                 <input className="grouped-input num" type="time" aria-label="Time" value={state.start}
                   onChange={(e) => e.target.value && change({ start: e.target.value })} />
-                <button type="button" className="pe-icon-button" aria-label="No set time" onClick={() => change({ start: null })}>×</button>
+                <button type="button" className="pe-icon-button" aria-label="No set time" title="No set time" onClick={() => change({ start: null })}>×</button>
               </>
             )}
           </GroupedRow>

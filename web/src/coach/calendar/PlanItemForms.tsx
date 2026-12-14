@@ -16,9 +16,9 @@ export function Stepper({
     <GroupedRow label={label}>
       <span className="pe-stepper" role="group" aria-label={label}>
         <span className="pe-stepper-value num">{value}</span>
-        <button type="button" className="pe-icon-button" aria-label={`Fewer ${noun}`} disabled={value <= min}
+        <button type="button" className="pe-icon-button" aria-label={`Fewer ${noun}`} title={`Fewer ${noun}`} disabled={value <= min}
           onClick={() => onChange(Math.max(min, value - step))}>−</button>
-        <button type="button" className="pe-icon-button" aria-label={`More ${noun}`} disabled={value >= max}
+        <button type="button" className="pe-icon-button" aria-label={`More ${noun}`} title={`More ${noun}`} disabled={value >= max}
           onClick={() => onChange(Math.min(max, value + step))}>+</button>
       </span>
     </GroupedRow>

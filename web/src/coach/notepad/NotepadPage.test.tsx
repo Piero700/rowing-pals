@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoachWorkout, WorkoutPiece } from "../rules/calendarTypes";
 import type { CoachNotepad, NotepadScore } from "../rules/notepadRules";
+import { VersionProvider } from "../version/VersionContext";
 import { NotepadPage } from "./NotepadPage";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
@@ -318,5 +319,36 @@ describe("the notepad", () => {
     expect(await screen.findByText("Newer")).toBeInTheDocument();
     await act(async () => resolveOld(workout({ title: "Older" })));
     expect(screen.queryByText("Older")).toBeNull();
+  });
+});
+
+describe("the notepad in the new version", () => {
+  const openVersion = (version: "old" | "new") => {
+    localStorage.setItem("rp.coach.version", version);
+    render(<MemoryRouter><VersionProvider><NotepadPage workoutId="w1" clubId="c1" /></VersionProvider></MemoryRouter>);
+  };
+  afterEach(() => localStorage.clear());
+
+  it("anEmptySessionSaysSoAndOffersAddScores", async () => {
+    wk.linkedSessions.mockResolvedValue([]);
+    openVersion("new");
+    expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add scores" })).toHaveAttribute("href", "/notepad?workout=w1");
+    // The boxes stay, so the coach can type straight away.
+    expect(box("Ann Archer, piece 1: empty")).toBeInTheDocument();
+  });
+
+  it("aSessionWithAScoreDoesNotSayNoScores", async () => {
+    openVersion("new");
+    await screen.findByRole("button", { name: "Ben Brook, piece 1: 1:44.0, from their own post" });
+    expect(screen.queryByText("No scores yet for this session")).toBeNull();
+  });
+
+  it("theOldVersionHasNoEmptyState", async () => {
+    wk.linkedSessions.mockResolvedValue([]);
+    openVersion("old");
+    await screen.findByText("Scores");
+    expect(screen.queryByText("No scores yet for this session")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add scores" })).toBeNull();
   });
 });

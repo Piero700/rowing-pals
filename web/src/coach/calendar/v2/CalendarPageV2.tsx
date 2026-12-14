@@ -23,6 +23,7 @@ import { readCalendarView, storeCalendarView, type CalendarView } from "./calend
 import { SessionPanel } from "./SessionPanel";
 import { WeekAgenda } from "./WeekAgendaList";
 import { nextSessionId, sessionsOnDay, weekAgenda } from "./weekAgenda";
+import { LoadError } from "../../shared/LoadError";
 
 /** The coach's Calendar in the new version (decision 125): the week as an agenda, or the month with its cells listing each
  * session. The chosen day is in the address (`/calendar/2026-12-04`) and the chosen session in `?session=`. `editor`
@@ -71,7 +72,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
         setNextWeek(upcoming);
         setMembers(people);
       } catch (e) {
-        if (current) setError(`Couldn’t load the calendar. ${e instanceof Error ? e.message : ""}`.trim());
+        if (current) setError(e instanceof Error ? e.message : "");
       }
     })();
     return () => {
@@ -152,13 +153,10 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
           </div>
         )}
       </div>
-      {error && (
-        <div className="cal-error-row">
-          <p className="cal-error" role="alert">{error}</p>
-          <button type="button" className="cal-text-button" onClick={() => setTries(tries + 1)}>Try again</button>
-        </div>
+      {error !== null && (
+        <LoadError what="the calendar" detail={error} onRetry={() => setTries(tries + 1)} />
       )}
-      {!data && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {!data && error === null && <p className="cal-note" aria-busy="true">Loading…</p>}
       {data && view === "week" && <WeekAgenda days={days} selectedId={pickedId} onPick={pick} />}
       {data && view === "month" && (
         <MonthCard data={shown ?? data} month={month} selected={selected} today={today} onSelect={goTo} onMonth={showMonth} linesOn={linesOn} />

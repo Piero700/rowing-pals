@@ -5,6 +5,7 @@ import type { Prediction } from "../../paceEngine";
 import type { RosterData } from "../predictions/rosterData";
 import type { PredictionRunner } from "../predictions/usePredictions";
 import { at, water } from "../rules/testFixtures";
+import { VersionProvider } from "../version/VersionContext";
 import { boat, member, savedBoat } from "./boatFixtures";
 import { CrewBoatPage } from "./CrewBoatPage";
 import type { CrewBoatPageProps } from "./CrewBoatPage";
@@ -407,5 +408,38 @@ describe("deleting and loading", () => {
     expect(row("Ann")).toHaveTextContent("Stroke side");
     expect(row("Ann")).not.toHaveTextContent("2k pred.");
     expect(screen.getByText("Predicted times couldn’t be loaded.")).toBeInTheDocument();
+  });
+});
+
+describe("the specialist-word hints in the new version", () => {
+  const RIGGING = "Rigging: how the boat is set up for each seat (stroke side or bow side).";
+  const TYPE = "Boat type: how many rowers, whether it has a cox, and sculling or sweep.";
+  const openVersion = async (version: "old" | "new") => {
+    localStorage.setItem("rp.coach.version", version);
+    const router = createMemoryRouter([{ path: "/", element: <VersionProvider><CrewBoatPage clubId="c-1" runner={runner} mode={{ kind: "session", sessionId: "ws-1", boatId: null }} /></VersionProvider> }]);
+    render(<RouterProvider router={router} />);
+    await screen.findByLabelText("Boat name");
+  };
+  afterEach(() => localStorage.clear());
+
+  it("rowingAndBoatTypeEachGetOneHintAfterTheirHeading", async () => {
+    await openVersion("new");
+    expect(screen.getAllByText(RIGGING)).toHaveLength(1);
+    expect(screen.getAllByText(TYPE)).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "Boat type" }).parentElement).toContainElement(screen.getByText(TYPE));
+    expect(screen.getByRole("heading", { name: "Rigging" }).parentElement).toContainElement(screen.getByText(RIGGING));
+  });
+
+  it("hintsHideOnceSevenDaysOfUseAreRecorded", async () => {
+    localStorage.setItem("rp.coach.hintDays", JSON.stringify(["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05", "2026-01-06", "2026-01-07"]));
+    await openVersion("new");
+    expect(screen.queryByText(RIGGING)).toBeNull();
+    expect(screen.queryByText(TYPE)).toBeNull();
+  });
+
+  it("theOldVersionHasNoHints", async () => {
+    await openVersion("old");
+    expect(screen.queryByText(RIGGING)).toBeNull();
+    expect(screen.queryByText(TYPE)).toBeNull();
   });
 });

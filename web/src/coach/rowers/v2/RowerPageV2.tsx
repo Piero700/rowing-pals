@@ -23,6 +23,7 @@ import { EffortCard, FlagCard, Identity, PostsGrid, Section, TestsCard, WeekStat
 import { athleteDetails, clubTests, coachEnteredBests, rowerPosts, rowerTests, termMarks, type AthleteDetail, type DeclaredBestRow, type PostTile } from "../rowersService";
 import { catalogue, testLines, type TestLine } from "../testLines";
 import { PredictionExplainer } from "./PredictionExplainer";
+import { LoadError } from "../../shared/LoadError";
 
 export type RowerTab = "overview" | "training" | "tests" | "notes";
 
@@ -92,7 +93,7 @@ export function RowerPageV2(
         ]);
         if (current) setExtras({ details: details[rower.id] ?? null, tests: testLines(rows, catalogue(club)), posts, marks: marked.marks, entered });
       } catch (e) {
-        if (current) setError(`Couldn’t load this rower. ${message(e)}`.trim());
+        if (current) setError(message(e));
       }
     })();
     return () => {
@@ -114,13 +115,10 @@ export function RowerPageV2(
           <Link key={t.key} className="rp-tab" to={`${links.rower(rower.id)}${t.path}`} aria-current={t.key === tab ? "page" : undefined}>{t.label}</Link>
         ))}
       </nav>
-      {error && (
-        <div className="cal-error-row">
-          <p className="cal-error" role="alert">{error}</p>
-          <button type="button" className="cal-text-button" onClick={() => setTries(tries + 1)}>Try again</button>
-        </div>
+      {error !== null && (
+        <LoadError what="this rower" detail={error} onRetry={() => setTries(tries + 1)} />
       )}
-      {!extras && !error && (tab === "overview" || tab === "tests") && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {!extras && error === null && (tab === "overview" || tab === "tests") && <p className="cal-note" aria-busy="true">Loading…</p>}
 
       {tab === "overview" && (
         <>
@@ -160,7 +158,7 @@ export function RowerPageV2(
           <div className="rp-column">
             <Section title="Effort trend"><EffortCard rower={rower} detail={detail} /></Section>
             {extras && <Section title="Posts"><PostsGrid posts={extras.posts} rowerId={rower.id} /></Section>}
-            {!extras && !error && <p className="cal-note" aria-busy="true">Loading posts…</p>}
+            {!extras && error === null && <p className="cal-note" aria-busy="true">Loading posts…</p>}
           </div>
         </div>
       )}
@@ -193,10 +191,7 @@ function RowerNotes({ rowerId, clubId, client, now, runner }: { rowerId: string;
     <div className="rp-column">
       <Section title="Notebook">
         {book.error && (
-          <div className="cal-error-row">
-            <p className="cal-error" role="alert">{book.error}</p>
-            <button type="button" className="cal-text-button" onClick={book.retry}>Try again</button>
-          </div>
+          <LoadError what="the notebook" detail={book.error.replace(/^Couldn’t load the notebook\.\s*/, "")} onRetry={book.retry} />
         )}
         {book.loading && <p className="cal-note" aria-busy="true">Loading…</p>}
         {!book.loading && !book.error && (lines.length === 0

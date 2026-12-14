@@ -41,7 +41,7 @@ function LandSessionCard({ workout }: { workout: CoachWorkout }) {
           <span className="cal-card-sub">{workout.zone ?? "Erg workout"}</span>
         </span>
       </Link>
-      <Link className="cal-icon-button" to={links.notepad(workout.id)} aria-label={`Notepad for ${workout.title}`}>
+      <Link className="cal-icon-button" to={links.notepad(workout.id)} aria-label={`Notepad for ${workout.title}`} title={`Notepad for ${workout.title}`}>
         <CalIcon name="pencil" />
       </Link>
     </div>

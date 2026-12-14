@@ -131,11 +131,11 @@ export function PBHistoryPage(
                   </div>
                 )}
                 <div className="pb-scrubber">
-                  <button type="button" className="cal-icon-button" aria-label="Previous" disabled={index <= 0} onClick={() => move(-1)}>{"‹"}</button>
+                  <button type="button" className="cal-icon-button" aria-label="Previous" title="Previous" disabled={index <= 0} onClick={() => move(-1)}>{"‹"}</button>
                   <input type="range" className="pb-slider" aria-label="Result" min={0} max={Math.max(shown.length - 1, 0)} step={1} value={index}
                     aria-valuetext={chosen ? `${fullDay(chosen.date)}, ${valueText(chosen.value, duration)}` : undefined}
                     onChange={(e) => setPickedId(shown[Number(e.target.value)]?.id ?? null)} />
-                  <button type="button" className="cal-icon-button" aria-label="Next" disabled={index >= shown.length - 1} onClick={() => move(1)}>{"›"}</button>
+                  <button type="button" className="cal-icon-button" aria-label="Next" title="Next" disabled={index >= shown.length - 1} onClick={() => move(1)}>{"›"}</button>
                 </div>
                 <p className="rc-meta rc-centre">Click the chart or slide to explore each result.</p>
               </div>
