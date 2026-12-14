@@ -217,8 +217,8 @@ Available; races show how many can race. The Duo keeps its full-screen month. No
 (decision 110). Coach Calendar → Share week and a workout → Share workout make a picture for the WhatsApp group; `web/`
 is the page at rowingpals.com/go where rowers without an iPhone answer Available / Can't, Can you race? and check in. The
 Edge Functions' CORS change is deployed to staging (2026-11-20), not production. rowingpals.com (Netlify site
-`earnest-lokum-3b10a8`) builds with the staging Supabase variables; its branch is to be switched from `t48-whatsapp-web`
-to `main` (see the note at the top of `docs/production/web-launch.md`). Phone checklist
+`earnest-lokum-3b10a8`) builds with the staging Supabase variables; it builds from `main` (checked 2026-12-14; `/go` and `/coach` are live
+there, see the note at the top of `docs/production/web-launch.md`). Phone checklist
 `docs/testing/whatsapp-share-and-web.md`. Earlier:
 
 **On `main` (2026-12-13): photos swipe with dots** (decision 121). Post, feed card and full-screen viewer swipe

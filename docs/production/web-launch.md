@@ -8,12 +8,12 @@ No keys or project references go in this file: take them from `Staging.xcconfig`
 
 > **Changed 23 Nov 2026: rowingpals.com is the test site.** GitHub was connected to the existing rowingpals.com
 > Netlify site (`earnest-lokum-3b10a8`), not a new staging site, and the user chose to keep it that way. Until
-> production Supabase exists, rowingpals.com builds branch `t48-whatsapp-web` in staging mode with the **staging**
-> Supabase variables, so `rowingpals.com/go` uses staging data and every push to that branch goes live. So, in place of
+> production Supabase exists, rowingpals.com builds branch `main` in staging mode with the **staging**
+> Supabase variables, so `rowingpals.com/go` uses staging data and every push to `main` goes live (`/go` and `/coach`). So, in place of
 > sections 2 and 3: add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (staging) to that site and redeploy;
 > `WEB_ORIGINS` is not needed (rowingpals.com is allowed in the code); add `https://rowingpals.com/go/` to staging
 > Supabase's Redirect URLs and `https://rowingpals.com` to the Google Web client's Authorised JavaScript origins.
-> After the branch is merged, set the site's branch to `main`. At launch (section 4), change the same site's variables to
+> The site's branch was switched to `main` after `t48-whatsapp-web` was merged (checked 14 Dec 2026). At launch (section 4), change the same site's variables to
 > production and add `WEB_MODE` = `production`, instead of making a new site.
 
 > **Added 13 Dec 2026: the coach web app (decision 124) needs its own Redirect URLs.** Sign-in at
