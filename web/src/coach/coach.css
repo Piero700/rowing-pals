@@ -6936,3 +6936,91 @@
   gap: var(--space-2);
   min-height: var(--row-height);
 }
+
+/* Club, new version: the section index, two columns of cards and the owner's own card. The 1200px breakpoint mirrors
+   PANEL_STACK_PX in tokens.ts. */
+:root {
+  --club-anchor-offset: var(--space-3);
+  --club-index-width: 200px;
+}
+
+.coach-v2 .club-page-v2 {
+  max-width: none;
+}
+
+.coach-v2 .club-v2-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.coach-v2 .club-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.coach-v2 .club-index-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  color: var(--accent-brand);
+  text-decoration: none;
+}
+
+.coach-v2 .club-v2-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wide-gap);
+  align-items: start;
+}
+
+.coach-v2 .club-card,
+.coach-v2 .club-owner-section {
+  scroll-margin-top: var(--club-anchor-offset);
+}
+
+.coach-v2 .club-card {
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.coach-v2 .club-owner-section {
+  grid-column: 1 / -1;
+}
+
+.coach-v2 .club-owner-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--error);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+@media (min-width: 1200px) {
+  .coach-v2 .club-v2-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--wide-gap);
+  }
+
+  .coach-v2 .club-index {
+    position: sticky;
+    top: var(--club-anchor-offset);
+    flex: 0 0 var(--club-index-width);
+    flex-direction: column;
+  }
+
+  .coach-v2 .club-v2-cards {
+    flex: 1 1 0;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

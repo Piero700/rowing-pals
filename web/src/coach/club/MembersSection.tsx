@@ -34,8 +34,9 @@ const message = (e: unknown, fallback: string) => (e instanceof Error && e.messa
 /** Club → Members (ManageClubView, ClubMemberSheet, InviteRowerView; decisions 25, 26, 39): join requests to accept or
  * decline, Invite a rower and the invite code, invitations, the members with their roles, and for the owner Hand over
  * ownership and Delete club (anyone else can Leave club). Every change is checked again by the database, which says why
- * when it refuses. A rower below admin sees the members and Leave club only. */
-export function MembersSection({ clubId, clubName, client, onClubGone }: { clubId: string; clubName: string | null; client?: SupabaseClient; onClubGone?: () => void }) {
+ * when it refuses. A rower below admin sees the members and Leave club only. `ownerActions="hidden"` (new version's Club page)
+ * leaves the owner's Hand over ownership and Delete club to that page's Owner only card; Leave club stays for everyone else. */
+export function MembersSection({ clubId, clubName, client, onClubGone, ownerActions = "inline" }: { clubId: string; clubName: string | null; client?: SupabaseClient; onClubGone?: () => void; ownerActions?: "inline" | "hidden" }) {
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [errors, setErrors] = useState(NO_ERRORS);
@@ -224,8 +225,8 @@ export function MembersSection({ clubId, clubName, client, onClubGone }: { clubI
         )}
         {err("members")}
 
-        <h3 className="pe-heading">{myRole === "owner" ? "Ownership" : "Membership"}</h3>
-        {myRole === "owner" ? (
+        {!(ownerActions === "hidden" && myRole === "owner") && <h3 className="pe-heading">{myRole === "owner" ? "Ownership" : "Membership"}</h3>}
+        {myRole === "owner" ? (ownerActions === "hidden" ? null : (
           <>
             <div className="cm-card">
               <button type="button" className="cm-card-button" disabled={others.length === 0} onClick={() => setAsk("pickOwner")}>Hand over ownership</button>
@@ -233,7 +234,7 @@ export function MembersSection({ clubId, clubName, client, onClubGone }: { clubI
             </div>
             <p className="cal-note">{others.length === 0 ? "You’re the only member. Delete the club to leave it." : "To leave, hand the club over to another member or delete it."}</p>
           </>
-        ) : (
+        )) : (
           <div className="cm-card">
             <button type="button" className="cm-card-button cm-card-destructive" onClick={() => setAsk("leave")}>Leave club</button>
           </div>

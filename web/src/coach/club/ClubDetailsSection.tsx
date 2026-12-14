@@ -15,8 +15,9 @@ interface Loaded {
 
 /** Club → Club details (ManageClubView's summary, ClubFormView in edit mode, Settings → Your club): the club's name with
  * its verified tag, description, who can join, focus and location; Edit club for the owner and co-owners; and for the
- * owner only, Verification. The database checks every change again. */
-export function ClubDetailsSection({ clubId, client, onChanged }: { clubId: string; client?: SupabaseClient; onChanged?: () => void }) {
+ * owner only, Verification (`ownerActions="hidden"` leaves that to the new Club page's Owner only card). The database
+ * checks every change again. */
+export function ClubDetailsSection({ clubId, client, onChanged, ownerActions = "inline" }: { clubId: string; client?: SupabaseClient; onChanged?: () => void; ownerActions?: "inline" | "hidden" }) {
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -70,7 +71,7 @@ export function ClubDetailsSection({ clubId, client, onChanged }: { clubId: stri
       {canEditClub(role) && (
         <button type="button" className="cal-pill-button" onClick={() => setEditing(true)}>Edit club</button>
       )}
-      {role === "owner" && <VerificationCard clubName={club.name} status={status} client={client} onApplied={() => setData({ ...data, status: "pending" })} />}
+      {role === "owner" && ownerActions === "inline" && <VerificationCard clubName={club.name} status={status} client={client} onApplied={() => setData({ ...data, status: "pending" })} />}
       {editing && (
         <ClubEditDialog
           club={club}

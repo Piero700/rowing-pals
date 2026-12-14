@@ -13,6 +13,7 @@ import { WhosAvailablePage } from "../calendar/WhosAvailablePage";
 import { BoatsPage } from "../boats/BoatsPage";
 import { ChallengesPage } from "../challenges/ChallengesPage";
 import { ClubPage } from "../club/ClubPage";
+import { ClubPageV2 } from "../club/v2/ClubPageV2";
 import { ComparePage } from "../compare/ComparePage";
 import { WorkoutsPage } from "../workouts/WorkoutsPage";
 import { RowersPage } from "../rowers/RowersPage";
@@ -89,7 +90,7 @@ function CoachShellFrame({ name, clubName = null, clubId = null, onClubChanged, 
               <Route path="/notepad" element={<NotepadRoute clubId={clubId} />} />
               <Route path="/notepad/notebook" element={<NotebookPage clubId={clubId} />} />
               <Route path="/notepad/notebook/rower/:id" element={<NotebookRowerRoute clubId={clubId} />} />
-              <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} onClubGone={onClubChanged} onClubChanged={onClubChanged} />} />
+              <Route path="/club" element={<ByVersion old={<ClubPage clubId={clubId} clubName={clubName} onClubGone={onClubChanged} onClubChanged={onClubChanged} />} new={<ClubPageV2 clubId={clubId} clubName={clubName} onClubGone={onClubChanged} onClubChanged={onClubChanged} />} />} />
               <Route path="/challenges/*" element={<ChallengesPage clubId={clubId} />} />
               <Route path="/calendar/register/:id" element={<RegisterPage />} />
               <Route path="/calendar/:day" element={<ByVersion old={<CalendarPage clubId={clubId} />} new={<CalendarPageV2 clubId={clubId} />} />} />
