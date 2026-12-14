@@ -13,6 +13,7 @@ import {
 } from "./clubService";
 import { InviteRowerDialog } from "./InviteRowerDialog";
 import { MemberDialog } from "./MemberDialog";
+import { OwnershipDialogs, type OwnershipAsk } from "./OwnershipDialogs";
 
 interface Loaded {
   myId: string;
@@ -278,33 +279,14 @@ export function MembersSection({ clubId, clubName, client, onClubGone, ownerActi
           onDismiss={() => setAsk(null)}
         />
       )}
-      {ask === "pickOwner" && (
-        <SeriesChoice
-          title="Hand over ownership to…"
-          message=""
-          choices={others.map((p) => ({ label: p.displayName, onChoose: () => setAsk({ handOverTo: p }) }))}
-          dismissLabel="Cancel"
-          onDismiss={() => setAsk(null)}
-        />
-      )}
-      {typeof ask === "object" && ask !== null && (
-        <SeriesChoice
-          title={`Make ${ask.handOverTo.displayName} the owner?`}
-          message="They’ll run the club. You’ll stay on as a co-owner and can leave afterwards."
-          choices={[{ label: "Hand over", onChoose: () => { setAsk(null); void perform("ownership", () => transferClubOwnership(sb, ask.handOverTo.id)); } }]}
-          dismissLabel="Cancel"
-          onDismiss={() => setAsk(null)}
-        />
-      )}
-      {ask === "delete" && (
-        <SeriesChoice
-          title={`Delete ${club}?`}
-          message="Everyone in it will be left without a club. Their sessions, metres and PBs stay theirs. This can’t be undone."
-          choices={[{ label: "Delete club", destructive: true, onChoose: () => { setAsk(null); void perform("ownership", () => deleteClub(sb), true); } }]}
-          dismissLabel="Cancel"
-          onDismiss={() => setAsk(null)}
-        />
-      )}
+      <OwnershipDialogs
+        ask={ask === "newCode" || ask === "leave" ? null : ask}
+        setAsk={setAsk}
+        others={others}
+        clubName={club}
+        onHandOver={(to) => void perform("ownership", () => transferClubOwnership(sb, to.id))}
+        onDelete={() => void perform("ownership", () => deleteClub(sb), true)}
+      />
       {ask === "leave" && (
         <SeriesChoice
           title={`Leave ${club}?`}

@@ -23,6 +23,7 @@ const SECTIONS = [
  * club) apart from everything else. Sections load their own data and show their own errors. */
 export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged }: { clubId: string; clubName?: string | null; onClubGone?: () => void; onClubChanged?: () => void }) {
   const { hash } = useLocation();
+  const [reload, setReload] = useState(0);
   const [owner, setOwner] = useState<{ myId: string; others: ClubPerson[] } | null>(null);
 
   // The same owner check the sections use: the signed-in coach's own club role. Anyone else, or no answer, sees no Owner only.
@@ -38,13 +39,14 @@ export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged 
     }
   }, [clubId]);
 
+  // `reload` goes up after a hand-over: the sections remount (they read again) and so does the owner check.
   useEffect(() => {
     let live = true;
     void loadOwner(() => live);
     return () => {
       live = false;
     };
-  }, [loadOwner]);
+  }, [loadOwner, reload]);
 
   useEffect(() => {
     if (SECTIONS.some((s) => `#${s.id}` === hash)) document.getElementById(hash.slice(1))?.scrollIntoView?.();
@@ -60,7 +62,7 @@ export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged 
         <div className="club-v2-cards">
           <section id="details" className="club-card" aria-labelledby="club-details-heading">
             <h2 id="club-details-heading" className="pe-heading">Details</h2>
-            <ClubDetailsSection clubId={clubId} onChanged={onClubChanged} ownerActions="hidden" />
+            <ClubDetailsSection key={`details-${reload}`} clubId={clubId} onChanged={onClubChanged} ownerActions="hidden" />
           </section>
           <section id="squads" className="club-card" aria-labelledby="club-squads-heading">
             <h2 id="club-squads-heading" className="pe-heading">Squads</h2>
@@ -68,7 +70,7 @@ export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged 
           </section>
           <section id="members" className="club-card" aria-labelledby="club-members-heading">
             <h2 id="club-members-heading" className="pe-heading">Members and roles</h2>
-            <MembersSection clubId={clubId} clubName={clubName} onClubGone={onClubGone} ownerActions="hidden" />
+            <MembersSection key={`members-${reload}`} clubId={clubId} clubName={clubName} onClubGone={onClubGone} ownerActions="hidden" />
           </section>
           <section id="season" className="club-card" aria-labelledby="club-season-heading">
             <h2 id="club-season-heading" className="pe-heading">Season</h2>
@@ -84,7 +86,7 @@ export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged 
               clubName={clubName ?? "the club"}
               others={owner.others}
               onClubGone={onClubGone}
-              onHandedOver={() => void loadOwner(() => true)}
+              onHandedOver={() => setReload((n) => n + 1)}
             />
           )}
         </div>

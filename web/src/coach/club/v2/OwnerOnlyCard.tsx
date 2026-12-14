@@ -1,11 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "../../../lib/supabase";
-import { SeriesChoice } from "../../calendar/SeriesChoice";
 import { deleteClub, transferClubOwnership, verificationStatus, type ClubPerson, type Verification } from "../clubService";
+import { OwnershipDialogs, type OwnershipAsk } from "../OwnershipDialogs";
 import { VerificationCard } from "../VerificationCard";
-
-type Ask = null | "pickOwner" | "delete" | { handOverTo: ClubPerson };
 
 /** Club → Owner only (new version): what only the owner can do, apart from the sections, edged in the error colour. Verification,
  * Hand over ownership and Delete club, each asking first with the same questions the Members section asks inline. */
@@ -13,7 +11,7 @@ export function OwnerOnlyCard({ clubName, others, client, onClubGone, onHandedOv
   clubName: string; others: ClubPerson[]; client?: SupabaseClient; onClubGone?: () => void; onHandedOver: () => void;
 }) {
   const [status, setStatus] = useState<Verification>("none");
-  const [ask, setAsk] = useState<Ask>(null);
+  const [ask, setAsk] = useState<OwnershipAsk>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
@@ -57,6 +55,7 @@ export function OwnerOnlyCard({ clubName, others, client, onClubGone, onHandedOv
             <button type="button" className="cm-card-button" disabled={busy || others.length === 0} onClick={() => setAsk("pickOwner")}>Hand over ownership</button>
           </div>
           <p className="cal-note">The new owner runs the club; you stay as a co-owner.</p>
+          {others.length === 0 && <p className="cal-note">You’re the only member. Delete the club to leave it.</p>}
         </div>
         <div className="club-owner-action">
           <div className="cm-card">
@@ -66,33 +65,14 @@ export function OwnerOnlyCard({ clubName, others, client, onClubGone, onHandedOv
         </div>
         {error && <p className="cal-error" role="alert">{error}</p>}
       </div>
-      {ask === "pickOwner" && (
-        <SeriesChoice
-          title="Hand over ownership to…"
-          message=""
-          choices={others.map((p) => ({ label: p.displayName, onChoose: () => setAsk({ handOverTo: p }) }))}
-          dismissLabel="Cancel"
-          onDismiss={() => setAsk(null)}
-        />
-      )}
-      {typeof ask === "object" && ask !== null && (
-        <SeriesChoice
-          title={`Make ${ask.handOverTo.displayName} the owner?`}
-          message="They’ll run the club. You’ll stay on as a co-owner and can leave afterwards."
-          choices={[{ label: "Hand over", onChoose: () => { setAsk(null); void perform(() => transferClubOwnership(sb(), ask.handOverTo.id), false); } }]}
-          dismissLabel="Cancel"
-          onDismiss={() => setAsk(null)}
-        />
-      )}
-      {ask === "delete" && (
-        <SeriesChoice
-          title={`Delete ${clubName}?`}
-          message="Everyone in it will be left without a club. Their sessions, metres and PBs stay theirs. This can’t be undone."
-          choices={[{ label: "Delete club", destructive: true, onChoose: () => { setAsk(null); void perform(() => deleteClub(sb()), true); } }]}
-          dismissLabel="Cancel"
-          onDismiss={() => setAsk(null)}
-        />
-      )}
+      <OwnershipDialogs
+        ask={ask}
+        setAsk={setAsk}
+        others={others}
+        clubName={clubName}
+        onHandOver={(to) => void perform(() => transferClubOwnership(sb(), to.id), false)}
+        onDelete={() => void perform(() => deleteClub(sb()), true)}
+      />
     </section>
   );
 }

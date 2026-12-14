@@ -105,6 +105,31 @@ describe("ClubPageV2", () => {
   });
 });
 
+describe("ClubPageV2 after a hand-over and with one member", () => {
+  it("handingOverRefreshesMembersAndOwnerOnlyAtOnce", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Hand over ownership" }));
+    svc.transferClubOwnership.mockImplementation(async () => {
+      svc.loadMyClubRole.mockResolvedValue({ id: joe.id, role: "co_owner" });
+      svc.loadClubMembers.mockResolvedValue([{ ...joe, role: "co_owner" }, { ...ines, role: "owner" }, marcus]);
+    });
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: ines.displayName }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Hand over" }));
+    const members = document.getElementById("members") as HTMLElement;
+    expect(await within(members).findByRole("button", { name: "Leave club" })).toBeInTheDocument();
+    expect(within(members).getByText(/You are a co-owner of/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Owner only" })).toBeNull());
+  });
+
+  it("anOnlyMemberOwnerSeesTheOldNoteBesideTheDisabledHandOver", async () => {
+    svc.loadClubMembers.mockResolvedValue([joe]);
+    open();
+    const card = (await screen.findByRole("heading", { name: "Owner only" })).parentElement as HTMLElement;
+    expect(within(card).getByText("You’re the only member. Delete the club to leave it.")).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Hand over ownership" })).toBeDisabled();
+  });
+});
+
 describe("ownerActions prop", () => {
   it("defaultsToTodaysInlineBlocks", async () => {
     render(<MemoryRouter><MembersSection clubId="c-1" clubName="Riverside BC" /></MemoryRouter>);
