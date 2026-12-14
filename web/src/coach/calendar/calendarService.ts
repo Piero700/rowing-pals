@@ -186,7 +186,7 @@ export async function weekStartOf(client: SupabaseClient, clubId: string): Promi
 
 /** The club's water sessions in the window and their boats, counted. They're extra: before the boats migration the
  * Calendar still shows, so a failed read leaves them out. */
-async function waterOf(client: SupabaseClient, clubId: string, from: Date, to: Date): Promise<Pick<MonthData, "waterSessions" | "waterBoats">> {
+async function waterOf(client: SupabaseClient, clubId: string, from: Date, to: Date): Promise<Pick<MonthData, "waterSessions" | "waterBoats" | "waterBoatNames">> {
   let sessions: WaterSession[];
   try {
     sessions = (await paged<Json>((a, b) =>
@@ -195,21 +195,23 @@ async function waterOf(client: SupabaseClient, clubId: string, from: Date, to: D
         .order("starts_at").order("id").range(a, b))).map(decodeWater);
   } catch (e) {
     console.warn("Water sessions couldn't be read:", toError(e).message);
-    return { waterSessions: [], waterBoats: {} };
+    return { waterSessions: [], waterBoats: {}, waterBoatNames: {} };
   }
   // Their boats are a second extra: without them the sessions still show.
   const waterBoats: Record<string, BoatCounts> = {};
+  const waterBoatNames: Record<string, string[]> = {};
   try {
-    const boats = await pagedIn(client, "session_boats", "id, session_id, sent_at, session_boat_seats(user_id)", "session_id", sessions.map((s) => s.id), ["session_id", "position", "id"]);
+    const boats = await pagedIn(client, "session_boats", "id, session_id, name, sent_at, session_boat_seats(user_id)", "session_id", sessions.map((s) => s.id), ["session_id", "position", "id"]);
     for (const [id, group] of Object.entries(groupBy(boats, (r) => str(r, "session_id")))) {
       const rowers = new Set(group.flatMap((r) => ((r.session_boat_seats as Json[] | null) ?? []).map((s) => optStr(s.user_id)).filter((u): u is string => u !== null)));
+      waterBoatNames[id] = group.map((r) => optStr(r.name)).filter((n): n is string => n !== null);
       waterBoats[id] = { boats: group.length, rowers: rowers.size, sent: group.filter((r) => typeof r.sent_at === "string").length };
     }
   } catch (e) {
     console.warn("Water boats couldn't be read:", toError(e).message);
-    return { waterSessions: sessions, waterBoats: {} };
+    return { waterSessions: sessions, waterBoats: {}, waterBoatNames: {} };
   }
-  return { waterSessions: sessions, waterBoats };
+  return { waterSessions: sessions, waterBoats, waterBoatNames };
 }
 
 /** The club's land sessions (coach workouts) between two local days, "YYYY-MM-DD", both included. */

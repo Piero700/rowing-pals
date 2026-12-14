@@ -6449,6 +6449,9 @@
   --wide-list: 480px;
   --wide-gap: var(--space-5);
   --wide-page-margin: var(--space-5);
+  --wa-day-column: 120px;
+  --wa-title-min: 160px;
+  --cal-v2-cell-height: 120px;
 }
 
 .coach-v2 .coach-main {
@@ -6505,4 +6508,198 @@
   background: none;
   border: 0;
   font: inherit;
+}
+
+/* Calendar, new version: the week agenda, the Week | Month control and the month's taller cells. */
+.coach-v2 .cal-view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.coach-v2 .cal-segment {
+  display: inline-flex;
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.coach-v2 .cal-segment-button {
+  min-height: var(--row-height);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font: inherit;
+}
+
+.coach-v2 .cal-segment-button[aria-pressed="true"] {
+  background: var(--accent-brand);
+  color: var(--base);
+  font-weight: var(--weight-title);
+}
+
+.coach-v2 .cal-week-nav {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.coach-v2 .wa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.coach-v2 .wa-day {
+  display: grid;
+  grid-template-columns: var(--wa-day-column) minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.coach-v2 .wa-day-today {
+  border-color: var(--accent-brand);
+}
+
+.coach-v2 .wa-day-label {
+  margin: 0;
+  padding-top: var(--space-1);
+  font-size: var(--font-subhead);
+  color: var(--ink-secondary);
+}
+
+.coach-v2 .wa-day-today .wa-day-label,
+.coach-v2 .wa-today {
+  color: var(--accent-brand);
+}
+
+.coach-v2 .wa-sessions {
+  display: flex;
+  flex-direction: column;
+}
+
+.coach-v2 .wa-empty {
+  margin: 0;
+  padding: var(--space-1) 0;
+  color: var(--ink-faint);
+  min-height: var(--row-height);
+  display: flex;
+  align-items: center;
+}
+
+.coach-v2 .wa-session {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-height: var(--row-height);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--ink-primary);
+  font: inherit;
+  text-align: left;
+}
+
+.coach-v2 .wa-session-selected {
+  background: var(--surface-raised);
+}
+
+.coach-v2 .wa-session-cancelled {
+  color: var(--ink-faint);
+}
+
+.coach-v2 .wa-time {
+  flex: 0 0 var(--cal-time-column);
+  color: var(--ink-secondary);
+}
+
+.coach-v2 .wa-kind-icon {
+  flex: 0 0 var(--cal-icon);
+  width: var(--cal-icon);
+  height: var(--cal-icon);
+  color: var(--accent-brand);
+}
+
+.coach-v2 .wa-kind-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.coach-v2 .wa-title {
+  flex: 1 1 var(--wa-title-min);
+  font-weight: var(--weight-title);
+}
+
+.coach-v2 .wa-counts {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.coach-v2 .wa-coming {
+  color: var(--accent-success);
+}
+
+.coach-v2 .wa-cant {
+  color: var(--ink-secondary);
+}
+
+.coach-v2 .wa-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--cal-week-gap);
+}
+
+.coach-v2 .wa-pill {
+  padding: 0 var(--space-1);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  font-size: var(--font-footnote);
+  color: var(--ink-secondary);
+}
+
+.coach-v2 .wa-boats {
+  flex: 1 0 100%;
+  padding-left: calc(var(--cal-time-column) + var(--cal-icon) + var(--space-2) * 2);
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
+}
+
+.coach-v2 .cal-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--cal-week-gap);
+  width: 100%;
+  margin-top: var(--cal-week-gap);
+}
+
+.coach-v2 .cal-line {
+  overflow: hidden;
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coach-v2 .cal-page-v2 .cal-day {
+  align-items: stretch;
+  min-height: var(--cal-v2-cell-height);
+  padding-inline: var(--cal-week-gap);
+}
+
+.coach-v2 .cal-page-v2 .cal-day-number {
+  align-self: center;
 }

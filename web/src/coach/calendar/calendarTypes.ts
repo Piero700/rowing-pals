@@ -64,6 +64,8 @@ export interface MonthData {
   waterSessions: WaterSession[];
   /** Boat, rower and sent counts by water session id; a session with no boats has no entry. */
   waterBoats: Record<string, BoatCounts>;
+  /** Boat names by water session id, in crewing order (the coach web's agenda); absent when not read. */
+  waterBoatNames?: Record<string, string[]>;
   terms: ClubTerm[];
   /** Land sessions (coach workouts) on the days shown. */
   workouts: CoachWorkout[];

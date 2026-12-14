@@ -13,6 +13,8 @@ interface Props {
   today: Date;
   onSelect: (day: Date) => void;
   onMonth: (by: number) => void;
+  /** The new version's taller cells: when given, each cell lists these lines ("06:30 Water ✓13") in place of the dots and chips. */
+  linesOn?: (day: Date) => string[];
 }
 
 const sameDay = (a: Date, b: Date) => dayText(a) === dayText(b);
@@ -55,7 +57,7 @@ function Chip({ chip, past }: { chip: RowerDayChipModel; past: boolean }) {
 
 /** The month with the chosen day's week opened (decision 122): the month and its arrows (Today when away from this week),
  * the weekday letters in the club's order, the weeks with one opened into chips, and the key. */
-export function MonthCard({ data, month, selected, today, onSelect, onMonth }: Props) {
+export function MonthCard({ data, month, selected, today, onSelect, onMonth, linesOn }: Props) {
   const startsOn = data.weekStartsOn;
   const weeks = monthGrid(month, startsOn);
   const openWeek = weekStart(selected, startsOn);
@@ -84,7 +86,7 @@ export function MonthCard({ data, month, selected, today, onSelect, onMonth }: P
           return (
             <div key={dayText(week[0])} className={isOpen ? "cal-week cal-week-open" : "cal-week"} role="group" aria-label={isOpen ? "Open week" : undefined}>
               {week.map((day) => (
-                <DayCell key={dayText(day)} data={data} day={day} month={month} selected={selected} today={today} isOpen={isOpen} onSelect={onSelect} />
+                <DayCell key={dayText(day)} data={data} day={day} month={month} selected={selected} today={today} isOpen={isOpen} onSelect={onSelect} linesOn={linesOn} />
               ))}
             </div>
           );
@@ -102,8 +104,8 @@ export function MonthCard({ data, month, selected, today, onSelect, onMonth }: P
   );
 }
 
-function DayCell({ data, day, month, selected, today, isOpen, onSelect }: {
-  data: MonthData; day: Date; month: Date; selected: Date; today: Date; isOpen: boolean; onSelect: (day: Date) => void;
+function DayCell({ data, day, month, selected, today, isOpen, onSelect, linesOn }: {
+  data: MonthData; day: Date; month: Date; selected: Date; today: Date; isOpen: boolean; onSelect: (day: Date) => void; linesOn?: (day: Date) => string[];
 }) {
   const chips = chipsOn(data, day);
   const isToday = sameDay(day, today);
@@ -122,12 +124,17 @@ function DayCell({ data, day, month, selected, today, isOpen, onSelect }: {
       onClick={() => onSelect(day)}
     >
       <span className="cal-day-number num">{day.getDate()}</span>
-      {!isOpen && (
+      {linesOn && (
+        <span className="cal-lines">
+          {linesOn(day).map((line, i) => <span key={i} className="cal-line num">{line}</span>)}
+        </span>
+      )}
+      {!linesOn && !isOpen && (
         <span className="cal-dots" aria-hidden="true">
           {shown.map((c, i) => <span key={i} className={c.kind.type === "race" ? "cal-dot cal-dot-race" : "cal-dot"} />)}
         </span>
       )}
-      {isOpen && (
+      {!linesOn && isOpen && (
         <span className="cal-chips">
           {shown.map((c, i) => <Chip key={i} chip={c} past={past} />)}
           {overflow > 0 && <span className="cal-chip-note num">+{overflow}</span>}

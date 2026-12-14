@@ -1,0 +1,154 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { getSupabase } from "../../../lib/supabase";
+import { addDays, dayText, parseDay, time, weekStart } from "../../rules/calendarRules";
+import type { ClubMember } from "../../rules/calendarTypes";
+import { startOfDay } from "../../rules/dates";
+import { ListPanel } from "../../shell/ListPanel";
+import { AddMenu } from "../AddMenu";
+import { CalIcon } from "../CalIcons";
+import { links } from "../calendarLinks";
+import { loadMembers, loadMonth } from "../calendarService";
+import type { MonthData } from "../calendarTypes";
+import { MonthCard } from "../MonthCard";
+import { readCalendarView, storeCalendarView, type CalendarView } from "./calendarViewStore";
+import { WeekAgenda } from "./WeekAgendaList";
+import { nextSessionId, sessionsOnDay, weekAgenda } from "./weekAgenda";
+
+/** The coach's Calendar in the new version (decision 125): the week as an agenda, or the month with its cells listing each
+ * session. The chosen day is in the address (`/calendar/2026-12-04`) and the chosen session in `?session=`. `editor`
+ * (an editor opened from the Calendar's address) takes the panel's place. */
+export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string; client?: SupabaseClient; now?: Date; editor?: ReactNode }) {
+  const navigate = useNavigate();
+  const params = useParams();
+  const [query, setQuery] = useSearchParams();
+  const today = useMemo(() => startOfDay(now ?? new Date()), [now]);
+  const dayParam = params.day ?? (editor ? query.get("day") : null);
+  const selected = useMemo(() => (dayParam ? parseDay(dayParam) : null) ?? today, [dayParam, today]);
+  const month = new Date(selected.getFullYear(), selected.getMonth(), 1);
+  const monthKey = dayText(month);
+
+  const [view, setView] = useState<CalendarView>(readCalendarView);
+  const chooseView = (v: CalendarView) => {
+    storeCalendarView(v);
+    setView(v);
+  };
+
+  const [data, setData] = useState<MonthData | null>(null);
+  const [members, setMembers] = useState<ClubMember[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
+
+  // Only the load for the month on show applies (as the old page does).
+  useEffect(() => {
+    let current = true;
+    const first = parseDay(monthKey);
+    if (!first) return;
+    setData(null);
+    setError(null);
+    (async () => {
+      try {
+        const supabase = client ?? getSupabase();
+        const [loaded, people] = await Promise.all([
+          loadMonth(supabase, clubId, first),
+          // The groups are extra: without the members every answer counts as Not set.
+          loadMembers(supabase, clubId).catch(() => [] as ClubMember[]),
+        ]);
+        if (!current) return;
+        setData(loaded);
+        setMembers(people);
+      } catch (e) {
+        if (current) setError(`Couldn’t load the calendar. ${e instanceof Error ? e.message : ""}`.trim());
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [client, clubId, monthKey, tries]);
+
+  const goTo = (day: Date) => navigate(links.day(day));
+  const startsOn = data?.weekStartsOn ?? "monday";
+  const openWeek = weekStart(selected, startsOn);
+  const days = useMemo(() => (data ? weekAgenda(openWeek, data, today, members) : []), [data, openWeek, today, members]);
+  const next = useMemo(() => nextSessionId(days, now ?? new Date()), [days, now]);
+  const pickedId = query.get("session") ?? next;
+
+  const pick = (id: string) => {
+    const q = new URLSearchParams(query);
+    q.set("session", id);
+    setQuery(q);
+  };
+  const closePanel = () => {
+    const q = new URLSearchParams(query);
+    q.delete("session");
+    setQuery(q);
+  };
+
+  const showMonth = (by: number) => {
+    const moved = new Date(month.getFullYear(), month.getMonth() + by, 1);
+    const inMoved = today.getFullYear() === moved.getFullYear() && today.getMonth() === moved.getMonth();
+    goTo(inMoved ? today : moved);
+  };
+
+  const linesOn = (day: Date): string[] =>
+    data ? sessionsOnDay(day, data, members).filter((s) => !s.cancelled).map((s) =>
+      [s.start ? time(s.start) : null, s.title, s.kind === "practice" || s.kind === "event" ? `✓${s.coming}` : null].filter(Boolean).join(" ")) : [];
+
+  const thisWeek = weekStart(today, startsOn).getTime() === openWeek.getTime();
+  const list = (
+    <>
+      <div className="cal-view-bar">
+        <div className="cal-segment" role="group" aria-label="Calendar view">
+          {(["week", "month"] as const).map((v) => (
+            <button key={v} type="button" className="cal-segment-button" aria-pressed={view === v} onClick={() => chooseView(v)}>
+              {v === "week" ? "Week" : "Month"}
+            </button>
+          ))}
+        </div>
+        {view === "week" && (
+          <div className="cal-week-nav">
+            <button type="button" className="cal-text-button" onClick={() => goTo(addDays(openWeek, -7))}>Previous week</button>
+            <button type="button" className="cal-text-button" aria-current={thisWeek ? "true" : undefined} onClick={() => goTo(today)}>This week</button>
+            <button type="button" className="cal-text-button" onClick={() => goTo(addDays(openWeek, 7))}>Next week</button>
+          </div>
+        )}
+      </div>
+      {error && (
+        <div className="cal-error-row">
+          <p className="cal-error" role="alert">{error}</p>
+          <button type="button" className="cal-text-button" onClick={() => setTries(tries + 1)}>Try again</button>
+        </div>
+      )}
+      {!data && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {data && view === "week" && <WeekAgenda days={days} selectedId={pickedId} onPick={pick} />}
+      {data && view === "month" && (
+        <MonthCard data={data} month={month} selected={selected} today={today} onSelect={goTo} onMonth={showMonth} linesOn={linesOn} />
+      )}
+    </>
+  );
+
+  return (
+    <section className="coach-page cal-page cal-page-v2">
+      <div className="cal-head">
+        <h1>Calendar</h1>
+        <div className="cal-head-actions">
+          <Link className="cal-head-button" to={links.shareWeek}>
+            <CalIcon name="share" />
+            Share week
+          </Link>
+          <Link className="cal-head-button" to={links.availability}>
+            <CalIcon name="peopleCheck" />
+            Who’s available
+          </Link>
+          <Link className="cal-head-button" to={links.attendance}>
+            <CalIcon name="peopleCheck" />
+            Attendance
+          </Link>
+          <AddMenu day={selected} />
+        </div>
+      </div>
+      <ListPanel list={list} panel={editor ?? null} panelLabel="Session" onClose={closePanel} />
+    </section>
+  );
+}

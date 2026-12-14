@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useParams, useSearchParams } from "react-route
 import { AnnouncementsPage } from "../announcements/AnnouncementsPage";
 import { AttendancePage } from "../calendar/AttendancePage";
 import { CalendarPage } from "../calendar/CalendarPage";
+import { CalendarPageV2 } from "../calendar/v2/CalendarPageV2";
 import { EventEditor } from "../calendar/EventEditor";
 import { EventPage } from "../calendar/EventPage";
 import { PracticeEditor } from "../calendar/PracticeEditor";
@@ -21,6 +22,7 @@ import { NotebookPage } from "../notepad/NotebookPage";
 import { NotebookRowerPage } from "../notepad/NotebookRowerPage";
 import { NotepadPage } from "../notepad/NotepadPage";
 import { ProfilePage } from "../profile/ProfilePage";
+import { ByVersion } from "../version/ByVersion";
 import { VersionProvider, useVersion } from "../version/VersionContext";
 import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
@@ -31,7 +33,8 @@ import { useWide } from "./useWide";
 function InCalendarSlot({ clubId, wide, children }: { clubId: string; wide: boolean; children: (key: string) => ReactNode }) {
   const key = useParams().id ?? "new";
   const editor = children(key);
-  return wide ? <CalendarPage clubId={clubId} editor={editor} /> : <>{editor}</>;
+  if (!wide) return <>{editor}</>;
+  return <ByVersion old={<CalendarPage clubId={clubId} editor={editor} />} new={<CalendarPageV2 clubId={clubId} editor={editor} />} />;
 }
 
 /** `/notepad?workout=<id>` is that workout's notepad, keyed by it; `/notepad` alone opens the Notebook of past pages. */
@@ -67,7 +70,7 @@ function CoachShellFrame({ name, clubName = null, clubId = null, onClubChanged, 
           {clubId && (
             <>
               <Route path="/" element={<NeedsYouPage />} />
-              <Route path="/calendar" element={<CalendarPage clubId={clubId} />} />
+              <Route path="/calendar" element={<ByVersion old={<CalendarPage clubId={clubId} />} new={<CalendarPageV2 clubId={clubId} />} />} />
               <Route path="/calendar/practice/new" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/event/new" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <EventEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
@@ -87,7 +90,7 @@ function CoachShellFrame({ name, clubName = null, clubId = null, onClubChanged, 
               <Route path="/club" element={<ClubPage clubId={clubId} clubName={clubName} onClubGone={onClubChanged} onClubChanged={onClubChanged} />} />
               <Route path="/challenges/*" element={<ChallengesPage clubId={clubId} />} />
               <Route path="/calendar/register/:id" element={<RegisterPage />} />
-              <Route path="/calendar/:day" element={<CalendarPage clubId={clubId} />} />
+              <Route path="/calendar/:day" element={<ByVersion old={<CalendarPage clubId={clubId} />} new={<CalendarPageV2 clubId={clubId} />} />} />
             </>
           )}
           <Route path="*" element={<Navigate to="/" replace />} />

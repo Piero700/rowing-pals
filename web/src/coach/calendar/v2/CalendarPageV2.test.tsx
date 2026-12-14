@@ -1,0 +1,126 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { at, practice } from "../../rules/testFixtures";
+import { ByVersion } from "../../version/ByVersion";
+import { VersionProvider } from "../../version/VersionContext";
+import { CalendarPage } from "../CalendarPage";
+import type { MonthData } from "../calendarTypes";
+import { CalendarPageV2 } from "./CalendarPageV2";
+
+vi.mock("../../../lib/supabase", () => ({ getSupabase: () => ({}) }));
+const loadMonth = vi.fn();
+const loadNextWeek = vi.fn();
+const loadMembers = vi.fn();
+vi.mock("../calendarService", () => ({
+  loadMonth: (...a: unknown[]) => loadMonth(...a),
+  loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
+  loadMembers: (...a: unknown[]) => loadMembers(...a),
+}));
+vi.mock("../../announcements/announcementService", () => ({ loadAnnouncements: async () => [], loadAuthorNames: async () => ({}) }));
+vi.mock("../../club/challengeService", () => ({ loadChallenges: async () => [] }));
+vi.mock("../../club/ergEventService", () => ({ loadErgEvents: async () => [] }));
+vi.mock("../../shell/useWide", () => ({ useWide: () => true }));
+
+// Today is Friday 4 December 2026, 12:00; the week is Mon 30 Nov to Sun 6 Dec.
+const NOW = at(2026, 12, 4, 12);
+const emptyMonth = (): MonthData => ({
+  weekStartsOn: "monday", from: at(2026, 11, 30), to: at(2027, 1, 4), practices: [], practiceAudiences: {}, responses: {},
+  events: [], eventAudiences: {}, eventResponses: {}, waterSessions: [], waterBoats: {}, terms: [], workouts: [], squadNames: {},
+});
+
+function Where() {
+  const l = useLocation();
+  return <div data-testid="where">{l.pathname + l.search}</div>;
+}
+function pageFor() {
+  return <ByVersion old={<CalendarPage clubId="c-1" now={NOW} />} new={<CalendarPageV2 clubId="c-1" now={NOW} />} />;
+}
+
+async function open(month: MonthData, version: "old" | "new" = "new", path = "/calendar/2026-12-04") {
+  localStorage.setItem("rp.coach.version", version);
+  loadMonth.mockResolvedValue(month);
+  loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
+  render(
+    <VersionProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/calendar/:day" element={pageFor()} />
+        </Routes>
+        <Where />
+      </MemoryRouter>
+    </VersionProvider>,
+  );
+  await screen.findByRole("heading", { name: "Calendar" });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  loadMonth.mockReset();
+  loadNextWeek.mockReset();
+  loadMembers.mockReset();
+  loadMembers.mockResolvedValue([]);
+});
+
+describe("CalendarPageV2", () => {
+  it("opensOnTheWeekWithSevenDayRows", async () => {
+    await open(emptyMonth());
+    expect(screen.getByRole("button", { name: "Week" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Month" })).toHaveAttribute("aria-pressed", "false");
+    await waitFor(() => expect(document.querySelectorAll(".wa-day")).toHaveLength(7));
+    expect(screen.getAllByText("Nothing on")).toHaveLength(7);
+    expect(screen.getByText(/Today/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous week" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "This week" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next week" })).toBeInTheDocument();
+  });
+
+  it("showsASessionRowWithCountsAndPutsItInTheAddress", async () => {
+    const p = practice(at(2026, 12, 4, 18, 0), { title: "Erg" });
+    const m: MonthData = {
+      ...emptyMonth(), practices: [p], practiceAudiences: { [p.id]: new Set(["a", "b", "c"]) },
+      responses: { [p.id]: [{ practiceId: p.id, userId: "a", answer: "going", reason: null, checkedInAt: null }, { practiceId: p.id, userId: "b", answer: "cant", reason: null, checkedInAt: null }] },
+    };
+    loadMembers.mockResolvedValue([{ id: "a", displayName: "A", side: null, gender: "M", category: "senior" }]);
+    await open(m);
+    const row = await screen.findByRole("button", { name: /Erg/ });
+    expect(within(row).getByText("✓1")).toBeInTheDocument();
+    expect(within(row).getByText("✕1")).toBeInTheDocument();
+    expect(within(row).getByText("?1")).toBeInTheDocument();
+    expect(within(row).getByText("SM")).toBeInTheDocument();
+    // The next session is picked by default; clicking one puts it in the address.
+    expect(row).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(row);
+    expect(screen.getByTestId("where")).toHaveTextContent(`session=${p.id}`);
+  });
+
+  it("monthShowsTheGridListsSessionsAndIsRememberedAcrossARemount", async () => {
+    const p = practice(at(2026, 12, 4, 6, 30), { title: "Water" });
+    const m: MonthData = { ...emptyMonth(), practices: [p], practiceAudiences: { [p.id]: new Set(["a"]) }, responses: { [p.id]: [{ practiceId: p.id, userId: "a", answer: "going", reason: null, checkedInAt: null }] } };
+    await open(m);
+    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    expect(screen.getByRole("heading", { name: "December 2026" })).toBeInTheDocument();
+    expect(screen.getByText("06:30 Water ✓1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Previous week" })).not.toBeInTheDocument();
+    expect(localStorage.getItem("rp.coach.calendarView")).toBe("month");
+    cleanup();
+    await open(m);
+    expect(screen.getByRole("button", { name: "Month" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "December 2026" })).toBeInTheDocument();
+  });
+
+  it("nextWeekMovesTheAddressByASevenDays", async () => {
+    await open(emptyMonth());
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-07");
+  });
+
+  it("theOldVersionStillRendersTodaysCalendar", async () => {
+    await open(emptyMonth(), "old");
+    expect(screen.queryByRole("button", { name: "Week" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "December 2026" })).toBeInTheDocument();
+    expect(document.querySelector(".cal-page-v2")).toBeNull();
+    expect(document.querySelector(".cal-lines")).toBeNull();
+  });
+});
