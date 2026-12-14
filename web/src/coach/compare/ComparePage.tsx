@@ -192,7 +192,7 @@ export function ComparePage(
             <p className="cal-note">{activeSquad === null ? "Nobody who rows is in your club yet." : "Nobody is in this squad yet."}</p>
           ) : (
             <SquadTable rows={shown} sort={sort} onSort={onSort} ticked={ticked} onTick={onTick} period={period} setWorkoutHeading={heading}
-              openImproved={openImproved} onImproved={(id) => setOpenImproved(openImproved === id ? null : id)} />
+              openImproved={openImproved} onImproved={(id) => setOpenImproved(openImproved === id ? null : id)} predictions={predictions} />
           )}
           <div className="cmp-actions">
             <strong className="num">{`${tickedRows.length} ticked`}</strong>

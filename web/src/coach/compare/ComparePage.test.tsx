@@ -7,6 +7,7 @@ import type { RosterData } from "../predictions/rosterData";
 import type { ClubMember, ClubTerm } from "../rules/calendarTypes";
 import { ASOF, ann, ben, prediction, rosterData } from "../rowers/rowersFixtures";
 import type { AttendanceReads } from "../rowers/rowersService";
+import { VersionProvider } from "../version/VersionContext";
 import { ComparePage } from "./ComparePage";
 import type { CompareData } from "./compareService";
 import type { Period } from "./compareRules";
@@ -298,6 +299,27 @@ describe("ComparePage", () => {
     expect(within(breakdown).getByText("−2.0 s")).toBeInTheDocument();
     fireEvent.click(improved);
     expect(document.getElementById("cmp-breakdown-ann")).toBeNull();
+  });
+
+  test("theNewVersionsBreakdownSaysWhatThePredictionIsMadeFromAndTheOldOneDoesNot", async () => {
+    const inVersion = async (version: "old" | "new") => {
+      localStorage.setItem("rp.coach.version", version);
+      loadCompare.mockResolvedValue(compareData());
+      render(
+        <VersionProvider>
+          <MemoryRouter initialEntries={["/compare"]}>
+            <Routes><Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
+          </MemoryRouter>
+        </VersionProvider>,
+      );
+      await settledTable();
+      fireEvent.click(within(row("Ann Archer")).getByRole("button", { name: /Improved, −1\.0 s/ }));
+      return document.getElementById("cmp-breakdown-ann") as HTMLElement;
+    };
+    expect(within(await inVersion("new")).getByText(/^From \d+ pieces?, .* · High confidence$/)).toBeInTheDocument();
+    cleanup();
+    expect(within(await inVersion("old")).queryByText(/^From /)).toBeNull();
+    localStorage.clear();
   });
 
   test("loadingDoesNotBlock", async () => {

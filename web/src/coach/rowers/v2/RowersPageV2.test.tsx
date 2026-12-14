@@ -22,7 +22,7 @@ vi.mock("../../calendar/calendarService", () => ({
   loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
 }));
 vi.mock("../rowersService", () => ({ rosterAttendance: async () => new Map() }));
-vi.mock("../RowerPage", () => ({ RowerPage: ({ rower }: { rower: { displayName: string } }) => <p>{`Rower page for ${rower.displayName}`}</p> }));
+vi.mock("./RowerPageV2", () => ({ RowerPageV2: ({ rower }: { rower: { displayName: string } }) => <p>{`Rower page for ${rower.displayName}`}</p> }));
 
 // Ann: predicted 7:01 now, 7:05 four weeks ago (−1.0 s/500m); Ben is the cox.
 const shown = (seconds: number) => ({ ...prediction(seconds), confidenceScore: "High" }) as ReturnType<typeof prediction>;

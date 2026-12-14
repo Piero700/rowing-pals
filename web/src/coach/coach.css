@@ -6864,3 +6864,75 @@
 .coach-v2 .rt-table .cmp-td {
   white-space: nowrap;
 }
+
+/* Rower page tabs and the line saying what a prediction is made from (new version) */
+.coach-v2 .rp-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  border-bottom: var(--hairline) solid var(--surface-line);
+}
+
+.coach-v2 .rp-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  color: var(--ink-secondary);
+  font-size: var(--font-subhead);
+  border-bottom: var(--rc-selected-edge) solid transparent;
+}
+
+.coach-v2 .rp-tab[aria-current="page"] {
+  color: var(--accent-brand);
+  border-bottom-color: var(--accent-brand);
+}
+
+.coach-v2 .rp-attendance {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.coach-v2 .pe-explain {
+  margin: var(--space-1) 0 0;
+}
+
+.coach-v2 .pe-explain-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--row-height);
+  padding: 0;
+  color: var(--accent-brand);
+  text-align: start;
+}
+
+.coach-v2 .pe-explain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coach-v2 .pe-explain-piece {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  font-size: var(--font-subhead);
+}
+
+.coach-v2 .rp-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coach-v2 .rp-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+}

@@ -17,7 +17,7 @@ import { AddTestScoreDialog } from "../AddTestScoreDialog";
 import { makeRower } from "../makeRower";
 import { PBHistoryPage } from "../PBHistoryPage";
 import { PostPage } from "../PostPage";
-import { RowerPage } from "../RowerPage";
+import { RowerPageV2 } from "./RowerPageV2";
 import { firstDirection, sortRoster, type RosterColumn, type RosterRow } from "./rosterTable";
 import { RosterTable, type RosterSortState } from "./RosterTableView";
 
@@ -152,7 +152,6 @@ export function RowersPageV2(
     </div>
   );
 
-  // Until the new rower page, the panel shows today's.
   let panel = null;
   if (openId && loaded && !holding) {
     const selected = loaded.compare.data.profiles.some((p) => p.id === openId)
@@ -165,11 +164,14 @@ export function RowersPageV2(
         <PostPage key={`${selected.id}/${subId}`} rowerId={selected.id} sessionId={subId} clubId={clubId} client={client} now={now} />
       ) : (
         <>
-          <RowerPage key={selected.id} rower={selected} data={loaded.compare.data} startsOn={loaded.startsOn} asOf={asOf} clubId={clubId} client={client} onScoresChanged={refreshAfterScore} />
+          <RowerPageV2
+            key={selected.id} rower={selected} data={loaded.compare.data} startsOn={loaded.startsOn} asOf={asOf} clubId={clubId} client={client}
+            onScoresChanged={refreshAfterScore} improvedSeconds={allRows.find((r) => r.id === selected.id)?.changeSeconds ?? null} runner={runner}
+          />
           {subPage === "test" && subId === "new" && (
             <AddTestScoreDialog
               rowerId={selected.id} rowerName={selected.displayName} clubId={clubId} client={client} today={asOf}
-              onSaved={refreshAfterScore} onClose={() => navigate(links.rower(selected.id))}
+              onSaved={refreshAfterScore} onClose={() => navigate(`${links.rower(selected.id)}/tests`)}
             />
           )}
         </>
