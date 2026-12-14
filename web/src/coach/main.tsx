@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../tokens.css";
-import "@fontsource-variable/inter/wght.css";
+import "./inter-latin.css";
 import "./coach.css";
 import "./coach-dense.css";
 import { CoachApp } from "./CoachApp";

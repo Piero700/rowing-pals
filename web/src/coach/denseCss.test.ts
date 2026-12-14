@@ -6,25 +6,52 @@ const fs = (await import(/* @vite-ignore */ ["node", "fs"].join(":"))) as Fs;
 const sourceOf = (name: string) => fs.readFileSync(new URL(name, import.meta.url), "utf8");
 const denseSource = sourceOf("./coach-dense.css");
 const goMain = sourceOf("../main.tsx");
+const coachEntry = sourceOf("./main.tsx");
 
 function denseCss(): string {
   return denseSource.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
-/** Every rule's selector list, skipping @-rule wrappers and @font-face. */
+/** Every rule's selector list, skipping @-rule wrappers, @font-face and @keyframes bodies. */
 function selectorLists(css: string): string[] {
   const out: string[] = [];
-  const re = /([^{}]+)\{/g;
-  let m: RegExpExecArray | null;
-  let prevEnd = 0;
-  while ((m = re.exec(css))) {
-    const text = css.slice(prevEnd, m.index + m[1].length).split(/[{}]/).pop() ?? "";
-    prevEnd = m.index + m[0].length;
-    const sel = text.trim();
-    if (sel.startsWith("@")) continue;
-    out.push(sel);
+  let start = 0;
+  let keyframesDepth = -1;
+  let depth = 0;
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === "{") {
+      const head = css.slice(start, i).trim();
+      if (head.startsWith("@keyframes") || head.startsWith("@-webkit-keyframes")) keyframesDepth = depth;
+      else if (keyframesDepth < 0 && !head.startsWith("@")) out.push(head);
+      depth++;
+      start = i + 1;
+    } else if (c === "}") {
+      depth--;
+      if (depth === keyframesDepth) keyframesDepth = -1;
+      start = i + 1;
+    } else if (c === ";") {
+      start = i + 1;
+    }
   }
   return out;
+}
+
+/** Split a selector list on top-level commas (not those inside parentheses). */
+function splitSelectors(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const c of list) {
+    if (c === "(") depth++;
+    if (c === ")") depth--;
+    if (c === "," && depth === 0) {
+      parts.push(cur.trim());
+      cur = "";
+    } else cur += c;
+  }
+  parts.push(cur.trim());
+  return parts;
 }
 
 /** The body of the first rule whose selector is exactly `selector`, within `css`. */
@@ -69,7 +96,7 @@ describe("dense CSS guards", () => {
     const lists = selectorLists(denseCss());
     expect(lists.length).toBeGreaterThan(0);
     for (const list of lists) {
-      for (const sel of list.split(",")) expect(sel.trim().startsWith(".coach-v2")).toBe(true);
+      for (const sel of splitSelectors(list)) expect(sel).toMatch(/^\.coach-v2(?![\w-])/);
     }
   });
 
@@ -77,6 +104,8 @@ describe("dense CSS guards", () => {
     const main = goMain;
     expect(main).not.toContain("coach-dense.css");
     expect(main).not.toContain("fontsource");
+    expect(main).not.toContain("inter-latin");
+    expect(coachEntry).toContain("inter-latin.css");
   });
 
   it("densePaletteContrast", () => {
@@ -88,7 +117,7 @@ describe("dense CSS guards", () => {
       "A light": colours(ruleBody(light, ".coach-v2")),
       "B light": colours(ruleBody(light, '.coach-v2[data-colours="b"]')),
     };
-    // Light blocks only restate the colours; layer them over the dark block for names they omit.
+    // Each palette block (dark and light) restates every colour name, so none relies on another block.
     for (const [name, p] of Object.entries(palettes)) {
       for (const k of ["--d-ground", "--d-card", "--d-ink", "--d-sec", "--d-faint", "--d-nav"]) {
         expect(p[k], `${name} ${k}`).toBeTruthy();
