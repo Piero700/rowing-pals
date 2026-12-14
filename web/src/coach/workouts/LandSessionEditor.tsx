@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
 import { getSupabase } from "../../lib/supabase";
@@ -31,8 +31,9 @@ const toggled = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x
 /** New or Edit land session (NewWorkoutView; decisions 39, 97): the pieces first, since they decide the reps; then Title
  * (written from the pieces until typed), Date, Time, Zone (hidden on a test day), For, Test day and Notes for rowers.
  * Set (Save when editing) sits top right. Setting tells the rowers; saving changes doesn't alert anyone again. */
-export function LandSessionEditor({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
-  const { id } = useParams();
+export function LandSessionEditor({ clubId, client, workoutId }: { clubId: string; client?: SupabaseClient; workoutId: string | null }) {
+  // The id is a prop: the editor sits under the page's `/workouts/*` route, where the router has no `:id` to read.
+  const id = workoutId ?? undefined;
   const [query] = useSearchParams();
   const navigate = useNavigate();
   const isNew = id === undefined;
@@ -59,7 +60,10 @@ export function LandSessionEditor({ clubId, client }: { clubId: string; client?:
     (async () => {
       try {
         const db = client ?? getSupabase();
-        const [allSquads, rowing, tests] = await Promise.all([loadSquads(db, clubId), loadMembers(db, clubId), clubTests(db, clubId)]);
+        // The club's own tests are a nicety: reading them failing must not block the form.
+        const [allSquads, rowing, tests] = await Promise.all([
+          loadSquads(db, clubId), loadMembers(db, clubId), clubTests(db, clubId).catch((): ClubTestRow[] => []),
+        ]);
         const loaded = isNew ? newState(startDay) : stateFrom(await loadWorkout(db, id));
         if (!current) return;
         setSquads(allSquads);
@@ -177,7 +181,7 @@ export function LandSessionEditor({ clubId, client }: { clubId: string; client?:
       <div className="pe-group">
         <GroupedCard>
           <GroupedRow label="Title">
-            <input className="grouped-input num" aria-label="Title" placeholder={auto === "" ? "From the pieces" : auto}
+            <input className="grouped-input" aria-label="Title" placeholder={auto === "" ? "From the pieces" : auto}
               value={state.customTitle} onChange={(e) => change({ customTitle: e.target.value })} />
           </GroupedRow>
           <GroupedRow label="Date">

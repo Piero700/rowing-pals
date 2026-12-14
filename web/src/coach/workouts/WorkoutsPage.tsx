@@ -8,11 +8,12 @@ import type { ReactNode } from "react";
 import { Link, matchPath, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { links } from "../calendar/calendarLinks";
+import { parseDay } from "../rules/calendarRules";
 import { loadMembers, loadSquads } from "../calendar/calendarService";
 import { SeriesChoice } from "../calendar/SeriesChoice";
-import { dayText } from "../rules/calendarRules";
 import { audienceText, section, statuses } from "../rules/workoutRules";
 import { SplitView } from "../shell/SplitView";
+import { useToday } from "../shared/useToday";
 import { useWide } from "../shell/useWide";
 import { LandSessionEditor } from "./LandSessionEditor";
 import { WorkoutCard, type WorkoutItem } from "./WorkoutCard";
@@ -52,8 +53,7 @@ export function WorkoutsPage({ clubId, client, now }: { clubId: string; client?:
   const [asking, setAsking] = useState<WorkoutItem | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const clock = now ?? new Date();
-  const todayText = dayText(clock);
+  const todayText = useToday(now);
 
   // Only the latest load applies; the page keeps what it shows while a newer one is on its way.
   useEffect(() => {
@@ -69,7 +69,7 @@ export function WorkoutsPage({ clubId, client, now }: { clubId: string; client?:
         if (!current) return;
         const squadNames = Object.fromEntries(squads.map((s) => [s.id, s.name]));
         const names = Object.fromEntries(members.map((m) => [m.id, m.displayName]));
-        const today = dayText(now ?? new Date());
+        const today = todayText;
         const items = workouts.map((workout): WorkoutItem => {
           const audience = audiences.get(workout.id) ?? new Set<string>();
           const marks = statuses(workout, audience, sessions, today);
@@ -93,7 +93,7 @@ export function WorkoutsPage({ clubId, client, now }: { clubId: string; client?:
       current = false;
     };
     // The list reads again when the open page changes (a workout set, edited or deleted), and when it says so.
-  }, [clubId, client, now, location.pathname, reloads]);
+  }, [clubId, client, todayText, location.pathname, reloads]);
 
   const onChanged = useMemo(() => () => setReloads((n) => n + 1), []);
   if (found === null) return <Navigate to={links.workouts} replace />;
@@ -157,9 +157,9 @@ export function WorkoutsPage({ clubId, client, now }: { clubId: string; client?:
 
   let detail: ReactNode = null;
   if (open.kind === "new") {
-    detail = <LandSessionEditor key={`new-${location.search}`} clubId={clubId} client={client} />;
+    detail = <LandSessionEditor key={`new-${location.search}`} workoutId={null} clubId={clubId} client={client} />;
   } else if (open.kind === "edit") {
-    detail = <LandSessionEditor key={open.id} clubId={clubId} client={client} />;
+    detail = <LandSessionEditor key={open.id} workoutId={open.id} clubId={clubId} client={client} />;
   } else if (open.kind === "results") {
     detail = <WorkoutResultsPlaceholder key={open.id} workoutId={open.id} client={client} onChanged={onChanged} />;
   }
@@ -168,7 +168,7 @@ export function WorkoutsPage({ clubId, client, now }: { clubId: string; client?:
     <section className="coach-page wk-page">
       <div className="bt-head-row">
         <h1>Workouts</h1>
-        <Link className="cal-pill-button" to={links.newWorkout(clock)}>New land session</Link>
+        <Link className="cal-pill-button" to={links.newWorkout(parseDay(todayText) ?? new Date())}>New land session</Link>
       </div>
       {asking && (
         <SeriesChoice title={`Delete ${asking.workout.title}?`} message="It comes off the list, and off every rower’s Feed."

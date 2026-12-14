@@ -10,7 +10,7 @@ vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) })
 const cal = vi.hoisted(() => ({ loadSquads: vi.fn(), loadMembers: vi.fn() }));
 vi.mock("../calendar/calendarService", async (importActual) => ({ ...(await importActual<typeof import("../calendar/calendarService")>()), ...cal }));
 const svc = vi.hoisted(() => ({
-  clubWorkouts: vi.fn(), workoutAudiences: vi.fn(), linkedSessions: vi.fn(), deleteWorkout: vi.fn(), loadWorkout: vi.fn(),
+  clubWorkouts: vi.fn(), workoutAudiences: vi.fn(), linkedSessions: vi.fn(), deleteWorkout: vi.fn(), loadWorkout: vi.fn(), createWorkout: vi.fn(), updateWorkout: vi.fn(),
 }));
 vi.mock("./workoutService", async (importActual) => ({ ...(await importActual<typeof import("./workoutService")>()), ...svc }));
 
@@ -46,6 +46,8 @@ beforeEach(() => {
   svc.workoutAudiences.mockResolvedValue(new Map(workouts.map((w) => [w.id, new Set(["m1", "m2"])])));
   svc.linkedSessions.mockResolvedValue([]);
   svc.deleteWorkout.mockResolvedValue(undefined);
+  svc.updateWorkout.mockResolvedValue(undefined);
+  svc.createWorkout.mockResolvedValue("w-new");
   svc.loadWorkout.mockImplementation(async (_c: unknown, id: string) => workouts.find((w) => w.id === id));
 });
 
@@ -154,5 +156,47 @@ describe("the Workouts page", () => {
     expect(screen.queryByRole("heading", { level: 2, name: "Upcoming" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(await screen.findByRole("heading", { level: 2, name: "Upcoming" })).toBeInTheDocument();
+  });
+
+  it("/workouts/w-1/edit inside the page opens that workout filled in, and Save updates it", async () => {
+    const one = make("w-1", "4 × 500m", "2026-12-18", "07:00:00", { description: "Bring water", zone: "UT1" });
+    workouts.push(one);
+    svc.clubWorkouts.mockResolvedValue(workouts);
+    await open("/workouts/w-1/edit");
+    expect(await screen.findByRole("heading", { name: "Edit land session" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "New land session" })).toBeNull();
+    expect(await screen.findByDisplayValue("Bring water")).toBeInTheDocument();
+    expect(screen.getByLabelText("Zone")).toHaveValue("UT1");
+    expect(screen.getByLabelText("Date")).toHaveValue("2026-12-18");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(svc.updateWorkout).toHaveBeenCalledTimes(1));
+    expect(svc.updateWorkout.mock.calls[0][1]).toBe("w-1");
+    expect(svc.createWorkout).not.toHaveBeenCalled();
+    workouts.pop();
+  });
+
+  it("/workouts/w-1 inside the page shows that workout, not the editor", async () => {
+    await open("/workouts/w-today");
+    expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute("href", "/workouts/w-today/edit");
+    expect(svc.loadWorkout).toHaveBeenCalledWith({ tag: "client" }, "w-today");
+    expect(screen.queryByRole("heading", { name: "Edit land session" })).toBeNull();
+  });
+
+  it("sectionsMoveOnAtMidnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 16, 23, 59));
+      const router = createMemoryRouter([{ path: "/workouts/*", element: <WorkoutsPage clubId="c-1" /> }], { initialEntries: ["/workouts"] });
+      render(<RouterProvider router={router} />);
+      expect(await screen.findByRole("heading", { level: 2, name: "Today" })).toBeInTheDocument();
+      expect(titles("Today")).toEqual(["Today’s steady"]);
+      vi.setSystemTime(new Date(2026, 11, 17, 0, 1));
+      document.dispatchEvent(new Event("visibilitychange"));
+      await waitFor(() => expect(screen.queryByRole("heading", { level: 2, name: "Today" })).toBeNull());
+      expect(titles("Past")).toContain("Today’s steady");
+      expect(screen.queryByRole("link", { name: "Open notepad" })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

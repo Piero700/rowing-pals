@@ -28,8 +28,8 @@ function Where() {
 }
 async function open(path: string) {
   const router = createMemoryRouter(
-    [{ path: "/workouts/new", element: <><LandSessionEditor clubId="c-1" /><Where /></> },
-      { path: "/workouts/:id/edit", element: <><LandSessionEditor clubId="c-1" /><Where /></> },
+    [{ path: "/workouts/new", element: <><LandSessionEditor clubId="c-1" workoutId={null} /><Where /></> },
+      { path: "/workouts/:id/edit", element: <><LandSessionEditor clubId="c-1" workoutId="w-1" /><Where /></> },
       { path: "/workouts", element: <Where /> },
       { path: "/workouts/:id", element: <Where /> }],
     { initialEntries: [path] },
@@ -187,9 +187,16 @@ describe("the land session editor", () => {
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/workouts/w-1"));
   });
 
+  it("a failing read of the club's tests does not block the editor", async () => {
+    rowers.clubTests.mockRejectedValue(new Error("no club_tests"));
+    await open("/workouts/new?day=2026-12-16");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Test day" }));
+    expect(screen.getByRole("option", { name: "2k" })).toBeInTheDocument();
+  });
+
   it("a load that fails shows Try again", async () => {
     svc.loadWorkout.mockRejectedValueOnce(new Error("offline"));
-    const router = createMemoryRouter([{ path: "/workouts/:id/edit", element: <LandSessionEditor clubId="c-1" /> }], { initialEntries: ["/workouts/w-1/edit"] });
+    const router = createMemoryRouter([{ path: "/workouts/:id/edit", element: <LandSessionEditor clubId="c-1" workoutId="w-1" /> }], { initialEntries: ["/workouts/w-1/edit"] });
     render(<RouterProvider router={router} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("offline");
     svc.loadWorkout.mockResolvedValue({ id: "w-1", clubId: "c-1", title: "Steady", workoutDate: "2026-12-16", startTime: null });

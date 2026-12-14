@@ -1196,6 +1196,10 @@ Use a club that has rowers in at least two squads.
 9. **iPad.** Open the same page on the iPad held sideways, then upright.
    - [ ] Every button (**Set**, **Save**, **+ Add piece**, **Done**, **Delete**, the rate boxes and chips) is at least 44 px
      tall and nothing needs hovering.
+10. **Midnight (optional).** Leave **Workouts** open in a tab past midnight (or set the laptop's clock to 23:59, wait for
+    00:00, then switch to another tab and back).
+   - [ ] On coming back to the tab, yesterday's **Today** workout has moved under **Past** and has lost **Open notepad**,
+     and tomorrow's workout is now under **Today**.
 
 **Added beyond the iPhone / the board for 4.2: keep or drop?**
 - **Delete** is a red button on each card (the iPhone swipes the card), and Delete also sits on the workout's page.
