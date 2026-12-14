@@ -64,8 +64,6 @@ function AnnouncementsSection({ clubId, client, now: fixed }: { clubId: string; 
   );
 }
 
-/** Under the month: Announcements, Challenges and erg events, next week's
- * availability as one card that opens Who's available, and the races and events coming up. */
 /** Challenges and erg events on now and coming up (CalendarChallengesSection, CoachChallengesModel; decision 91), so a coach can
  * follow and change them: erg events first, soonest first, then challenges, soonest first. Extra on the Calendar: if they
  * can't be read, or there are none, the section is left out. */
@@ -128,6 +126,8 @@ function ChallengesSection({ clubId, client, now: fixed }: { clubId: string; cli
   );
 }
 
+/** Under the month: Announcements, Challenges and erg events, next week's availability as one card that opens Who's available,
+ * and the races and events coming up. */
 export function BelowMonth(
   { clubId, data, nextWeek, today, client, now }: { clubId: string; data: MonthData | null; nextWeek: NextWeekData | null; today: Date; client?: SupabaseClient; now?: Date },
 ) {

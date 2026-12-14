@@ -1935,7 +1935,7 @@ rower in the same staging club (**Rower**). Names below are examples.
    - [ ] A blue tag **Erg event · 2k**, the name in large type, the window (**Sat 7 Nov, 09:00–12:00**, or both days when it crosses
      midnight), and in bold **On until 12:00** (or **Starts Sat 12 Dec 09:00** / **Finished · post a piece rowed in it until 14:00** /
      **Finished Sat 7 Nov**).
-   - [ ] If you also row, a card **Row your 2k and post it** with **Log it with the + as usual. With a 2k as the main piece, the post screen
+   - [ ] If you also row, a card **Row your 2k and post it** with **Post it from the Rowing Pals app as usual. With a 2k as the main piece, the post screen
      offers “Count for Club 2k day”, on already.** A coach who does not row does not see it.
    - [ ] **Board** with **Fastest first** and, while nobody has posted, **No results yet.** (before it starts: **Results show here once
      rowers post their 2k.**). **Edit** is at the top right.
@@ -1951,10 +1951,10 @@ rower in the same staging club (**Rower**). Names below are examples.
    - [ ] A 2k posted outside the window (more than six hours after **Ends**), a private post, and a piece with no monitor photo do not
      appear (the board is the database's, as on the iPhone).
 5. **Edit.** Click **Edit** on the event's page.
-   - [ ] **Erg event** with **Save** greyed out until you change something; **Name**, the piece and the times are filled in; **Delete event**
-     is a red row at the foot. Change **Name** to **Club 2k day (rowed)**, then click **Calendar** in the sidebar instead of **Save**: a box asks
-     **Leave without saving?**. Cancel, then click **Save**: the event's page shows the new name. Press **Back**: you land on the
-     Club page, not on the editor.
+   - [ ] **Erg event** opens with **Name**, the piece and the times filled in, **Save** at the top right (enabled as soon as it opens,
+     as on the iPhone) and **Delete event** as a red row at the foot. Change **Name** to **Club 2k day (rowed)**, then click **Calendar** in
+     the sidebar instead of **Save**: a box asks **Leave without saving?**. Cancel, then click **Save**: the event's page shows the new
+     name. Press **Back**: you land on the Club page, not on the editor.
    - [ ] Open the event of a **Time** piece: **Time** is chosen and the time shows as **30:00**.
 6. **Lists.**
    - [ ] **Club** → **Challenges**: erg events sit in the same groups as challenges. Each is a card with **Erg event · 2k**, **On until
@@ -1975,8 +1975,11 @@ rower in the same staging club (**Rower**). Names below are examples.
 8. **Failures and the database's words.**
    - [ ] Wi-Fi off, open an event: **Couldn’t load the event.** with the reason and **Try again**, which works once Wi-Fi is on. Click **Set** or
      **Save** or **Delete** with Wi-Fi off: **Couldn’t save the event.** / **Couldn’t delete the event.** with the reason in red, and your edits stay.
-   - [ ] Sign in as a plain member (a coach who is not an owner or admin) and open an event: no **Edit**. The database refuses a save made
-     another way with **Only your club’s coaches, owner, co-owners and admins can set erg events.**
+   - [ ] Sign in as a rower who is not a coach: the event's page has no **Edit** (the database says they cannot set events). The database
+     refuses a save made another way with **Only your club’s coaches, owner, co-owners and admins can set erg events.**
+   - [ ] A coach who cannot set events (the database says no) and who somehow reaches an event's editor and clicks **Delete event** then
+     **Delete** sees nothing happen to the event and lands on the Club page, the same as on the iPhone (the database deletes nothing and
+     says nothing).
 9. **Look.** [ ] Dark and light, a laptop and an iPad (under 1,024 px): the cards, board rows and form are readable, every control is at
    least 44 px tall, and the numbers line up in the board.
 
@@ -1994,5 +1997,8 @@ rower in the same staging club (**Rower**). Names below are examples.
 - An event's page is a page with **Back** (as a challenge's is), and **Back** from an address opened cold goes to the Club page.
 - The window, **On until…** and **Starts…** lines use the browser's own clock and 24-hour times, like the iPhone's in en-GB.
 - Distances are always metres (**8,123m**); the iPhone follows its Rankings metres/km setting. Splits are always shown as splits (never watts).
-- The iPhone's hint under the Name/Starts/Ends notes uses a dash; the web page uses a colon in **A piece posted during it… can count:
-  the rower turns on…**.
+- Two iPhone dashes became colons on the web: **No challenges yet. Set one: a personal target, a club total or squad against squad, or an erg
+  event like a club 2k day.** and **A piece posted during it, or up to six hours after, can count: the rower turns on “Count for …” when posting.**
+- The card **Row your 2k and post it** says **Post it from the Rowing Pals app as usual.** where the iPhone says **Log it with the + as usual.**
+  (the web has no + to log with). Shown, as on the iPhone, only while the event is open for posting and only if you row; the iPhone hides
+  its second line after seven days of helper text, the web does not. (Keep or drop?)

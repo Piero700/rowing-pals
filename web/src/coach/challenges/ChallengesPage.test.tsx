@@ -37,6 +37,7 @@ function openFromTheList(path: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.history.replaceState(null, "");
   svc.loadChallenge.mockResolvedValue(target);
   svc.loadStandings.mockResolvedValue([
     { userId: "u-me", displayName: "Me", metres: 40_000, squadIds: [] },
@@ -220,6 +221,7 @@ describe("Change a challenge", () => {
   });
 
   it("backAfterEditingAChallengeLandsOnTheList", async () => {
+    window.history.replaceState({ idx: 1 }, "");
     openFromTheList("/challenges/ch-1");
     fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
     expect(await screen.findByRole("button", { name: "Save" })).toBeInTheDocument();
@@ -233,6 +235,7 @@ describe("Change a challenge", () => {
   });
 
   it("afterDeletingAChallengeBackNeverReturnsToIt", async () => {
+    window.history.replaceState({ idx: 1 }, "");
     openFromTheList("/challenges/ch-1");
     fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete challenge" }));
@@ -240,5 +243,13 @@ describe("Change a challenge", () => {
     // Deleting takes the coach to the list they came from; nothing left behind it is the deleted challenge.
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/club$/));
     expect(svc.deleteChallenge).toHaveBeenCalled();
+  });
+
+  it("deletingAChallengeOpenedFromAnAddressGoesToTheClubPage", async () => {
+    window.history.replaceState({ idx: 0 }, "");
+    open("/challenges/ch-1/edit");
+    fireEvent.click(await screen.findByRole("button", { name: "Delete challenge" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/club$/));
   });
 });

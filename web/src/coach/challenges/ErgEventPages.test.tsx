@@ -65,7 +65,7 @@ describe("Erg event", () => {
   it("aRowerIsToldHowToTakePartWhileItIsOpenAndACoachWhoDoesNotRowIsNot", async () => {
     open("/challenges/event/e-1");
     expect(await screen.findByText("Row your 2k and post it")).toBeInTheDocument();
-    expect(screen.getByText("Log it with the + as usual. With a 2k as the main piece, the post screen offers “Count for Club 2k day”, on already.")).toBeInTheDocument();
+    expect(screen.getByText("Post it from the Rowing Pals app as usual. With a 2k as the main piece, the post screen offers “Count for Club 2k day”, on already.")).toBeInTheDocument();
     cleanup();
     events.loadViewerIsRower.mockResolvedValue(false);
     open("/challenges/event/e-1");
@@ -104,7 +104,7 @@ describe("Erg event", () => {
     expect(screen.queryByRole("link", { name: "Edit" })).toBeNull();
   });
 
-  it("aFailedLoadOffersTryAgain", async () => {
+  it("aFailedLoadShowsTheReasonAndTryAgainLoadsIt", async () => {
     events.loadErgEvent.mockRejectedValueOnce(new Error("offline"));
     open("/challenges/event/e-1");
     expect(await screen.findByText("Couldn’t load the event. offline")).toBeInTheDocument();
@@ -235,14 +235,6 @@ describe("Change an erg event", () => {
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/club$/));
   });
 
-  it("deletingAnEventOpenedFromAnAddressGoesToTheClubPageNotOutOfTheApp", async () => {
-    // No page of ours behind this one: history.state carries no index.
-    open("/challenges/event/e-1/edit");
-    fireEvent.click(await screen.findByRole("button", { name: "Delete event" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/club$/));
-  });
-
   it("aDeleteTheDatabaseRefusesShowsItsMessage", async () => {
     events.deleteErgEvent.mockRejectedValue(new Error("nope"));
     open("/challenges/event/e-1/edit");
@@ -251,7 +243,29 @@ describe("Change an erg event", () => {
     expect(await screen.findByText("Couldn’t delete the event. nope")).toBeInTheDocument();
   });
 
-  it("backAfterEditingAnEventLandsOnTheList", async () => {
+  it("deletingWithHistoryGoesBackAPageAndWithoutItToTheClubPage", async () => {
+    window.history.replaceState({ idx: 1 }, "");
+    open("/challenges/event/e-1/edit", ["/club", "/challenges/event/e-1/edit"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete event" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/club$/));
+    cleanup();
+    // Opened cold: nothing of ours behind it, so it goes to the Club page and replaces itself.
+    window.history.replaceState({ idx: 0 }, "");
+    open("/challenges/event/e-1/edit");
+    fireEvent.click(await screen.findByRole("button", { name: "Delete event" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/club$/));
+  });
+
+  it("backOnTheEventsPageGoesBackAPageWhenThereIsOne", async () => {
+    window.history.replaceState({ idx: 1 }, "");
+    open("/challenges/event/e-1", ["/club", "/challenges/event/e-1"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/club$/));
+  });
+
+  it("savingReplacesTheEditorWithTheEventsPage", async () => {
     open("/challenges/event/e-1", ["/club", "/challenges/event/e-1"]);
     fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
     expect(await screen.findByRole("button", { name: "Save" })).toBeInTheDocument();

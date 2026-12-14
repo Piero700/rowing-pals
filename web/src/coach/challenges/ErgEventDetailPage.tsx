@@ -96,7 +96,7 @@ export function ErgEventDetailPage({ clubId, eventId, client, now: fixed }: { cl
       {viewerIsRower && isOpenForPosting(event, now) && (
         <div className="cd-card">
           <p className="ee-card-title num">{`Row your ${piece} and post it`}</p>
-          <p className="cal-note num">{`Log it with the + as usual. With a ${piece} as the main piece, the post screen offers “Count for ${event.title}”, on already.`}</p>
+          <p className="cal-note num">{`Post it from the Rowing Pals app as usual. With a ${piece} as the main piece, the post screen offers “Count for ${event.title}”, on already.`}</p>
         </div>
       )}
 
