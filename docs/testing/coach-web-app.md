@@ -249,14 +249,14 @@ There is no sign-out button until the Profile phase, so between each one use a p
 
 1. Click **Add** on a day's section (on **Needs you** it's top right).
    - [ ] A menu **Add to Fri 4 Dec** (the day's name) opens with eight rows, each with an icon, a bold name, a line
-     under it and a chevron: **Practice**, **Weights session**, **Mixed session**, **Announcement**, **Land session**, **Water session**,
+     under it and a chevron: **Practice**, **Weights session**, **Mixed session**, **Announcement** (new on the web: the iPhone has it in its "+" menu, not in the Calendar's Add), **Land session**, **Water session**,
      **Race or regatta**, **Other event**.
    - [ ] **Escape** or clicking outside closes it.
 2. Click **Practice**.
    - [ ] The editor opens (1.4) for that day. For **Weights session** and **Mixed session** the editor starts as a
      weights or mixed session (1.5). **Race or regatta** and **Other event** open the race editor (1.9).
-   - [ ] **Land session** and **Water session** go to Phase 4 and 2's pages: skip them here. **Announcement** opens a new
-     announcement (5.1).
+   - [ ] **Land session** and **Water session** go to Phase 4 and 2's pages: skip them here. **Announcement**, the eighth row and new on the web,
+     opens a new announcement (5.1).
 
 ### 1.4 Practice editor: a practice, new and edit
 
@@ -1514,6 +1514,8 @@ signed in as a rower in the same club (or the rower's own phone), with the app o
     - [ ] Text is readable, the megaphone tile is blue, ended cards are paler, and the button targets are at least 44 px tall.
 
 **Added beyond the iPhone for 5.1: keep or drop?**
+- An **Announcement** row in the Calendar's **Add** menu. The iPhone has it in the "+" menu, not in the Calendar's Add; the web has
+  no global "+", so it sits here.
 - Announcements has a page of its own in the sidebar (the iPhone lists them on the Calendar, which the web does too).
 - **Try again** after a failed load of the list or one announcement.
 - The list is paler for ended ones with the same line as the iPhone; a card you have open has a blue edge.
