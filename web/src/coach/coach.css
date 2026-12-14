@@ -7059,3 +7059,83 @@
 .coach-v2 .squad-coaches {
   margin-top: var(--space-3);
 }
+
+/* Club overview (decision 125, spec section 10): four cards, two across once the window is wide (PANEL_STACK_PX, 1200). */
+.coach-v2 .ov-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 1200px) {
+  .coach-v2 .ov-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.coach-v2 .ov-card {
+  padding: var(--space-2);
+  border: var(--hairline) solid var(--surface-line);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.coach-v2 .ov-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-subhead);
+}
+
+.coach-v2 .ov-period {
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  font-weight: var(--weight-medium);
+}
+
+.coach-v2 .ov-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coach-v2 .ov-rows + .ov-rows {
+  margin-top: var(--space-1);
+  border-top: var(--hairline) solid var(--surface-line);
+}
+
+.coach-v2 .ov-rows li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--row-height);
+}
+
+.coach-v2 .ov-name {
+  flex: 1 1 auto;
+}
+
+.coach-v2 .ov-num {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--row-height);
+  color: var(--accent-brand);
+  font-weight: var(--weight-medium);
+}
+
+.coach-v2 .ov-empty {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.coach-v2 .ov-flagged {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  min-height: var(--row-height);
+}

@@ -21,6 +21,7 @@ import { RowersPageV2 } from "../rowers/v2/RowersPageV2";
 import { NeedsYouProvider } from "../needs/NeedsYouContext";
 import { NeedsYouPage } from "../needs/NeedsYouPage";
 import { NeedsYouPageV2 } from "../needs/v2/NeedsYouPageV2";
+import { ClubOverviewPage } from "../overview/ClubOverviewPage";
 import { NotebookPage } from "../notepad/NotebookPage";
 import { NotebookRowerPage } from "../notepad/NotebookRowerPage";
 import { NotepadPage } from "../notepad/NotepadPage";
@@ -73,6 +74,7 @@ function CoachShellFrame({ name, clubName = null, clubId = null, onClubChanged, 
           {clubId && (
             <>
               <Route path="/" element={<ByVersion old={<NeedsYouPage />} new={<NeedsYouPageV2 clubId={clubId} />} />} />
+              {version === "new" && <Route path="/club-overview" element={<ClubOverviewPage clubId={clubId} />} />}
               <Route path="/calendar" element={<ByVersion old={<CalendarPage clubId={clubId} />} new={<CalendarPageV2 clubId={clubId} />} />} />
               <Route path="/calendar/practice/new" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />

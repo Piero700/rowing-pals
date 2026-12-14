@@ -15,6 +15,9 @@ export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: bo
   { to: "/club", label: "Club", icon: "club" },
 ];
 
+/** The new version's Club overview sits right under Needs you; the old version has no such page. */
+export const OVERVIEW_ITEM: (typeof NAV_ITEMS)[number] = { to: "/club-overview", label: "Club overview", icon: "overview" };
+
 /** The coach's side bar: full names when wide, icons only (names still read aloud) when narrow. */
 export function SideBar({ name, clubName, wide }: { name: string; clubName: string | null; wide: boolean }) {
   const open = useNeedsYou().open?.length ?? 0;
@@ -29,7 +32,7 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
           {clubName && <div className="coach-sidebar-subtitle">Coach · {clubName}</div>}
         </div>
       )}
-      {NAV_ITEMS.map((item) => (
+      {(isNew ? [NAV_ITEMS[0], OVERVIEW_ITEM, ...NAV_ITEMS.slice(1)] : NAV_ITEMS).map((item) => (
         <NavLink key={item.to} to={item.to} end={item.end} className={item.gapBefore ? "coach-nav coach-nav-gap" : "coach-nav"}>
           <NavIcon name={item.icon} />
           <span className={labelClass}>{item.label}</span>
