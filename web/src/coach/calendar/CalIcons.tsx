@@ -15,6 +15,7 @@ const PATHS: Record<string, ReactNode> = {
   share: (<><path d="M12 15V3M8 7l4-4 4 4" /><path d="M5 12v8h14v-8" /></>),
   peopleCheck: (<><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.5 2.7-6 6-6 1.5 0 2.8.5 3.8 1.4" /><path d="M14.5 18.5l2.5 2.5 4.5-5" /></>),
   pencil: <path d="M4 20l1-4L16 5l3 3L8 19z" />,
+  megaphone: (<><path d="M3 10v4h4l8 5V5l-8 5z" /><path d="M18 9a4 4 0 0 1 0 6" /></>),
 };
 
 export type CalIconName = keyof typeof PATHS;

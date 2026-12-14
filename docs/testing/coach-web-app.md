@@ -1430,3 +1430,85 @@ session** on. A second coach of the club on another laptop or phone helps for st
 **Added beyond the iPhone for Phase 4: keep or drop?**
 - The **Delete** button on each workout card in the Workouts list (the iPhone deletes from the workout's own page).
 - Everything listed under 4.3 and 4.4 above.
+
+## 5. Phase 5: announcements and the club
+
+### 5.1 Announcements
+
+You need the laptop (a window at least 1,024 px wide), the coach's iPhone signed in as the same coach, and a second iPhone
+signed in as a rower in the same club (or the rower's own phone), with the app open on its **Feed**.
+
+1. **The list.** On the laptop open rowingpals.com/coach and sign in. Click **Announcements** in the sidebar.
+   - [ ] The heading is **Announcements** with **+ New announcement** top right.
+   - [ ] Under it a line reads **N on rowers’ Feeds**, and each card shows a megaphone, the heading, and a line such as
+     **Sarah Lin · posted Fri 11 Dec · until Fri 18 Dec, 18:20**.
+   - [ ] Announcements that came off the Feed in the last two weeks are listed too, paler, with **ended Sat 5 Dec**. Ones
+     that ended longer ago are not listed.
+   - [ ] On the coach's iPhone, Calendar → **Announcements** lists the same ones with the same lines.
+2. **Post one, with an alert.** Click **+ New announcement**.
+   - [ ] The right-hand column shows **New announcement**, **Heading**, **The details**, **On the Feed for** (24 hours),
+     **Send an alert** (on) and **Post** top right, greyed out. There is no Delete.
+   - [ ] Under **On the Feed for** a line reads **Comes off the Feed** with tomorrow's day and the time now, and **It stays in
+     the Calendar.**
+   1. Click **Heading** and type **Kit order closes Friday**. Click **The details** and type **Sizes to Sam by Friday.**
+      The line under **Send an alert** reads **Rowers also get “New announcement: Kit order closes Friday”.**
+   2. Paste 81 letters into **Heading** (type one letter, copy it, paste it 81 times is slow: instead type a long sentence of
+      more than 80 characters).
+   - [ ] A red line reads **Keep the heading to 80 characters.** and **Post** is greyed out. Shorten the heading to
+     **Kit order closes Friday** again and it goes.
+   3. Click **Post**.
+   - [ ] The editor closes, the new announcement is first in the list, and **N on rowers’ Feeds** has gone up by one.
+   - [ ] On the rower's iPhone: an alert arrives, **New announcement: Kit order closes Friday**, and the **Feed** shows the
+     announcement card with that heading. Tap it: the details **Sizes to Sam by Friday.** show.
+3. **Post one without an alert, for 3 days.** Click **+ New announcement**, type the heading **Erg room closed Saturday**,
+   click **On the Feed for** and choose **3 days**, and click **Send an alert** to turn it off. Click **Post**.
+   - [ ] The line under the heading reads **until** three days from now, at the time you posted.
+   - [ ] On the rower's iPhone no alert arrives, but the announcement is on the Feed.
+4. **Until….** Click **+ New announcement**, type a heading, choose **Until…**.
+   - [ ] A new row **Until** appears with a date and time picker, starting at tomorrow, same time.
+   - [ ] Choose a time that has already gone: a red line reads **Choose a time in the future for it to come off the Feed.**
+     and **Post** is greyed out. Choose a time next week, 18:20, and click **Post**.
+   - [ ] The card reads **until** that day **18:20**, and on the coach's iPhone it shows the same day and time (the
+     browser's clock and the phone's are in the same time zone).
+5. **Edit one: no second alert.** Click the **Kit order closes Friday** card.
+   - [ ] The editor shows **Announcement**, a line **Sarah Lin · posted … · on rowers’ Feeds now**, its heading and details,
+     **On the Feed for** reading **Until…** with its own end, **Save** top right, and **Delete announcement** at the foot. There
+     is **no Send an alert** row.
+   1. Change the heading to **Kit order closes Saturday** and click **Save**.
+   - [ ] The editor closes and the list shows the new heading.
+   - [ ] On the rower's iPhone the **Feed** card shows the new heading and **no second alert arrives**.
+   - [ ] On the coach's iPhone, Calendar → Announcements → the same one: edit it there and save, and no alert arrives from that
+     either (the iPhone alerts only when you post).
+6. **Take one down early.** Click the **Erg room closed Saturday** card, then change **On the Feed for** to **24 hours** and
+   click **Save**.
+   - [ ] Its line now says **until** tomorrow at the current time (a quick pick counts from the moment you save).
+7. **Delete asks first.** Click a card, click **Delete announcement**.
+   - [ ] A box asks **Delete this announcement?** with **It comes off every rower’s Feed straight away.**, **Delete** and
+     **Cancel**. Click **Cancel**: nothing changes.
+   1. Click **Delete announcement** again and click **Delete**.
+   - [ ] The card goes from the list and **N on rowers’ Feeds** goes down by one.
+   - [ ] On the rower's iPhone, pull the **Feed** down to refresh: the announcement has gone.
+8. **Leaving with changes.** Open an announcement, type a letter into **Heading**, then click **Calendar** in the sidebar.
+   - [ ] A box asks **Leave without saving?** Click **Cancel**: you stay. Click Calendar again and **OK**: you leave.
+   - [ ] Type a letter into **Heading** and try to close the browser tab: the browser's own leave warning appears.
+9. **A page left open.** Post an announcement that ends in about 3 minutes (**Until…**, 3 minutes from now) and leave the
+   Announcements page open.
+   - [ ] After the time passes (within a minute) its card turns pale and reads **ended …** and **N on rowers’ Feeds** goes
+     down by one, without reloading.
+10. **Narrow window.** Make the window narrower than 1,024 px.
+    - [ ] The list is full width. Clicking a card opens its editor over the list with a **Back** button, and **+ New
+      announcement** does the same. After **Post**, **Save** or **Delete** you are back at the list.
+11. **Errors.** Switch the laptop's Wi-Fi off, click **Post** on a new announcement.
+    - [ ] A red line under the form reads **Couldn’t save the announcement.** with the reason, and the heading and details are
+      still there. Switch Wi-Fi on, click **Post** again: it posts.
+    - [ ] With Wi-Fi off, reload the page: it reads **Couldn’t load the announcements.** with **Try again**. Switch Wi-Fi on
+      and click **Try again**: the list appears.
+12. **Dark and light.** Look at the list and an editor in dark, then in light (the sidebar's **Light / Dark** control, or the
+    computer's setting).
+    - [ ] Text is readable, the megaphone tile is blue, ended cards are paler, and the button targets are at least 44 px tall.
+
+**Added beyond the iPhone for 5.1: keep or drop?**
+- Announcements has a page of its own in the sidebar (the iPhone lists them on the Calendar). The Calendar on the web still
+  says **Announcements will show here** under the month until a later task fills it.
+- **Try again** after a failed load of the list or one announcement.
+- The list is paler for ended ones with the same line as the iPhone; a card you have open has a blue edge.

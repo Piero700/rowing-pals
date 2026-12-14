@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes, useParams, useSearchParams } from "react-router-dom";
+import { AnnouncementsPage } from "../announcements/AnnouncementsPage";
 import { AttendancePage } from "../calendar/AttendancePage";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { EventEditor } from "../calendar/EventEditor";
@@ -64,7 +65,7 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
       <SideBar name={name} clubName={clubName} wide={wide} />
       <main className="coach-main">
         <Routes>
-          {SCREENS.filter((s) => !(clubId && (s.path === "/" || s.path === "/calendar" || s.path === "/club" || s.path === "/boats" || s.path === "/rowers" || s.path === "/compare" || s.path === "/workouts" || s.path === "/notepad"))).map((s) => (
+          {SCREENS.filter((s) => !(clubId && (s.path === "/" || s.path === "/calendar" || s.path === "/club" || s.path === "/boats" || s.path === "/rowers" || s.path === "/compare" || s.path === "/workouts" || s.path === "/notepad" || s.path === "/announcements"))).map((s) => (
             <Route key={s.path} path={s.path} element={<Placeholder title={s.title} />} />
           ))}
           {clubId && (
@@ -83,6 +84,7 @@ export function CoachShell({ name, clubName = null, clubId = null }: { name: str
               <Route path="/workouts/*" element={<WorkoutsPage clubId={clubId} clubName={clubName} />} />
               <Route path="/rowers/*" element={<RowersPage clubId={clubId} clubName={clubName} />} />
               <Route path="/compare" element={<ComparePage clubId={clubId} />} />
+              <Route path="/announcements/*" element={<AnnouncementsPage clubId={clubId} />} />
               <Route path="/notepad" element={<NotepadRoute clubId={clubId} />} />
               <Route path="/notepad/notebook" element={<NotebookPage clubId={clubId} />} />
               <Route path="/notepad/notebook/rower/:id" element={<NotebookRowerRoute clubId={clubId} />} />

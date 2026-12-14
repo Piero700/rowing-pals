@@ -6127,3 +6127,20 @@ a {
   min-width: var(--np-num-column);
   text-align: right;
 }
+
+/* Coach web app: Announcements (Task 5.1) */
+.an-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.an-ended {
+  opacity: var(--cal-past-opacity);
+}
+
+.an-selected {
+  border-color: var(--accent-brand);
+}
