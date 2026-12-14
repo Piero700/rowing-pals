@@ -218,12 +218,19 @@ async function workoutsOf(client: SupabaseClient, clubId: string, first: string,
     client.from("coach_workouts").select("*, coach_workout_targets(squad_id, user_id)").eq("club_id", clubId)
       .gte("workout_date", first).lte("workout_date", last)
       .order("workout_date").order("id").range(a, b) as unknown as Rows);
-  return rows.map((r) => ({
-    id: str(r, "id"), clubId: str(r, "club_id"), title: str(r, "title"), workoutDate: str(r, "workout_date"),
-    startTime: optStr(r.start_time), zone: optStr(r.zone), testKey: optStr(r.test_key),
-    pieces: decodePieces(r.pieces), audience: decodeAudience(r.audience),
-    squadIds: ((r.coach_workout_targets as Json[] | null) ?? []).map((t) => optStr(t.squad_id)).filter((id): id is string => id !== null),
-  }));
+  return rows.map(decodeWorkout);
+}
+
+/** A `coach_workouts` row with its `coach_workout_targets`, as `CoachWorkout`'s decoder reads it. */
+export function decodeWorkout(r: Json): CoachWorkout {
+  const targets = (r.coach_workout_targets as Json[] | null) ?? [];
+  const ids = (key: string) => targets.map((t) => optStr(t[key])).filter((id): id is string => id !== null);
+  return {
+    id: str(r, "id"), clubId: str(r, "club_id"), createdBy: optStr(r.created_by), title: str(r, "title"),
+    workoutDate: str(r, "workout_date"), startTime: optStr(r.start_time), description: optStr(r.description),
+    zone: optStr(r.zone), testKey: optStr(r.test_key), pieces: decodePieces(r.pieces), audience: decodeAudience(r.audience),
+    squadIds: ids("squad_id"), rowerIds: ids("user_id"),
+  };
 }
 
 const optInt = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);

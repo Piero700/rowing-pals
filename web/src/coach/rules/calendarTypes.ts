@@ -85,11 +85,15 @@ export type WorkoutAudience = "club" | "squads" | "rowers";
 export interface CoachWorkout {
   id: string;
   clubId: string;
+  /** Who set it; null when not read or the coach has gone. */
+  createdBy?: string | null;
   title: string;
   /** "YYYY-MM-DD". */
   workoutDate: string;
   /** "HH:mm" or "HH:mm:ss". */
   startTime: string | null;
+  /** The coach's notes for rowers. */
+  description?: string | null;
   /** The target zone ("UT2" … "AN"), when it was read. */
   zone?: string | null;
   /** A standard test's key ("2k") or a club test's on a test day. */
@@ -99,6 +103,8 @@ export interface CoachWorkout {
   audience?: WorkoutAudience;
   /** The squads chosen, when the audience is squads. */
   squadIds?: string[];
+  /** The rowers chosen, when the audience is rowers. */
+  rowerIds?: string[];
 }
 
 export interface ClubEvent {

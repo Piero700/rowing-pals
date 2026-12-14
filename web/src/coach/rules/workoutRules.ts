@@ -1,5 +1,9 @@
-// The parts of Core/Services/WorkoutRules.swift ported so far: how a land session's pieces read as text (the share
-// picture) and which linked pieces count as which rep (Compare's Pieces). The workouts task completes the port.
+// Port of Core/Services/WorkoutRules.swift (decisions 39, 49-51, 57): the arithmetic behind set workouts, free of the
+// network: which linked pieces count as which rep, done / partly / not yet / absent, each rower's target split, the
+// wording the cards share and the days. Also the bits of WorkoutsText, WorkoutService.statuses, NewWorkoutViewModel
+// (the title written from the pieces), DraftSegment (any two of distance, time and split) and PaceDisplay (watts)
+// that Rowing PalsTests/WorkoutRulesTests.swift covers.
+import { tierNamed, zoneTargetSplit, type TierName } from "../../paceEngine";
 import { dayLabel, parseDay } from "./calendarRules";
 import type { CoachWorkout, WorkoutPiece } from "./calendarTypes";
 
@@ -151,4 +155,174 @@ export function status(
   const total = totalReps(pieces);
   const completed = rowedReps(pieces, segments).filter((r) => r !== null).length;
   return completed >= total ? { kind: "done" } : { kind: "partly", completed, total };
+}
+
+// MARK: - Statuses of a workout's audience (WorkoutService.statuses)
+
+/** One session linked to a workout, with its pieces (WorkoutService.LinkedSession). */
+export interface WorkoutLinkedSession {
+  userId: string;
+  workoutId: string;
+  segments: readonly LinkedSegment[];
+}
+
+/** Each rower's status on a workout, from its audience and linked sessions; anyone without a linked session once its day
+ *  is over is absent (decision 57). `today` is the viewer's own "YYYY-MM-DD". */
+export function statuses(
+  workout: Pick<CoachWorkout, "id" | "workoutDate"> & { pieces?: readonly WorkoutPiece[] },
+  audience: Iterable<string>, sessions: readonly WorkoutLinkedSession[], today: string,
+): Map<string, WorkoutStatus> {
+  const over = isOver(workout, today);
+  const result = new Map<string, WorkoutStatus>();
+  for (const rower of audience) {
+    const mine = sessions.filter((s) => s.workoutId === workout.id && s.userId === rower);
+    result.set(rower, status(workout.pieces ?? [], mine.flatMap((s) => s.segments), mine.length > 0, over));
+  }
+  return result;
+}
+
+// MARK: - Targets (decision 51)
+
+/** The zone a workout is rowed in: its own, AN on a test day, UT2 when none was chosen. */
+export function zone(workout: Pick<CoachWorkout, "testKey" | "zone">): TierName {
+  if (isTestDay(workout)) return "AN";
+  const named = workout.zone;
+  return named === "AN" || named === "TR" || named === "AT" || named === "UT1" || named === "UT2" ? named : "UT2";
+}
+
+/** A workout set for a test (a standard test's key or "club:<id>"). */
+export const isTestDay = (workout: Pick<CoachWorkout, "testKey">): boolean => workout.testKey != null;
+
+/** The split a rower should hold on `piece`: the coach's own if set, else the rower's from the Pace Engine, their predicted
+ *  2k split taken to this zone and distance (decision 51; "Auto" in the editor). Null without either. A time piece's
+ *  distance is found from the split itself. `twoKSplitSeconds` is a rower's showable predicted 2k split, null without. */
+export function targetSplitMs(piece: WorkoutPiece, zoneName: TierName, twoKSplitSeconds: number | null): number | null {
+  if (piece.splitMs !== null) return piece.splitMs;
+  if (twoKSplitSeconds === null || !(twoKSplitSeconds > 0)) return null;
+  let seconds: number;
+  if (piece.kind === "distance") {
+    seconds = zoneTargetSplit(twoKSplitSeconds, zoneName, piece.value);
+  } else {
+    const pieceSeconds = piece.value / 1000;
+    let split = twoKSplitSeconds + tierNamed(zoneName).offset;
+    for (let i = 0; i < 3; i++) split = zoneTargetSplit(twoKSplitSeconds, zoneName, (pieceSeconds * 500) / split);
+    seconds = split;
+  }
+  return Math.round(seconds * 10) * 100;
+}
+
+/** "−0.2" (faster) or "+0.4" (slower), seconds per 500m. */
+export function deltaText(rowedMs: number, targetMs: number): string {
+  const tenths = Math.round((rowedMs - targetMs) / 100);
+  const abs = Math.abs(tenths);
+  return `${tenths < 0 ? "−" : "+"}${Math.trunc(abs / 10)}.${abs % 10}`;
+}
+
+// MARK: - More wording
+
+/** "Rest 5:00 · rate 26–28 · split 1:42", or null with none of them. */
+export function pieceDetail(piece: WorkoutPiece): string | null {
+  const parts: string[] = [];
+  if (piece.restMs !== null && piece.restMs > 0) parts.push(`rest ${clock(piece.restMs)}`);
+  const rate = pieceRateText(piece);
+  if (rate !== null) parts.push(`rate ${rate}`);
+  if (piece.splitMs !== null) parts.push(`split ${splitText(piece.splitMs)}`);
+  if (parts.length === 0) return null;
+  const text = parts.join(" · ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "1:42.0": always to the tenth, for comparing rowed splits. */
+export function splitTenthsText(ms: number): string {
+  const tenths = Math.round(ms / 100);
+  return `${Math.floor(tenths / 600)}:${pad(Math.floor((tenths % 600) / 10))}.${tenths % 10}`;
+}
+
+/** Who a workout is for (WorkoutsText.audience): "Whole club", the squads or up to two names, then "N and k more". */
+export function audienceText(
+  workout: Pick<CoachWorkout, "audience" | "squadIds" | "rowerIds" | "testKey">,
+  squads: Readonly<Record<string, string>>, names: Readonly<Record<string, string>>,
+): string {
+  const sorted = (ids: readonly string[] | undefined, by: Readonly<Record<string, string>>) =>
+    (ids ?? []).map((id) => by[id]).filter((n): n is string => n !== undefined).sort(compareText);
+  let who: string;
+  switch (workout.audience ?? "club") {
+    case "club":
+      who = "Whole club";
+      break;
+    case "squads": {
+      const chosen = sorted(workout.squadIds, squads);
+      who = chosen.length === 0 ? "Squads" : chosen.join(", ");
+      break;
+    }
+    case "rowers": {
+      const chosen = sorted(workout.rowerIds, names);
+      if (chosen.length === 0) who = "Rowers";
+      else if (chosen.length <= 2) who = chosen.join(" and ");
+      else who = `${chosen[0]} and ${chosen.length - 1} more`;
+      break;
+    }
+  }
+  return isTestDay(workout) ? `${who} · test day` : who;
+}
+
+/** Swift's `String <` on plain names: by code unit. */
+const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+// MARK: - Days and sections
+
+export type WorkoutSection = "today" | "upcoming" | "past";
+
+/** Whether the workout's day has gone: it can't be logged any more, and anyone without a linked session is absent
+ *  (decision 57). `today` is the viewer's own "YYYY-MM-DD". */
+export const isOver = (workout: Pick<CoachWorkout, "workoutDate">, today: string): boolean => workout.workoutDate < today;
+
+/** Which of the Workouts page's three lists a workout is in. */
+export function section(workout: Pick<CoachWorkout, "workoutDate">, today: string): WorkoutSection {
+  if (workout.workoutDate === today) return "today";
+  return workout.workoutDate > today ? "upcoming" : "past";
+}
+
+// MARK: - The title written from the pieces (NewWorkoutViewModel)
+
+/** The title written from the pieces ("4 × 500m"), or from the test on a test day with no pieces ("2k test"). */
+export function autoTitle(pieces: readonly WorkoutPiece[], test: { label: string } | null = null): string {
+  if (test !== null && pieces.length === 0) return `${test.label} test`;
+  return piecesSummary(pieces as WorkoutPiece[]) ?? "";
+}
+
+/** The title that's saved: the coach's own, else the one written from the pieces. */
+export function savedTitle(customTitle: string, auto: string): string {
+  const typed = customTitle.trim();
+  return typed === "" ? auto : typed;
+}
+
+/** The custom title an edit starts with: a title that's just the pieces' own words stays written from them. */
+export const customTitleOf = (workout: Pick<CoachWorkout, "title" | "pieces">): string =>
+  workout.title === piecesSummary([...(workout.pieces ?? [])]) ? "" : workout.title;
+
+// MARK: - Any two of distance, time and split (decision 58; DraftSegment, PaceDisplay)
+
+/** The time a split takes over a distance, to the tenth of a second: 1:45.0 over 2,000 m is 7:00.0. */
+export function draftTimeMs(splitMs: number, distanceM: number): number {
+  if (!(splitMs > 0) || !(distanceM > 0)) return 0;
+  return Math.round((splitMs * distanceM) / 500 / 100) * 100;
+}
+
+/** The whole metres a split covers in a time: 2:00.0 for 30:00 is 7,500 m. */
+export function draftDistanceM(timeMs: number, splitMs: number): number {
+  if (!(timeMs > 0) || !(splitMs > 0)) return 0;
+  return Math.round((timeMs / splitMs) * 500);
+}
+
+/** Watts for a split, Concept2's `watts = 2.80 / pace³` (pace in seconds per metre). */
+export function watts(splitMs: number): number {
+  if (!(splitMs > 0)) return 0;
+  return Math.round(2.8 / Math.pow(splitMs / 1000 / 500, 3));
+}
+
+/** The split for typed watts, the same formula turned round, to the tenth of a second; null for no watts. */
+export function splitMsOfWatts(w: number): number | null {
+  if (!(w > 0)) return null;
+  return Math.round(Math.pow(2.8 / w, 1 / 3) * 500 * 10) * 100;
 }

@@ -143,10 +143,10 @@ export interface AttendanceReads {
   linked: LinkedSession[];
 }
 
-const linkedColumns = "id, user_id, workout_id, session_date, segments(position, label, distance_m, time_ms, split_ms, rate, rep_distance_m)";
+export const linkedColumns = "id, user_id, workout_id, session_date, segments(position, label, distance_m, time_ms, split_ms, rate, rep_distance_m)";
 
 /** A segment as WorkoutService.linkedSessions reads it: a missing split worked out from the time and distance. */
-function linkedSegment(sessionDate: string, s: Json): LinkedSegment {
+export function linkedSegment(sessionDate: string, s: Json): LinkedSegment {
   const distanceM = typeof s.distance_m === "number" ? s.distance_m : 0;
   const timeMs = typeof s.time_ms === "number" ? s.time_ms : 0;
   const splitMs = typeof s.split_ms === "number" ? s.split_ms : distanceM > 0 ? Math.trunc(timeMs / (distanceM / 500)) : 0;
