@@ -22,10 +22,12 @@ function Where() {
   const l = useLocation();
   return <div data-testid="where">{l.pathname + l.search}</div>;
 }
+let lastRouter: ReturnType<typeof createMemoryRouter>;
 function mount(props: Partial<WaterSessionPageProps> = {}) {
   const router = createMemoryRouter([
     { path: "*", element: <><WaterSessionPage clubId="c-1" sessionId={null} {...props} /><Where /><Link to="/elsewhere">Elsewhere</Link></> },
   ], { initialEntries: ["/boats/x"] });
+  lastRouter = router;
   return render(<RouterProvider router={router} />);
 }
 async function ready() {
@@ -341,6 +343,53 @@ describe("an existing water session", () => {
       await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/elsewhere"));
       expect(svc.saveWaterSession).not.toHaveBeenCalled();
       expect(confirm).not.toHaveBeenCalled();
+      confirm.mockRestore();
+    });
+  });
+
+  describe("leaving a new session", () => {
+    const leave = () => fireEvent.click(screen.getByRole("link", { name: "Elsewhere" }));
+    // The page's own address moves to the new session, as BoatsPage does.
+    const mountNew = () => {
+      mount({ onCreated: (id) => void lastRouter.navigate(`/boats/session/${id}`, { replace: true }) });
+    };
+
+    it("aSuccessfulSaveEndsOnTheClickedPage", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const confirm = vi.spyOn(window, "confirm");
+      mountNew();
+      await ready();
+      type("Title", "Long row");
+      leave();
+      await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/elsewhere"));
+      expect(svc.saveWaterSession).toHaveBeenCalledTimes(1);
+      expect(confirm).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+      error.mockRestore();
+      confirm.mockRestore();
+    });
+
+    it("aFailedSaveThenLeaveAnywayEndsOnTheClickedPage", async () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      svc.saveWaterSession.mockRejectedValue(new Error("offline"));
+      mountNew();
+      await ready();
+      type("Title", "Long row");
+      leave();
+      await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/elsewhere"));
+      expect(confirm).toHaveBeenCalledWith("Couldn’t save: offline. Leave anyway?");
+      confirm.mockRestore();
+    });
+
+    it("aFailedSaveThenCancelStays", async () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+      svc.saveWaterSession.mockRejectedValue(new Error("offline"));
+      mountNew();
+      await ready();
+      type("Title", "Long row");
+      leave();
+      await waitFor(() => expect(confirm).toHaveBeenCalled());
+      expect(screen.getByTestId("where")).toHaveTextContent("/boats/x");
       confirm.mockRestore();
     });
   });

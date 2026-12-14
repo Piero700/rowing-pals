@@ -3,7 +3,7 @@
 // the page with the message showing. Closing or reloading the tab can't wait, so the browser's own leave warning shows
 // while there is anything unsaved. (The same shape as the notepad's useNotepadLeave.)
 import { useEffect, useRef } from "react";
-import { useBlocker } from "react-router-dom";
+import { useBlocker, useNavigate } from "react-router-dom";
 import { couldntSave } from "../notepad/useNotepadLeave";
 
 interface Leavable {
@@ -27,7 +27,10 @@ export function useWaterSessionLeave(s: Leavable): void {
     return () => window.removeEventListener("beforeunload", warn);
   }, [s.hasUnsavedChanges]);
 
+  const navigate = useNavigate();
   const blocker = useBlocker(() => current.current.isDirty());
+  const latest = useRef(blocker);
+  latest.current = blocker;
   const handling = useRef(false);
   useEffect(() => {
     if (blocker.state !== "blocked") {
@@ -36,10 +39,25 @@ export function useWaterSessionLeave(s: Leavable): void {
     }
     if (handling.current) return;
     handling.current = true;
+    const target = blocker.location;
     void (async () => {
-      const reason = await current.current.saveBeforeLeaving();
-      if (reason === null || window.confirm(couldntSave(reason))) blocker.proceed();
-      else blocker.reset();
+      try {
+        const reason = await current.current.saveBeforeLeaving();
+        const go = reason === null || window.confirm(couldntSave(reason));
+        const now = latest.current;
+        if (now.state === "blocked") {
+          if (go) now.proceed();
+          else now.reset();
+        } else if (go) {
+          // Saving a new session moved the address to it, which cleared the block: go where they clicked.
+          navigate({ pathname: target.pathname, search: target.search, hash: target.hash });
+        }
+      } catch (e) {
+        console.error("Leaving the water session failed.", e);
+        if (latest.current.state === "blocked") latest.current.reset();
+      } finally {
+        handling.current = false;
+      }
     })();
-  }, [blocker]);
+  }, [blocker, navigate]);
 }
