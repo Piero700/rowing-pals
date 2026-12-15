@@ -49,6 +49,10 @@ export function canShareFiles(filename = "rowing-pals.png"): boolean {
   }
 }
 
+/** Whether Share leads: on a phone or tablet. On a laptop Copy picture does, to paste into WhatsApp, even where the browser
+ * can share files (Safari and Chrome on a Mac). */
+export const sharesByTouch = (): boolean => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
+
 /** Whether this browser can put a picture on the clipboard. */
 export function canCopyPicture(): boolean {
   return typeof ClipboardItem !== "undefined" && typeof navigator !== "undefined" && typeof navigator.clipboard?.write === "function";

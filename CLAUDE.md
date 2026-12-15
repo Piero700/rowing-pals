@@ -137,6 +137,9 @@ Naming drift across sessions is expensive. These are the terms:
 - **erg** — the machine. Never "rowing machine" in code.
 - **novice / senior** — experience level in UK university rowing, not age. A novice is in
   their first season.
+- **On the web (decision 129)**: a session rowers answer for is a **session**, on the water an **outing**, on the erg an
+  **erg session**, in the gym a **gym session**; crews are **published**. Never "practice", "workout" or "land session" in
+  web copy (code names stay). **Answered** = every session asked about that week; **attendance** = register marks only.
 - **UI copy uses UK English**: metres, not meters. Code identifiers stay `distance_m`.
   Session and post distances always show in metres; only leaderboard totals have a
   metres/km toggle (display only — storage stays whole metres).
@@ -181,6 +184,11 @@ After any change:
 3. Never report a task complete on the basis that the code looks right.
 
 ## Current focus
+
+**On `main` (2026-12-15): the web review, Phase 1** (decision 129), for the coach web app and `/go`: the app's icons, one set
+of words, coaches out of the counts, registers to take, race answers, 44 px touch sizes, one focus ring, offline answers.
+No migration and no iPhone change. Checklist `docs/testing/web-review-phase-1.md` (not yet run by the user). Phases 2 and 3
+are in `docs/reviews/2026-12-15-web-review/` and not started. Earlier:
 
 **On `main` (2026-12-15): one version of each web page, in the cool greys** (decision 128). The coach web app and `/go` have
 the dense, Linear-style look (decisions 126, 127) at their usual addresses: the Old pages, the New version and Colours A / B

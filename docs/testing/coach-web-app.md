@@ -8,6 +8,10 @@ has its section here. Section 0 is the setup (Redirect URL, signing in) and Phas
 needed: everything here runs in a browser on a laptop or an iPad. The data is the **staging** data, the same as the
 phone.
 
+**Changed since by decision 129 (2026-12-15).** Where the two disagree, `docs/testing/web-review-phase-1.md` wins: the home is
+**This week** (not Needs you), practices are sessions, workouts are erg sessions, water sessions are outings, and the ✓ /
+**Done today** / **Undo** steps are gone, so skip them.
+
 **What you need**
 
 - A laptop with Chrome or Safari, and an iPad if you have one.

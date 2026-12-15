@@ -14,7 +14,7 @@ const svc = vi.hoisted(() => ({ loadWorkout: vi.fn(), workoutAudiences: vi.fn(),
 vi.mock("./workoutService", async (importActual) => ({ ...(await importActual<typeof import("./workoutService")>()), ...svc }));
 const roster = vi.hoisted(() => ({ loadRosterData: vi.fn() }));
 vi.mock("../predictions/rosterData", async (importActual) => ({ ...(await importActual<typeof import("../predictions/rosterData")>()), ...roster }));
-const pic = vi.hoisted(() => ({ svgToPng: vi.fn(), sharePicture: vi.fn(), canShareFiles: vi.fn(), canCopyPicture: vi.fn() }));
+const pic = vi.hoisted(() => ({ svgToPng: vi.fn(), sharePicture: vi.fn(), canShareFiles: vi.fn(), canCopyPicture: vi.fn(), sharesByTouch: vi.fn() }));
 vi.mock("../share/sharePicture", async (importActual) => ({ ...(await importActual<typeof import("../share/sharePicture")>()), ...pic }));
 
 const NOW = new Date(2026, 11, 16, 9, 0);

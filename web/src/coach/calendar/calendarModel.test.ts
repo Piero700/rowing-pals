@@ -114,7 +114,7 @@ describe("the day’s text", () => {
       audiences: { [a.id]: new Set(["u1", "u2", "u3"]), [b.id]: new Set(["u1", "u2"]) },
       responses: { [a.id]: [answer(a, "u1", "going"), answer(a, "u2", "going")], [b.id]: [answer(b, "u1", "going"), answer(b, "u3", "cant")] },
     };
-    expect(Model.nextWeekSummary(next)).toBe("3 of 3 rowers have answered. Thu 17:00 Erg: 1 available.");
+    expect(Model.nextWeekSummary(next)).toBe("1 of 3 rowers have answered every session. Thu 17:00 Erg: 1 available.");
     expect(Model.nextWeekSummary({ practices: [], audiences: {}, responses: {} })).toBeNull();
   });
 });

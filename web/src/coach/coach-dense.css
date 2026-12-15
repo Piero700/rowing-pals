@@ -1766,6 +1766,7 @@
 }
 
 .coach-v2 .reg-page .av-avatar {
+  flex: 0 0 var(--d-avatar);
   width: var(--d-avatar);
   height: var(--d-avatar);
   font-size: var(--d-text-tiny);
@@ -3631,7 +3632,7 @@
   .coach-v2 {
     --d-hit: 44px;
     --d-btn: 44px;
-    --d-chip: 44px;
+    --d-chip: 46px; /* its border leaves 44 px to tap */
     --d-row: 44px;
     --d-side-row: 44px;
     --d-prop-row: 44px;
@@ -3641,6 +3642,6 @@
   }
 
   .coach-v2 :is(.pe-segment, .cal-segment-button, .cmp-seg, .rp-tab, .cb-types .pe-chip, .ct-kind .cal-pill-button) {
-    min-height: var(--d-btn);
+    min-height: var(--d-btn) !important;
   }
 }

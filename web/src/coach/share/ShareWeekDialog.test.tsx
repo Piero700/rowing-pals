@@ -120,6 +120,19 @@ describe("ShareWeekDialog", () => {
     expect(buttons).toEqual(["Close", "Copy picture", "Download picture"]);
   });
 
+  it.each([
+    ["aMacThatCanShareStillCopiesFirst", false, ["Close", "Copy picture", "Share", "Download picture"]],
+    ["anIPadSharesFirst", true, ["Close", "Share", "Copy picture", "Download picture"]],
+  ])("%s", async (_name, coarse, expected) => {
+    Object.assign(navigator, { share: vi.fn(), canShare: vi.fn(() => true), clipboard: { write: vi.fn() } });
+    vi.stubGlobal("ClipboardItem", vi.fn());
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: coarse && query.includes("coarse"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    open();
+    await ready();
+    expect(within(screen.getByRole("dialog")).getAllByRole("button").map((b) => b.textContent)).toEqual(expected);
+    expect(screen.queryByText("Paste it into your WhatsApp group.") === null).toBe(coarse);
+  });
+
   it("aFailedLoadShowsTheErrorAndRetries", async () => {
     loadShareWeeks.mockRejectedValueOnce(new Error("offline"));
     open();

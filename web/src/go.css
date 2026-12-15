@@ -342,6 +342,11 @@
   outline-offset: calc(-1 * var(--g-ring));
 }
 
+/* The links keep their width; only the club's name shrinks. */
+.go .go-header .go-quiet {
+  flex: none;
+}
+
 /* ---- The club's name after "Your week": it gives way to the links, and ends in an ellipsis ---- */
 .go .go-club {
   flex: 0 1 auto;

@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useDialog } from "../shared/useDialog";
 import type { ShareCardRow } from "../rules/shareCardRules";
 import { link } from "../rules/shareCardRules";
-import { canCopyPicture, canShareFiles, sharePicture, svgToPng, type HowToShare } from "./sharePicture";
+import { canCopyPicture, canShareFiles, sharePicture, sharesByTouch, svgToPng, type HowToShare } from "./sharePicture";
 import { card } from "./shareCardTokens";
 import { ShareWeekCard } from "./ShareWeekCard";
 
@@ -64,6 +64,10 @@ export function SharePictureDialog({
 
   const canShare = canShareFiles(filename);
   const canCopy = canCopyPicture();
+  const shareLeads = canShare && (!canCopy || sharesByTouch());
+  const share = canShare && (
+    <button type="button" className={shareLeads ? "share-primary" : "pe-dialog-button"} disabled={!png || busy} onClick={() => run("share")}>Share</button>
+  );
   return (
     <div className="pe-scrim">
       <div ref={root} className="pe-dialog share-dialog" role="dialog" aria-modal="true" aria-labelledby={heading}>
@@ -78,11 +82,12 @@ export function SharePictureDialog({
               <ShareWeekCard ref={svg} heading={picture.heading} subheading={picture.subheading} rows={picture.rows} />
             </div>
             <div className="share-buttons">
-              {canShare && <button type="button" className="share-primary" disabled={!png || busy} onClick={() => run("share")}>Share</button>}
-              {canCopy && <button type="button" className={canShare ? "pe-dialog-button" : "share-primary"} disabled={!png || busy} onClick={() => run("copy")}>Copy picture</button>}
+              {shareLeads && share}
+              {canCopy && <button type="button" className={shareLeads ? "pe-dialog-button" : "share-primary"} disabled={!png || busy} onClick={() => run("copy")}>Copy picture</button>}
+              {!shareLeads && share}
               <button type="button" className="pe-dialog-button" disabled={!png || busy} onClick={() => run("download")}>Download picture</button>
             </div>
-            {!canShare && canCopy && <p className="cal-note">Paste it into your WhatsApp group.</p>}
+            {!shareLeads && canCopy && <p className="cal-note">Paste it into your WhatsApp group.</p>}
             <p className="cal-note">Rowers answer at <a href={link} target="_blank" rel="noopener noreferrer">{link.replace(/^https?:\/\//, "")}</a></p>
           </>
         )}

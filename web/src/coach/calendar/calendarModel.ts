@@ -106,19 +106,23 @@ export const upcomingEvents = (m: MonthData, today: Date): CalendarEvent[] =>
 export const isAwayFromToday = (selected: Date, today: Date, startsOn: MonthData["weekStartsOn"]): boolean =>
   weekStart(selected, startsOn).getTime() !== weekStart(today, startsOn).getTime();
 
-/** "21 of 27 rowers have answered. Tue 06:30 Water: 11 available." — or null with nothing next week. */
+/** "21 of 27 rowers have answered every session. Tue 06:30 Water: 11 available." — or null with nothing next week. */
 export function nextWeekSummary(next: NextWeekData): string | null {
   const open = next.practices.filter((p) => !p.cancelled);
   if (open.length === 0) return null;
   const everyone = new Set<string>();
-  const answered = new Set<string>();
+  // Answered means every session asked about, as on the home and Who's available (decision 129).
+  const missing = new Set<string>();
   for (const p of open) {
-    for (const u of next.audiences[p.id] ?? []) everyone.add(u);
-    for (const r of next.responses[p.id] ?? []) if (r.answer !== null) answered.add(r.userId);
+    const said = new Set((next.responses[p.id] ?? []).filter((r) => r.answer !== null).map((r) => r.userId));
+    for (const u of next.audiences[p.id] ?? []) {
+      everyone.add(u);
+      if (!said.has(u)) missing.add(u);
+    }
   }
   const available = (p: Practice) => practiceCounts(next.audiences[p.id] ?? new Set(), next.responses[p.id] ?? []).available;
   const lowest = open.reduce((best, p) => (available(p) < available(best) ? p : best));
   const day = weekdayShort(lowest.startsAt);
   const when = `${day.charAt(0)}${day.slice(1).toLowerCase()} ${time(lowest.startsAt)}`;
-  return `${answered.size} of ${everyone.size} rower${everyone.size === 1 ? "" : "s"} have answered. ${when} ${lowest.title ?? "Session"}: ${available(lowest)} available.`;
+  return `${everyone.size - missing.size} of ${everyone.size} rower${everyone.size === 1 ? "" : "s"} have answered every session. ${when} ${lowest.title ?? "Session"}: ${available(lowest)} available.`;
 }

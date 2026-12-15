@@ -101,6 +101,8 @@ export function MonthCard({ data, month, selected, today, onSelect, onMonth, ses
         <span className="cal-key-item"><span className="cal-dot" />Session</span>
         <span className="cal-key-item"><span className="cal-dot cal-dot-race" />Race</span>
         <span className="cal-key-item"><CalIcon name="check" className="cal-key-tick" weight={2.6} />Available</span>
+        <span className="cal-key-item">✕ Can’t</span>
+        <span className="cal-key-item">? No answer</span>
       </div>
       <p className="cal-note">
         Weeks start on {startsOn === "monday" ? "Monday" : "Sunday"}: change it in Club → Season. Click a day to open its week.
