@@ -185,6 +185,13 @@ After any change:
 
 ## Current focus
 
+**On branch `claude/web-review-phase-2` (2026-12-15): the web review, Phase 3** (decision 133): rowers on /go, and planning a week
+quicker. Spec `docs/superpowers/specs/2026-12-15-web-review-phase-3-design.md`. Needs `docs/migrations/2026-12-15-web-phase-3.sql` on
+staging (in `MIGRATIONS`); until then the new parts stay hidden. /go (`web/src/week/`): announcements, Coming up, who is coming, notes with
+Available (the iPhone too). Coach app (`web/src/coach/calendar/plan/`): Copy last week, dragging a session to another day or Move to…, Every
+week on a session already made. A new day clears a session's answers (trigger `practice_day_changed`). Checklist
+`docs/testing/web-review-phase-3.md`. Not live yet. Earlier:
+
 **On `main` (2026-12-15): the web review, Phase 2, one page per session** (decision 130), all seven parts; spec
 `docs/superpowers/specs/2026-12-15-web-review-phase-2-design.md`. **Part 1, the database, and decision 131** (silent new
 sessions, a weekly "which sessions can you make" alert, **Ask for a crew**, a cox's **Boats this week**) are on `main` and set up
@@ -202,8 +209,8 @@ pages are these tabs, old addresses redirect, and a race has its boats on its ow
 `session_notes`. Typing @ copies a paragraph to that rower's notes (`session/mentions.ts`). No migration. **Part 5, Crewing, is on `main`:** seats are buttons
 on the hull and names are tags; the list has everyone invited (Available, No answer, Can't, Already in a boat); a boat opens in its outing or race
 (`?outing=&boat=`, `CrewBoatPage` with `inside`; never mounted together with `WaterSessionPage`, as only one leave guard works); Save as crew and Use;
-Not published / Published / Changed since published from `session_boats.last_sent_at` (`docs/migrations/2026-12-15-boat-changed.sql`, **not yet run
-on staging by the user**; without it a changed boat says Not published). **Part 6, Results, is on `main`:** the Results tab (`workouts/ResultsTab.tsx`) is the old
+Not published / Published / Changed since published from `session_boats.last_sent_at` (`docs/migrations/2026-12-15-boat-changed.sql`, run
+on staging). **Part 6, Results, is on `main`:** the Results tab (`workouts/ResultsTab.tsx`) is the old
 results page and the Notepad as one table (`ResultsTable.tsx` on `notepad/useNotepad.ts`; a post wins over a typed score) with the typing bar under it;
 on a standard test day typed times become test times only by **Save test times** (`useTestTimes.ts`, `testTimes.ts`, `record_test_times`), which lists who
 changes first; `/workouts` is Sessions & results (`sessionList.ts`, `useSessionList.ts`: erg and gym sessions, squad and rower filters); PB history and a
@@ -212,7 +219,7 @@ rower's tests include entered times (`rowers/enteredTests.ts`). The Notepad and 
 rows and CSV from `rosterTable.ts`) with a period, Category, Columns and Export CSV, and the predicted 2k chart under it (`compare/OverTimeChart.tsx`, a line per
 ticked rower); attendance has one function behind it, so a rower's page shows the table's figure. A rower's **Notes** tab (`RowerNotes.tsx`) has coaches' notes
 (`rower_notes`, never shown to the rower or put in the CSV) and typed scores; an announcement is for the whole club or chosen squads. No migration. **Netlify credits:**
-each live web update costs 15 of 1,000 a month and the user wants them spared, so push `web/` changes to `main` once per finished batch. Phase 3 not started.
+each live web update costs 15 of 1,000 a month and the user wants them spared, so push `web/` changes to `main` once per finished batch.
 Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, and 3 to 8, not yet
 run by the user). Database tests: `docs/migrations/tests/`. Earlier:
 

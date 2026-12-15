@@ -1,6 +1,6 @@
 # Web review, Phase 3: rowers on /go, and planning a week quicker (decision 133)
 
-Date: 2026-12-15. Status: **waiting for the user's approval**. Follows decision 130 (Phase 2). Source: sections C7 and C8 of
+Date: 2026-12-15. Status: **approved by the user, 2026-12-15**. Follows decision 130 (Phase 2). Source: sections C7 and C8 of
 `docs/reviews/2026-12-15-web-review/`. The user's go-ahead: "Start Phase 3".
 
 ## Why
@@ -94,4 +94,4 @@ copy, move or repeat; another day clears answers and a new time doesn't; a regis
 change; a failure part-way leaves nothing. iPhone: simulator build, tests and screenshots. Independent review of each part
 before it goes live. Checklist: `docs/testing/web-review-phase-3.md`.
 
-Going live: **two updates**, part 2 and part 3 (30 of the month's 1,000 credits).
+Going live: planned as two updates, part 2 and part 3; built to go live in **one** (15 of the month's 1,000 credits).
