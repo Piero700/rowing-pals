@@ -7,12 +7,12 @@ export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: bo
   { to: "/", label: "Needs you", icon: "needs", end: true },
   { to: "/club-overview", label: "Club overview", icon: "overview" },
   { to: "/calendar", label: "Calendar", icon: "calendar" },
-  { to: "/boats", label: "Boats", icon: "boats" },
-  { to: "/workouts", label: "Workouts", icon: "workouts" },
-  { to: "/rowers", label: "Rowers", icon: "rowers" },
-  { to: "/compare", label: "Compare", icon: "compare" },
-  { to: "/announcements", label: "Announcements", icon: "announcements", gapBefore: true },
-  { to: "/notepad", label: "Notepad", icon: "notepad" },
+  { to: "/boats", label: "Boats", icon: "boat" },
+  { to: "/workouts", label: "Workouts", icon: "stopwatch" },
+  { to: "/rowers", label: "Rowers", icon: "people" },
+  { to: "/compare", label: "Compare", icon: "rankings" },
+  { to: "/announcements", label: "Announcements", icon: "megaphone", gapBefore: true },
+  { to: "/notepad", label: "Notepad", icon: "pencil" },
   { to: "/club", label: "Club", icon: "club" },
 ];
 

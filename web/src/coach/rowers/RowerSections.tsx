@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { RPIcon } from "../../icons/RPIcon";
 import { links } from "../calendar/calendarLinks";
 import type { RegisterMark } from "../rules/calendarTypes";
 import { totals } from "../rules/calendarRules";
@@ -51,11 +52,7 @@ export function FlagCard({ flag }: { flag: CoachFlag }) {
   const warning = Rules.flagIsWarning(flag);
   return (
     <div className={warning ? "rp-flag rp-flag-warning" : "rp-flag"} role="group" aria-label={Rules.flagTitle(flag)}>
-      <svg className="rp-flag-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        {warning
-          ? <path d="M12 3 2.5 20h19L12 3Zm0 6v5m0 3v.01" />
-          : <path d="M3 12V4h8l10 10-8 8L3 12Zm5-4v.01" />}
-      </svg>
+      <RPIcon name={warning ? "warning" : "tag"} className="rp-flag-icon" />
       <div>
         <div className="rp-flag-title">{Rules.flagTitle(flag)}</div>
         <div className="rc-meta num">{Rules.flagDetailText(flag)}</div>

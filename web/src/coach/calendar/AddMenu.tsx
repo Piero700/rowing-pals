@@ -14,7 +14,7 @@ const KINDS: { icon: CalIconName; title: string; detail: string; to: (day: Date)
   { icon: "stopwatch", title: "Land session", detail: "An erg workout with pieces and target splits.", to: (d) => links.newWorkout(d) },
   { icon: "boat", title: "Water session", detail: "The plan, then crew the boats from who’s available.", to: (d) => links.newWaterSession(d) },
   { icon: "flag", title: "Race or regatta", detail: "Rowers say if they can race. Crew the boats when you know.", to: (d) => links.newEvent(d, "race") },
-  { icon: "calendar", title: "Other event", detail: "A meeting, social or kit day. Shows in everyone’s calendar.", to: (d) => links.newEvent(d, "event") },
+  { icon: "clock", title: "Other event", detail: "A meeting, social or kit day. Shows in everyone’s calendar.", to: (d) => links.newEvent(d, "event") },
 ];
 
 /** Add on a day of the coach's Calendar (CoachCalendarAdd; decisions 68, 116): a practice, a weights or mixed session, an announcement, a challenge, an erg event, a land
