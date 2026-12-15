@@ -185,6 +185,9 @@ After any change:
 
 ## Current focus
 
+**Tested by the user, 2026-12-15: everything looks good.** The user has finished testing everything built so far, the app and
+the web pages (`/coach`, `/go`), so no checklist is waiting on them. Any older note below that says one is open is history.
+
 **On `main` (2026-12-15): the main website refresh** (decision 134): real boats, corrected
 copy, a coach site section, Sign in / Create account, and the `/coaches/` sign-up page. How it is made: `marketing/README.md`.
 
@@ -193,7 +196,7 @@ quicker. Spec `docs/superpowers/specs/2026-12-15-web-review-phase-3-design.md`. 
 run on staging by the user (2026-12-15; in `MIGRATIONS`); where it hasn't run the new parts stay hidden. /go (`web/src/week/`): announcements, Coming up, who is coming, notes with
 Available (the iPhone too). Coach app (`web/src/coach/calendar/plan/`): Copy last week, dragging a session to another day or Move to…, Every
 week on a session already made. A new day clears a session's answers (trigger `practice_day_changed`). Checklist
-`docs/testing/web-review-phase-3.md` (not yet run by the user). Earlier:
+`docs/testing/web-review-phase-3.md`. Earlier:
 
 **On `main` (2026-12-15): the web review, Phase 2, one page per session** (decision 130), all seven parts; spec
 `docs/superpowers/specs/2026-12-15-web-review-phase-2-design.md`. **Part 1, the database, and decision 131** (silent new
@@ -223,12 +226,11 @@ rows and CSV from `rosterTable.ts`) with a period, Category, Columns and Export 
 ticked rower); attendance has one function behind it, so a rower's page shows the table's figure. A rower's **Notes** tab (`RowerNotes.tsx`) has coaches' notes
 (`rower_notes`, never shown to the rower or put in the CSV) and typed scores; an announcement is for the whole club or chosen squads. No migration. **Netlify credits:**
 each live web update costs 15 of 1,000 a month and the user wants them spared, so push `web/` changes to `main` once per finished batch.
-Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, and 3 to 8, not yet
-run by the user). Database tests: `docs/migrations/tests/`. Earlier:
+Checklist `docs/testing/web-review-phase-2.md`. Database tests: `docs/migrations/tests/`. Earlier:
 
 **On `main` (2026-12-15): the web review, Phase 1** (decision 129), for the coach web app and `/go`: the app's icons, one set
 of words, coaches out of the counts, registers to take, race answers, 44 px touch sizes, one focus ring, offline answers.
-No migration and no iPhone change. Checklist `docs/testing/web-review-phase-1.md` (not yet run by the user). Earlier:
+No migration and no iPhone change. Checklist `docs/testing/web-review-phase-1.md`. Earlier:
 
 **On `main` (2026-12-15): one version of each web page, in the cool greys** (decision 128). The coach web app and `/go` have
 the dense, Linear-style look (decisions 126, 127) at their usual addresses: the Old pages, the New version and Colours A / B
@@ -240,8 +242,7 @@ the coach app's sizes from 1024 px. Colours, font and type are shared in `web/sr
 `web/src/coach/coach-dense.css` (under `.coach-v2`) and `web/src/go.css` (under `.go`). No migration. Checklists
 `docs/testing/coach-web-dense.md`, `docs/testing/go-dense.md`. Earlier:
 
-**On `main` (2026-12-14): the coach web app usability pass** (decision 125), waiting on the
-user's browser test. Wide layouts, a Calendar agenda with who's coming, "who is
+**On `main` (2026-12-14): the coach web app usability pass** (decision 125). Wide layouts, a Calendar agenda with who's coming, "who is
 notified" summaries before Save, Needs you with dates and Hide until tomorrow, a sortable Rowers table with rower tabs and
 explained predictions, a Club page with a section index, coach and squad filters with assigned follow-ups, and a Club
 overview. Its migration `docs/migrations/2026-12-14-squad-coaches-and-follow-ups.sql` **was run on staging by the user
@@ -251,7 +252,7 @@ Spec `docs/superpowers/specs/2026-12-14-coach-web-usability-pass-design.md`, pla
 `docs/production/web-launch.md`. Earlier:
 
 **On `main` (2026-12-14, branch `claude/wonderful-knuth-680278`): the coach web app** at
-rowingpals.com/coach (decision 124), waiting on the user's one browser test. It is everything the iPhone coach version does
+rowingpals.com/coach (decision 124). It is everything the iPhone coach version does
 (Calendar with the Add menu, practices, weights and mixed sessions, Who's available, register, Attendance, Season, races,
 Share week; Boats and crewing; Workouts, results, Share workout, Notepad and notebook; Rowers and a rower's page; Announcements;
 Club with members, squads, invitations, verification, challenges, club tests and erg events; Profile) plus **Needs you** (the home)
