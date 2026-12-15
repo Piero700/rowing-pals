@@ -478,7 +478,7 @@ Until then, test it on your Mac at http://localhost:5174/coach/ (staging data, t
 leave the window open while you test:
 
 ```bash
-cd "/Users/piero/Documents/Rowing app/Rowing Pals/.claude/worktrees/wonderful-knuth-680278/web" && npx vite -c vite.coach.config.ts --mode staging --port 5174
+cd "/Users/piero/Documents/Rowing app/Rowing Pals/.claude/worktrees/wonderful-knuth-680278/web" && npx vite build -c vite.coach.config.ts --mode staging && npx vite preview -c vite.coach.config.ts --port 5174 --strictPort
 ```
 
 There is nothing to run in Supabase for this one. You need a coach signed in and an erg session from today or earlier with
