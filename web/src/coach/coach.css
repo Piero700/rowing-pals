@@ -18,6 +18,11 @@
 @media (prefers-color-scheme: light) {
   :root {
     --accent-brand-tint: rgba(33, 79, 163, 0.12);
+    /* The iPhone app's light values (Tokens.swift, Group). */
+    --group-senior-men: #a85413;
+    --group-senior-women: #4d7a12;
+    --group-novice-men: #0e7c88;
+    --group-novice-women: #b0306a;
   }
 }
 

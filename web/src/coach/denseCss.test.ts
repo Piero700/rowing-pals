@@ -167,4 +167,21 @@ describe("dense CSS guards", () => {
       }
     }
   });
+
+  it("groupLabelsAreReadableInDarkAndLight", () => {
+    const base = stripComments(sourceOf("./coach.css"));
+    const shared = sharedCss();
+    const groups = (css: string) => [...css.matchAll(/--group-([a-z-]+):\s*(#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]);
+    const at = base.indexOf("@media (prefers-color-scheme: light)");
+    for (const [name, found, p] of [
+      ["dark", groups(base.slice(0, at)), colours(shared.slice(0, shared.indexOf("@media")))],
+      ["light", groups(lightMedia(base)), colours(lightMedia(shared))],
+    ] as const) {
+      expect(found.map((g) => g[0]), name).toEqual(["senior-men", "senior-women", "novice-men", "novice-women"]);
+      for (const [group, hex] of found) {
+        expect(contrast(hex, p["--d-card"]), `${name} ${group} label on the card`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(hex, p["--d-raised"]), `${name} ${group} initials on their circle`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
 });
