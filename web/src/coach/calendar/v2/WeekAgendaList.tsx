@@ -1,7 +1,8 @@
-import { dayLabel, time } from "../../rules/calendarRules";
+import { dayLabel, dayText, time } from "../../rules/calendarRules";
 import type { RowerGroup } from "../../rules/rowerGroup";
 import { AddMenu } from "../AddMenu";
 import { CalIcon } from "../CalIcons";
+import { NO_DRAG, dragClass, dropClass, type WeekDrag } from "../plan/weekDrag";
 import { LOOK } from "./sessionLook";
 import type { AgendaDay, AgendaSession } from "./weekAgenda";
 
@@ -23,8 +24,8 @@ function Pills({ groups }: { groups: AgendaSession["groups"] }) {
   );
 }
 
-function Row({ session, selected, onPick }: { session: AgendaSession; selected: boolean; onPick: (id: string) => void }) {
-  const cls = ["wa-session", selected ? "wa-session-selected" : "", session.cancelled ? "wa-session-cancelled" : ""].filter(Boolean).join(" ");
+function Row({ session, selected, drag, onPick }: { session: AgendaSession; selected: boolean; drag: WeekDrag; onPick: (id: string) => void }) {
+  const cls = ["wa-session", selected ? "wa-session-selected" : "", session.cancelled ? "wa-session-cancelled" : "", dragClass(drag, session.id)].filter(Boolean).join(" ");
   return (
     <button type="button" data-session={session.id} className={cls} aria-pressed={selected} onClick={() => onPick(session.id)}>
       <span className="wa-time num">{session.start ? time(session.start) : ""}</span>
@@ -48,11 +49,11 @@ function Row({ session, selected, onPick }: { session: AgendaSession; selected: 
 
 /** Seven day rows from the club's week start: each session one row, today marked with a + on each, an empty day
  * reading "Nothing on". */
-export function WeekAgenda({ days, selectedId, onPick }: { days: AgendaDay[]; selectedId: string | null; onPick: (id: string) => void }) {
+export function WeekAgenda({ days, selectedId, drag = NO_DRAG, onPick }: { days: AgendaDay[]; selectedId: string | null; drag?: WeekDrag; onPick: (id: string) => void }) {
   return (
     <div className="wa">
       {days.map((d) => (
-        <section key={d.day.getTime()} className={d.isToday ? "wa-day wa-day-today" : "wa-day"} aria-label={dayLabel(d.day)}>
+        <section key={d.day.getTime()} data-drop-day={dayText(d.day)} className={["wa-day", d.isToday ? "wa-day-today" : "", dropClass(drag, d.day)].filter(Boolean).join(" ")} aria-label={dayLabel(d.day)}>
           <div className="wa-day-head">
             <h3 className="wa-day-label">
               <span className="num">{dayLabel(d.day)}</span>
@@ -62,7 +63,7 @@ export function WeekAgenda({ days, selectedId, onPick }: { days: AgendaDay[]; se
           </div>
           <div className="wa-sessions">
             {d.sessions.length === 0 && <p className="wa-empty">Nothing on</p>}
-            {d.sessions.map((s) => <Row key={s.id} session={s} selected={s.id === selectedId} onPick={onPick} />)}
+            {d.sessions.map((s) => <Row key={s.id} session={s} selected={s.id === selectedId} drag={drag} onPick={onPick} />)}
           </div>
         </section>
       ))}

@@ -89,7 +89,8 @@ function practiceState(data: MonthData, p: Practice, context: AgendaContext): Ca
 const eventState = (e: CalendarEvent, now: Date): CardState | null =>
   e.asksAvailability && e.lastDay >= dayText(now) ? { text: e.kind === "race" ? "Asks who can race" : "Asks who can come", tone: "note" } : null;
 
-const workoutSquads = (data: MonthData, w: CoachWorkout): string =>
+/** "Whole club", the squads, or "3 rowers". */
+export const workoutSquads = (data: MonthData, w: CoachWorkout): string =>
   w.audience === "rowers" ? `${w.rowerIds?.length ?? 0} rower${w.rowerIds?.length === 1 ? "" : "s"}` : squadNames(data, w.audience === "squads" ? w.squadIds ?? [] : []);
 
 /** The sessions of one day, in time order (races and events, which have no time, first). `members` give each answer its

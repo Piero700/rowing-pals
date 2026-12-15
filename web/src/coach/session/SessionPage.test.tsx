@@ -17,6 +17,8 @@ vi.mock("../calendar/calendarService", async (actual) => ({ ...(await actual<obj
 const erg = vi.hoisted(() => ({ loadWorkout: vi.fn(), deleteWorkout: vi.fn() }));
 vi.mock("../workouts/workoutService", async (actual) => ({ ...(await actual<object>()), ...erg }));
 const boatsOfSessions = vi.hoisted(() => vi.fn());
+const plan = vi.hoisted(() => ({ planningReady: vi.fn(), moveSession: vi.fn() }));
+vi.mock("../calendar/plan/planService", () => plan);
 vi.mock("../boats/boatService", async (actual) => ({ ...(await actual<object>()), boatsOfSessions }));
 // Each has its own tests.
 vi.mock("../boats/CrewBoatPage", () => ({ CrewBoatPage: (p: { mode: object; back: string; withIds: string[] }) => <div data-testid="crewing">{JSON.stringify([p.mode, p.back, p.withIds])}</div> }));
@@ -63,6 +65,8 @@ const row = (name: string) => screen.getByText(name).closest("li")!;
 beforeEach(() => {
   for (const f of [...Object.values(svc), ...Object.values(cal), ...Object.values(erg), boatsOfSessions, refresh]) f.mockReset();
   boatsOfSessions.mockResolvedValue([]);
+  plan.planningReady.mockReset().mockResolvedValue(false);
+  plan.moveSession.mockReset().mockResolvedValue(undefined);
   svc.answerFor.mockResolvedValue(undefined);
   svc.logReminder.mockResolvedValue(undefined);
   svc.loadRowerNotes.mockResolvedValue([]);
@@ -269,5 +273,29 @@ describe("an erg session that doesn't ask", () => {
     const router = await openErg({ practiceId: "p-9" }, "/session/erg/w-1?tab=results");
     expect(await screen.findByText("Elsewhere")).toBeInTheDocument();
     expect(router.state.location.pathname + router.state.location.search).toBe("/session/p-9?tab=results");
+  });
+});
+
+describe("Move to… (decision 133)", () => {
+  beforeEach(() => void plan.planningReady.mockResolvedValue(true));
+
+  it("saysWhatMovesAndReadsThePageAgain", async () => {
+    boatsOfSessions.mockResolvedValue([{ id: "b", sessionId: "ws-1", name: "Isis", boatType: "4+", sentAt: BEFORE, seats: [] }]);
+    await open(session({}, { waters: [water(START, { id: "ws-1", practiceId: "p-1" })] }));
+    fireEvent.click(await screen.findByRole("button", { name: "Move to…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Move Steady" });
+    fireEvent.change(within(dialog).getByLabelText("New day"), { target: { value: "2026-12-18" } });
+    expect(dialog).toHaveTextContent("3 rowers have answered. They’ll be asked again.");
+    const reads = svc.loadSession.mock.calls.length;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(plan.moveSession.mock.calls[0].slice(1)).toEqual([expect.objectContaining({ id: "p-1", kind: "practice", publishedBoats: 1 }), at(2026, 12, 18), false]);
+    await waitFor(() => expect(svc.loadSession.mock.calls.length).toBeGreaterThan(reads));
+  });
+
+  it("isNotThereOnceItHasStarted", async () => {
+    await open(session(), { now: AFTER });
+    await waitFor(() => expect(plan.planningReady).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Move to…" })).toBeNull();
   });
 });

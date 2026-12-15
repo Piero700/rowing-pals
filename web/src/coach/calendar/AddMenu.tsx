@@ -26,12 +26,14 @@ const GROUPS: { title: string; items: Item[] }[] = [
 
 /** Add on a day of the coach's Calendar (decision 130): a session (outing, erg, gym) or an event (race, other). Each opens
  * its form. Announcements, challenges and club test days have New buttons on their own pages. */
-export function AddMenu({ day, primary = false, compact = false, opens = "left" }: {
+export function AddMenu({ day, primary = false, compact = false, opens = "left", copy }: {
   day: Date; primary?: boolean;
   /** Just a + (each day of the week has one); its name says the day. */
   compact?: boolean;
   /** Which way the menu reaches from the button: it must stay in the window. */
   opens?: "left" | "right";
+  /** Copy last week (decision 133), when it can be offered. */
+  copy?: { detail: string; onChoose: () => void };
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -78,6 +80,22 @@ export function AddMenu({ day, primary = false, compact = false, opens = "left" 
               ))}
             </div>
           ))}
+          {copy && (
+            <div className="cal-menu-group" role="group" aria-label="Week">
+              <p className="cal-menu-label" aria-hidden="true">Week</p>
+              <button type="button" className="cal-menu-item" role="menuitem" onClick={() => {
+                setOpen(false);
+                copy.onChoose();
+              }}>
+                <CalIcon name="calendar" className="cal-menu-icon" />
+                <span className="cal-menu-text">
+                  <span className="cal-menu-title">Copy last week</span>
+                  <span className="cal-menu-detail num">{copy.detail}</span>
+                </span>
+                <CalIcon name="chevronRight" className="cal-icon" />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

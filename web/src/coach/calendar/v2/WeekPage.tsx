@@ -7,13 +7,14 @@ import { useNeedsDoing, useNeedsYou } from "../../needs/NeedsYouContext";
 import { weekName } from "../../needs/needsYouRules";
 import { SetUpClubCard } from "../../needs/SetUpClubCard";
 import { SquadTotalsCard } from "../../needs/SquadTotalsCard";
-import { addDays, dayText, monthTitle, parseDay, weekStart } from "../../rules/calendarRules";
+import { addDays, dayLabel, dayText, monthTitle, parseDay, weekStart } from "../../rules/calendarRules";
 import type { ClubMember, CoachWorkout, WeekStart } from "../../rules/calendarTypes";
 import { startOfDay } from "../../rules/dates";
+import { announce } from "../../shared/announce";
 import { Breadcrumb } from "../../shared/Breadcrumb";
 import { CoachFilterBar, CoachFilterNotes } from "../../shared/CoachFilterBar";
 import { filterPractices, withFilterQuery } from "../../shared/coachFilter";
-import { periodText } from "../../shared/display";
+import { countText, periodText } from "../../shared/display";
 import { LoadError } from "../../shared/LoadError";
 import { useCoachFilter } from "../../shared/useCoachFilter";
 import { ListPanel } from "../../shell/ListPanel";
@@ -26,6 +27,12 @@ import { links } from "../calendarLinks";
 import { loadMarksFor, loadMembers, loadMonth, loadNextWeek } from "../calendarService";
 import type { MonthData, NextWeekData } from "../calendarTypes";
 import { MonthCard } from "../MonthCard";
+import { CopyWeekDialog } from "../plan/CopyWeekDialog";
+import { MoveDialog } from "../plan/MoveDialog";
+import { moveProblem, moveTarget, type MoveTarget } from "../plan/moveRules";
+import { useDragToDay } from "../plan/useDragToDay";
+import { usePlanning } from "../plan/usePlanning";
+import type { WeekDrag } from "../plan/weekDrag";
 import { SessionPanel } from "./SessionPanel";
 import { sessionsOnDay, weekAgenda, type AgendaContext } from "./weekAgenda";
 import { WeekAgenda } from "./WeekAgendaList";
@@ -73,6 +80,8 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
+  // Copying or moving reads the month again behind the one on show.
+  const loadedMonth = useRef<string | null>(null);
 
   // Only the load for the month on show applies. A week is always inside the month of any of its days: the month is read
   // in whole weeks.
@@ -80,7 +89,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
     let current = true;
     const first = parseDay(monthKey);
     if (!first) return;
-    setData(null);
+    if (loadedMonth.current !== monthKey) setData(null);
     setError(null);
     (async () => {
       try {
@@ -91,6 +100,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
           loadMembers(supabase, clubId).catch(() => [] as ClubMember[]),
         ]);
         if (!current) return;
+        loadedMonth.current = monthKey;
         setData(loaded);
         setMembers(people);
       } catch (e) {
@@ -185,9 +195,52 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
     goTo(inMoved ? today : moved);
   };
 
+  // Copy last week and moving (decision 133), once the database has them.
+  const planning = usePlanning(client);
+  const [copying, setCopying] = useState(false);
+  const [moving, setMoving] = useState<{ target: MoveTarget; to?: Date } | null>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const moment = () => now ?? new Date();
+  const canMove = (id: string) => planning && !!data && moveTarget(id, data, moment(), marked) !== null;
+  const dragging = useDragToDay(body, {
+    enabled: planning && view === "week" && data !== null && moving === null && !copying,
+    canMove,
+    canDrop: (id, day) => {
+      const target = data && moveTarget(id, data, moment(), marked);
+      return !!target && moveProblem(target, day, moment()) === null;
+    },
+    onDrop: (id, day) => {
+      const target = data && moveTarget(id, data, moment(), marked);
+      if (target) setMoving({ target, to: day });
+    },
+  });
+  const drag: WeekDrag = { id: dragging?.id ?? null, over: dragging?.over ?? null, canMove };
+  const reload = () => {
+    setTries((n) => n + 1);
+    refresh();
+  };
+  const copied = (count: number) => {
+    setCopying(false);
+    announce(`${countText(count, "session")} copied.`);
+    reload();
+  };
+  const moved = (day: Date) => {
+    const was = moving;
+    setMoving(null);
+    if (!was) return;
+    announce(`${was.target.title} moved to ${dayLabel(day)}.`);
+    reload();
+    // From the session itself, go with it: the new day can be in another week.
+    if (!was.to) navigate(withFilterQuery(links.dayWith(day, was.target.id), query.toString()));
+  };
+  // A week that is over has nowhere to copy to.
+  const canCopy = planning && view === "week" && knownStart !== null && addDays(openWeek, 7) > moment();
+  const before = addDays(openWeek, -7);
+
   const openId = query.get("session");
   const known = !!data && !!openId && [data.practices, data.events, data.workouts, data.waterSessions].some((list) => list.some((x) => x.id === openId));
-  const session = data && openId && known && !editor ? <SessionPanel id={openId} data={data} members={members} today={today} client={client} /> : null;
+  const session = data && openId && known && !editor ? <SessionPanel id={openId} data={data} members={members} today={today} client={client}
+      onMove={canMove(openId) ? () => setMoving({ target: moveTarget(openId, data, moment(), marked)! }) : undefined} /> : null;
   const top = useRef<HTMLElement>(null);
   // Opening and closing swap the board for the day list, so what was clicked can be gone: the keyboard then goes on from
   // the session's name, and back on its card after Close.
@@ -224,6 +277,16 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
     if (next.on === "card" || document.activeElement === document.body) found.focus({ preventScroll: next.on === "name" });
   });
 
+  const dialogs = (
+    <>
+      {copying && (
+        <CopyWeekDialog clubId={clubId} week={openWeek} now={now} inView={(m) => inSquads(m, inView, team.squadsOf)} filtered={inView !== null} client={client}
+          onCopied={copied} onClose={() => setCopying(false)} />
+      )}
+      {moving && <MoveDialog target={moving.target} to={moving.to} now={now} client={client} onMoved={moved} onClose={() => setMoving(null)} />}
+    </>
+  );
+
   const asPage = session !== null && !wide;
   useEffect(() => {
     if (asPage) top.current?.scrollIntoView?.({ block: "start" });
@@ -235,6 +298,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
           <button type="button" className="cal-text-button" onClick={closeSession}>‹ {view === "month" ? "Month" : "Week"}</button>
         </div>
         {session}
+        {dialogs}
       </section>
     );
   }
@@ -256,9 +320,15 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
     <>
       {error !== null && <LoadError what="the week" detail={error} onRetry={() => setTries(tries + 1)} />}
       {!data && error === null && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {data && canCopy && !editor && days.every((d) => d.sessions.length === 0) && (
+        <div className="wk-empty">
+          <p>Nothing on this week yet.</p>
+          <button type="button" className="cal-head-button" onClick={() => setCopying(true)}>Copy last week</button>
+        </div>
+      )}
       {data && view === "week" && (wide && !panel
-        ? <WeekBoard days={days} onPick={pick} />
-        : <WeekAgenda days={days} selectedId={openId} onPick={pick} />)}
+        ? <WeekBoard days={days} drag={drag} onPick={pick} />
+        : <WeekAgenda days={days} selectedId={openId} drag={drag} onPick={pick} />)}
       {data && view === "month" && (
         <MonthCard data={shown ?? data} month={month} selected={selected} today={today} onSelect={openWeekOf} onMonth={showMonth}
           sessionsOn={(day) => (shown ? sessionsOnDay(day, shown, members).filter((s) => !s.cancelled) : [])} />
@@ -283,7 +353,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
             <CalIcon name="share" />
             Share week
           </Link>
-          <AddMenu day={selected} primary />
+          <AddMenu day={selected} primary copy={canCopy ? { detail: `The sessions of ${periodText(before, addDays(before, 6))}, into this week.`, onChoose: () => setCopying(true) } : undefined} />
         </div>
       </div>
       <div className="cal-view-bar cal-toolbar">
@@ -307,7 +377,14 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
       {view === "week" && !panel && team.ready && team.error === null && team.canManage && (
         <SetUpClubCard clubId={clubId} hasSquads={team.squads.length > 0} client={client} />
       )}
-      <ListPanel list={list} panel={panel} panelLabel="Session" onClose={closeSession} />
+      <ListPanel list={<div ref={body} className="wk-body">{list}</div>} panel={panel} panelLabel="Session" onClose={closeSession} />
+      {dragging && (
+        <div className="wk-ghost" aria-hidden="true" style={{ left: dragging.x, top: dragging.y }}>
+          <strong>{data && moveTarget(dragging.id, data, moment(), marked)?.title}</strong>
+          <span className="num">{dragging.over ? dayLabel(parseDay(dragging.over)!) : "Drop it on another day"}</span>
+        </div>
+      )}
+      {dialogs}
       {view === "week" && !editor && (
         <div className="nd-row">
           {needsError !== null

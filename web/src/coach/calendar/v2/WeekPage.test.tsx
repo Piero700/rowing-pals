@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, practice } from "../../rules/testFixtures";
@@ -12,7 +12,11 @@ const loadMonth = vi.fn();
 const loadNextWeek = vi.fn();
 const loadMembers = vi.fn();
 const loadMarksFor = vi.fn();
+const lastInSeries = vi.fn();
+const plan = vi.hoisted(() => ({ planningReady: vi.fn(), loadCopyWeeks: vi.fn(), copySessions: vi.fn(), moveSession: vi.fn(), repeatSession: vi.fn() }));
+vi.mock("../plan/planService", () => plan);
 vi.mock("../calendarService", () => ({
+  lastInSeries: (...a: unknown[]) => lastInSeries(...a),
   loadMonth: (...a: unknown[]) => loadMonth(...a),
   loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
   loadMembers: (...a: unknown[]) => loadMembers(...a),
@@ -76,6 +80,9 @@ beforeEach(() => {
   loadMarksFor.mockResolvedValue([]);
   loadNeedsWeek.mockReset();
   loadNeedsWeek.mockImplementation(async (_c: unknown, _id: unknown, _now: unknown, week: Date | null) => weekData({ from: week ?? at(2026, 11, 30) }));
+  for (const fn of Object.values(plan)) fn.mockReset();
+  plan.planningReady.mockResolvedValue(false);
+  lastInSeries.mockReset();
   localStorage.clear();
   sessionStorage.clear();
   loadMonth.mockReset();
@@ -526,5 +533,151 @@ describe("Calendar controls and load errors", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(loadMonth).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("planning a week (decision 133)", () => {
+  const outing = (o = {}) => practice(at(2026, 12, 5, 6, 30), { id: "p-1", title: "Water", ...o });
+  const withOuting = (o = {}): MonthData => ({
+    ...emptyMonth(), practices: [outing(o)], practiceAudiences: { "p-1": new Set(["u1", "u2"]) },
+    responses: { "p-1": [{ practiceId: "p-1", userId: "u1", answer: "going", reason: null, checkedInAt: null }] },
+  });
+  beforeEach(() => {
+    withWidth(1400);
+    plan.planningReady.mockResolvedValue(true);
+    plan.copySessions.mockResolvedValue(1);
+    plan.moveSession.mockResolvedValue(undefined);
+    plan.loadCopyWeeks.mockResolvedValue({
+      before: { ...emptyMonth(), practices: [practice(at(2026, 11, 28, 6, 30), { id: "a", title: "Long outing" }), practice(at(2026, 11, 23, 6, 30), { id: "b", title: "Too late" })] },
+      target: emptyMonth(),
+    });
+  });
+
+  it("copiesLastWeekFromAnEmptyWeekAndReadsItAgain", async () => {
+    await open(emptyMonth());
+    fireEvent.click(await screen.findByRole("button", { name: "Copy last week" }));
+    const dialog = await screen.findByRole("dialog", { name: "Copy last week" });
+    expect(await within(dialog).findByRole("checkbox", { name: /Long outing/ })).toBeChecked();
+    expect(within(dialog).getByRole("checkbox", { name: /Too late.*That time has passed/ })).toBeDisabled();
+    const reads = loadMonth.mock.calls.length;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Copy 1 session" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(plan.copySessions.mock.calls[0][1].map((r: { id: string }) => r.id)).toEqual(["a"]);
+    await waitFor(() => expect(loadMonth.mock.calls.length).toBe(reads + 1));
+  });
+
+  it("nothingTickedCopiesNothing", async () => {
+    await open(emptyMonth());
+    fireEvent.click(await screen.findByRole("button", { name: "Copy last week" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Long outing/ }));
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Copy" })).toBeDisabled();
+  });
+
+  it("aLostReplyReadsTheListAgain", async () => {
+    plan.copySessions.mockRejectedValue(new Error("TypeError: Failed to fetch"));
+    await open(emptyMonth());
+    fireEvent.click(await screen.findByRole("button", { name: "Copy last week" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Copy 1 session" }));
+    expect(await screen.findByText(/check the list before copying again/)).toBeInTheDocument();
+    await waitFor(() => expect(plan.loadCopyWeeks).toHaveBeenCalledTimes(2));
+  });
+
+  it("isInTheAddMenuAndHiddenBeforeTheDatabaseHasIt", async () => {
+    await open(withOuting());
+    await screen.findByRole("button", { name: /Water/ });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByRole("menuitem", { name: /Copy last week/ })).toBeInTheDocument();
+    cleanup();
+    plan.planningReady.mockResolvedValue(false);
+    await open(emptyMonth());
+    expect(screen.queryByRole("button", { name: "Copy last week" })).toBeNull();
+  });
+
+  it("isNotOfferedForAWeekThatIsOver", async () => {
+    await open(emptyMonth(), "/calendar/2026-11-25");
+    expect(screen.queryByRole("button", { name: "Copy last week" })).toBeNull();
+  });
+
+  const card = () => document.querySelector<HTMLElement>("[data-session='p-1']")!;
+  const dropOn = (day: string) => {
+    document.elementFromPoint = () => document.querySelector(`[data-drop-day='${day}']`);
+  };
+  const pointer = (el: Element | Window, type: string, x: number, y: number, pointerType = "mouse") =>
+    fireEvent(el, Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y }), { pointerId: 1, pointerType, isPrimary: true }));
+
+  it("draggingACardAsksFirstThenMovesIt", async () => {
+    await open(withOuting());
+    await waitFor(() => expect(card()).toHaveClass("wk-movable"));
+    dropOn("2026-12-06");
+    pointer(card(), "pointerdown", 10, 10);
+    pointer(window, "pointermove", 60, 10);
+    expect(document.querySelector("[data-drop-day='2026-12-06']")).toHaveClass("wk-drop");
+    pointer(window, "pointerup", 60, 10);
+    const dialog = await screen.findByRole("dialog", { name: "Move to Sun 6 Dec?" });
+    expect(dialog).toHaveTextContent("1 rower has answered. They’ll be asked again.");
+    expect(plan.moveSession).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(plan.moveSession.mock.calls[0].slice(1)).toEqual([expect.objectContaining({ id: "p-1" }), at(2026, 12, 6), false]);
+  });
+
+  it("aDayThatHasPassedTakesNoDropAndEscapeLetsGo", async () => {
+    await open(withOuting());
+    await waitFor(() => expect(card()).toHaveClass("wk-movable"));
+    dropOn("2026-12-02");
+    pointer(card(), "pointerdown", 10, 10);
+    pointer(window, "pointermove", 60, 10);
+    expect(document.querySelector(".wk-drop")).toBeNull();
+    pointer(window, "pointerup", 60, 10);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    dropOn("2026-12-06");
+    pointer(card(), "pointerdown", 10, 10);
+    pointer(window, "pointermove", 60, 10);
+    fireEvent.keyDown(window, { key: "Escape" });
+    pointer(window, "pointerup", 60, 10);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("aFingerScrollsUnlessItHoldsFirst", async () => {
+    await open(withOuting());
+    await waitFor(() => expect(card()).toHaveClass("wk-movable"));
+    dropOn("2026-12-06");
+    vi.useFakeTimers();
+    try {
+      pointer(card(), "pointerdown", 10, 10, "touch");
+      pointer(window, "pointermove", 10, 60, "touch");
+      expect(document.querySelector(".wk-ghost")).toBeNull();
+      pointer(window, "pointerup", 10, 60, "touch");
+      pointer(card(), "pointerdown", 10, 10, "touch");
+      act(() => void vi.advanceTimersByTime(450));
+      expect(document.querySelector(".wk-ghost")).not.toBeNull();
+      pointer(window, "pointerup", 10, 10, "touch");
+      act(() => void vi.advanceTimersByTime(400));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(screen.getByRole("dialog", { name: "Move to Sun 6 Dec?" })).toBeInTheDocument();
+  });
+
+  it("moveToOnASeriesAsksWhetherTheRestMoveAndKeepsAnErrorInSight", async () => {
+    lastInSeries.mockResolvedValue(outing({ startsAt: at(2026, 12, 19, 6, 30) }));
+    plan.moveSession.mockRejectedValueOnce(new Error("It has started or has a register, so it can't move."));
+    await open(withOuting({ seriesId: "s" }), "/calendar/2026-12-05?session=p-1");
+    fireEvent.click(await screen.findByRole("button", { name: "Move to…" }));
+    const dialog = screen.getByRole("dialog", { name: "Move Water" });
+    fireEvent.change(within(dialog).getByLabelText("New day"), { target: { value: "2026-12-08" } });
+    expect(await within(dialog).findByText(/^3 sessions move by as many days/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "This and the rest" }));
+    expect(await within(dialog).findByText(/It has started or has a register/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "This one only" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(plan.moveSession.mock.calls.map((c) => c[3])).toEqual([true, false]);
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-08?session=p-1"));
+  });
+
+  it("aSessionThatHasStartedDoesNotMove", async () => {
+    await open(withOuting({ startsAt: at(2026, 12, 3, 6, 30) }), "/calendar/2026-12-03?session=p-1");
+    await screen.findByRole("link", { name: "Open" });
+    expect(screen.queryByRole("button", { name: "Move to…" })).toBeNull();
   });
 });

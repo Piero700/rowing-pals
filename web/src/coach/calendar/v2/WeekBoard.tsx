@@ -1,8 +1,9 @@
 import { isAmber } from "../../needs/needsYouRules";
-import { dayLabel, time } from "../../rules/calendarRules";
+import { dayLabel, dayText, time } from "../../rules/calendarRules";
 import { AddMenu } from "../AddMenu";
 import { CalIcon } from "../CalIcons";
 import { LOOK } from "./sessionLook";
+import { NO_DRAG, dragClass, dropClass, type WeekDrag } from "../plan/weekDrag";
 import type { AgendaDay, AgendaSession } from "./weekAgenda";
 
 /** From this column on, a day's Add menu opens leftwards so it stays in the window. */
@@ -25,9 +26,9 @@ function WhoCanCome({ session: s }: { session: AgendaSession }) {
   );
 }
 
-function Card({ session: s, onPick }: { session: AgendaSession; onPick: (id: string) => void }) {
+function Card({ session: s, drag, onPick }: { session: AgendaSession; drag: WeekDrag; onPick: (id: string) => void }) {
   return (
-    <button type="button" data-session={s.id} className={s.cancelled ? "wb-card wb-card-cancelled" : "wb-card"} onClick={() => onPick(s.id)}>
+    <button type="button" data-session={s.id} className={["wb-card", s.cancelled ? "wb-card-cancelled" : "", dragClass(drag, s.id)].filter(Boolean).join(" ")} onClick={() => onPick(s.id)}>
       <span className="wb-card-top">
         <CalIcon name={LOOK[s.look].icon} className="wb-icon" />
         {s.start && <span className="wb-time num">{time(s.start)}</span>}
@@ -43,17 +44,17 @@ function Card({ session: s, onPick }: { session: AgendaSession; onPick: (id: str
 }
 
 /** The week as seven columns (decision 130): a card per session, and a + on each day that adds to that day. */
-export function WeekBoard({ days, onPick }: { days: AgendaDay[]; onPick: (id: string) => void }) {
+export function WeekBoard({ days, drag = NO_DRAG, onPick }: { days: AgendaDay[]; drag?: WeekDrag; onPick: (id: string) => void }) {
   return (
     <div className="wb">
       {days.map((d, i) => (
-        <section key={d.day.getTime()} className={d.isToday ? "wb-day wb-day-today" : "wb-day"} aria-label={`${dayLabel(d.day)}${d.isToday ? ", today" : ""}`}>
+        <section key={d.day.getTime()} data-drop-day={dayText(d.day)} className={["wb-day", d.isToday ? "wb-day-today" : "", dropClass(drag, d.day)].filter(Boolean).join(" ")} aria-label={`${dayLabel(d.day)}${d.isToday ? ", today" : ""}`}>
           <div className="wb-day-head">
             <h2 className="wb-day-name num" aria-hidden="true">{dayLabel(d.day)}</h2>
             <AddMenu day={d.day} compact opens={i < MENU_FLIPS_AT ? "right" : "left"} />
           </div>
           {d.sessions.length === 0 && <p className="wb-empty">Nothing on</p>}
-          {d.sessions.map((s) => <Card key={s.id} session={s} onPick={onPick} />)}
+          {d.sessions.map((s) => <Card key={s.id} session={s} drag={drag} onPick={onPick} />)}
         </section>
       ))}
     </div>

@@ -127,7 +127,12 @@ function Crews({ sessionIds, members, client }: { sessionIds: string[]; members:
 
 /** The session picked on the new Calendar, beside the week: its time and plan, Edit, the register, and who is coming by
  * group (decision 125). A race shows who can race and Crew boats (decision 129). Land and water sessions show no groups. */
-export function SessionPanel({ id, data, members, today, client }: { id: string; data: MonthData; members: ClubMember[]; today: Date; client?: SupabaseClient }) {
+export function SessionPanel({ id, data, members, today, client, onMove }: {
+  id: string; data: MonthData; members: ClubMember[]; today: Date; client?: SupabaseClient;
+  /** Move to… (decision 133), when this session can move. */
+  onMove?: () => void;
+}) {
+  const move = onMove && <button type="button" className="cal-head-button" onClick={onMove}>Move to…</button>;
   const p = data.practices.find((x) => x.id === id);
   if (p) {
     const audience = data.practiceAudiences[p.id] ?? new Set<string>();
@@ -146,6 +151,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.session(p.id)}>Open</Link>
           <Link className="cal-head-button" to={own ? links.editWorkout(own.id) : links.editPractice(p.id, p.startsAt)}>Edit</Link>
+          {move}
           {boats[0] && !p.cancelled && <Link className="cal-head-button" to={links.session(p.id, "boats")}>Crew boats</Link>}
           {canRegister && <Link className="cal-head-button" to={links.register(p.id)}>Take the register</Link>}
         </div>
@@ -203,6 +209,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.ergSession(w.id)}>Open</Link>
           <Link className="cal-head-button" to={links.editWorkout(w.id)}>Edit</Link>
+          {move}
         </div>
       </div>
     );

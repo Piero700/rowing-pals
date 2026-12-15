@@ -21,6 +21,8 @@ const svc = vi.hoisted(() => ({
   savePracticeWithPlan: vi.fn(), saveOuting: vi.fn(), saveOutingSeries: vi.fn(), watersOf: vi.fn(), setPracticePlan: vi.fn(), cancelPractice: vi.fn(), loadMonth: vi.fn(), loadNextWeek: vi.fn(),
 }));
 vi.mock("./calendarService", async (importActual) => ({ ...(await importActual<typeof import("./calendarService")>()), ...svc }));
+const plan = vi.hoisted(() => ({ planningReady: vi.fn(), repeatSession: vi.fn() }));
+vi.mock("./plan/planService", () => plan);
 import { PlanNotSavedError } from "./calendarService";
 
 const squads = [{ id: "s-1", name: "Senior men", memberIds: ["m1", "m2"] }, { id: "s-2", name: "Novice women", memberIds: ["m3"] }];
@@ -47,6 +49,8 @@ const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }))
 beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
   guard.mockReset();
+  plan.planningReady.mockReset().mockResolvedValue(false);
+  plan.repeatSession.mockReset().mockResolvedValue(3);
   svc.loadSquads.mockResolvedValue(squads);
   svc.loadMembers.mockResolvedValue(members);
   svc.lastInSeries.mockResolvedValue(null);
@@ -588,5 +592,59 @@ describe("who is notified", () => {
     svc.loadMembers.mockResolvedValue([]);
     await openIn();
     expect(summary()).toHaveTextContent("No one is notified");
+  });
+});
+
+describe("every week, on a session already made (decision 133)", () => {
+  const openOne = async (o: Parameters<typeof practice>[1] = {}) => {
+    plan.planningReady.mockResolvedValue(true);
+    svc.loadPractice.mockResolvedValue(practice(at(2026, 12, 14, 6, 30), { id: "p-1", title: "Steady", ...o }));
+    await open("/calendar/practice/p-1");
+  };
+  const every = () => screen.findByRole("checkbox", { name: "Every week" });
+
+  it("makesTheWeeksWithoutSavingTheSessionAgain", async () => {
+    await openOne();
+    fireEvent.click(await every());
+    fireEvent.change(field("Until"), { target: { value: "2027-01-04" } });
+    expect(screen.getByText("The weeks after it get the same plan. Boats and answers aren’t copied.")).toBeInTheDocument();
+    save();
+    await waitFor(() => expect(plan.repeatSession).toHaveBeenCalledWith(expect.anything(), "p-1", at(2027, 1, 4)));
+    expect(svc.savePracticeWithPlan).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId("where")).not.toHaveTextContent("/calendar/practice/p-1"));
+  });
+
+  it("savesTheOtherChangesFirstAndOnlyRetriesTheWeeks", async () => {
+    plan.repeatSession.mockRejectedValueOnce(new Error("Try later."));
+    await openOne();
+    fireEvent.click(await every());
+    fireEvent.change(field("What"), { target: { value: "Long steady" } });
+    save();
+    expect(await screen.findByText("The session is saved, but the weeks after it weren’t made. Try later.")).toBeInTheDocument();
+    expect(svc.savePracticeWithPlan).toHaveBeenCalledTimes(1);
+    save();
+    await waitFor(() => expect(plan.repeatSession).toHaveBeenCalledTimes(2));
+    expect(svc.savePracticeWithPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("needsAWeekToMake", async () => {
+    await openOne();
+    fireEvent.click(await every());
+    fireEvent.change(field("Until"), { target: { value: "2026-12-15" } });
+    expect(screen.getByText("Repeat until a day at least a week after this session.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("isNotOfferedForAnErgSessionOrBeforeTheDatabaseHasIt", async () => {
+    await openOne({ activity: "erg" });
+    await waitFor(() => expect(plan.planningReady).toHaveBeenCalled());
+    expect(screen.queryByRole("checkbox", { name: "Every week" })).toBeNull();
+  });
+
+  it("aNewDaySaysRowersAreAskedAgain", async () => {
+    await openOne();
+    await every();
+    fireEvent.change(field("Date"), { target: { value: "2026-12-15" } });
+    expect(screen.getByText("Rowers are asked again for the new day. Their answers so far are cleared.")).toBeInTheDocument();
   });
 });

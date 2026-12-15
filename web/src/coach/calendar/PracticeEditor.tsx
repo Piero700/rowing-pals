@@ -6,18 +6,23 @@ import { GroupedRow } from "../../components/GroupedRow";
 import { getSupabase } from "../../lib/supabase";
 import { dayText, parseDay } from "../rules/calendarRules";
 import { kindHasPlan, type PracticeKind } from "../rules/calendarTypes";
+import { announce } from "../shared/announce";
+import { countText } from "../shared/display";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
+import { lookOf } from "./v2/weekAgenda";
 import {
   PlanNotSavedError, cancelPractice, lastInSeries, loadMembers, loadPractice, loadSquads, saveOuting, saveOutingSeries, savePracticeWithPlan, setPracticePlan,
   watersOf,
 } from "./calendarService";
 import { links } from "./calendarLinks";
 import type { Squad } from "./calendarTypes";
+import { repeatSession } from "./plan/planService";
+import { usePlanning } from "./plan/usePlanning";
 import { PlanEditor } from "./PlanEditor";
 import { Segments } from "./PlanItemForms";
 import {
   GYM_KINDS, KIND_WORDS, audienceCount, endRange, newState, outingChanges, problem, repeatDayText, seriesNote, snapshot, stateFrom, titles, toDraft, withKind,
-  withStart, wordsFor,
+  withStart, withoutRepeat, wordsFor,
   type EditorState,
 } from "./practiceEditorModel";
 import { SaveArea } from "./NotifySummaryCard";
@@ -60,6 +65,9 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   const [rowers, setRowers] = useState(0);
   const [inSeries, setInSeries] = useState(false);
   const [cancelled, setCancelled] = useState(false);
+  /** An erg session has no series. */
+  const [isErg, setIsErg] = useState(false);
+  const planning = usePlanning(client);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [planFailure, setPlanFailure] = useState<PlanFailure | null>(null);
@@ -96,6 +104,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
           if (current) {
             setInSeries(practice.seriesId !== null);
             setCancelled(practice.cancelled);
+            setIsErg(lookOf(practice) === "erg");
             setWaters(planned.length);
           }
         }
@@ -140,7 +149,12 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   const isGym = kindHasPlan(state.kind);
   const hasErgPieces = state.plan.some((e) => e.item.type === "erg");
   const changed = !isNew && initial ? outingChanges(state, initial) : null;
-  const stopper = problem(state, isNew);
+  // Every week can be turned on for one that isn't in a series yet (decision 133).
+  const canRepeat = isNew || (planning && !inSeries && !cancelled && !isErg);
+  const startsRepeating = !isNew && canRepeat && state.repeats;
+  const otherwiseChanged = !isNew && initial !== null && snapshot(withoutRepeat(state)) !== snapshot(withoutRepeat(initial));
+  const newDay = !isNew && initial !== null && dayText(state.day) !== dayText(initial.day);
+  const stopper = problem(state, isNew, startsRepeating);
   const range = endRange(state);
   const count = audienceCount(state, squads, rowers);
   const squadNames = squads.filter((q) => state.squadIds.includes(q.id)).map((q) => q.name);
@@ -151,8 +165,22 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
     changeNotifySummary({ action, practices, rowers: count, remind: action === "cancel" || state.remind });
   const summary = practiceNotifySummary({
     rowers: count, squadNames, day: state.day, start: state.start,
-    repeats: isNew && state.repeats, repeatUntil: state.repeats ? state.repeatUntil : null,
+    repeats: (isNew || startsRepeating) && state.repeats, repeatUntil: state.repeats ? state.repeatUntil : null,
   });
+
+  /** The weeks after a session that now repeats, once it is saved itself; false when they couldn't be made. */
+  async function makeWeeks(): Promise<boolean> {
+    if (!state || !startsRepeating) return true;
+    try {
+      announce(`${countText(await repeatSession(supabase(), id!, state.repeatUntil), "more session")} added.`);
+      return true;
+    } catch (e) {
+      // Saving again then only makes the weeks.
+      setInitial({ ...withoutRepeat(state), repeatUntil: initial!.repeatUntil });
+      setError(`${otherwiseChanged ? "The session is saved, but the" : "The"} weeks after it weren’t made. ${e instanceof Error ? e.message : ""}`.trim());
+      return false;
+    }
+  }
 
   async function save(restOfSeries: boolean) {
     if (!state) return;
@@ -160,16 +188,18 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
     setBusy(true);
     setError(null);
     try {
-      if (!isNew && restOfSeries && changed) {
+      if (startsRepeating && !otherwiseChanged) {
+        // Only Every week was turned on: the session itself isn't saved again, so nobody is told it changed.
+      } else if (!isNew && restOfSeries && changed) {
         await saveOutingSeries(supabase(), id!, toDraft(state, false), initial!.title, changed);
       } else if (state.outing && (isNew || changed)) {
-        const saved = await saveOuting(supabase(), isNew ? null : id!, restOfSeries, toDraft(state, isNew), state.outing);
-        if (isNew) setMadeId(saved);
+        const savedId = await saveOuting(supabase(), isNew ? null : id!, restOfSeries, toDraft(state, isNew), state.outing);
+        if (isNew) setMadeId(savedId);
       } else {
         await savePracticeWithPlan(supabase(), isNew ? null : id!, restOfSeries, toDraft(state, isNew), state.plan.map((e) => e.item),
           state.kind === "mixed" ? state.rounds : 1);
       }
-      setFinished(true);
+      if (await makeWeeks()) setFinished(true);
     } catch (e) {
       if (e instanceof PlanNotSavedError) {
         setPlanFailure({ practiceId: e.practiceId, restOfSeries: isNew ? true : restOfSeries, message: e.message });
@@ -188,7 +218,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       await setPracticePlan(supabase(), planFailure.practiceId, planFailure.restOfSeries, state.kind, state.plan.map((e) => e.item),
         state.kind === "mixed" ? state.rounds : 1);
       setPlanFailure(null);
-      setFinished(true);
+      if (await makeWeeks()) setFinished(true);
     } catch (e) {
       setPlanFailure({ ...planFailure, message: e instanceof Error ? e.message : "Something went wrong." });
     } finally {
@@ -299,24 +329,26 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
             <input className="grouped-input num" type="time" aria-label="Ends" value={state.end} min={range.min} max={range.max}
               onChange={(e) => e.target.value && change({ end: e.target.value })} />
           </GroupedRow>
-          {(isNew || inSeries) && (
+          {(canRepeat || inSeries) && (
             <GroupedRow label="Every week">
               <span>{repeatDayText(state.day)}</span>
               {/* A series keeps its weeks; to end it early, cancel the rest of the series. */}
-              <input className="pe-toggle" type="checkbox" aria-label="Every week" checked={state.repeats} disabled={!isNew}
+              <input className="pe-toggle" type="checkbox" aria-label="Every week" checked={state.repeats} disabled={!canRepeat}
                 onChange={(e) => change({ repeats: e.target.checked })} />
             </GroupedRow>
           )}
-          {(isNew || inSeries) && state.repeats && (
+          {(canRepeat || inSeries) && state.repeats && (
             <GroupedRow label="Until">
               <input className="grouped-input num" type="date" aria-label="Until" value={dayText(state.repeatUntil)} min={dayText(state.day)}
-                disabled={!isNew} onChange={(e) => {
+                disabled={!canRepeat} onChange={(e) => {
                   const day = parseDay(e.target.value);
                   if (day) change({ repeatUntil: day });
                 }} />
             </GroupedRow>
           )}
         </GroupedCard>
+        {startsRepeating && <p className="form-notice">The weeks after it get the same plan. Boats and answers aren’t copied.</p>}
+        {newDay && planning && <p className="form-notice">Rowers are asked again for the new day. Their answers so far are cleared.</p>}
         {inSeries && (
           <p className="form-notice">
             When you save, choose this session only or the rest of the series. The day can only change for one session at a time.

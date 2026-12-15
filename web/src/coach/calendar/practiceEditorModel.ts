@@ -193,13 +193,19 @@ export function audienceCount(s: EditorState, squads: Squad[], rowingMemberCount
 }
 
 /** The one thing stopping a save, or null. */
-export function problem(s: EditorState, isNew: boolean): string | null {
+export function problem(s: EditorState, isNew: boolean, startsRepeating = false): string | null {
   if (endsAt(s).getTime() <= startsAt(s).getTime()) return "It has to end after it starts.";
   if (isNew && s.repeats && startOfDay(s.repeatUntil).getTime() < s.day.getTime()) {
     return "Repeat until a day on or after the first session.";
   }
+  if (startsRepeating && startOfDay(s.repeatUntil).getTime() < addDays(s.day, 7).getTime()) {
+    return "Repeat until a day at least a week after this session.";
+  }
   return planProblem(s.kind, s.plan.map((e) => e.item));
 }
+
+/** The session without its Every week: whether anything else of it changed. */
+export const withoutRepeat = (s: EditorState): EditorState => ({ ...s, repeats: false, repeatUntil: s.day });
 
 export function toDraft(s: EditorState, isNew: boolean): PracticeDraft {
   return {

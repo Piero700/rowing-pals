@@ -4,19 +4,25 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
+import { boatsOfSessions } from "../boats/boatService";
 import { CrewBoatPage } from "../boats/CrewBoatPage";
 import { WaterSessionPage } from "../boats/WaterSessionPage";
 import { CalIcon } from "../calendar/CalIcons";
 import { links } from "../calendar/calendarLinks";
 import { cancelPractice, lastInSeries, loadMembers, loadSquads } from "../calendar/calendarService";
 import { changeNotifySummary, seriesDates } from "../calendar/notifySummary";
+import { MoveDialog } from "../calendar/plan/MoveDialog";
+import type { MoveTarget } from "../calendar/plan/moveRules";
+import { usePlanning } from "../calendar/plan/usePlanning";
 import { RegisterTab } from "../calendar/RegisterTab";
 import { SeriesChoice } from "../calendar/SeriesChoice";
 import { LOOK } from "../calendar/v2/sessionLook";
 import { useNeedsYou } from "../needs/NeedsYouContext";
-import { dayLabel, parseDay, time } from "../rules/calendarRules";
+import { addDays, dayLabel, parseDay, time } from "../rules/calendarRules";
 import type { CoachWorkout } from "../rules/calendarTypes";
+import { startOfDay } from "../rules/dates";
 import { summary } from "../rules/planRules";
+import { workoutStart } from "../rules/practiceFold";
 import { GROUP_NAMES, rowerGroupOf } from "../rules/rowerGroup";
 import { audienceText, whenText } from "../rules/workoutRules";
 import { announce } from "../shared/announce";
@@ -121,6 +127,8 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
   const opened = useRef(false);
   const [asking, setAsking] = useState<{ later: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const planning = usePlanning(client);
+  const [moving, setMoving] = useState<MoveTarget | null>(null);
 
   // Only the latest read applies; what is on the page stays while a newer one is on its way.
   useEffect(() => {
@@ -177,6 +185,27 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
     }
   }
 
+  // Once it has started it stays; one with a register the database refuses.
+  const canMove = planning && !practice.cancelled && practice.startsAt > now;
+  async function askMove() {
+    setError(null);
+    try {
+      const boats = waters.length === 0 ? [] : await boatsOfSessions(client ?? getSupabase(), waters.map((w) => w.id));
+      setMoving({
+        id: practice.id, kind: "practice", title, day: startOfDay(practice.startsAt), start: practice.startsAt, seriesId: practice.seriesId,
+        answered: data!.responses.filter((r) => r.answer !== null && data!.audience.has(r.userId)).length, rowers: rowerCount,
+        publishedBoats: boats.filter((b) => b.sentAt !== null).length,
+      });
+    } catch (e) {
+      setError(`Couldn’t read its boats. ${message(e)}`.trim());
+    }
+  }
+  const moved = (day: Date) => {
+    setMoving(null);
+    announce(`${title} moved to ${dayLabel(day)}.`);
+    changed();
+  };
+
   async function takeOff(restOfSeries: boolean) {
     setAsking(null);
     setBusy(true);
@@ -202,6 +231,7 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
       actions={!practice.cancelled && (
         <>
           <Link className="cal-head-button" to={own ? links.editWorkout(own.id) : links.editSession(practice.id, practice.startsAt)}>Edit</Link>
+          {canMove && <button type="button" className="cal-head-button" disabled={busy} onClick={() => void askMove()}>Move to…</button>}
           <button type="button" className="cal-head-button ss-danger" disabled={busy} onClick={() => void ask()}>{own ? "Delete" : "Cancel session"}</button>
         </>
       )}>
@@ -233,6 +263,7 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
       {tab === "notes" && (
         <NotesTab source={{ practiceId: practice.id, workoutId: own?.id ?? null }} rowers={rowers} myId={team.myId} canManage={team.canManage} people={team.people} client={client} />
       )}
+      {moving && <MoveDialog target={moving} now={fixedNow} client={client} onMoved={moved} onClose={() => setMoving(null)} />}
       {asking && (own ? (
         <SeriesChoice title={`Delete ${own.title}?`} message={now < practice.startsAt ? `${DELETE_ERG} Anyone who answered is told it’s off.` : DELETE_ERG}
           choices={[{ label: "Delete", destructive: true, onChoose: () => void takeOff(false) }]} dismissLabel="Keep it" onDismiss={() => setAsking(null)} />
@@ -288,6 +319,8 @@ export function ErgSessionPage({ workoutId, clubId, clubName, client, now }: Pag
   const [tries, setTries] = useState(0);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const planning = usePlanning(client);
+  const [moving, setMoving] = useState<MoveTarget | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -316,6 +349,9 @@ export function ErgSessionPage({ workoutId, clubId, clubName, client, now }: Pag
   const tab: SessionTab = asked === "notes" ? "notes" : "results";
   const day = parseDay(workout.workoutDate);
 
+  const start = workoutStart(workout);
+  const canMove = planning && day !== null && (start ?? addDays(day, 1)) > (now ?? new Date());
+
   async function remove() {
     setAsking(false);
     setBusy(true);
@@ -337,12 +373,24 @@ export function ErgSessionPage({ workoutId, clubId, clubName, client, now }: Pag
       actions={(
         <>
           <Link className="cal-head-button" to={links.editWorkout(workout.id)}>Edit</Link>
+          {canMove && (
+            <button type="button" className="cal-head-button" disabled={busy}
+              onClick={() => setMoving({ id: workout.id, kind: "workout", title: workout.title, day: day!, start, seriesId: null, answered: 0, publishedBoats: 0, rowers: 0 })}>Move to…</button>
+          )}
           <button type="button" className="cal-head-button ss-danger" disabled={busy} onClick={() => setAsking(true)}>Delete</button>
         </>
       )}>
       {tab === "results"
         ? <ResultsTab workoutId={workout.id} clubId={clubId} clubName={clubName} client={client} now={now} />
         : <NotesTab source={{ practiceId: null, workoutId: workout.id }} rowers={rowers} myId={team.myId} canManage={team.canManage} people={team.people} client={client} />}
+      {moving && (
+        <MoveDialog target={moving} now={now} client={client} onClose={() => setMoving(null)} onMoved={(to) => {
+          setMoving(null);
+          announce(`${workout.title} moved to ${dayLabel(to)}.`);
+          refresh();
+          setTries((n) => n + 1);
+        }} />
+      )}
       {asking && (
         <SeriesChoice title={`Delete ${workout.title}?`} message={DELETE_ERG}
           choices={[{ label: "Delete", destructive: true, onChoose: () => void remove() }]} dismissLabel="Keep it" onDismiss={() => setAsking(false)} />
