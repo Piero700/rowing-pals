@@ -182,6 +182,15 @@ After any change:
 
 ## Current focus
 
+**On branch `claude/wonderful-knuth-680278` (2026-12-15): the coach web app's New version is dense and Linear-style** (decision 126),
+waiting on the user's browser test after merge. Inter, 13 px text, 32 px rows, a quiet side bar (a 48 px icon column with an
+Open menu button under 1024 px), a header row and a toolbar row on every page, the filter as chips, one filled blue main
+action per page header at most, and a 24 px minimum hit area on this web app only. A **Colours A / B** switch under the
+New version switch (or `?colours=b`) flips the app's cool blue-greys against warmer greys until the user picks one. The Old
+version and `/go` are unchanged. No migration, no new features. Checklist `docs/testing/coach-web-dense.md` (ends with the
+keep-or-drop list). Spec `docs/superpowers/specs/2026-12-14-coach-web-dense-design.md`, plan
+`docs/superpowers/plans/2026-12-14-coach-web-dense.md`. Earlier:
+
 **On `main` (2026-12-14): the coach web app usability pass, as a New version you can compare** (decision 125), waiting on the
 user's browser test. A **New version / Old version** switch at the foot of the coach web app's side bar (or `?version=new`)
 swaps between today's pages and the new ones on the same data: wide layouts, a Calendar agenda with who's coming, "who is
