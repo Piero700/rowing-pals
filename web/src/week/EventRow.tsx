@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { dayDate, dayLabel } from "../coach/rules/calendarRules";
 import type { EventAnswer, WeekItem } from "./buildWeek";
+import { AnswerNote } from "./AnswerNote";
 import { ReasonSheet } from "./ReasonSheet";
 
 type Item = Extract<WeekItem, { kind: "event" }>;
@@ -13,6 +15,8 @@ const short = (day: string) => {
 export function EventRow({
   item,
   over,
+  showDate = false,
+  notes = false,
   error,
   busy,
   onAnswer,
@@ -20,13 +24,17 @@ export function EventRow({
   item: Item;
   /** Its last day has passed, so the database takes no answer. */
   over: boolean;
+  /** Under Coming up, where no day heading says when. */
+  showDate?: boolean;
+  /** Whether a note can go with Yes. */
+  notes?: boolean;
   error: string | null;
   busy: boolean;
   onAnswer: (answer: EventAnswer | null, reason?: string) => void;
 }) {
   const { event } = item;
   const [askingReason, setAskingReason] = useState(false);
-  const dates = event.firstDay === event.lastDay ? null : `${short(event.firstDay)} – ${short(event.lastDay)}`;
+  const dates = event.firstDay !== event.lastDay ? `${short(event.firstDay)} – ${short(event.lastDay)}` : showDate ? dayLabel(dayDate(event.firstDay)) : null;
   const sub = [dates, event.place].filter(Boolean).join(" · ");
 
   return (
@@ -61,6 +69,9 @@ export function EventRow({
               No
             </button>
           </div>
+          {notes && item.answer === "yes" && !over && (
+            <AnswerNote title={`Note about ${event.name}`} note={item.reason} busy={busy} onSave={(note) => onAnswer("yes", note)} />
+          )}
           {over && <p className="week-sub week-closed">This event is over.</p>}
           {askingReason && !over && (
             <ReasonSheet

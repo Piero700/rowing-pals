@@ -1,13 +1,15 @@
 import { useState } from "react";
 
-/** Asked after Can't: an optional reason that only the club's coaches see. */
+/** An optional reason for Can't, or note with Available, that only the club's coaches see. */
 export function ReasonSheet({
   title,
+  label = "Reason (optional)",
   initial,
   onSave,
   onCancel,
 }: {
   title: string;
+  label?: string;
   initial: string;
   onSave: (reason: string) => void;
   onCancel: () => void;
@@ -17,8 +19,8 @@ export function ReasonSheet({
     <div className="week-sheet" role="dialog" aria-label={title}>
       <input
         className="week-sheet-input"
-        aria-label="Reason (optional)"
-        placeholder="Reason (optional)"
+        aria-label={label}
+        placeholder={label}
         value={reason}
         maxLength={200}
         onChange={(e) => setReason(e.target.value)}

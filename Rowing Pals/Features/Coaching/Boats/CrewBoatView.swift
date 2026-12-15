@@ -486,7 +486,7 @@ struct CrewBoatView: View {
                         .textStyle(Typography.meta)
                         .tabularNumerals()
                         .foregroundStyle(Tokens.Ink.secondary)
-                        .lineLimit(1)
+                        .lineLimit(3)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let current = candidate.currentSeat {

@@ -6,13 +6,15 @@
 import SwiftUI
 
 /// One group of a session's or race's answers (CoachAvailability, CoachRace): a title with its
-/// count, then each rower with their side or reason. Long lists show the first eight and
+/// count, then each rower with their side, and their reason or note under their name. Long lists show the first eight and
 /// "and N more", which opens the rest.
 struct AnswerListCard: View {
     struct Person: Identifiable, Equatable {
         let member: ClubMember
-        /// The side they row on, or their reason in quotes; nil for neither.
+        /// The side they row on.
         let detail: String?
+        /// Their reason for Can’t, or their note with Available.
+        var note: String? = nil
         var id: UUID { member.id }
     }
 
@@ -82,11 +84,7 @@ struct AnswerListCard: View {
     private func personRow(_ person: Person) -> some View {
         let row = HStack(spacing: Tokens.Spacing.loose) {
             AvatarPlaceholder(diameter: Tokens.Size.rowIcon, name: person.member.displayName, userId: person.member.id)
-            Text(person.member.displayName)
-                .textStyle(Typography.rowTitle)
-                .foregroundStyle(Tokens.Ink.primary)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            AnswerName(person: person)
             if let detail = person.detail {
                 Text(detail)
                     .textStyle(Typography.meta)

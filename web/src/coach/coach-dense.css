@@ -2764,6 +2764,8 @@
 .coach-v2 .cb-page .cb-candidate-detail {
   flex: 1 1000 auto; /* a long line gives this up before the name */
   min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal; /* what a rower wrote is read in full */
   color: var(--d-faint);
   font-size: var(--d-text-small);
 }

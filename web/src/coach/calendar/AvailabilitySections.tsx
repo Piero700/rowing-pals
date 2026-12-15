@@ -76,7 +76,10 @@ export function SessionSection({ practice, groups, closed, onToggle }: {
                   <li key={person.member.id}>
                     <Link className="av-person" to={links.rower(person.member.id)}>
                       <span className="av-avatar" aria-hidden="true">{person.member.displayName.charAt(0)}</span>
-                      <span className="av-person-name">{person.member.displayName}</span>
+                      <span className="av-person-name">
+                        {person.member.displayName}
+                        {person.note && <span className="av-person-note">“{person.note}”</span>}
+                      </span>
                       {person.member.side === "cox" ? <span className="av-cox">COX</span>
                         : person.detail && <span className="av-faint">{person.detail}</span>}
                       <span className="av-person-tick" role="img" aria-label="available">✓</span>

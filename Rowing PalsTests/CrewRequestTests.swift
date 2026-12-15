@@ -134,6 +134,18 @@ struct CrewRequestTests {
         let detail = RowerPracticeViewModel(practiceId: practice.id)
         detail.seed(practice: practice, answer: nil, crewRequest: request)
         try Self.render(RowerPracticeView(viewModel: detail), name: "crew-question", height: 874)
+
+        // A note with Available (decision 133): the rower's box, and how their coach reads it.
+        let noted = RowerPracticeViewModel(practiceId: practice.id)
+        noted.seed(practice: practice, answer: .going)
+        noted.reason = "Can only do the first hour"
+        try Self.render(RowerPracticeView(viewModel: noted), name: "note", height: 874)
+        let notes = ["Can only do the first hour, then I have to leave for a lecture across town", nil, "Back by 4"]
+        let people = zip(members, notes).map { AnswerListCard.Person(member: $0, detail: $0.side == .cox ? nil : $0.side?.label, note: $1) }
+        try Self.render(VStack(spacing: 0) {
+            AvailabilityGroupList(group: .init(group: .seniorMen, people: people, size: 5), isOpen: true, onToggle: {}, onOpen: { _ in })
+            AnswerListCard(title: "Can race", people: people)
+        }.padding(), name: "note-coach", height: 700)
     }
 
     private static func render(_ content: some View, name: String, height: CGFloat) throws {

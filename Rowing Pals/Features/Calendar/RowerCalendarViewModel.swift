@@ -320,7 +320,7 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
 
     // MARK: - Answering
 
-    /// Answers one session. Can't keeps any reason given on the practice page.
+    /// Answers one session. A changed answer drops the note given with the old one.
     func answer(_ practice: Practice, _ answer: PracticeAnswer) async {
         await save([practice], answer: answer)
     }
@@ -332,6 +332,8 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
 
     func answer(_ event: ClubEvent, canCome: Bool) async {
         let old = eventAnswers[event.id]
+        // The same answer again would lose the note given with it.
+        guard old != canCome else { return }
         eventAnswers[event.id] = canCome
         do {
             try await CalendarService.respond(toEvent: event.id, canCome: canCome)
@@ -343,16 +345,18 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
 
     private func save(_ targets: [Practice], answer: PracticeAnswer) async {
         guard !targets.isEmpty else { return }
-        let old = answers
-        for practice in targets { answers[practice.id] = answer }
+        let (old, oldReasons) = (answers, reasons)
+        for practice in targets {
+            reasons[practice.id] = CalendarRules.note(reasons[practice.id], from: answers[practice.id], to: answer)
+            answers[practice.id] = answer
+        }
         do {
             for practice in targets {
-                let reason = answer == .cant ? reasons[practice.id] : nil
-                try await CalendarService.respond(to: practice.id, answer: answer, reason: reason)
+                try await CalendarService.respond(to: practice.id, answer: answer, reason: reasons[practice.id])
             }
             errorMessage = nil
         } catch {
-            answers = old
+            (answers, reasons) = (old, oldReasons)
             errorMessage = "Couldn’t save that. \(error.localizedDescription)"
         }
     }

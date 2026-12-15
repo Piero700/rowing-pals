@@ -1,6 +1,8 @@
 import { Fragment, useState } from "react";
 import { timeText } from "../rules/calendar";
 import type { PracticeAnswer, WeekItem } from "./buildWeek";
+import { AnswerNote } from "./AnswerNote";
+import { ComingLine } from "./ComingLine";
 import { ReasonSheet } from "./ReasonSheet";
 
 type Item = Extract<WeekItem, { kind: "practice" }>;
@@ -8,6 +10,7 @@ type Item = Extract<WeekItem, { kind: "practice" }>;
 export function PracticeRow({
   item,
   started,
+  notes = false,
   error,
   busy,
   onAnswer,
@@ -16,6 +19,8 @@ export function PracticeRow({
   item: Item;
   /** The database takes no answer once it has started. */
   started: boolean;
+  /** Whether a note can go with Available. */
+  notes?: boolean;
   error: string | null;
   busy: boolean;
   onAnswer: (answer: PracticeAnswer | null, reason?: string) => void;
@@ -77,6 +82,12 @@ export function PracticeRow({
                 </button>
               )
             )}
+          </div>
+          <div className="week-foot">
+            {notes && item.answer === "going" && !started && (
+              <AnswerNote title={`Note about ${title}`} note={item.reason} busy={busy} onSave={(note) => onAnswer("going", note)} />
+            )}
+            {item.coming && <ComingLine coming={item.coming} />}
           </div>
           {started && <p className="week-sub week-closed">This session has started: your answer can’t change now.</p>}
           {askingReason && !started && (

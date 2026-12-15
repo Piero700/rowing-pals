@@ -54,7 +54,13 @@ function ChangeAnswer({ row, onSave, onClose }: { row: AnswerRow; onSave: (mark:
         <h2 id={heading}>Answer for {row.name}</h2>
         <div className="pe-segments" role="radiogroup" aria-label="Their answer">
           {CHOICES.map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={mark === c} className="pe-segment" onClick={() => setMark(c)}>{MARK[c].text}</button>
+            <button key={c} type="button" role="radio" aria-checked={mark === c} className="pe-segment"
+              onClick={() => {
+                if (c === mark) return;
+                // A note given with Available isn't a reason for Can't.
+                setReason(c === row.mark ? row.reason ?? "" : "");
+                setMark(c);
+              }}>{MARK[c].text}</button>
           ))}
         </div>
         {mark === "cant" && (

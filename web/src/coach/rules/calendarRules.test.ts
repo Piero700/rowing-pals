@@ -156,6 +156,7 @@ describe("register", () => {
   it("eachRegisterRowSaysWhatTheRowerSaidAndDid", () => {
     expect(CalendarRules.registerLine("going", null, at(2026, 10, 16, 17, 22), true)).toBe("Said available · checked in 17:22");
     expect(CalendarRules.registerLine("cant", "Exam tomorrow", null, false)).toBe("Can’t make it · “Exam tomorrow”");
+    expect(CalendarRules.registerLine("going", "First hour", null, false)).toBe("Said available · “First hour”");
     expect(CalendarRules.registerLine(null, null, null, true)).toBe("No reply · posted on the erg today");
   });
 

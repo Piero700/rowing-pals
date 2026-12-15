@@ -170,6 +170,15 @@ struct CalendarRulesTests {
                                            postedSession: false, calendar: london) == "Can’t make it · “Exam tomorrow”")
         #expect(CalendarRules.registerLine(answer: nil, reason: nil, checkedInAt: nil,
                                            postedSession: true, calendar: london) == "No reply · posted a session today")
+        #expect(CalendarRules.registerLine(answer: .going, reason: "First hour", checkedInAt: nil,
+                                           postedSession: false, calendar: london) == "Said available · “First hour”")
+    }
+
+    @Test func aNoteStaysWithItsAnswerAndGoesWhenTheAnswerChanges() {
+        #expect(CalendarRules.note("First hour", from: .going, to: .going) == "First hour")
+        #expect(CalendarRules.note("First hour", from: .going, to: .cant) == nil)
+        #expect(CalendarRules.note("Ill", from: .cant, to: .going) == nil)
+        #expect(CalendarRules.note(nil, from: nil, to: .going) == nil)
     }
 
     @Test func theLastChangeToAMarkIsShown() {

@@ -3,6 +3,8 @@ import type { WeekStart } from "../rules/calendar";
 import { weekRange } from "../rules/calendar";
 import type { EventAnswer, MyEventRow, MyPracticeRow, PracticeAnswer, WeekData, WeekEvent, WeekPractice, WeekWater, WeekWorkout } from "./buildWeek";
 import { crewQuestion } from "../rules/crewAsk";
+import { loadLiveAnnouncements } from "./liveAnnouncements";
+import { loadComing } from "./coming";
 import { loadCoxBoats } from "./coxBoats";
 import { otherBoats, waterDetail } from "./waterDetail";
 
@@ -92,7 +94,7 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
     cancelled: r.cancelled === true,
   }));
   const lastKey = dayText(new Date(to.getFullYear(), to.getMonth(), to.getDate() - 1));
-  const events: WeekEvent[] = ((eventRes.data ?? []) as Row[])
+  const allEvents: WeekEvent[] = ((eventRes.data ?? []) as Row[])
     .map((r) => ({
       id: r.id as string,
       name: r.name as string,
@@ -101,9 +103,16 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
       place: (r.place as string | null) ?? null,
       note: (r.note as string | null) ?? null,
       asksAvailability: r.asks_availability !== false,
-    }))
-    // my_events returns everything ending on or after the start; keep those overlapping the week.
-    .filter((e) => e.firstDay <= lastKey);
+    }));
+  // my_events returns everything ending on or after the start: those overlapping the week, and the races after next week.
+  const events = allEvents.filter((e) => e.firstDay <= lastKey);
+  const afterNextWeek = dayText(weekRange("next", today, startsOn).to);
+  const comingUp = allEvents.filter((e) => e.asksAvailability && e.firstDay >= afterNextWeek)
+    .sort((a, b) => a.firstDay.localeCompare(b.firstDay) || a.name.localeCompare(b.name));
+  const [coming, announcements] = await Promise.all([
+    loadComing(client, practices.map((p) => p.id)),
+    profile.data.club_id ? loadLiveAnnouncements(client, profile.data.club_id as string, today) : [],
+  ]);
 
   const myAnswers: Record<string, MyPracticeRow> = {};
   if (practices.length > 0) {
@@ -132,12 +141,13 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
     }
   }
   const myEventAnswers: Record<string, MyEventRow> = {};
-  if (events.length > 0) {
+  const asked = [...events, ...comingUp];
+  if (asked.length > 0) {
     const res = await client
       .from("event_responses")
       .select("event_id, answer, reason")
       .eq("user_id", userId)
-      .in("event_id", events.map((e) => e.id));
+      .in("event_id", asked.map((e) => e.id));
     if (res.error) throw res.error;
     for (const r of (res.data ?? []) as Row[]) {
       myEventAnswers[r.event_id as string] = {
@@ -146,12 +156,12 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
       };
     }
   }
-  return { from, to, practices, events, myAnswers, myEventAnswers, crewQuestions, workouts, water, startsOn };
+  return { from, to, practices, events, myAnswers, myEventAnswers, crewQuestions, workouts, water, startsOn, announcements, comingUp, coming: coming ?? {}, keepsNotes: coming !== null };
 }
 
 const clean = (reason?: string) => (reason?.trim() ? reason.trim() : null);
 
-/** Available, Can't (with an optional reason), or null to clear. */
+/** Available or Can't (each with an optional note), or null to clear. */
 export async function respond(client: SupabaseClient, practiceId: string, answer: PracticeAnswer | null, reason?: string): Promise<void> {
   const { error } = await client.rpc("respond_practice", { p_practice: practiceId, p_answer: answer, p_reason: clean(reason) });
   if (error) throw error;

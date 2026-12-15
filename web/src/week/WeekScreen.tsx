@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "../lib/supabase";
 import { isSessionExpired } from "../setup/sessionExpired";
+import { Announcements } from "./Announcements";
 import { buildWeek, type EventAnswer, type PracticeAnswer, type WeekData } from "./buildWeek";
+import { ComingUp } from "./ComingUp";
 import { DayCard } from "./DayCard";
 import { type Pending, WAITING, withPending } from "./pending";
 import { isOffline, saveErrorMessage } from "./saveErrorMessage";
@@ -65,7 +67,8 @@ export function WeekScreen({
     return () => clearInterval(t);
   }, []);
 
-  const days = useMemo(() => (data ? buildWeek(withPending(data, pending), now) : []), [data, pending, now]);
+  const shown = useMemo(() => (data ? withPending(data, pending) : null), [data, pending]);
+  const days = useMemo(() => (shown ? buildWeek(shown, now) : []), [shown, now]);
 
   const drop = (id: string) =>
     setPending((p) => {
@@ -114,7 +117,7 @@ export function WeekScreen({
     window.addEventListener("online", back);
     return () => window.removeEventListener("online", back);
   }, []);
-  const notes = { ...errors, ...Object.fromEntries(Object.keys(pending).map((id) => [id, WAITING])) };
+  const messages = { ...errors, ...Object.fromEntries(Object.keys(pending).map((id) => [id, WAITING])) };
 
   const onCheckIn = (id: string) => run(id, () => checkIn(getSupabase(), id));
 
@@ -155,24 +158,28 @@ export function WeekScreen({
           <p className="form-error">Couldn’t load your week. Check your connection and try again.</p>
           <button className="form-link" type="button" onClick={() => void refresh(which)}>Try again</button>
         </>
-      ) : !data ? (
+      ) : !shown ? (
         <div aria-busy="true"><WeekSkeleton /></div>
-      ) : days.length === 0 ? (
-        <p className="form-notice">Nothing scheduled.</p>
       ) : (
-        days.map((d) => (
-          <DayCard
-            key={d.day}
-            heading={d.heading}
-            items={d.items}
-            now={now}
-            errors={notes}
-            busyId={busyId}
-            onPractice={onPractice}
-            onCheckIn={onCheckIn}
-            onEvent={onEvent}
-          />
-        ))
+        <>
+          <Announcements notices={shown.announcements ?? []} now={now} />
+          {days.length === 0 && <p className="form-notice">Nothing scheduled.</p>}
+          {days.map((d) => (
+            <DayCard
+              key={d.day}
+              heading={d.heading}
+              items={d.items}
+              now={now}
+              notes={shown.keepsNotes ?? false}
+              errors={messages}
+              busyId={busyId}
+              onPractice={onPractice}
+              onCheckIn={onCheckIn}
+              onEvent={onEvent}
+            />
+          ))}
+          <ComingUp data={shown} errors={messages} busyId={busyId} onEvent={onEvent} />
+        </>
       )}
     </main>
   );

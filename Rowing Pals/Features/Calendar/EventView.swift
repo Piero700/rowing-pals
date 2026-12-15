@@ -163,9 +163,9 @@ struct EventView: View {
         AnswerControl(answer: viewModel.myAnswer, isEnabled: viewModel.canAnswer && !viewModel.isSaving, isWide: true) { answer in
             Task { await viewModel.setAnswer(answer) }
         }
-        if viewModel.myAnswer == .cant {
+        if let answer = viewModel.myAnswer {
             HStack(spacing: Tokens.Spacing.tight) {
-                TextField("Reason (optional)", text: $viewModel.reason)
+                TextField(answer == .cant ? "Reason (optional)" : "Note (optional)", text: $viewModel.reason)
                     .textStyle(Typography.body)
                     .foregroundStyle(Tokens.Ink.primary)
                     .submitLabel(.done)
@@ -182,7 +182,7 @@ struct EventView: View {
             .background(Self.field.fill(Tokens.Surface.card))
             .overlay { Self.field.strokeBorder(Tokens.Surface.line, lineWidth: Tokens.Grouped.hairline) }
             .padding(.top, Tokens.Spacing.loose)
-            FormFootnote("Only your club’s coaches see your reason.")
+            FormFootnote("Only your club’s coaches see your \(answer == .cant ? "reason" : "note").")
                 .guidance()
         }
         if viewModel.canAnswer {

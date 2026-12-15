@@ -123,4 +123,10 @@ struct AvailabilityRulesTests {
                                                        audience: Set(members.map(\.id)), responses: list)
         #expect(groups[0].people.map(\.detail) == ["Stroke side", nil])
     }
+
+    @Test func aNoteShowsWithWhoCanCome() {
+        let list = [PracticeResponse(practiceId: p[0].id, userId: alice.id, answer: .going, reason: "First hour", checkedInAt: nil)]
+        let groups = AvailabilityRules.availableGroups(for: p[0], members: [alice], audience: [alice.id], responses: list)
+        #expect(groups[0].people.map(\.note) == ["First hour"])
+    }
 }

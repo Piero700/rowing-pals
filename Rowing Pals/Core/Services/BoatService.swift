@@ -257,21 +257,27 @@ enum BoatService {
     // MARK: - Who can go
 
     /// Who said they can go to a session (its practice's Available, or its race's yes) and who
-    /// said they can't, with reasons; nil sets when the session has neither to check against.
-    static func availability(of session: WaterSession) async throws -> (available: Set<UUID>, cant: [UUID: String?])? {
+    /// said they can't, with reasons and notes; nil sets when the session has neither to check against.
+    static func availability(of session: WaterSession) async throws -> (available: Set<UUID>, cant: [UUID: String?], notes: [UUID: String])? {
         if let practiceId = session.practiceId {
             let responses = try await CalendarService.responses(toPractices: [practiceId])
             var cant: [UUID: String?] = [:]
             for response in responses where response.answer == .cant { cant[response.userId] = response.reason }
-            return (Set(responses.filter { $0.answer == .going }.map(\.userId)), cant)
+            let going = responses.filter { $0.answer == .going }
+            return (Set(going.map(\.userId)), cant, notes(going.map { ($0.userId, $0.reason) }))
         }
         if let eventId = session.eventId {
             let responses = try await CalendarService.eventResponses([eventId])
             var cant: [UUID: String?] = [:]
             for response in responses where !response.canCome { cant[response.userId] = response.reason }
-            return (Set(responses.filter(\.canCome).map(\.userId)), cant)
+            let going = responses.filter(\.canCome)
+            return (Set(going.map(\.userId)), cant, notes(going.map { ($0.userId, $0.reason) }))
         }
         return nil
+    }
+
+    private static func notes(_ answers: [(UUID, String?)]) -> [UUID: String] {
+        Dictionary(answers.compactMap { id, note in note.map { (id, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 
     private static func trimmed(_ text: String) -> String? {

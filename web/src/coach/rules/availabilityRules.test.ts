@@ -100,5 +100,7 @@ describe("availability rules", () => {
     const list = [answer(p[0], alice, "going"), answer(p[0], kate, "going")];
     const groups = availableGroups(p[0], members, new Set(members.map((m) => m.id)), list);
     expect(groups[0].people.map((x) => x.detail)).toEqual(["Stroke side", null]);
+    const noted = availableGroups(p[0], members, new Set([alice.id]), [{ ...list[0], reason: "First hour" }]);
+    expect(noted[0].people[0].note).toBe("First hour");
   });
 });

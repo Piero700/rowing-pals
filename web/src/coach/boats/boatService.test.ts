@@ -220,7 +220,7 @@ describe("boat reads", () => {
   it("availabilityFromARaceUsesYes", async () => {
     const f = fake({
       event_responses: [
-        { event_id: "e-1", user_id: "u-1", answer: "yes", reason: null },
+        { event_id: "e-1", user_id: "u-1", answer: "yes", reason: "Back by 4" },
         { event_id: "e-1", user_id: "u-2", answer: "no", reason: null },
       ],
     });
@@ -229,6 +229,7 @@ describe("boat reads", () => {
     expect([...a!.available]).toEqual(["u-1"]);
     expect(a!.cant.has("u-2")).toBe(true);
     expect(a!.cant.get("u-2")).toBeNull();
+    expect([...a!.notes]).toEqual([["u-1", "Back by 4"]]);
   });
 
   it("availabilityIsNullWithNeitherPracticeNorRace", async () => {

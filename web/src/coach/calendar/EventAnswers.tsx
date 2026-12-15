@@ -13,7 +13,7 @@ const SHOWN_AT_FIRST = 8;
 
 interface Person {
   member: ClubMember;
-  /** The side they row on, or their reason in quotes; null for neither. */
+  /** The side they row on, and what they wrote, in quotes; null for neither. */
   detail: string | null;
 }
 
@@ -77,7 +77,7 @@ export function EventAnswers(
     if (!audience.has(member.id)) continue;
     const r = byUser.get(member.id);
     if (r === undefined) none.push({ member, detail: null });
-    else if (r.canCome) yes.push({ member, detail: member.side ? ROWING_SIDE_LABELS[member.side] : null });
+    else if (r.canCome) yes.push({ member, detail: [member.side ? ROWING_SIDE_LABELS[member.side] : null, r.reason ? `“${r.reason}”` : null].filter(Boolean).join(" · ") || null });
     else no.push({ member, detail: r.reason ? `“${r.reason}”` : null });
   }
   return (

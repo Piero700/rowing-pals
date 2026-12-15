@@ -84,13 +84,17 @@ final class RowerPracticeViewModel {
     }
 
     func setAnswer(_ new: PracticeAnswer) async {
-        let old = answer
+        let (old, oldReason, oldSaved) = (answer, reason, savedReason)
         answer = new
-        await save(answer: new, reason: new == .cant ? reason : nil, onFailure: { self.answer = old })
+        reason = CalendarRules.note(reason, from: old, to: new) ?? ""
+        savedReason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        await save(answer: new, reason: reason, onFailure: { (self.answer, self.reason, self.savedReason) = (old, oldReason, oldSaved) })
     }
 
+    /// Saves the reason for Can’t, or the note with Available.
     func saveReason() async {
-        await save(answer: .cant, reason: reason, onFailure: {})
+        guard let answer else { return }
+        await save(answer: answer, reason: reason, onFailure: {})
         if errorMessage == nil { savedReason = reason.trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 

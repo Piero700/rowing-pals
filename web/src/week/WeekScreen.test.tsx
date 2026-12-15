@@ -111,3 +111,66 @@ test("a session that has started takes no answer and says why", async () => {
   expect(screen.getByRole("button", { name: "Can’t" })).toBeDisabled();
   expect(screen.getByText("This session has started: your answer can’t change now.")).toBeInTheDocument();
 });
+
+const full = (over: Partial<WeekData> = {}): WeekData => ({ ...week("Outing"), keepsNotes: true, ...over });
+const answered = (answer: "going" | "cant", reason: string | null = null) => ({ Outing: { answer, reason, checkedInAt: null } });
+
+test("Available is one click, then a note can be added, changed and is sent with the answer", async () => {
+  respond.mockReset().mockResolvedValue(undefined);
+  load.mockResolvedValueOnce(full()).mockResolvedValueOnce(full({ myAnswers: answered("going") })).mockResolvedValue(full({ myAnswers: answered("going", "First hour") }));
+  render(<WeekScreen isCoach={false} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Available" }));
+  expect(respond).toHaveBeenLastCalledWith({}, "Outing", "going", undefined);
+  fireEvent.click(await screen.findByRole("button", { name: "Add a note" }));
+  expect(screen.getByText("Only coaches see this.")).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("textbox", { name: "Note (optional)" }), { target: { value: "First hour" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(respond).toHaveBeenLastCalledWith({}, "Outing", "going", "First hour");
+  expect(await screen.findByText("“First hour”")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Edit note" })).toBeInTheDocument();
+});
+
+test("no note is offered for Can’t, or before the database keeps them", async () => {
+  load.mockResolvedValue(full({ myAnswers: answered("cant", "Ill") }));
+  const first = render(<WeekScreen isCoach={false} />);
+  await screen.findByText("Outing");
+  expect(screen.queryByRole("button", { name: /note/ })).not.toBeInTheDocument();
+  first.unmount();
+  load.mockResolvedValue(full({ myAnswers: answered("going"), keepsNotes: false }));
+  render(<WeekScreen isCoach={false} />);
+  await screen.findByText("Outing");
+  expect(screen.queryByRole("button", { name: /note/ })).not.toBeInTheDocument();
+});
+
+test("who is coming: the numbers, and the names on a click", async () => {
+  load.mockResolvedValue(full({ coming: { Outing: { going: 3, cant: 1, names: ["Jack", "Tom"] } } }));
+  render(<WeekScreen isCoach={false} />);
+  const line = await screen.findByRole("button", { name: "3 coming · 1 can’t" });
+  expect(screen.getByText("Jack, Tom and 1 more")).not.toBeVisible();
+  fireEvent.click(line);
+  expect(screen.getByText("Jack, Tom and 1 more")).toBeVisible();
+});
+
+test("the newest announcement shows, opens to be read, and the rest are behind “1 more”", async () => {
+  const notice = (id: string, message: string | null) => ({ id, heading: id, message, postedAt: new Date() });
+  load.mockResolvedValue(full({ practices: [], announcements: [notice("River closed", "Meet at the gym."), notice("Kit orders", null)] }));
+  render(<WeekScreen isCoach={false} />);
+  const newest = await screen.findByRole("button", { name: /River closed/ });
+  expect(newest).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(newest);
+  expect(newest).toHaveAttribute("aria-expanded", "true");
+  expect(screen.queryByText("Kit orders")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "1 more" }));
+  expect(screen.getByText("Kit orders")).toBeInTheDocument();
+  expect(screen.getByText("Nothing scheduled.")).toBeInTheDocument();
+});
+
+test("a race weeks ahead is under Coming up with its date, and can be answered", async () => {
+  const bucs = { id: "bucs", name: "BUCS Head", firstDay: "2027-01-23", lastDay: "2027-01-23", place: "Boston", note: null, asksAvailability: true };
+  load.mockResolvedValue(full({ practices: [], comingUp: [bucs], myEventAnswers: { bucs: { answer: "yes", reason: null } } }));
+  render(<WeekScreen isCoach={false} />);
+  expect(await screen.findByText("Coming up")).toBeInTheDocument();
+  expect(screen.getByText("Sat 23 Jan · Boston")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Add a note" })).toBeInTheDocument();
+});

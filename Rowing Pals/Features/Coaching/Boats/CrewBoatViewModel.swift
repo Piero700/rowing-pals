@@ -75,6 +75,8 @@ final class CrewBoatViewModel {
     private(set) var session: WaterSession?
     private var available: Set<UUID>?
     private var cant: [UUID: String?] = [:]
+    /// What those who can make it added: "First hour".
+    private var notes: [UUID: String] = [:]
     private var otherBoats: [UUID: String] = [:]
     private(set) var hasLoaded = false
     private(set) var isSaving = false
@@ -168,12 +170,13 @@ final class CrewBoatViewModel {
         }
     }
 
-    /// "Novice · Stroke side · 2k pred. 7:01".
+    /// "Novice · Stroke side · 2k pred. 7:01 · “First hour”".
     private func detail(_ member: ClubMember) -> String {
         var parts: [String] = []
         if let info = rosterInfo[member.id] { parts.append(info.category.rawValue.capitalized) }
         if let side = member.side { parts.append(side == .both ? "Both sides" : side.label) }
         if let prediction = rosterInfo[member.id]?.prediction { parts.append("2k pred. \(prediction)") }
+        if let note = notes[member.id], !note.isEmpty { parts.append("“\(note)”") }
         return parts.joined(separator: " · ")
     }
 
@@ -207,6 +210,7 @@ final class CrewBoatViewModel {
                 if let availability = try await BoatService.availability(of: session) {
                     available = availability.available
                     cant = availability.cant
+                    notes = availability.notes
                 }
             case .saved(let id):
                 if let id {

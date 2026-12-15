@@ -62,6 +62,8 @@ describe("crew picker", () => {
       a: ["available", null], b: ["cant", "Can’t make it · “Away”"], c: ["none", null], d: ["boat", "In M1"], f: ["available", null],
     });
     // Someone in this boat can move seats, unless they've since said they can't.
+    const noted = candidates(draftAt(2), { ...inp, notes: new Map([["a", "First hour"]]) });
+    expect(noted.find((c) => c.member.id === "a")!.detail).toMatch(/“First hour”$/);
     const own = candidates(draftAt(2, { seats: new Map([[1, "c"], [3, "b"]]) }), inp);
     expect(own.filter((c) => c.currentSeat !== null).map((c) => [c.member.id, c.section, c.blockedReason === null])).toEqual([["b", "boat", false], ["c", "boat", true]]);
   });

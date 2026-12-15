@@ -197,6 +197,11 @@ enum CalendarRules {
         }
     }
 
+    /// The note an answer is sent with: it stays with the same answer and goes when the answer changes (decision 133).
+    static func note(_ note: String?, from old: PracticeAnswer?, to new: PracticeAnswer) -> String? {
+        old == new ? note : nil
+    }
+
     /// A rower's line on the register: "Said available · checked in 17:22", "Can’t make it ·
     /// “Exam tomorrow”", "No reply · posted a session today".
     static func registerLine(answer: PracticeAnswer?, reason: String?, checkedInAt: Date?, postedSession: Bool, calendar: Calendar) -> String {
@@ -206,7 +211,7 @@ enum CalendarRules {
         case .cant: parts = ["Can’t make it"]
         case nil: parts = ["No reply"]
         }
-        if answer == .cant, let reason, !reason.isEmpty { parts.append("“\(reason)”") }
+        if answer != nil, let reason, !reason.isEmpty { parts.append("“\(reason)”") }
         if let checkedInAt {
             parts.append("checked in \(time(checkedInAt, calendar: calendar))")
         } else if postedSession {

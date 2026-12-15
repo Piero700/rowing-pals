@@ -1328,6 +1328,15 @@
   font-size: var(--font-subhead);
 }
 
+.av-person-note {
+  display: block;
+  padding-bottom: var(--space-1);
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .av-person-tick {
   color: var(--accent-success);
   font-weight: var(--weight-title);
@@ -1693,6 +1702,11 @@
 }
 
 .ev-person-detail {
+  flex: 0 1000 auto; /* a long note wraps before the name does */
+  min-width: 0;
+  padding: var(--space-1) 0;
+  overflow-wrap: anywhere;
+  text-align: right;
   color: var(--ink-secondary);
   font-size: var(--font-footnote);
 }

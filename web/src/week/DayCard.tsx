@@ -15,6 +15,7 @@ export function DayCard({
   heading,
   items,
   now,
+  notes,
   errors,
   busyId,
   onPractice,
@@ -24,6 +25,7 @@ export function DayCard({
   heading: string;
   items: WeekItem[];
   now: Date;
+  notes: boolean;
   errors: Record<string, string>;
   busyId: string | null;
   onPractice: (id: string, answer: PracticeAnswer | null, reason?: string) => void;
@@ -42,6 +44,7 @@ export function DayCard({
             <PracticeRow
               key={id}
               item={item}
+              notes={notes}
               started={item.practice.startsAt <= now}
               error={errors[id] ?? null}
               busy={busyId === id}
@@ -49,7 +52,7 @@ export function DayCard({
               onCheckIn={() => onCheckIn(id)}
             />
           ) : (
-            <EventRow key={id} item={item} over={isOver(item.event.lastDay, now)} error={errors[id] ?? null} busy={busyId === id} onAnswer={(a, r) => onEvent(id, a, r)} />
+            <EventRow key={id} item={item} notes={notes} over={isOver(item.event.lastDay, now)} error={errors[id] ?? null} busy={busyId === id} onAnswer={(a, r) => onEvent(id, a, r)} />
           );
         })}
       </GroupedCard>

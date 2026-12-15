@@ -36,11 +36,7 @@ struct AvailabilityGroupList: View {
     private func row(_ person: AnswerListCard.Person) -> some View {
         HStack(spacing: Tokens.Spacing.loose) {
             AvatarPlaceholder(diameter: Tokens.Size.rowIcon, name: person.member.displayName, userId: person.member.id)
-            Text(person.member.displayName)
-                .textStyle(Typography.rowTitle)
-                .foregroundStyle(Tokens.Ink.primary)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            AnswerName(person: person)
             if person.member.side == .cox {
                 CoxPill()
             } else if let detail = person.detail {

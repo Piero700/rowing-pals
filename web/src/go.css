@@ -322,11 +322,97 @@
   background: var(--d-well);
 }
 
+/* ---- Words that do something: who is coming, a note, more announcements ---- */
+.go .week-text-button {
+  display: flex;
+  align-items: center;
+  min-width: var(--g-hit);
+  min-height: var(--g-hit);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--d-brand);
+  font: inherit;
+  font-size: var(--d-text-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.go .week-text-button:disabled {
+  opacity: var(--g-disabled);
+  cursor: default;
+}
+
+.go .week-more {
+  padding: 0 var(--d-gap-1);
+}
+
+.go .week-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--d-gap-4);
+}
+
+.go .week-foot .week-sheet,
+.go .week-names {
+  flex: 1 0 100%;
+}
+
+.go .week-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--d-gap-3);
+}
+
+.go .week-note .week-sub,
+.go .week-names {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.go .week-coming,
+.go .week-names {
+  margin: var(--d-gap-1) 0 var(--d-gap-2);
+}
+
+/* ---- Announcements ---- */
+.go .week-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-gap-1);
+  width: 100%;
+  min-height: var(--g-hit);
+  border-width: 0;
+  background: transparent;
+  color: var(--d-ink);
+  font: inherit;
+  text-align: left;
+}
+
+.go button.week-notice {
+  cursor: pointer;
+}
+
+.go .week-notice-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.go .week-notice-clip {
+  overflow: hidden;
+  color: var(--d-sec);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---- Hover (a mouse only) and keyboard focus ---- */
 @media (hover: hover) {
   .go .form-link:not(:disabled):hover,
   .go .go-quiet:hover,
   .go .grouped-button:not(:disabled):hover,
+  .go button.week-notice:hover,
   .go .week-tab:not(.week-tab-on):hover,
   .go .week-pill:not(.week-pill-on):not(:disabled):hover {
     background: var(--d-hover);

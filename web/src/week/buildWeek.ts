@@ -1,5 +1,7 @@
 import { canCheckIn, dayHeading, groupByLocalDay, timeText } from "../rules/calendar";
 import { dayText as dayKey, dayDate as parseDay } from "../coach/rules/calendarRules";
+import type { WeekAnnouncement } from "./liveAnnouncements";
+import type { Coming } from "./coming";
 import { sessions as boatsFor, standalone, startsInside } from "../coach/rules/practiceFold";
 
 export type PracticeAnswer = "going" | "cant";
@@ -71,6 +73,14 @@ export interface WeekData {
   crewQuestions?: Record<string, string>;
   workouts?: WeekWorkout[];
   water?: WeekWater[];
+  /** Coaches' notices still up, newest first. */
+  announcements?: WeekAnnouncement[];
+  /** Races after next week that ask, soonest first. Their answers are in `myEventAnswers`. */
+  comingUp?: WeekEvent[];
+  /** Who is coming, by session. */
+  coming?: Record<string, Coming>;
+  /** Whether the database keeps a note with Available and Yes. */
+  keepsNotes?: boolean;
 }
 
 export type WeekItem =
@@ -84,6 +94,7 @@ export type WeekItem =
       /** Boats planned for this practice, shown inside it (decision 123). */
       boats: WeekWater[];
       crewQuestion: string | null;
+      coming: Coming | null;
     }
   | { kind: "event"; event: WeekEvent; answer: EventAnswer | null; reason: string | null }
   | { kind: "workout"; workout: WeekWorkout }
@@ -123,6 +134,7 @@ export function buildWeek(data: WeekData, now: Date): { day: string; heading: st
         checkedInText: mine?.checkedInAt ? `Checked in ${timeText(mine.checkedInAt)}` : null,
         boats: boatsFor(practice, allWater),
         crewQuestion: data.crewQuestions?.[practice.id] ?? null,
+        coming: data.coming?.[practice.id] ?? null,
       };
       return { item, start: practice.startsAt };
     });

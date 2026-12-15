@@ -268,7 +268,7 @@ export function registerLine(
   postedSession: boolean,
 ): string {
   const parts = [answer === "going" ? "Said available" : answer === "cant" ? "Can’t make it" : "No reply"];
-  if (answer === "cant" && reason) parts.push(`“${reason}”`);
+  if (answer !== null && reason) parts.push(`“${reason}”`);
   if (checkedInAt) parts.push(`checked in ${time(checkedInAt)}`);
   else if (postedSession) parts.push("posted on the erg today");
   return parts.join(" · ");

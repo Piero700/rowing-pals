@@ -63,12 +63,14 @@ enum AvailabilityRules {
     /// The practice's Available list by group; groups with nobody available left out.
     static func availableGroups(for practice: Practice, members: [ClubMember], audience: Set<UUID>,
                                 responses: [PracticeResponse]) -> [ListGroup] {
-        let going = Set(responses.filter { $0.practiceId == practice.id && $0.answer == .going }.map(\.userId))
+        let going = Dictionary(responses.filter { $0.practiceId == practice.id && $0.answer == .going }.map { ($0.userId, $0) },
+                               uniquingKeysWith: { first, _ in first })
         let invited = members.filter { audience.contains($0.id) }
         return RowerGroup.allCases.compactMap { group in
             let inGroup = invited.filter { $0.group == group }
-            let people = inGroup.filter { going.contains($0.id) }.map { member in
-                AnswerListCard.Person(member: member, detail: member.side == .cox ? nil : member.side?.label)
+            let people = inGroup.filter { going[$0.id] != nil }.map { member in
+                AnswerListCard.Person(member: member, detail: member.side == .cox ? nil : member.side?.label,
+                                      note: going[member.id]?.reason)
             }
             guard !people.isEmpty else { return nil }
             return ListGroup(group: group, people: people, size: inGroup.count)

@@ -72,7 +72,7 @@ struct RowerSessionRow: View {
                     .padding(.leading, Tokens.Schedule.timeColumn + Tokens.Spacing.gap)
                     .calendarSelectionEdge(layoutWidth == .wide && selectedDetail == .rowerWaterSession(row.session.id))
             }
-            if viewModel.answers[practice.id] == .cant, let reason = viewModel.reasons[practice.id] {
+            if viewModel.answers[practice.id] != nil, let reason = viewModel.reasons[practice.id] {
                 Text("“\(reason)” · only your coaches see this")
                     .textStyle(Typography.statLabel)
                     .foregroundStyle(Tokens.Ink.secondary)

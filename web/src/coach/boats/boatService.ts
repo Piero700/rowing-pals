@@ -56,10 +56,12 @@ export interface BoatDraft {
   colour?: string | null;
 }
 
-/** Who can go to a session: its practice's Available or its race's yes, and who can't, with reasons. */
+/** Who can go to a session: its practice's Available or its race's yes, and who can't, with reasons and notes. */
 export interface SessionAvailability {
   available: Set<string>;
   cant: Map<string, string | null>;
+  /** What those who can make it added: "First hour". */
+  notes: Map<string, string>;
 }
 
 const BOAT_COLUMNS = "*, session_boat_seats(seat, user_id)";
@@ -177,6 +179,8 @@ export async function savedBoatById(client: SupabaseClient, id: string): Promise
   return decodeSavedBoat(await one(client.from("saved_boats").select(SAVED_COLUMNS).eq("id", id).single()));
 }
 
+const notesOf = (rows: readonly { userId: string; reason: string | null }[]) => new Map(rows.flatMap((r) => (r.reason ? [[r.userId, r.reason] as const] : [])));
+
 /** Who said they can go to a session (its practice's Available, or its race's yes) and who said they can't, with
  * reasons; null when the session has neither to check against. */
 export async function availabilityOf(client: SupabaseClient, session: Pick<WaterSession, "practiceId" | "eventId">): Promise<SessionAvailability | null> {
@@ -186,7 +190,7 @@ export async function availabilityOf(client: SupabaseClient, session: Pick<Water
     const responses = rows.map(decodePracticeResponse);
     const cant = new Map<string, string | null>();
     for (const r of responses) if (r.answer === "cant") cant.set(r.userId, r.reason);
-    return { available: new Set(responses.filter((r) => r.answer === "going").map((r) => r.userId)), cant };
+    return { available: new Set(responses.filter((r) => r.answer === "going").map((r) => r.userId)), cant, notes: notesOf(responses.filter((r) => r.answer === "going")) };
   }
   if (session.eventId) {
     const id = session.eventId;
@@ -194,7 +198,7 @@ export async function availabilityOf(client: SupabaseClient, session: Pick<Water
     const responses = rows.map(decodeEventResponse);
     const cant = new Map<string, string | null>();
     for (const r of responses) if (!r.canCome) cant.set(r.userId, r.reason);
-    return { available: new Set(responses.filter((r) => r.canCome).map((r) => r.userId)), cant };
+    return { available: new Set(responses.filter((r) => r.canCome).map((r) => r.userId)), cant, notes: notesOf(responses.filter((r) => r.canCome)) };
   }
   return null;
 }

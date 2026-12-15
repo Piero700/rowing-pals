@@ -205,7 +205,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
   const otherBoats = useMemo(() => seatedIn(others), [others]);
   const inputs = useMemo(() => ({
     members, roster, invited, available: availability ? availability.available : null,
-    cant: availability ? availability.cant : new Map<string, string | null>(), otherBoats,
+    cant: availability ? availability.cant : new Map<string, string | null>(), notes: availability?.notes, otherBoats,
   }), [members, roster, invited, availability, otherBoats]);
 
   const candidates: Candidate[] = useMemo(() => {

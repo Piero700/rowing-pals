@@ -90,8 +90,8 @@ final class EventViewModel {
                 var none: [AnswerListCard.Person] = []
                 for member in members where audience.contains(member.id) {
                     switch byUser[member.id]?.canCome {
-                    case true?: yes.append(.init(member: member, detail: member.side?.label))
-                    case false?: no.append(.init(member: member, detail: byUser[member.id]?.reason.map { "“\($0)”" }))
+                    case true?: yes.append(.init(member: member, detail: member.side?.label, note: byUser[member.id]?.reason))
+                    case false?: no.append(.init(member: member, detail: nil, note: byUser[member.id]?.reason))
                     case nil: none.append(.init(member: member, detail: nil))
                     }
                 }
@@ -108,23 +108,25 @@ final class EventViewModel {
     }
 
     func setAnswer(_ answer: PracticeAnswer) async {
-        let old = myAnswer
+        let (old, oldReason) = (myAnswer, reason)
         myAnswer = answer
+        reason = CalendarRules.note(reason, from: old, to: answer) ?? ""
         isSaving = true
         defer { isSaving = false }
         do {
-            try await CalendarService.respond(toEvent: eventId, canCome: answer == .going, reason: answer == .cant ? reason : nil)
-            savedReason = answer == .cant ? reason : ""
+            try await CalendarService.respond(toEvent: eventId, canCome: answer == .going, reason: reason)
+            savedReason = reason
             NotificationCenter.default.post(name: .practiceAnswered, object: nil)
             errorMessage = nil
         } catch {
             myAnswer = old
+            reason = oldReason
             errorMessage = "Couldn’t save that. \(error.localizedDescription)"
         }
     }
 
     func saveReason() async {
-        guard myAnswer == .cant else { return }
-        await setAnswer(.cant)
+        guard let myAnswer else { return }
+        await setAnswer(myAnswer)
     }
 }

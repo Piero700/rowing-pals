@@ -67,6 +67,8 @@ export interface CandidateInputs {
   available: ReadonlySet<string> | null;
   /** Who can't make it, with their reason if they gave one. */
   cant: ReadonlyMap<string, string | null>;
+  /** What those who can make it added. */
+  notes?: ReadonlyMap<string, string>;
   /** Rower → name of the other boat of this session they're already in. */
   otherBoats: ReadonlyMap<string, string>;
 }
@@ -75,13 +77,14 @@ export interface CandidateInputs {
 const secondsOf = (info: RosterInfo | undefined): number | null =>
   (info?.prediction && isShowable(info.prediction) ? info.prediction.predictedTotalTimeSeconds ?? null : null);
 
-/** "Novice · Stroke side · 2k pred. 7:01". */
-function detail(member: ClubMember, info: RosterInfo | undefined): string {
+/** "Novice · Stroke side · 2k pred. 7:01 · “First hour”". */
+function detail(member: ClubMember, info: RosterInfo | undefined, note: string | undefined): string {
   const parts: string[] = [];
   if (info) parts.push(info.category.charAt(0).toUpperCase() + info.category.slice(1));
   if (member.side) parts.push(member.side === "both" ? "Both sides" : ROWING_SIDE_LABELS[member.side]);
   const time = predictedTime(secondsOf(info));
   if (time !== null) parts.push(`2k pred. ${time}`);
+  if (note) parts.push(`“${note}”`);
   return parts.join(" · ");
 }
 
@@ -107,7 +110,7 @@ export function candidates(draft: CrewDraft, inputs: CandidateInputs): Candidate
     list.push({
       member,
       section: other !== undefined || currentSeat !== null ? "boat" : cant ? "cant" : available ? "available" : "none",
-      detail: detail(member, info),
+      detail: detail(member, info, inputs.notes?.get(id)),
       fits: BoatRules.suits(member.side, seat, seatSide),
       isCox: seat > 0 && member.side === "cox",
       blockedReason: other !== undefined ? `In ${other}` : cant ? "Can’t make it" + (reason ? ` · “${reason}”` : "") : null,

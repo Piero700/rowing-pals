@@ -23,6 +23,8 @@ export interface ListPerson {
   member: ClubMember;
   /** The side; null for a cox (the COX pill says it). */
   detail: string | null;
+  /** What they wrote with Available: "First hour". */
+  note: string | null;
 }
 
 export interface ListGroup {
@@ -71,8 +73,8 @@ export function availableGroups(
   audience: Set<string>,
   responses: PracticeResponse[],
 ): ListGroup[] {
-  const going = new Set(
-    responses.filter((r) => r.practiceId === practice.id && r.answer === "going").map((r) => r.userId),
+  const going = new Map(
+    responses.filter((r) => r.practiceId === practice.id && r.answer === "going").map((r) => [r.userId, r.reason]),
   );
   const invited = members.filter((m) => audience.has(m.id));
   const result: ListGroup[] = [];
@@ -83,6 +85,7 @@ export function availableGroups(
       .map((member) => ({
         member,
         detail: member.side === null || member.side === "cox" ? null : ROWING_SIDE_LABELS[member.side],
+        note: going.get(member.id) ?? null,
       }));
     if (people.length === 0) continue;
     result.push({ group, people, size: inGroup.length });
