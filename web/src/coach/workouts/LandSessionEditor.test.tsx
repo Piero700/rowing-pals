@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, practice } from "../rules/testFixtures";
@@ -39,6 +39,9 @@ async function open(path: string) {
   );
   render(<RouterProvider router={router} />);
   await screen.findByLabelText("Date");
+  // Save stays off until the day's other sessions have been read.
+  await waitFor(() => expect(cal.loadClubPractices).toHaveBeenCalled());
+  await act(async () => {});
   return router;
 }
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });

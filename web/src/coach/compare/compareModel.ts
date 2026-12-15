@@ -44,12 +44,17 @@ export function termPeriod(terms: readonly ClubTerm[], today: Date): Period | nu
 /** The four weeks to today. */
 export const weeksPeriod = (today: Date): Period => lastWeeks(NEEDS.weeks, today);
 
+/** How far back Your dates can start. A year half typed (0002, 0202) is a date too, and would ask for centuries. */
+const EARLIEST_YEARS = 3;
+export const earliestDay = (today: Date): Date => new Date(today.getFullYear() - EARLIEST_YEARS, today.getMonth(), today.getDate());
+
 /** Your dates as a period, or why not. A last day after today is counted to today (and the page says so); a first day
  *  after today, or after the last, is no period. */
 export function datesPeriod(from: string, to: string, today: Date): { period: Period | null; problem: string | null; clamped: boolean } {
   const a = parseDay(from);
   const b = parseDay(to);
   if (!a || !b) return { period: null, problem: "Choose a first and a last day.", clamped: false };
+  if (a < earliestDay(today)) return { period: null, problem: `Choose a first day in the last ${EARLIEST_YEARS} years.`, clamped: false };
   if (a > today) return { period: null, problem: "The first day can’t be after today.", clamped: false };
   if (a > b) return { period: null, problem: "Choose a first day on or before the last.", clamped: false };
   return { period: periodOf(a, b > today ? today : b), problem: null, clamped: b > today };
@@ -62,12 +67,14 @@ export function periodName(choice: PeriodChoice, period: Period, today: Date): s
   return isoDay(period.from) === isoDay(period.to) ? dayMonth(period.from) : periodText(period.from, period.to);
 }
 
-/** A day a week back from `to`, oldest first. The first day joins when it is at least three days before the rest, so
- *  a four-week period keeps its start and two points never sit on top of each other. */
+/** A day a week back from `to`, oldest first. The line always starts on the period's first day, so a test on it shows:
+ *  a first day less than three days before the next point takes that point's place, so the two never sit on each other. */
 export function weeklyDays(from: Date, to: Date): Date[] {
   const days: Date[] = [to];
   for (let d = addDays(to, -PREDICTION_STEP_DAYS); d >= from; d = addDays(d, -PREDICTION_STEP_DAYS)) days.unshift(d);
-  if (daysBetween(from, days[0]) >= 3) days.unshift(from);
+  const gap = daysBetween(from, days[0]);
+  if (gap > 0 && gap < 3 && days.length > 1) days[0] = from;
+  else if (gap > 0) days.unshift(from);
   return days;
 }
 

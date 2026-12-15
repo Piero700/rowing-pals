@@ -11,6 +11,7 @@ Decision 130 in `docs/design/v2-decisions.md`. Phase 2 comes in seven parts; eac
 | 5 | One page per session | 25 |
 | 6 | Crewing | 25 |
 | 7 | Results, test times, and Sessions & results | 25 |
+| 8 | Rowers, notes about a rower, and announcements to a squad | 20 |
 
 ## 1. The database update
 
@@ -558,3 +559,71 @@ Things I decided that you didn't ask for in words. Tell me any you want changed.
 
 **Known limits:** in a 4, 30 or 60 minute test, a rower who covers exactly 500, 1,000, 2,000, 5,000, 6,000 or 10,000 m can't be saved, because the board would
 take it for that distance's own test. The row says so.
+
+## 8. Rowers, notes about a rower, and announcements to a squad
+
+There is nothing to run in Supabase for this one. You need a coach signed in at https://rowingpals.com/coach/. For 8.4 your club needs at least one squad:
+click **Club**, then **Squads** to make one.
+
+### 8.1 The table
+
+1. Click **Rowers** in the side bar.
+   - [ ] One table: Rower, Side, 2k now with a ±, a small 8-week line, 2k trend, Attended, Erg km and Answered.
+   - [ ] Every heading except Rower, Side and 2k now has its period under it, such as **4 wks**.
+2. Scroll down the table.
+   - [ ] The headings stay in view.
+3. Click **This term**, then **Your dates** and choose two dates.
+   - [ ] The numbers and the periods under the headings change.
+4. Click **Category: All** and choose one, such as Senior men.
+   - [ ] Only those rowers show.
+5. Click a number under **2k trend**.
+   - [ ] It opens to show which distances the change came from.
+6. Click **Columns** and untick **Side**.
+   - [ ] The column goes, and is still gone after you reload the page. Tick it again to bring it back.
+7. Click **Export CSV** and open the file.
+   - [ ] It has the same rowers, columns and numbers as the table. No coaches' notes are in it.
+
+### 8.2 Comparing rowers
+
+1. Tick two rowers with a predicted 2k.
+   - [ ] The chart under the table has a line each, named at its end, with times up the side and dates along the foot. Faster is higher.
+   - [ ] A 2k test posted with a photo shows as a diamond.
+2. Tick more, until there are seven.
+   - [ ] The names move to a list under the chart.
+3. Click **Crew a boat with 7 ticked**, then go back.
+   - [ ] Crewing opens with those rowers at the top of the list.
+
+### 8.3 Notes about a rower
+
+1. Click a rower's name, then **Notes**. Type a note and click **Save note**.
+   - [ ] It shows at the top with your name and the time. Scores from their erg sessions are in the same list.
+2. Type half a note, then click **This week**.
+   - [ ] It asks before you lose it.
+3. On the iPhone, sign in as that rower.
+   - [ ] The note is nowhere in their app.
+4. If you row as well, open your own name, then **Notes**.
+   - [ ] It says only other coaches can read notes about you.
+5. Click **Training**.
+   - [ ] The weekly volume bars have a scale in km.
+
+### 8.4 An announcement to a squad
+
+1. Click **Announcements**, then **New announcement**. Beside **Who for** click **Squads** and choose one.
+   - [ ] The line by **Post** counts that squad's rowers, such as **Notifies 8 rowers (Senior men) now**.
+2. Type a heading and click **Post**. On two iPhones, open a rower in that squad and one who isn't.
+   - [ ] Only the rower in the squad sees it.
+
+### 8.5 Keep or drop
+
+Things I decided that you didn't ask for in words. Tell me any you want changed.
+
+- [ ] **Category** also has **Coxes**, and small tags (SM, NW) sit beside names. A phone hides the tags to save room.
+- [ ] Your **Columns** choice is remembered on that computer only.
+- [ ] With nobody ticked, the chart shows the rower you have open, or the first in the table with a line to draw.
+- [ ] On a phone the chart's names go in a list under it, as there is no room at the ends.
+- [ ] Pointing at the chart, or using the arrow keys on it, shows that week's times.
+- [ ] A rower's own page shows attendance for the period chosen in the table. It used to be the term.
+- [ ] A note written in a session has a link back to it.
+- [ ] You can change who an announcement is for after posting it. The list says which squads it is for.
+- [ ] Every coach in the club sees an announcement to a squad.
+- [ ] Old Compare links open **Rowers**.

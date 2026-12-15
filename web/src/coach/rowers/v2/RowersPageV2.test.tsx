@@ -24,7 +24,14 @@ const team = vi.hoisted(() => ({ loadMyClubRole: vi.fn(), loadClubMembers: vi.fn
 vi.mock("../../club/clubService", () => ({ loadMyClubRole: team.loadMyClubRole, loadClubMembers: team.loadClubMembers, loadSquads: team.loadSquads }));
 vi.mock("../../club/coachingTeamService", () => ({ loadSquadCoaches: team.loadSquadCoaches, loadFollowUps: team.loadFollowUps }));
 vi.mock("../rowersService", () => ({ rosterAttendance: async () => new Map() }));
-vi.mock("./RowerPageV2", () => ({ RowerPageV2: ({ rower }: { rower: { displayName: string } }) => <p>{`Rower page for ${rower.displayName}`}</p> }));
+vi.mock("./RowerPageV2", () => ({
+  RowerPageV2: ({ rower, onScoresChanged, scoresVersion }: { rower: { displayName: string }; onScoresChanged: () => Promise<void>; scoresVersion: number }) => (
+    <>
+      <p>{`Rower page for ${rower.displayName}`}</p>
+      <button type="button" onClick={() => void onScoresChanged()}>{`Scores ${scoresVersion}`}</button>
+    </>
+  ),
+}));
 
 // Ann: predicted 7:01 now, 7:05 four weeks ago (−1.0 s/500m); Ben is the cox.
 const shown = (seconds: number) => ({ ...prediction(seconds), confidenceScore: "High" }) as ReturnType<typeof prediction>;
@@ -143,6 +150,30 @@ describe("RowersPageV2", () => {
   test("anAddressWithARowerToCompareTicksThem", async () => {
     open("/rowers?with=ann");
     expect(await screen.findByRole("checkbox", { name: "Compare Ann Archer" })).toBeChecked();
+  });
+
+  test("clearingAComparedRowerIsForGood", async () => {
+    open("/rowers?with=ann&squad=q1");
+    expect(await screen.findByRole("checkbox", { name: "Compare Ann Archer" })).toBeChecked();
+    expect(screen.getByTestId("where").textContent).toBe("/rowers?squad=q1");
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByRole("checkbox", { name: "Compare Ann Archer" })).not.toBeChecked();
+  });
+
+  test("aChangedScoreTellsTheOpenRowersPageToReadAgain", async () => {
+    open("/rowers/ann");
+    fireEvent.click(await screen.findByRole("button", { name: "Scores 0" }));
+    expect(await screen.findByRole("button", { name: "Scores 1" })).toBeInTheDocument();
+    await waitFor(() => expect(loadCompare).toHaveBeenCalledTimes(2));
+  });
+
+  test("hidingTheTrendColumnClosesItsBreakdown", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: /Ann.*2k/ }));
+    expect(screen.getByText(/Where Ann’s 2k trend came from/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "2k trend" }));
+    expect(screen.queryByText(/Where Ann’s 2k trend came from/)).toBeNull();
   });
 
   test("withNobodyTickedTheChartDrawsTheFirstRowerWithALine", async () => {
@@ -304,6 +335,11 @@ describe("RowersPageV2", () => {
     await screen.findByRole("link", { name: "Ben Brook" });
     expect(cellsOf("Ann Archer")[6]).toBe("Not loaded");
     expect(cellsOf("Ben Brook")[6]).toBe("Not loaded");
+    await settle();
+    // The file would leave them empty, as if nobody had been asked.
+    expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(loadNextWeek).toHaveBeenCalledTimes(2));
   });
 
   test("clickingAnywhereOnARowOpensThatRower", async () => {

@@ -33,7 +33,7 @@ export function RowerNoteItem({ note, rower, head, mayChange, draft, setDraft, d
     <li className="ss-note-item">
       <div className="ss-note-head">{head}</div>
       {draft === null ? <p className="ss-note-text">{note.text}</p> : (
-        <textarea className="np-textarea" aria-label={`Note about ${rower}`} rows={3} maxLength={MAX_ROWER_NOTE} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <textarea className="np-textarea" aria-label={`Note about ${rower}`} rows={3} maxLength={MAX_ROWER_NOTE} readOnly={busy} value={draft} onChange={(e) => setDraft(e.target.value)} />
       )}
       {error && <p className="form-error" role="alert">{error}</p>}
       {mayChange && (

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { PERIOD_CHOICES } from "../../compare/compareModel";
+import { PERIOD_CHOICES, earliestDay } from "../../compare/compareModel";
 import { isoDay } from "../../predictions/predictionHistory";
 import { dayLabel } from "../../rules/calendarRules";
 import { LoadError } from "../../shared/LoadError";
@@ -25,11 +25,11 @@ export function RosterToolbar({ period, today, actions, children }: { period: Ro
         <div className="rt-toolbar">
           <label className="cmp-field">
             <span className="cmp-field-label">From</span>
-            <input type="date" className="cmp-select num" value={dates.from} max={isoDay(today)} onChange={(e) => setDates({ ...dates, from: e.target.value })} />
+            <input type="date" className="cmp-select num" value={dates.from} min={isoDay(earliestDay(today))} max={isoDay(today)} onChange={(e) => setDates({ ...dates, from: e.target.value })} />
           </label>
           <label className="cmp-field">
             <span className="cmp-field-label">To</span>
-            <input type="date" className="cmp-select num" value={dates.to} onChange={(e) => setDates({ ...dates, to: e.target.value })} />
+            <input type="date" className="cmp-select num" value={dates.to} min={isoDay(earliestDay(today))} onChange={(e) => setDates({ ...dates, to: e.target.value })} />
           </label>
         </div>
       )}

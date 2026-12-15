@@ -2795,13 +2795,10 @@
   --rc-chip-height: 24px;
   --rc-post-radius: 12px;
   --rc-selected-edge: 2px;
-  --rc-mark-size: 32px;
-  --rc-mark-radius: 6px;
   --rc-mark-gap: 4px;
   --rc-error-tint: rgba(255, 118, 111, 0.14);
   --rc-error-card-tint: rgba(255, 118, 111, 0.1);
   --rc-records-soft: rgba(198, 173, 255, 0.12);
-  --rc-success-muted: #4d796a;
   --rc-ink-on-brand: #09090b;
   --rc-split-columns: 720px;
   --rc-zone-gap: 2px;
@@ -2818,7 +2815,6 @@
     --rc-error-tint: rgba(201, 60, 54, 0.14);
     --rc-error-card-tint: rgba(201, 60, 54, 0.1);
     --rc-records-soft: rgba(103, 64, 155, 0.1);
-    --rc-success-muted: #83aca3;
     --rc-ink-on-brand: #ffffff;
   }
 }
@@ -3455,39 +3451,6 @@
   font-size: var(--font-footnote);
   font-weight: var(--weight-title);
   line-height: var(--rc-chip-height);
-}
-
-.rp-marks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--rc-mark-size), 1fr));
-  gap: var(--rc-mark-gap);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rp-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1;
-  border-radius: var(--rc-mark-radius);
-  font-size: var(--font-footnote);
-  font-weight: var(--weight-title);
-}
-
-.rp-mark-present { background: var(--accent-success); color: var(--rc-ink-on-brand); }
-
-.rp-mark-late { background: var(--rc-success-muted); color: var(--ink-primary); }
-
-.rp-mark-absent { background: var(--error); color: var(--rc-ink-on-brand); }
-
-.rp-mark-excused { background: var(--surface-raised); color: var(--ink-primary); }
-
-.rp-marks-legend {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
 }
 
 .rp-posts {

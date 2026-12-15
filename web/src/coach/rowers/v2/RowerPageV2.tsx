@@ -55,10 +55,14 @@ function tabOf(pathname: string): RowerTab | null {
 /** One rower (decision 125): Overview, Training, Tests and Notes as links, so each has an address.
  *  The predicted 2k and the Improved card say what they are made from. Everything shown is today's section components. */
 export function RowerPageV2(
-  { rower, data, startsOn, asOf, clubId, client, onScoresChanged, team, attended }:
+  { rower, data, startsOn, asOf, clubId, client, onScoresChanged, scoresVersion = 0, predictionsFailed = false, team, attended }:
   {
     rower: CoachRower; data: RosterData; startsOn: WeekStart; asOf: Date; clubId: string; client?: SupabaseClient;
     onScoresChanged?: () => Promise<void>;
+    /** Goes up when a test score is added or deleted, so the tests here are read again. */
+    scoresVersion?: number;
+    /** Predictions couldn't be worked out, which isn't the same as having none. */
+    predictionsFailed?: boolean;
     /** Who the signed-in coach is, and the coaches' names, for the notes. */
     team: NotesTeam;
     /** Their attendance as the table counts it, and the period it covers; null when it couldn't be read. */
@@ -79,8 +83,8 @@ export function RowerPageV2(
   const [tries, setTries] = useState(0);
 
   useEffect(() => {
+    // What was read before stays until the new answer is in.
     let current = true;
-    setExtras(null);
     setError(null);
     (async () => {
       try {
@@ -101,7 +105,7 @@ export function RowerPageV2(
     return () => {
       current = false;
     };
-  }, [client, clubId, rower.id, asOf, tries]);
+  }, [client, clubId, rower.id, asOf, tries, scoresVersion]);
 
   if (tab === null) return <Navigate to={keep(links.rower(rower.id))} />;
 
@@ -135,7 +139,7 @@ export function RowerPageV2(
             <div className="rp-column">
               <Section title="Predicted 2k">
                 <div className="rp-card">
-                  <div className="rp-stat-value num">{shown ? Rules.predictionText(shown) : missingText("none", "prediction")}</div>
+                  <div className="rp-stat-value num">{shown ? Rules.predictionText(shown) : predictionsFailed ? missingText("notLoaded") : missingText("none", "prediction")}</div>
                   {shown && <PredictionExplainer prediction={shown} history={history} today={asOf} rowerId={rower.id} postIds={postIds} />}
                 </div>
               </Section>

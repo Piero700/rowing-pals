@@ -185,14 +185,14 @@ After any change:
 
 ## Current focus
 
-**In progress (2026-12-15): the web review, Phase 2, one page per session** (decision 130), in seven parts; spec
+**On `main` (2026-12-15): the web review, Phase 2, one page per session** (decision 130), all seven parts; spec
 `docs/superpowers/specs/2026-12-15-web-review-phase-2-design.md`. **Part 1, the database, and decision 131** (silent new
 sessions, a weekly "which sessions can you make" alert, **Ask for a crew**, a cox's **Boats this week**) are on `main` and set up
 on staging (both `docs/migrations/2026-12-15-*.sql` run, `send-push` deployed). **Part 2, This week, is on `main`:** `/` is the
 week as seven day columns (a day list under 1200 px) with Month as a tab, **Needs doing** (grouped, ✓ and Undo for every coach,
 Assign to…) and the squad's last four weeks under it; the side bar is This week · Rowers · Boats · Sessions & results ·
-Announcements · Club. Club overview and the separate Calendar page are gone (old addresses redirect); Attendance and Compare
-open from Rowers, the Notebook from Sessions & results. The page is `calendar/v2/WeekPage.tsx`; its lines are
+Announcements · Club. Club overview and the separate Calendar page are gone (old addresses redirect); Attendance
+opens from Rowers. The page is `calendar/v2/WeekPage.tsx`; its lines are
 `needs/needsDoing.ts`. No migration. **Part 3, the Add menu, is on `main`:** Session (Outing, Erg session, Gym session) and Event
 (Race, Other event). An outing is `PracticeEditor` with `?kind=outing`, saved by `save_outing`; for the rest of a series
 `saveOutingSeries` writes only the words that changed, so each week keeps its own plan; an erg session has **Ask rowers if they can come** (`save_erg_session`). No
@@ -207,10 +207,13 @@ on staging by the user**; without it a changed boat says Not published). **Part 
 results page and the Notepad as one table (`ResultsTable.tsx` on `notepad/useNotepad.ts`; a post wins over a typed score) with the typing bar under it;
 on a standard test day typed times become test times only by **Save test times** (`useTestTimes.ts`, `testTimes.ts`, `record_test_times`), which lists who
 changes first; `/workouts` is Sessions & results (`sessionList.ts`, `useSessionList.ts`: erg and gym sessions, squad and rower filters); PB history and a
-rower's tests include entered times (`rowers/enteredTests.ts`). The Notepad and Notebook pages are gone (old addresses redirect). No migration. **Netlify credits:**
-each live web update costs 15 of 1,000 a month and the user wants them spared, so push `web/` changes to `main` once per finished batch. Part 7 and
-Phase 3 not started.
-Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, and 3 to 7, not yet
+rower's tests include entered times (`rowers/enteredTests.ts`). The Notepad and Notebook pages are gone (old addresses redirect). No migration.
+**Part 7, Rowers and squad announcements, is on `main`:** Compare is gone (old addresses redirect) and `/rowers` is one table (`rowers/v2/RowersPageV2.tsx`,
+rows and CSV from `rosterTable.ts`) with a period, Category, Columns and Export CSV, and the predicted 2k chart under it (`compare/OverTimeChart.tsx`, a line per
+ticked rower); attendance has one function behind it, so a rower's page shows the table's figure. A rower's **Notes** tab (`RowerNotes.tsx`) has coaches' notes
+(`rower_notes`, never shown to the rower or put in the CSV) and typed scores; an announcement is for the whole club or chosen squads. No migration. **Netlify credits:**
+each live web update costs 15 of 1,000 a month and the user wants them spared, so push `web/` changes to `main` once per finished batch. Phase 3 not started.
+Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, and 3 to 8, not yet
 run by the user). Database tests: `docs/migrations/tests/`. Earlier:
 
 **On `main` (2026-12-15): the web review, Phase 1** (decision 129), for the coach web app and `/go`: the app's icons, one set

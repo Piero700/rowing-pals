@@ -135,7 +135,7 @@ export function RosterTable(props: RosterTableProps) {
                   </th>
                   {columns.filter((c) => c !== "name").map((c) => <td key={c} className={`cmp-td num rt-col-${c}`}>{cell(r, c, props, keep)}</td>)}
                 </tr>
-                {openTrend === r.id && r.improved !== null && !props.pending && (
+                {openTrend === r.id && columns.includes("trend") && r.improved !== null && !props.pending && (
                   <tr className="cmp-breakdown-row"><td colSpan={columns.length + 1}>{breakdown(r)}</td></tr>
                 )}
               </Fragment>

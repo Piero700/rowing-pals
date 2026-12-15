@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { makeRower } from "../makeRower";
@@ -163,6 +164,31 @@ describe("RowerPageV2", () => {
     expect(items[0]).toMatch(/^You · Tue 6 Oct.*Rushing the slideEditDelete$/);
     expect(items[1]).toMatch(/^Sam Hart · Thu 1 Oct.*From a sessionGood catch$/);
     expect(screen.getByRole("link", { name: "From a session" }).getAttribute("href")).toContain("/session/pr-1");
+  });
+
+  test("aScoreAddedOrDeletedIsReadAgainWithoutLosingThePage", async () => {
+    const data = rosterData();
+    const card = makeRower(data, predictions({ [ann]: high(), [ben]: null }), ann, ASOF, "monday");
+    let bump = () => {};
+    function Host() {
+      const [version, setVersion] = useState(0);
+      bump = () => setVersion((n) => n + 1);
+      return <RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" team={team} attended={null} scoresVersion={version} />;
+    }
+    show("/rowers/ann/tests", <Host />);
+    const add = await screen.findByRole("link", { name: "Add a test score" });
+    expect(coachEnteredBests).toHaveBeenCalledTimes(1);
+    act(() => bump());
+    await waitFor(() => expect(coachEnteredBests).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("link", { name: "Add a test score" })).toBe(add);
+  });
+
+  test("aPredictionThatCouldNotBeWorkedOutIsNotLoadedRatherThanNone", async () => {
+    const data = rosterData();
+    const card = makeRower(data, predictions({ [ann]: null, [ben]: null }), ann, ASOF, "monday");
+    show("/rowers/ann", <RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" team={team} attended={null} predictionsFailed />);
+    expect(await screen.findAllByText("Not loaded")).toHaveLength(2);
+    expect(screen.queryByText("No prediction yet")).toBeNull();
   });
 
   test("aNoteIsSavedAndTheListReadAgain", async () => {

@@ -4,11 +4,8 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { RPIcon } from "../../icons/RPIcon";
 import { links } from "../calendar/calendarLinks";
-import type { RegisterMark } from "../rules/calendarTypes";
-import { totals } from "../rules/calendarRules";
 import * as Rules from "../rules/coachingRules";
 import type { CoachFlag, CoachRower } from "../rules/coachingRules";
-import { MARK_LABEL } from "../calendar/registerModel";
 import { EffortTrendChart } from "./charts/EffortTrendChart";
 import { TargetBar } from "./charts/TargetBar";
 import { FlagChip } from "./FlagChip";
@@ -123,29 +120,6 @@ export function TestsCard({ lines, weightKg, rowerId }: { lines: readonly TestLi
     </ul>
   );
 }
-
-const MARK_ORDER: RegisterMark[] = ["present", "late", "absent", "excused"];
-
-/** Each practice's mark this term, oldest first: Present, Late, Absent or Excused (decision 39). */
-export function AttendanceStrip({ marks }: { marks: readonly RegisterMark[] }) {
-  return (
-    <div className="rp-card">
-      <ul className="rp-marks">
-        {marks.map((mark, i) => (
-          <li key={i} className={`rp-mark rp-mark-${mark}`} role="img" aria-label={MARK_LABEL[mark]}>{MARK_LABEL[mark].charAt(0)}</li>
-        ))}
-      </ul>
-      <p className="rp-marks-legend rc-meta" aria-hidden="true">
-        {MARK_ORDER.map((m) => <span key={m}>{`${MARK_LABEL[m].charAt(0)} ${MARK_LABEL[m]}`}</span>)}
-      </p>
-    </div>
-  );
-}
-
-export const marksTrailing = (marks: readonly RegisterMark[]): string => {
-  const t = totals([...marks]);
-  return `${t.attended} of ${t.counted}`;
-};
 
 /** The latest posts' monitor photos in a grid. Private posts never come back from the database (decision 106), and
  *  a post with no photo shows an empty tile. */

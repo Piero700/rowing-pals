@@ -128,6 +128,24 @@ it("popsItsHistoryEntryWhenTheWindowWidensWithThePanelOpen", () => {
   vi.useRealTimers();
 });
 
+it.each([[800, 1400], [1400, 800], [800, 1000]])("keepsWhatIsTypedInThePanelWhenTheWindowGoesFrom%iTo%i", (from, to) => {
+  vi.useFakeTimers();
+  setWidth(from);
+  const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+  render(<ListPanel list={list} panel={<textarea aria-label="Note" />} panelLabel="Rower" onClose={() => {}} />);
+  const note = screen.getByRole("textbox", { name: "Note" });
+  note.focus();
+  fireEvent.change(note, { target: { value: "Rushing the slide" } });
+  setWidth(to);
+  act(() => { window.dispatchEvent(new Event("resize")); });
+  act(() => { vi.runAllTimers(); });
+  expect(screen.getByRole("textbox", { name: "Note" })).toBe(note);
+  expect(note).toHaveValue("Rushing the slide");
+  expect(document.activeElement).toBe(note);
+  back.mockRestore();
+  vi.useRealTimers();
+});
+
 it("keepsTheRoutersHistoryStateKeysWhenItPushesItsEntry", () => {
   setWidth(800);
   window.history.replaceState({ idx: 3, key: "k" }, "");

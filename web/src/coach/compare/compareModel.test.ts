@@ -12,11 +12,19 @@ const shown = (seconds: number, range = 4.2) => ({ ...prediction(seconds, range)
 describe("periods and days", () => {
   it("theChartHasAPointAWeekBackFromTheLastDayAndKeepsThePeriodsStart", () => {
     expect(texts(weeklyDays(new Date(2026, 8, 10), today))).toEqual(["10/9", "16/9", "23/9", "30/9", "7/10"]);
-    // A first day two days before the next point would sit on top of it.
-    expect(texts(weeklyDays(new Date(2026, 8, 21), today))).toEqual(["23/9", "30/9", "7/10"]);
+    // A first day two days before the next point takes its place, so the period's first day is always on the chart.
+    expect(texts(weeklyDays(new Date(2026, 8, 21), today))).toEqual(["21/9", "30/9", "7/10"]);
+    expect(texts(weeklyDays(new Date(2026, 9, 5), today))).toEqual(["5/10", "7/10"]);
     // Across the clocks changing (25 Oct), each is still a local midnight.
     expect(weeklyDays(new Date(2026, 9, 20), new Date(2026, 10, 3)).map((d) => [d.getMonth(), d.getDate(), d.getHours()])).toEqual([[9, 20, 0], [9, 27, 0], [10, 3, 0]]);
     expect(weeklyDays(today, today)).toHaveLength(1);
+  });
+
+  it("aYearHalfTypedIsNotAPeriod", () => {
+    for (const from of ["0002-09-01", "0202-09-01", "2023-10-06"]) {
+      expect(datesPeriod(from, "2026-10-07", today)).toMatchObject({ period: null, problem: "Choose a first day in the last 3 years." });
+    }
+    expect(datesPeriod("2023-10-07", "2026-10-07", today).problem).toBeNull();
   });
 
   it("theLineIsAlwaysTheEightWeeksToTodayWhateverThePeriod", () => {

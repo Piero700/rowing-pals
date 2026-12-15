@@ -78,9 +78,18 @@ export function RowersPageV2(
   // Each ticked rower and their line's colour, which stays theirs as others come and go.
   const [ticked, setTicked] = useState<ReadonlyMap<string, number>>(new Map());
 
+  // Compare this rower (?with=): they are ticked once and it leaves the address, so clearing the ticks is for good.
+  const [showChartFor, setShowChartFor] = useState<string | null>(null);
   useEffect(() => {
-    if (withId) setTicked((t) => (t.has(withId) ? t : new Map(t).set(withId, freeSlot(t.values()))));
-  }, [withId]);
+    if (!withId) return;
+    setTicked((t) => (t.has(withId) ? t : new Map(t).set(withId, freeSlot(t.values()))));
+    setShowChartFor(withId);
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete("with");
+      return next;
+    }, { replace: true });
+  }, [withId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const read = (p: Period) => loadCompare(client ?? getSupabase(), clubId, p, asOf, predictionDays(p, today)[0]);
 
@@ -112,7 +121,9 @@ export function RowersPageV2(
   // A saved test score: the roster is read again, which works the predictions out again with it.
   const loadedRef = useRef(loaded);
   loadedRef.current = loaded;
+  const [scoresVersion, setScoresVersion] = useState(0);
   async function refreshAfterScore() {
+    setScoresVersion((n) => n + 1);
     const before = loadedRef.current;
     if (!before) return;
     try {
@@ -129,8 +140,8 @@ export function RowersPageV2(
   const settled = loaded !== null && settledFor === loaded.compare.data;
   const predictions = settled && predictionError === null ? worked : NO_PREDICTIONS;
   // The rower's page keeps what it last had while a new period is read, so a note being typed there is never lost.
-  const shownRef = useRef<{ loaded: Loaded; predictions: SquadPredictions } | null>(null);
-  if (settled) shownRef.current = { loaded, predictions };
+  const shownRef = useRef<{ loaded: Loaded; predictions: SquadPredictions; failed: boolean } | null>(null);
+  if (settled) shownRef.current = { loaded, predictions, failed: predictionError !== null };
   const shown = shownRef.current;
 
   const fresh = loaded !== null && loaded.key === period.key ? loaded : null;
@@ -173,21 +184,23 @@ export function RowersPageV2(
     if (!fresh) return [];
     const line = (r: RosterRow, slot: number) => overTime(r, slot, predictions, chartDays, fresh.compare.data.twoKs);
     if (tickedRows.length > 0) return tickedRows.map((r) => line(r, ticked.get(r.id) ?? 0));
-    const one = rows.find((r) => r.id === openId) ?? rows.find((r) => line(r, 0).points.length > 1);
+    const withPoints = (least: number) => rows.find((r) => line(r, 0).points.length >= least);
+    const one = rows.find((r) => r.id === openId) ?? withPoints(2) ?? withPoints(1);
     return one ? [line(one, 0)] : [];
   }, [fresh, predictions, chartDays, rows, ticked, openId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Compare this rower: once the chart is drawn, it is brought into view.
-  const scrolledFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!withId) scrolledFor.current = null;
-    if (!withId || !fresh || !settled || scrolledFor.current === withId) return;
-    scrolledFor.current = withId;
+    if (!showChartFor || !fresh || !settled) return;
+    setShowChartFor(null);
     const chart = document.getElementById("rowers-chart");
     chart?.scrollIntoView?.({ block: "nearest" });
     chart?.focus({ preventScroll: true });
-  }, [withId, fresh, settled]);
+  }, [showChartFor, fresh, settled]);
 
+  // A column that couldn't be read would be empty in the file, as if there were nothing to say.
+  const answersMissing = fresh !== null && fresh.nextWeek === null && columns.includes("answered");
+  const canExport = fresh !== null && settled && predictionError === null && fresh.compare.readsError === null && !answersMissing && rows.length > 0;
   const exportCsv = () =>
     downloadText(`rowers-${isoDay(asOf)}.csv`, rosterCsv(rows, columns, period.name, lineDays(asOf)), "text/csv;charset=utf-8");
 
@@ -204,7 +217,7 @@ export function RowersPageV2(
       <RosterToolbar period={period} today={today} actions={(
         <>
           <ColumnsMenu hidden={hidden} onChange={(next) => { setHidden(next); saveHidden(next); }} />
-          <button type="button" className="cal-head-button" disabled={!fresh || !settled || predictionError !== null || fresh.compare.readsError !== null || rows.length === 0} onClick={exportCsv}>Export CSV</button>
+          <button type="button" className="cal-head-button" disabled={!canExport} onClick={exportCsv}>Export CSV</button>
         </>
       )}>
         <CoachFilterBar
@@ -220,6 +233,7 @@ export function RowersPageV2(
       {fresh && (
         <>
           {fresh.compare.readsError && <p className="cal-error" role="alert">{`Attendance couldn’t be loaded. ${fresh.compare.readsError}`}</p>}
+          {answersMissing && <LoadError what="who has answered next week" onRetry={() => setTries(tries + 1)} />}
           {predictionError && <p className="cal-error" role="alert">{`Predictions couldn’t be worked out. ${predictionError}`}</p>}
           {!settled && <p className="cal-note" aria-busy="true">Working out predictions…</p>}
           {rows.length === 0 ? (
@@ -260,7 +274,7 @@ export function RowersPageV2(
         <>
           <RowerPageV2
             key={selected.id} rower={selected} data={compare.data} startsOn={startsOn} asOf={asOf} clubId={clubId} client={client}
-            onScoresChanged={refreshAfterScore} team={team}
+            onScoresChanged={refreshAfterScore} scoresVersion={scoresVersion} predictionsFailed={shown.failed} team={team}
             attended={openRow && loaded?.compare.readsError === null ? { period: loaded.name, count: openRow.attendance } : null}
           />
           {subPage === "test" && subId === "new" && (
