@@ -5,11 +5,16 @@ type Fs = { readFileSync(path: URL, enc: "utf8"): string };
 const fs = (await import(/* @vite-ignore */ ["node", "fs"].join(":"))) as Fs;
 const sourceOf = (name: string) => fs.readFileSync(new URL(name, import.meta.url), "utf8");
 const denseSource = sourceOf("./coach-dense.css");
+const sharedSource = sourceOf("../dense-tokens.css");
 const goMain = sourceOf("../main.tsx");
 const coachEntry = sourceOf("./main.tsx");
 
+const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 function denseCss(): string {
-  return denseSource.replace(/\/\*[\s\S]*?\*\//g, "");
+  return stripComments(denseSource);
+}
+function sharedCss(): string {
+  return stripComments(sharedSource);
 }
 
 /** Every rule's selector list, skipping @-rule wrappers, @font-face and @keyframes bodies. */
@@ -100,20 +105,31 @@ describe("dense CSS guards", () => {
     }
   });
 
-  it("goPageDoesNotLoadDenseOrInter", () => {
-    const main = goMain;
-    expect(main).not.toContain("coach-dense.css");
-    expect(main).not.toContain("fontsource");
-    expect(main).not.toContain("inter-latin");
-    expect(coachEntry).toContain("inter-latin.css");
+  it("sharedTokensAreOnlyTheTwoNewVersions", () => {
+    const lists = selectorLists(sharedCss());
+    expect(lists.length).toBe(2);
+    for (const list of lists) expect(splitSelectors(list)).toEqual([".coach-v2", ".go-v2"]);
+  });
+
+  it("goPageLoadsTheSharedLookButNotTheCoachLayout", () => {
+    expect(goMain).not.toContain("coach-dense.css");
+    expect(goMain).not.toContain("fontsource");
+    for (const entry of [goMain, coachEntry]) {
+      expect(entry).toContain("inter-latin.css");
+      expect(entry).toContain("dense-tokens.css");
+    }
+    // Both sit under the New version classes, so the Old versions never use Inter or the dense values.
+    expect(sharedCss()).not.toMatch(/(^|[\s,}])(body|html|:root)\b/);
   });
 
   it("interIsPreloadedInTheCoachAppWithItsLicence", () => {
     const html = sourceOf("../../coach/index.html");
     expect(html).toMatch(/<link rel="preload" as="font" type="font\/woff2" crossorigin href="[^"]*inter-latin-wght-normal\.woff2"/);
     // The same file the @font-face loads, so Vite gives both the one hashed URL.
-    expect(sourceOf("./inter-latin.css")).toContain("inter-latin-wght-normal.woff2");
+    expect(sourceOf("../inter-latin.css")).toContain("inter-latin-wght-normal.woff2");
     expect(sourceOf("../../coach/public/assets/Inter-LICENSE.txt")).toContain("SIL Open Font License");
+    // /go serves the licence too, but does not preload the font: most rowers are on the Old version.
+    expect(sourceOf("../../public/assets/Inter-LICENSE.txt")).toContain("SIL Open Font License");
     expect(sourceOf("../../index.html")).not.toMatch(/inter/i);
   });
 
@@ -135,10 +151,11 @@ describe("dense CSS guards", () => {
   it("densePaletteContrast", () => {
     const css = denseCss();
     const light = lightMedia(css);
+    const shared = sharedCss();
     const palettes: Record<string, Record<string, string>> = {
-      "A dark": colours(ruleBody(css, ".coach-v2")),
+      "A dark": colours(shared.slice(0, shared.indexOf("@media"))),
       "B dark": colours(ruleBody(css, '.coach-v2[data-colours="b"]')),
-      "A light": colours(ruleBody(light, ".coach-v2")),
+      "A light": colours(lightMedia(shared)),
       "B light": colours(ruleBody(light, '.coach-v2[data-colours="b"]')),
     };
     // Each palette block (dark and light) restates every colour name, so none relies on another block.

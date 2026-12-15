@@ -182,6 +182,11 @@ After any change:
 
 ## Current focus
 
+**On `main` (2026-12-15): the rower web page `/go` has the same dense look** (decision 127), behind a **New version** row at
+the foot of its Account page (or `?version=new`); Old stays the default. 15 px text and 44 px taps on a phone, the coach
+app's sizes from 1024 px. Palette A, font and type are shared in `web/src/dense-tokens.css`; `/go`'s layout is
+`web/src/go-dense.css`. No migration. Checklist `docs/testing/go-dense.md`. Earlier:
+
 **On `main` (2026-12-15): the coach web app's New version is dense and Linear-style** (decision 126),
 waiting on the user's browser test after merge. Inter, 13 px text, 32 px rows, a quiet side bar (a 48 px icon column with an
 Open menu button under 1024 px), a header row (the title and a faint "/ …" breadcrumb naming what is open) and a toolbar row on every page, the filter as chips, one filled blue main

@@ -1,4 +1,4 @@
-/* Inter, Latin subset only (SIL OFL), self-hosted from @fontsource-variable/inter. Coach entry only. */
+/* Inter, Latin subset only (SIL OFL), self-hosted from @fontsource-variable/inter. Loaded by both entries; the browser fetches it only when New version text uses it. */
 @font-face {
   font-family: "Inter Variable";
   font-style: normal;

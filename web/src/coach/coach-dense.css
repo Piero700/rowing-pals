@@ -5,21 +5,8 @@
  * in the token block below; later rules use only these names.
  */
 
-/* ---- Token block: dark, palette A (the default) ---- */
+/* ---- Coach-only tokens (sizes). Colours A, the font, type and spacing are shared: ../dense-tokens.css ---- */
 .coach-v2 {
-  /* colours */
-  --d-ground: #101114;
-  --d-card: #16171b;
-  --d-raised: #292c34;
-  --d-well: #1b1c21;
-  --d-edge: #2b2d34;
-  --d-sep: #24262c;
-  --d-hover: #1f2127;
-  --d-ink: #f7f8fc;
-  --d-sec: #bbc0ce;
-  --d-faint: #7d8494;
-  --d-nav: #8f96a5;
-
   /* sizes */
   --d-row: 32px;
   --d-side-row: 28px;
@@ -68,25 +55,6 @@
   --d-when: 112px;
   --d-photo: 56px;
   --d-disabled: 0.4;
-  --d-brand: var(--accent-brand);
-  --d-error: var(--error);
-
-  /* type */
-  --d-font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --d-text: 13px;
-  --d-text-small: 12px;
-  --d-text-tiny: 11px;
-  --d-title: 14px;
-  --d-detail-title: 15px;
-  --d-stat: 22px;
-
-  /* spacing, 4-point grid */
-  --d-gap-1: 4px;
-  --d-gap-2: 8px;
-  --d-gap-3: 12px;
-  --d-gap-4: 16px;
-  --d-gap-5: 24px;
-  --d-gap-6: 32px;
 
   /* the shared names, redefined to the dense values inside the New version */
   --font-sans: var(--d-font);
@@ -128,22 +96,8 @@
   --d-nav: #95928b;
 }
 
-/* ---- Light mode: A keeps today's light values, B gets warm equivalents ---- */
+/* ---- Light mode, palette B (palette A's light values are in ../dense-tokens.css) ---- */
 @media (prefers-color-scheme: light) {
-  .coach-v2 {
-    --d-ground: #edf0f5;
-    --d-card: #ffffff;
-    --d-raised: #dce2ec;
-    --d-well: #e6eaf1;
-    --d-edge: #d3d9e3;
-    --d-sep: #e3e8ef;
-    --d-hover: #e9edf3;
-    --d-ink: #111723;
-    --d-sec: #3e4c61;
-    --d-faint: #4e5c70;
-    --d-nav: #4e5c70;
-  }
-
   .coach-v2[data-colours="b"] {
     --d-ground: #f2f0ec;
     --d-card: #fbfaf8;

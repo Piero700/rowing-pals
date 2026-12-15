@@ -1,6 +1,6 @@
 # Rower web page (/go): the coach app's dense look, behind a New version switch — design
 
-Date: 2026-12-15. Status: written for the user's approval.
+Date: 2026-12-15. Status: built (user, 2026-12-15: "just do it"), decision 127. Built without a separate plan. As built, the header's faint breadcrumb shows from 1024 px up only: on a phone the week chips already say it and the header needs the room.
 
 ## Intent
 
