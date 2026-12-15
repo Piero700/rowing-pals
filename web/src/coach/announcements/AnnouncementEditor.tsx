@@ -118,7 +118,7 @@ export function AnnouncementEditor(
   const title = isNew ? "New announcement" : "Announcement";
   if (!state) {
     return (
-      <section className="coach-page pe-page">
+      <section className={isNewVersion ? "coach-page pe-page d-sub-page" : "coach-page pe-page"}>
         <h1>{title}</h1>
         {loadError ? (
           <>
@@ -171,7 +171,7 @@ export function AnnouncementEditor(
   }
 
   return (
-    <section className="coach-page pe-page">
+    <section className={isNewVersion ? "coach-page pe-page d-sub-page" : "coach-page pe-page"}>
       <div className="pe-head">
         <h1>{title}</h1>
         <SaveArea summary={isNew && rowers !== null ? announcementNotifySummary({ alert: state.sendsAlert, rowers }) : null}>

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { VersionProvider } from "../version/VersionContext";
 import { ProfilePage } from "./ProfilePage";
 
 const client = { tag: "client" } as never;
@@ -204,5 +205,28 @@ describe("ProfilePage username and leaving", () => {
   it("longNamesAreNotCut", async () => {
     await open();
     expect(screen.getByLabelText("Name")).not.toHaveAttribute("maxlength");
+  });
+});
+
+describe("ProfilePage in the new version", () => {
+  async function openIn(version: "old" | "new") {
+    localStorage.setItem("rp.coach.version", version);
+    const router = createMemoryRouter([{ path: "/profile", element: <VersionProvider><ProfilePage clubName="Tyne RC" /></VersionProvider> }], { initialEntries: ["/profile"] });
+    render(<RouterProvider router={router} />);
+    await screen.findByLabelText("Name");
+  }
+  afterEach(() => localStorage.clear());
+
+  it("pageHasOnePrimaryAction: Save", async () => {
+    await openIn("new");
+    const primary = document.querySelectorAll(".d-primary");
+    expect(primary).toHaveLength(1);
+    expect(primary[0]).toBe(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("button", { name: "Change photo" })).not.toHaveClass("d-primary");
+  });
+
+  it("theOldVersionHasNoPrimaryAction", async () => {
+    await openIn("old");
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
   });
 });

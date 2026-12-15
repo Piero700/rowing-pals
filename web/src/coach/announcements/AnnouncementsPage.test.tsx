@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { at } from "../rules/testFixtures";
+import { VersionProvider } from "../version/VersionContext";
 import { AnnouncementsPage } from "./AnnouncementsPage";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
@@ -97,5 +98,40 @@ describe("Announcements", () => {
     await waitFor(() => expect(screen.queryByText("Kit order closes Friday")).not.toBeInTheDocument());
     expect(svc.deleteAnnouncement).toHaveBeenCalledWith(expect.anything(), "a-live");
     expect(screen.getByText("0 on rowers’ Feeds")).toBeInTheDocument();
+  });
+});
+
+describe("Announcements in the new version", () => {
+  function openIn(version: "old" | "new", path = "/announcements") {
+    localStorage.setItem("rp.coach.version", version);
+    const router = createMemoryRouter([{ path: "/announcements/*", element: <VersionProvider><AnnouncementsPage clubId="c-1" now={NOW} /></VersionProvider> }], { initialEntries: [path] });
+    render(<RouterProvider router={router} />);
+  }
+  afterEach(() => localStorage.clear());
+
+  it("pageHasOnePrimaryAction", async () => {
+    openIn("new", "/announcements/a-live");
+    await screen.findByRole("button", { name: "Save" });
+    const primary = (document.querySelector(".an-page .pe-head") as HTMLElement).querySelectorAll(".d-primary");
+    expect(primary).toHaveLength(1);
+    expect(primary[0]).toHaveTextContent("New announcement");
+    expect(primary[0]).toHaveAttribute("href", "/announcements/new");
+    // The editor beside the list saves with a quiet button.
+    expect(screen.getByRole("button", { name: "Save" })).not.toHaveClass("d-primary");
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(1);
+  });
+
+  it("theEditorIsADenseSubPage", async () => {
+    openIn("new", "/announcements/a-live");
+    await screen.findByRole("button", { name: "Save" });
+    expect(document.querySelector(".coach-split-detail .pe-page")).toHaveClass("d-sub-page");
+  });
+
+  it("theOldVersionHasNoPrimaryActionAndNoDenseClasses", async () => {
+    openIn("old", "/announcements/a-live");
+    await screen.findByRole("button", { name: "Save" });
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
+    expect(document.querySelector(".an-page")).toBeNull();
+    expect(document.querySelector(".d-sub-page")).toBeNull();
   });
 });

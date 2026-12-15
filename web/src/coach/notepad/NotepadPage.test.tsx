@@ -329,6 +329,12 @@ describe("the notepad in the new version", () => {
   };
   afterEach(() => localStorage.clear());
 
+  it("pageHasOnePrimaryAction: none", async () => {
+    openVersion("new");
+    await screen.findByRole("button", { name: "Erg order" });
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
+  });
+
   it("anEmptySessionSaysSoAndOffersAddScores", async () => {
     wk.linkedSessions.mockResolvedValue([]);
     openVersion("new");

@@ -8,6 +8,7 @@ import { canSetChallenges } from "../club/challengeService";
 import { loadBoard, loadErgEvent, loadViewerIsRower } from "../club/ergEventService";
 import { eventStatus, isOpenForPosting, isRacedOnTime, pieceLabel, splitMs, type ErgEvent, type ErgEventResult } from "../rules/challengeRules";
 import { eventWhen, eventWindow, groupText, ordinal, resultText, durationText } from "../rules/challengeText";
+import { useVersion } from "../version/VersionContext";
 import { leave } from "./leave";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
@@ -18,6 +19,9 @@ const message = (e: unknown) => (e instanceof Error ? e.message : "");
 export function ErgEventDetailPage({ clubId, eventId, client, now: fixed }: { clubId: string; eventId: string; client?: SupabaseClient; now?: Date }) {
   const navigate = useNavigate();
   const now = useNow(fixed);
+  // The New version styles these pages as dense sub-pages; the Old version keeps its classes.
+  const isNewVersion = useVersion().version === "new";
+  const sub = isNewVersion ? " d-sub-page" : "";
   const [event, setEvent] = useState<ErgEvent | null>(null);
   const [board, setBoard] = useState<ErgEventResult[]>([]);
   const [viewerId, setViewerId] = useState<string | null>(null);
@@ -61,7 +65,7 @@ export function ErgEventDetailPage({ clubId, eventId, client, now: fixed }: { cl
 
   if (!event) {
     return (
-      <section className="coach-page pe-page">
+      <section className={`coach-page pe-page${sub}`}>
         {head}
         {error ? (
           <div className="cal-error-row">
@@ -80,7 +84,7 @@ export function ErgEventDetailPage({ clubId, eventId, client, now: fixed }: { cl
     : `${board.length} result${board.length === 1 ? "" : "s"}${place >= 0 ? ` · you’re ${ordinal(place + 1)}` : ""}`;
 
   return (
-    <section className="coach-page pe-page ch-page">
+    <section className={`coach-page pe-page ch-page${sub}`}>
       {head}
       {error && (
         <div className="cal-error-row">

@@ -12,6 +12,7 @@ import { challengeKinds, kindExplanation, kindLabel, problem, type ChallengeKind
 import { addDays, dayText } from "../rules/calendarRules";
 import { kilometres, metres } from "../rules/challengeText";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
+import { useVersion } from "../version/VersionContext";
 import { leave } from "./leave";
 
 const PLACEHOLDERS: Record<ChallengeKind, string> = { target: "100km in November", club_total: "2,000km as a club this term", squads: "Squad battle: Michaelmas" };
@@ -32,6 +33,9 @@ interface Form {
  * one; the page passes it in. */
 export function ChallengeEditorPage({ clubId, challengeId, client, now }: { clubId: string; challengeId: string | null; client?: SupabaseClient; now?: Date }) {
   const navigate = useNavigate();
+  // The New version styles these pages as dense sub-pages; the Old version keeps its classes.
+  const isNewVersion = useVersion().version === "new";
+  const sub = isNewVersion ? " d-sub-page" : "";
   const isNew = challengeId === null;
   const [form, setForm] = useState<Form | null>(null);
   const [initial, setInitial] = useState("");
@@ -75,7 +79,7 @@ export function ChallengeEditorPage({ clubId, challengeId, client, now }: { club
 
   if (!form) {
     return (
-      <section className="coach-page pe-page">
+      <section className={`coach-page pe-page${sub}`}>
         <div className="pe-head"><h1>{isNew ? "New challenge" : "Challenge"}</h1></div>
         {loadError ? (
           <div className="cal-error-row">
@@ -133,10 +137,10 @@ export function ChallengeEditorPage({ clubId, challengeId, client, now }: { club
   const toggleSquad = (id: string) => change({ squadIds: form.squadIds.includes(id) ? form.squadIds.filter((s) => s !== id) : [...form.squadIds, id] });
 
   return (
-    <section className="coach-page pe-page">
+    <section className={`coach-page pe-page${sub}`}>
       <div className="pe-head">
         <h1>{isNew ? "New challenge" : "Challenge"}</h1>
-        <button type="button" className="pe-save" disabled={busy || stopper !== null} onClick={() => void save()}>{isNew ? "Set" : "Save"}</button>
+        <button type="button" className={isNewVersion ? "pe-save d-primary" : "pe-save"} disabled={busy || stopper !== null} onClick={() => void save()}>{isNew ? "Set" : "Save"}</button>
       </div>
 
       <div className="pe-group">

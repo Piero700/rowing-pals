@@ -62,7 +62,9 @@ export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged 
       <h1>Club</h1>
       <div className="club-v2-layout">
         <nav className="club-index" aria-label="Club sections">
-          {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`} className="club-index-link">{s.label}</a>)}
+          {SECTIONS.map((s) => (
+            <a key={s.id} href={`#${s.id}`} className="club-index-link" aria-current={hash === `#${s.id}` ? "location" : undefined}>{s.label}</a>
+          ))}
         </nav>
         <div className="club-v2-cards">
           <section id="details" className="club-card" aria-labelledby="club-details-heading">

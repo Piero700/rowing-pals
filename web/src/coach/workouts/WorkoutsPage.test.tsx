@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoachWorkout } from "../rules/calendarTypes";
+import { VersionProvider } from "../version/VersionContext";
 import { WorkoutsPage } from "./WorkoutsPage";
 
 let wide = true;
@@ -203,5 +204,43 @@ describe("the Workouts page", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("the Workouts page in the new version", () => {
+  async function openIn(version: "old" | "new", path = "/workouts") {
+    localStorage.setItem("rp.coach.version", version);
+    const router = createMemoryRouter(
+      [{ path: "/workouts/*", element: <VersionProvider><WorkoutsPage clubId="c-1" now={now} /></VersionProvider> }],
+      { initialEntries: [path] },
+    );
+    render(<RouterProvider router={router} />);
+    await screen.findByRole("heading", { level: 2, name: "Today" });
+  }
+  afterEach(() => localStorage.clear());
+
+  it("pageHasOnePrimaryAction", async () => {
+    await openIn("new");
+    const primary = (document.querySelector(".bt-head-row") as HTMLElement).querySelectorAll(".d-primary");
+    expect(primary).toHaveLength(1);
+    expect(primary[0]).toHaveTextContent("New land session");
+    expect(primary[0]).toHaveAttribute("href", "/workouts/new?day=2026-12-16");
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(1);
+  });
+
+  it("theEditorBesideTheListIsADenseSubPageWithAQuietSave", async () => {
+    await openIn("new", "/workouts/w-today/edit");
+    await screen.findByLabelText("Date");
+    expect(document.querySelector(".coach-split-detail .pe-page")).toHaveClass("d-sub-page");
+    expect(screen.getByRole("button", { name: "Save" })).not.toHaveClass("d-primary");
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(1);
+  });
+
+  it("theOldVersionHasNoPrimaryActionAndNoSubPageClass", async () => {
+    await openIn("old", "/workouts/w-today/edit");
+    await screen.findByLabelText("Date");
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
+    expect(document.querySelector(".d-sub-page")).toBeNull();
+    expect(screen.getByRole("link", { name: "New land session" })).toHaveClass("cal-pill-button");
   });
 });

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prediction } from "../../paceEngine/prediction";
 import type { RosterData } from "../predictions/rosterData";
 import type { CoachWorkout } from "../rules/calendarTypes";
-import { deltaText, splitTenthsText, targetSplitMs } from "../rules/workoutRules";
+import { deltaText, rateText, restText, splitTenthsText, targetSplitMs, whenText } from "../rules/workoutRules";
 import { VersionProvider } from "../version/VersionContext";
 import { ResultsPage } from "./ResultsPage";
 
@@ -340,6 +340,30 @@ describe("the results page in the new version", () => {
     expect(chips.map((c) => c.getAttribute("href"))).toEqual(["#result-cat", "#result-dan"]);
     expect(document.getElementById("result-cat")).not.toBeNull();
     expect(document.getElementById("result-cat")).toContainElement(chips[0]);
+  });
+
+  it("showsTheWorkoutsPropertiesAsLabelAndValueRows", async () => {
+    openVersion("new");
+    await screen.findByText("Showing 4 of 4.");
+    const props = document.querySelector(".rs-page .sp-props") as HTMLElement;
+    const value = (label: string) => within(props).getByText(label).closest(".sp-prop")?.querySelector(".sp-prop-value")?.textContent;
+    const w = workout({ workoutDate: "2026-12-16" });
+    expect(value("When")).toBe(whenText(w));
+    expect(value("Zone")).toBe("UT2");
+    expect(value("For")).toBe("Whole club");
+    expect(value("Rest")).toBe(restText([piece]));
+    expect(value("Rate")).toBe(rateText([piece]));
+    expect(document.querySelector(".rs-line")).toBeNull();
+    // Done, partly and not yet stay as figures; the page's one filled action is the Workouts header's.
+    expect(document.querySelectorAll(".rs-stat")).toHaveLength(3);
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
+  });
+
+  it("theOldVersionKeepsItsSummaryLine", async () => {
+    openVersion("old");
+    await screen.findByText("Showing 4 of 4.");
+    expect(document.querySelector(".sp-props")).toBeNull();
+    expect(document.querySelector(".rs-line")).toHaveTextContent(`Whole club · rest ${restText([piece])} · rate ${rateText([piece])}`);
   });
 
   it("theOldVersionHasNoChipLinksOrRowIds", async () => {

@@ -157,6 +157,13 @@ describe("the notebook in the new version", () => {
     svc.loadScoresFor.mockResolvedValue([]);
   }
 
+  it("pageHasOnePrimaryAction: none", async () => {
+    quietPage();
+    openVersion("new");
+    await screen.findByText("No scores yet for this session");
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
+  });
+
   it("aPageWithNoScoresSaysSoAndOffersAddScores", async () => {
     quietPage();
     openVersion("new");

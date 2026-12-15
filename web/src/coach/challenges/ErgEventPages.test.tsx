@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { at } from "../rules/testFixtures";
+import { VersionProvider } from "../version/VersionContext";
 import { ChallengesPage } from "./ChallengesPage";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
@@ -273,5 +274,39 @@ describe("Change an erg event", () => {
     events.saveErgEvent.mockResolvedValue("e-1");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/challenges\/event\/e-1$/));
+  });
+});
+
+describe("erg event pages in the new version", () => {
+  function openIn(version: "old" | "new", path: string) {
+    localStorage.setItem("rp.coach.version", version);
+    const router = createMemoryRouter([
+      { path: "/challenges/*", element: <VersionProvider><ChallengesPage clubId="c-1" now={NOW} /></VersionProvider> },
+      { path: "/club", element: <Where /> },
+    ], { initialEntries: [path] });
+    render(<RouterProvider router={router} />);
+  }
+  afterEach(() => localStorage.clear());
+
+  it("pageHasOnePrimaryAction: the editor's Set", async () => {
+    openIn("new", "/challenges/event/new");
+    const set = await screen.findByRole("button", { name: "Set" });
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(1);
+    expect(set).toHaveClass("d-primary");
+    expect(document.querySelector(".pe-page")).toHaveClass("d-sub-page");
+  });
+
+  it("pageHasOnePrimaryAction: an event's own page has none", async () => {
+    openIn("new", "/challenges/event/e-1");
+    await screen.findByRole("heading", { name: "Club 2k day" });
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
+    expect(document.querySelector(".pe-page")).toHaveClass("d-sub-page");
+  });
+
+  it("theOldVersionHasNoPrimaryActionAndNoSubPageClass", async () => {
+    openIn("old", "/challenges/event/new");
+    await screen.findByRole("button", { name: "Set" });
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
+    expect(document.querySelector(".d-sub-page")).toBeNull();
   });
 });

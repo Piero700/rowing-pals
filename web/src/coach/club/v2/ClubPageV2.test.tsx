@@ -239,3 +239,29 @@ describe("Squad coaches in the Squads card", () => {
     expect(button).toHaveFocus();
   });
 });
+
+describe("ClubPageV2, dense", () => {
+  function openAt(path: string) {
+    const router = createMemoryRouter([{ path: "/club", element: <ClubPageV2 clubId="c-1" clubName="Riverside BC" /> }], { initialEntries: [path] });
+    render(<RouterProvider router={router} />);
+  }
+
+  it("pageHasOnePrimaryAction: none", async () => {
+    openAt("/club");
+    await screen.findByText("squads stub");
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
+  });
+
+  it("theIndexMarksTheSectionInTheAddress", async () => {
+    openAt("/club#season");
+    const index = screen.getByRole("navigation", { name: "Club sections" });
+    expect(within(index).getByRole("link", { name: "Season" })).toHaveAttribute("aria-current", "location");
+    expect(within(index).getAllByRole("link").filter((l) => l.hasAttribute("aria-current"))).toHaveLength(1);
+  });
+
+  it("noSectionIsMarkedWithoutOneInTheAddress", async () => {
+    openAt("/club");
+    const index = screen.getByRole("navigation", { name: "Club sections" });
+    expect(within(index).getAllByRole("link").filter((l) => l.hasAttribute("aria-current"))).toHaveLength(0);
+  });
+});

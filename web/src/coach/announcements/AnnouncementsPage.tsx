@@ -6,6 +6,7 @@ import { CalIcon } from "../calendar/CalIcons";
 import { isLive, listLine, type Announcement } from "../rules/announcementRules";
 import { SplitView } from "../shell/SplitView";
 import { useWide } from "../shell/useWide";
+import { useVersion } from "../version/VersionContext";
 import { AnnouncementEditor } from "./AnnouncementEditor";
 import { loadAnnouncements, loadAuthorNames } from "./announcementService";
 import { useNow } from "./useNow";
@@ -24,6 +25,7 @@ export function AnnouncementsPage({ clubId, client, now: fixedNow }: { clubId: s
   const openId = open === "" ? null : decodeURIComponent(open);
   const now = useNow(fixedNow);
   const wide = useWide();
+  const isNewVersion = useVersion().version === "new";
 
   const [rows, setRows] = useState<Announcement[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -62,10 +64,10 @@ export function AnnouncementsPage({ clubId, client, now: fixedNow }: { clubId: s
   };
 
   const list = (
-    <section className="coach-page">
+    <section className={isNewVersion ? "coach-page an-page" : "coach-page"}>
       <div className="pe-head">
         <h1>Announcements</h1>
-        <Link className="pe-save an-new" to={`${LIST}/new`}>+ New announcement</Link>
+        <Link className={isNewVersion ? "pe-save an-new d-primary" : "pe-save an-new"} to={`${LIST}/new`}>+ New announcement</Link>
       </div>
       {error && (
         <>

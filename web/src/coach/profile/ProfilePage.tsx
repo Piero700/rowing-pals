@@ -5,6 +5,7 @@ import { getSupabase } from "../../lib/supabase";
 import { normalised, problem as usernameProblem } from "../../rules/username";
 import { deleteMyAccount, setUsername, usernameAvailable } from "../../setup/setupService";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
+import { useVersion } from "../version/VersionContext";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { prepareAvatar } from "./avatarImage";
 import { avatarUrl, loadMyProfile, removeAvatar, saveDisplayName, setAvatar, type MyProfile } from "./profileService";
@@ -18,6 +19,7 @@ function messageOf(e: unknown, fallback: string): string {
  * deleted account, and the gate then shows sign-in. */
 export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName?: string | null; onSignedOut?: () => void; client?: SupabaseClient }) {
   const nameId = useId();
+  const isNewVersion = useVersion().version === "new";
   const usernameId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const latest = useRef(0);
@@ -229,7 +231,7 @@ export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName
             </div>
           </div>
           <div className="pf-save-row">
-            <button type="button" className="cal-pill-button" disabled={!canSave} onClick={() => void save()}>{saving ? "Saving…" : "Save"}</button>
+            <button type="button" className={isNewVersion ? "cal-pill-button d-primary" : "cal-pill-button"} disabled={!canSave} onClick={() => void save()}>{saving ? "Saving…" : "Save"}</button>
           </div>
           {usernameNote && <p id={`${usernameId}-note`} className={free === true && !usernameIssue ? "cd-success" : "cal-error"}>{usernameNote}</p>}
           {nameError && <p className="cal-error" role="alert">{nameError}</p>}

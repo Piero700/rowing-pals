@@ -13,6 +13,7 @@ import { dayText, parseDay } from "../rules/calendarRules";
 import type { ClubMember, WorkoutAudience, WorkoutPiece } from "../rules/calendarTypes";
 import { audienceText, pieceDetail, pieceTitle } from "../rules/workoutRules";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
+import { useVersion } from "../version/VersionContext";
 import {
   DEFAULT_START, ZONES, autoTitleOf, newState, problem, recipientCount, snapshot, stateFrom, testsFor, toDraft,
   type EditorState,
@@ -37,6 +38,8 @@ export function LandSessionEditor({ clubId, client, workoutId }: { clubId: strin
   const [query] = useSearchParams();
   const navigate = useNavigate();
   const isNew = id === undefined;
+  // The New version styles its editors as dense sub-pages; the Old version keeps its classes.
+  const pageClass = useVersion().version === "new" ? "coach-page pe-page d-sub-page" : "coach-page pe-page";
 
   const [state, setState] = useState<EditorState | null>(null);
   const [initial, setInitial] = useState("");
@@ -93,7 +96,7 @@ export function LandSessionEditor({ clubId, client, workoutId }: { clubId: strin
   const heading = isNew ? "New land session" : "Edit land session";
   if (!state) {
     return (
-      <section className="coach-page pe-page">
+      <section className={pageClass}>
         <h2 className="wk-title">{heading}</h2>
         {loadError ? (
           <>
@@ -116,7 +119,7 @@ export function LandSessionEditor({ clubId, client, workoutId }: { clubId: strin
   if (editing) {
     const { index, piece } = editing;
     return (
-      <section className="coach-page pe-page">
+      <section className={pageClass}>
         <PieceEditor key={index ?? "new"} original={piece}
           onCancel={() => setEditing(null)}
           onSave={(saved) => {
@@ -153,7 +156,7 @@ export function LandSessionEditor({ clubId, client, workoutId }: { clubId: strin
     squadNames, memberNames);
 
   return (
-    <section className="coach-page pe-page">
+    <section className={pageClass}>
       <div className="pe-head">
         <h2 className="wk-title">{heading}</h2>
         <button type="button" className="pe-save" disabled={busy || stopper !== null} onClick={() => void save()}>

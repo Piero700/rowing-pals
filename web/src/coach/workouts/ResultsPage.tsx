@@ -39,6 +39,7 @@ export function ResultsPage({
 }) {
   const navigate = useNavigate();
   const wide = useWide();
+  const isNewVersion = useVersion().version === "new";
   const today = useToday(now);
   const [loaded, setLoaded] = useState<{ id: string; value: Loaded } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -117,6 +118,25 @@ export function ResultsPage({
       )}
       {workout && (
         <>
+          {isNewVersion ? (
+            // New version: the title, then the workout's properties as label-and-value rows (the detail column's pattern).
+            <div className="rs-card">
+              <h2 className="wk-title num rs-title">{workout.title}</h2>
+              <dl className="sp-props">
+                {properties(workout, audienceText(workout, squads, names)).map(([label, value]) => (
+                  <div key={label} className="sp-prop">
+                    <dt className="sp-prop-label">{label}</dt>
+                    <dd className="sp-prop-value num">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="rs-stats">
+                <Stat value={tally.done} label="done" />
+                <Stat value={tally.partly} label="partly" />
+                <Stat value={tally.notYet} label={over ? "absent" : "not yet"} />
+              </div>
+            </div>
+          ) : (
           <div className="rs-card">
             <div className="rs-card-row">
               <span className="rs-when num">{whenText(workout)}</span>
@@ -131,6 +151,7 @@ export function ResultsPage({
               <Stat value={tally.notYet} label={over ? "absent" : "not yet"} />
             </div>
           </div>
+          )}
 
           <div className="wk-actions rs-actions">
             <button type="button" className="cal-pill-button" onClick={() => setSharing(true)}>Share workout</button>
@@ -168,6 +189,22 @@ export function ResultsPage({
       {sharing && workout && <ShareWorkoutDialog workout={workout} clubName={clubName ?? "Your club"} squads={squads} onClose={() => setSharing(false)} />}
     </section>
   );
+}
+
+/** The New version's property rows: When, Zone (or Test), For, then Rest, Rate and Notes when there are any. */
+function properties(workout: CoachWorkout, audience: string): [string, string][] {
+  const pieces = workout.pieces ?? [];
+  const rows: [string, string][] = [
+    ["When", whenText(workout)],
+    ["Zone", isTestDay(workout) ? "Test" : (workout.zone ?? "UT2")],
+    ["For", audience],
+  ];
+  const rest = restText(pieces);
+  if (rest !== null) rows.push(["Rest", rest]);
+  const rate = rateText(pieces);
+  if (rate !== null) rows.push(["Rate", rate]);
+  if (workout.description) rows.push(["Notes", workout.description]);
+  return rows;
 }
 
 /** "Senior men, Senior women · rest 5:00 · rate 26–28". */

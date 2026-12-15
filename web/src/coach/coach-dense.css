@@ -65,7 +65,10 @@
   --d-avatar-lg: 40px;
   --d-name-max: 200px;
   --d-swatch: 18px;
+  --d-when: 112px;
+  --d-photo: 56px;
   --d-brand: var(--accent-brand);
+  --d-error: var(--error);
 
   /* type */
   --d-font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
@@ -517,7 +520,9 @@
 .coach-v2 .d-primary:focus-visible,
 .coach-v2 :is(.cmp-button, .cmp-pill, .cmp-name, .cmp-improved, .cmp-add-test, .rp-add-score, .rp-test, .rp-note, .pe-explain-toggle, .pe-explain-piece, .cmp-tick):focus-visible,
 .coach-v2 :is(.cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) :is(.cal-text-button, .cal-pill-button, .cal-icon-button, .wa-session, .cal-menu-item, .sp-boats, .pe-back, .pe-save, .pe-text-button, .pe-chip, .pe-segment, .reg-save):focus-visible,
-.coach-v2 .bt-page :is(.cal-pill-button, .coach-back, .bt-link, .bt-card-head, .bt-delete, .bt-button, .bt-add-row, .form-button, .pe-back, .pe-text-button, .pe-chip, .pe-segment, .cb-row, .cb-swatch-button, .cb-any-input, .cb-flip, .rb-seat, .rb-strip-scroll):focus-visible {
+.coach-v2 .bt-page :is(.cal-pill-button, .coach-back, .bt-link, .bt-card-head, .bt-delete, .bt-button, .bt-add-row, .form-button, .pe-back, .pe-text-button, .pe-chip, .pe-segment, .cb-row, .cb-swatch-button, .cb-any-input, .cb-flip, .rb-seat, .rb-strip-scroll):focus-visible,
+.coach-v2 .coach-split-narrow > .coach-back:focus-visible,
+.coach-v2 :is(.wk-page, .an-page, .np-page, .club-page-v2, .pf-page, .d-sub-page) :is(.cal-pill-button, .cal-text-button, .wk-card-link, .wk-notepad, .wk-notebook, .bt-delete, .rs-row-head, .rs-chip-link, .rs-reps-row, .cal-card-link, .pe-back, .pe-save, .pe-text-button, .pe-plan-open, .pe-add, .pe-chip, .pe-segment, .nb-arrow, .nb-name, .np-scroll, .club-index-link, .cm-card-button, .cm-row, .ch-card, .ch-person-link, .ch-squad-button, .ee-row, .grouped-button):focus-visible {
   outline: var(--d-hair) solid var(--d-ink);
   outline-offset: var(--d-hair);
 }
@@ -1116,7 +1121,7 @@
   font-size: var(--d-text-small);
 }
 
-.coach-v2 :is(.ny-page, .ov-page, .cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) .cal-text-button {
+.coach-v2 :is(.ny-page, .ov-page, .cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page, .club-page-v2, .pf-page, .d-sub-page) .cal-text-button {
   min-height: var(--d-btn);
   height: var(--d-btn);
   padding: 0 var(--d-gap-2);
@@ -1128,12 +1133,12 @@
   font-weight: 500;
 }
 
-.coach-v2 :is(.ny-page, .ov-page, .cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) .cal-text-button:hover {
+.coach-v2 :is(.ny-page, .ov-page, .cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page, .club-page-v2, .pf-page, .d-sub-page) .cal-text-button:hover {
   background: var(--d-hover);
   color: var(--d-ink);
 }
 
-.coach-v2 :is(.ny-page, .ov-page, .cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) .cal-note {
+.coach-v2 :is(.ny-page, .ov-page, .cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page, .club-page-v2, .pf-page, .d-sub-page) .cal-note {
   margin: 0 0 var(--d-gap-2);
   color: var(--d-faint);
   font-size: var(--d-text-small);
@@ -1536,11 +1541,11 @@
   font-weight: 500;
 }
 
-.coach-v2 :is(.cal-page-v2, .av-page) .cal-cards {
+.coach-v2 :is(.cal-page-v2, .av-page, .an-page) .cal-cards {
   gap: 0;
 }
 
-.coach-v2 :is(.cal-page-v2, .av-page) .cal-card {
+.coach-v2 :is(.cal-page-v2, .av-page, .an-page) .cal-card {
   gap: var(--d-gap-2);
   min-height: var(--d-row);
   padding: var(--d-gap-1) var(--d-gap-3);
@@ -1549,11 +1554,11 @@
   background: transparent;
 }
 
-.coach-v2 :is(.cal-page-v2, .av-page) .cal-card + .cal-card {
+.coach-v2 :is(.cal-page-v2, .av-page, .an-page) .cal-card + .cal-card {
   border-top: var(--d-hair) solid var(--d-sep);
 }
 
-.coach-v2 :is(.cal-page-v2, .av-page) .cal-card-link:hover {
+.coach-v2 :is(.cal-page-v2, .av-page, .an-page) .cal-card-link:hover {
   background: var(--d-hover);
 }
 
@@ -1562,24 +1567,24 @@
   background: var(--d-well);
 }
 
-.coach-v2 :is(.cal-page-v2, .av-page) .cal-card-title {
+.coach-v2 :is(.cal-page-v2, .av-page, .an-page) .cal-card-title {
   font-size: var(--d-text);
   font-weight: 500;
 }
 
-.coach-v2 :is(.cal-page-v2, .av-page) .cal-card-sub {
+.coach-v2 :is(.cal-page-v2, .av-page, .an-page) .cal-card-sub {
   color: var(--d-sec);
   font-size: var(--d-text-small);
 }
 
-.coach-v2 :is(.cal-page-v2, .av-page) .cal-tile {
+.coach-v2 :is(.cal-page-v2, .av-page, .an-page) .cal-tile {
   flex: 0 0 var(--d-avatar);
   width: var(--d-avatar);
   height: var(--d-avatar);
   border-radius: var(--d-radius-btn);
 }
 
-.coach-v2 :is(.cal-page-v2, .av-page) .cal-card .cal-icon {
+.coach-v2 :is(.cal-page-v2, .av-page, .an-page) .cal-card .cal-icon {
   flex: 0 0 var(--d-icon);
   width: var(--d-icon);
   height: var(--d-icon);
@@ -1737,7 +1742,7 @@
 }
 
 /* ---- The Calendar's pages and editors: quiet Back and Save, chips, segmented tabs, small headings ---- */
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .cb-page) .pe-back {
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .cb-page, .np-page, .d-sub-page) .pe-back {
   min-height: var(--d-btn);
   height: var(--d-btn);
   padding: 0 var(--d-gap-2);
@@ -1748,12 +1753,12 @@
   white-space: nowrap;
 }
 
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .cb-page) .pe-back:hover {
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .cb-page, .np-page, .d-sub-page) .pe-back:hover {
   background: var(--d-hover);
   color: var(--d-ink);
 }
 
-.coach-v2 .cal-sub-page :is(.pe-save, .pe-text-button) {
+.coach-v2 :is(.cal-sub-page, .d-sub-page) :is(.pe-save, .pe-text-button) {
   min-height: var(--d-btn);
   height: var(--d-btn);
   padding: 0 var(--d-gap-2);
@@ -1762,26 +1767,31 @@
   white-space: nowrap;
 }
 
-.coach-v2 .cal-sub-page .pe-save {
+.coach-v2 :is(.cal-sub-page, .d-sub-page) .pe-save {
   font-weight: 600;
 }
 
-.coach-v2 .cal-sub-page :is(.pe-save, .pe-text-button):hover:not(:disabled) {
+/* A sub-page whose Save (or Set) is its one filled action keeps the filled button's padding. */
+.coach-v2 .d-sub-page .pe-save.d-primary {
+  padding: 0 var(--d-gap-3);
+}
+
+.coach-v2 :is(.cal-sub-page, .d-sub-page) :is(.pe-save, .pe-text-button):hover:not(:disabled, .d-primary) {
   background: var(--d-hover);
 }
 
-.coach-v2 :is(.av-page, .att-page, .reg-page, .cal-sub-page) .pe-heading {
+.coach-v2 :is(.av-page, .att-page, .reg-page, .cal-sub-page, .d-sub-page, .pf-page) .pe-heading {
   margin: var(--d-gap-3) var(--d-gap-3) var(--d-gap-1);
   color: var(--d-faint);
   font-size: var(--d-text-tiny);
   font-weight: 500;
 }
 
-.coach-v2 :is(.av-page, .att-page, .cal-sub-page) .pe-chips {
+.coach-v2 :is(.av-page, .att-page, .cal-sub-page, .d-sub-page) .pe-chips {
   gap: var(--d-gap-1);
 }
 
-.coach-v2 :is(.av-page, .att-page, .cal-sub-page) .pe-chip {
+.coach-v2 :is(.av-page, .att-page, .cal-sub-page, .d-sub-page) .pe-chip {
   min-height: var(--d-chip);
   padding: 0 var(--d-gap-2);
   border: var(--d-hair) solid var(--d-edge);
@@ -1791,11 +1801,11 @@
   font-size: var(--d-text);
 }
 
-.coach-v2 :is(.av-page, .att-page, .cal-sub-page) .pe-chip:hover {
+.coach-v2 :is(.av-page, .att-page, .cal-sub-page, .d-sub-page) .pe-chip:hover {
   color: var(--d-ink);
 }
 
-.coach-v2 :is(.av-page, .att-page, .cal-sub-page) .pe-chip[aria-pressed="true"] {
+.coach-v2 :is(.av-page, .att-page, .cal-sub-page, .d-sub-page) .pe-chip[aria-pressed="true"] {
   border-color: var(--d-edge);
   background: var(--d-raised);
   color: var(--d-ink);
@@ -1804,7 +1814,7 @@
 
 /* "This term / 4 weeks / Custom", Race / Event, the register's marks, Boats' Sessions / Saved boats, Boat type and
    Rigging: view tabs on a well track. */
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) :is(.pe-segments, .reg-marks),
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .d-sub-page, .club-page-v2) :is(.pe-segments, .reg-marks),
 .coach-v2 .bt-page :is(.pe-segments, .cb-types) {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1814,11 +1824,11 @@
   background: var(--d-well);
 }
 
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-segments {
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .d-sub-page, .club-page-v2) .pe-segments {
   margin: var(--d-gap-1) var(--d-gap-3);
 }
 
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .bt-page) .pe-segment,
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .bt-page, .d-sub-page, .club-page-v2) .pe-segment,
 .coach-v2 .bt-page .cb-types .pe-chip {
   position: relative;
   flex: 0 0 auto;
@@ -1833,14 +1843,14 @@
 }
 
 /* The segment looks 22 px tall; its hit area reaches the track's edge (26 px). */
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .bt-page) .pe-segment::before,
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .bt-page, .d-sub-page, .club-page-v2) .pe-segment::before,
 .coach-v2 .bt-page .cb-types .pe-chip::before {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--d-track-inset)) 0;
 }
 
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .bt-page) .pe-segment[aria-checked="true"],
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .bt-page, .d-sub-page, .club-page-v2) .pe-segment[aria-checked="true"],
 .coach-v2 .bt-page .cb-types .pe-chip[aria-pressed="true"] {
   background: var(--d-raised);
   box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
@@ -1967,7 +1977,7 @@
 }
 
 /* ---- Editors: a row's value and its switch sit side by side; the switch keeps a 24 px hit area ---- */
-.coach-v2 :is(.cal-sub-page, .cb-page) .grouped-row-value {
+.coach-v2 :is(.cal-sub-page, .cb-page, .d-sub-page, .pf-page) .grouped-row-value {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
@@ -1975,7 +1985,7 @@
   min-width: 0;
 }
 
-.coach-v2 :is(.cal-sub-page, .cb-page) .pe-toggle {
+.coach-v2 :is(.cal-sub-page, .cb-page, .d-sub-page, .pf-page) .pe-toggle {
   flex: 0 0 var(--d-hit);
   width: var(--d-hit);
   height: var(--d-hit);
@@ -2448,7 +2458,7 @@
 }
 
 /* ---- Narrow window: a quiet Back above the open session or boat ---- */
-.coach-v2 .bt-page .coach-back {
+.coach-v2 :is(.bt-page, .coach-split-narrow) .coach-back {
   display: inline-flex;
   align-items: center;
   min-height: var(--d-btn);
@@ -2462,12 +2472,12 @@
   font-weight: 500;
 }
 
-.coach-v2 .bt-page .coach-back:hover {
+.coach-v2 :is(.bt-page, .coach-split-narrow) .coach-back:hover {
   background: var(--d-hover);
 }
 
 /* ---- Headings: 11 px faint, their left edge on the controls and hints under them ---- */
-.coach-v2 .bt-page .pe-heading {
+.coach-v2 :is(.bt-page, .wk-list) .pe-heading {
   margin: 0 0 var(--d-gap-1);
   color: var(--d-faint);
   font-size: var(--d-text-tiny);
@@ -2478,17 +2488,17 @@
   margin-bottom: var(--d-gap-4);
 }
 
-.coach-v2 .bt-page .bt-section {
+.coach-v2 :is(.bt-page, .wk-page) .bt-section {
   align-items: center;
   min-height: var(--d-side-row);
   margin-top: var(--d-gap-4);
 }
 
-.coach-v2 .bt-page .bt-section:first-of-type {
+.coach-v2 :is(.bt-page, .wk-page) .bt-section:first-of-type {
   margin-top: 0;
 }
 
-.coach-v2 .bt-page :is(.bt-section, .bt-boats-head) .pe-heading {
+.coach-v2 :is(.bt-page, .wk-page) :is(.bt-section, .bt-boats-head) .pe-heading {
   margin-bottom: 0;
 }
 
@@ -2600,7 +2610,7 @@
   font-size: var(--d-text-small);
 }
 
-.coach-v2 .bt-page .bt-delete {
+.coach-v2 :is(.bt-page, .wk-page) .bt-delete {
   min-width: var(--d-hit);
   min-height: var(--d-btn);
   height: var(--d-btn);
@@ -2610,7 +2620,7 @@
   font-weight: 500;
 }
 
-.coach-v2 .bt-page .bt-delete:hover:not(:disabled) {
+.coach-v2 :is(.bt-page, .wk-page) .bt-delete:hover:not(:disabled) {
   background: var(--d-hover);
 }
 
@@ -2839,3 +2849,862 @@
   color: var(--d-sec);
   font-size: var(--d-text-small);
 }
+
+/* ==== Workouts, Notepad and Notebook, Announcements, Club, Challenges, Profile (Task 9) ==== */
+
+/* ---- Quiet 26 px buttons: Edit, Share workout, Erg order, Add text, Edit club, Invite a rower and the rest ---- */
+.coach-v2 :is(.wk-page, .np-page, .club-page-v2, .pf-page, .d-sub-page) .cal-pill-button:not(.d-primary) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-brand);
+  font-size: var(--d-text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.coach-v2 :is(.wk-page, .np-page, .club-page-v2, .pf-page, .d-sub-page) .cal-pill-button:not(.d-primary):hover:not(:disabled) {
+  background: var(--d-hover);
+}
+
+.coach-v2 :is(.wk-page, .pf-page) .cal-pill-button.d-primary,
+.coach-v2 .an-page .an-new.d-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-gap-1);
+  white-space: nowrap;
+}
+
+/* A select styled as a pill (the Notebook's squad) is a 26 px field, like the other dense selects. */
+.coach-v2 .np-page select.cal-pill-button:not(.d-primary) {
+  padding: 0 var(--d-gap-2);
+  border: var(--d-hair) solid var(--d-edge);
+  background-color: var(--d-well);
+  color: var(--d-ink);
+}
+
+/* "Remove photo" stays red. */
+.coach-v2 .pf-page .cal-pill-button.pf-destructive {
+  color: var(--d-error);
+}
+
+/* ---- Workouts: the list as flat rows, the open one filled with a 2 px brand bar ---- */
+.coach-v2 .wk-page .wk-list {
+  container-type: inline-size;
+}
+
+.coach-v2 .wk-page .wk-notebook {
+  min-height: var(--d-btn);
+  margin-left: auto;
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .wk-page .wk-notebook:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .wk-page .wk-card {
+  gap: var(--d-gap-1);
+  margin: 0;
+  padding: var(--d-gap-2) var(--d-gap-3);
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: transparent;
+}
+
+.coach-v2 .wk-page .wk-card + .wk-card {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  box-shadow: inset 0 var(--d-hair) 0 var(--d-sep);
+}
+
+.coach-v2 .wk-page .wk-card:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .wk-page .wk-card-open,
+.coach-v2 .wk-page .wk-card-open + .wk-card-open {
+  background: var(--d-hover);
+  box-shadow: inset var(--d-select-bar) 0 0 var(--d-brand);
+}
+
+.coach-v2 .wk-page .wk-card-link {
+  gap: var(--d-gap-1);
+  min-height: 0;
+  border-radius: var(--d-radius-seg);
+}
+
+.coach-v2 .wk-page :is(.wk-when, .wk-card-sub, .wk-done) {
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .wk-page .wk-when-today {
+  font-weight: 500;
+}
+
+.coach-v2 :is(.wk-page, .np-page) .wk-chip {
+  padding: 0 var(--d-gap-1);
+  border-radius: var(--d-radius-tag);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+.coach-v2 .wk-page .wk-card-title {
+  overflow: hidden;
+  font-size: var(--d-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coach-v2 .wk-page .wk-bar {
+  height: var(--d-bar-h);
+  border-radius: var(--d-bar-h);
+  background: var(--d-raised);
+}
+
+.coach-v2 .wk-page .wk-card-actions {
+  margin-top: 0;
+}
+
+.coach-v2 .wk-page .wk-notepad {
+  min-height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .wk-page .wk-notepad:hover {
+  background: var(--d-hover);
+}
+
+/* A list wide enough for one line: when, title, who, the zone, done and its bar, then the actions, in one 32 px row.
+   Container widths can't be variables: 600 px is the list width at which that line fits. */
+@container (min-width: 600px) {
+  .coach-v2 .wk-page .wk-card {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--d-gap-3);
+    min-height: var(--d-row);
+    padding: 0 var(--d-gap-3);
+  }
+
+  .coach-v2 .wk-page .wk-card-link {
+    flex: 1 1 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--d-gap-3);
+    min-width: 0;
+    min-height: var(--d-row);
+  }
+
+  .coach-v2 .wk-page .wk-card-row {
+    display: contents;
+  }
+
+  .coach-v2 .wk-page .wk-when {
+    flex: 0 0 var(--d-when);
+  }
+
+  .coach-v2 .wk-page .wk-card-title {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .coach-v2 .wk-page .wk-card-link > .wk-card-sub {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .coach-v2 .wk-page .wk-chip {
+    order: 1;
+  }
+
+  .coach-v2 .wk-page .wk-card-row > .wk-card-sub,
+  .coach-v2 .wk-page .wk-done {
+    order: 2;
+    white-space: nowrap;
+  }
+
+  .coach-v2 .wk-page .wk-bar {
+    flex: 0 0 var(--d-bar-w);
+    order: 3;
+  }
+
+  .coach-v2 .wk-page .wk-card-actions {
+    flex: 0 0 auto;
+  }
+}
+
+/* ---- Workouts: a workout's results are a 288 px column beside the list; an editor keeps the wider column ---- */
+.coach-v2 .wk-page .coach-split:has(> .coach-split-detail > .rs-page) {
+  gap: 0;
+}
+
+.coach-v2 .wk-page .coach-split:has(> .coach-split-detail > .rs-page) > .coach-split-list {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding-right: var(--d-gap-4);
+}
+
+.coach-v2 .wk-page .coach-split:has(> .coach-split-detail > .rs-page) > .coach-split-detail {
+  flex: 0 0 var(--d-detail);
+  align-self: stretch;
+  min-width: 0;
+  padding-left: var(--d-gap-4);
+  border-left: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .wk-page .rs-page {
+  gap: var(--d-gap-2);
+  max-width: none;
+}
+
+.coach-v2 .wk-page .rs-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.coach-v2 .wk-page .rs-title {
+  margin: 0 0 var(--d-gap-1);
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .wk-page .rs-stats {
+  gap: var(--d-gap-2);
+  margin-top: var(--d-gap-2);
+}
+
+.coach-v2 .wk-page .rs-stat {
+  min-width: 0;
+  padding: var(--d-gap-2);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 .wk-page .rs-stat-value {
+  font-size: var(--d-stat);
+  font-weight: 600;
+}
+
+.coach-v2 .wk-page :is(.rs-stat-label, .rs-legend, .rs-target) {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .wk-page .rs-actions {
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 .wk-page .rs-section-head {
+  min-height: var(--d-side-row);
+}
+
+.coach-v2 .wk-page .rs-section-head .pe-heading {
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+.coach-v2 .wk-page .rs-list {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.coach-v2 .wk-page .rs-row {
+  padding: var(--d-gap-1) 0;
+}
+
+.coach-v2 .wk-page .rs-row + .rs-row {
+  border-top-color: var(--d-sep);
+}
+
+.coach-v2 .wk-page :is(.rs-row-head, .rs-row-line) {
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+}
+
+.coach-v2 .wk-page .rs-row-head:hover {
+  color: var(--d-ink);
+}
+
+.coach-v2 .wk-page .rs-row .rc-avatar {
+  flex: 0 0 var(--d-avatar);
+  width: var(--d-avatar);
+  height: var(--d-avatar);
+  font-size: var(--d-text-tiny);
+}
+
+.coach-v2 .wk-page .rs-row .rc-chip {
+  flex: 0 0 auto;
+  padding: 0 var(--d-gap-1);
+  border-radius: var(--d-radius-tag);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.coach-v2 .wk-page .rs-name {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+/* In the 288 px column the reps wrap into a grid instead of scrolling sideways. */
+.coach-v2 .wk-page .rs-reps-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--d-col-min), 1fr));
+  gap: var(--d-gap-1) var(--d-gap-2);
+  overflow-x: visible;
+}
+
+.coach-v2 .wk-page .rs-rep {
+  min-width: 0;
+}
+
+.coach-v2 .wk-page .rs-rep-split {
+  font-size: var(--d-text);
+}
+
+.coach-v2 .wk-page .rs-rep-delta {
+  font-size: var(--d-text-small);
+}
+
+/* ---- Editors and a challenge's or event's page: the title as a 15 px detail title ---- */
+.coach-v2 .d-sub-page .pe-head :is(h1, h2, .wk-title) {
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .d-sub-page .pe-plan-row {
+  min-height: var(--d-row);
+}
+
+.coach-v2 .d-sub-page :is(.pe-plan-open, .pe-add) {
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .d-sub-page .pe-add {
+  color: var(--d-brand);
+  font-weight: 500;
+}
+
+.coach-v2 .d-sub-page :is(.pe-plan-open, .pe-add):hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .d-sub-page .pe-plan-detail {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+/* Distance / Time on an erg event: view tabs on a well track. */
+.coach-v2 .d-sub-page .ct-kind {
+  display: inline-flex;
+  gap: var(--d-track-inset);
+  margin: 0 0 var(--d-gap-2);
+  padding: var(--d-track-inset);
+  border-radius: var(--d-radius-track);
+  background: var(--d-well);
+}
+
+.coach-v2 .d-sub-page .ct-kind .cal-pill-button:not(.d-primary) {
+  position: relative;
+  min-height: calc(var(--d-btn) - 2 * var(--d-track-inset));
+  height: calc(var(--d-btn) - 2 * var(--d-track-inset));
+  padding: 0 var(--d-gap-3);
+  border-radius: var(--d-radius-seg);
+  color: var(--d-sec);
+}
+
+.coach-v2 .d-sub-page .ct-kind .cal-pill-button::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--d-track-inset)) 0;
+}
+
+.coach-v2 .d-sub-page .ct-kind .cal-pill-button:not(.d-primary)[aria-pressed="true"] {
+  background: var(--d-raised);
+  box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
+  color: var(--d-ink);
+}
+
+.coach-v2 .d-sub-page :is(.cd-unit, .pe-unit) {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .d-sub-page .ev-note {
+  font-size: var(--d-text);
+}
+
+/* A challenge's or event's page: a small tag, the title, then 32 px board rows */
+.coach-v2 .d-sub-page .ch-kind {
+  min-height: 0;
+  padding: 0 var(--d-gap-1);
+  border-radius: var(--d-radius-tag);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+.coach-v2 .d-sub-page .ch-title {
+  margin: var(--d-gap-1) 0;
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .d-sub-page :is(.ee-when, .ch-overline) {
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .d-sub-page .ch-big {
+  font-size: var(--d-stat);
+  font-weight: 600;
+}
+
+.coach-v2 .d-sub-page .cd-card {
+  padding: var(--d-gap-3);
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 .d-sub-page .pe-item-head {
+  min-height: var(--d-side-row);
+}
+
+.coach-v2 .d-sub-page .pe-item-head .pe-heading {
+  margin: 0;
+}
+
+.coach-v2 :is(.d-sub-page, .club-page-v2) :is(.cm-list, .cm-empty) {
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 :is(.d-sub-page, .club-page-v2) .cm-list > :is(li, .cm-row) + :is(li, .cm-row) {
+  border-top-color: var(--d-sep);
+}
+
+.coach-v2 :is(.d-sub-page, .club-page-v2) :is(.cm-row, .ee-row, .ch-person-link, .ch-squad-button) {
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: var(--d-gap-1) var(--d-gap-3);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .d-sub-page :is(.ee-row, .ch-person-link, .ch-squad-button):hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 :is(.d-sub-page, .club-page-v2) .cm-name {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 :is(.d-sub-page, .club-page-v2) :is(.cm-detail, .ch-member) {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 :is(.d-sub-page, .club-page-v2) .cm-empty {
+  padding: var(--d-gap-2) var(--d-gap-3);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 :is(.d-sub-page, .club-page-v2) .ch-bar {
+  height: var(--d-bar-h);
+  border-radius: var(--d-bar-h);
+  background: var(--d-raised);
+}
+
+/* ---- Notepad and Notebook: quiet Back and buttons, the modes as view tabs, flat tables of 32 px rows ---- */
+.coach-v2 .np-page .pe-head .pe-back {
+  color: var(--d-brand);
+}
+
+.coach-v2 .np-page .pe-head h1 {
+  flex: 1 1 auto;
+  font-size: var(--d-title);
+}
+
+.coach-v2 .np-page .np-modes {
+  display: inline-flex;
+  gap: var(--d-track-inset);
+  margin: 0 0 var(--d-gap-3);
+  padding: var(--d-track-inset);
+  border-radius: var(--d-radius-track);
+  background: var(--d-well);
+}
+
+.coach-v2 .np-page .np-summary {
+  margin-bottom: var(--d-gap-3);
+}
+
+.coach-v2 .np-page :is(.np-summary-title, .nb-page-title) .wk-title {
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .np-page .np-meta {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .np-page :is(.np-card, .np-block) {
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 .np-page .np-empty-state {
+  gap: var(--d-gap-2);
+  padding: var(--d-gap-2) var(--d-gap-3);
+}
+
+.coach-v2 .np-page .np-card-head {
+  padding: var(--d-gap-2) var(--d-gap-3) var(--d-gap-1);
+}
+
+.coach-v2 .np-page .np-card-title {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .np-page .np-kicker {
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+/* A row is exactly 32 px: the hairline between rows is an inset shadow, not a border that adds to the height. */
+.coach-v2 .np-page .np-table :is(th, td) {
+  height: var(--d-row);
+  border-top: 0;
+}
+
+.coach-v2 .np-page .np-table tbody tr > :is(th, td) {
+  box-shadow: inset 0 var(--d-hair) 0 var(--d-sep);
+}
+
+.coach-v2 .np-page .np-table thead th {
+  height: var(--d-side-row);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .np-page .np-table .np-name {
+  background: var(--d-well);
+}
+
+.coach-v2 .np-page .np-add {
+  gap: var(--d-gap-1);
+  margin: var(--d-gap-2) 0;
+}
+
+.coach-v2 .np-page .nb-page-head {
+  padding: var(--d-gap-2) var(--d-gap-3);
+}
+
+.coach-v2 .np-page .nb-arrow {
+  min-width: var(--d-btn);
+  min-height: var(--d-btn);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+}
+
+.coach-v2 .np-page .nb-arrow:hover:not(:disabled) {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .np-page .nb-arrow:disabled {
+  color: var(--d-faint);
+}
+
+.coach-v2 .np-page .nb-foot {
+  margin: var(--d-gap-2) 0;
+}
+
+/* ---- Announcements: the list as flat 32 px rows, the open one filled with a 2 px brand bar ---- */
+.coach-v2 .an-page .pe-head h1 {
+  flex: 1 1 auto;
+  font-size: var(--d-title);
+}
+
+.coach-v2 .an-page .cal-cards {
+  margin: var(--d-gap-2) 0;
+}
+
+.coach-v2 .an-page .cal-card-link {
+  border-radius: 0;
+}
+
+.coach-v2 .an-page .an-selected {
+  background: var(--d-hover);
+  box-shadow: inset var(--d-select-bar) 0 0 var(--d-brand);
+}
+
+/* ---- Club: the title as the header row; a quiet section index on the left; sections as panels ---- */
+.coach-v2 :is(.club-page-v2, .pf-page) > h1 {
+  display: flex;
+  align-items: center;
+  min-height: var(--d-header);
+  margin: 0 0 var(--d-gap-3);
+  border-bottom: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .club-page-v2 .club-v2-layout {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--d-gap-5);
+}
+
+.coach-v2 .club-page-v2 .club-index {
+  position: sticky;
+  top: var(--d-gap-3);
+  flex: 0 0 var(--d-menu-min);
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: var(--d-hair);
+}
+
+.coach-v2 .club-page-v2 .club-index-link {
+  min-height: var(--d-side-row);
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  color: var(--d-nav);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .club-page-v2 .club-index-link:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .club-page-v2 .club-index-link[aria-current="location"] {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .club-page-v2 .club-v2-cards {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: var(--d-gap-4);
+}
+
+.coach-v2 .club-page-v2 :is(.club-card, .club-owner-card) {
+  padding: var(--d-gap-3) var(--d-gap-4);
+  border-color: var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-card);
+}
+
+.coach-v2 .club-page-v2 .club-owner-card {
+  border-color: var(--d-error);
+}
+
+.coach-v2 .club-page-v2 .pe-heading {
+  margin: 0 0 var(--d-gap-2);
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+.coach-v2 .club-page-v2 .club-card .pe-heading:not(:first-child) {
+  margin-top: var(--d-gap-3);
+}
+
+/* Inside a section a card is a background step, not an outline. */
+.coach-v2 :is(.club-page-v2, .pf-page) :is(.cm-card, .cm-code-card, .cd-card, .ch-card) {
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 .club-page-v2 :is(.cm-code-card, .cd-card, .ch-card) {
+  padding: var(--d-gap-2) var(--d-gap-3);
+}
+
+.coach-v2 .club-page-v2 .cd-name {
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .club-page-v2 .cd-description {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .club-page-v2 :is(.cm-pill, .ch-card-progress) {
+  font-size: var(--d-text-tiny);
+}
+
+.coach-v2 .club-page-v2 .cm-pill {
+  min-height: 0;
+  padding: 0 var(--d-gap-1);
+  border-radius: var(--d-radius-tag);
+  font-weight: 500;
+}
+
+.coach-v2 .club-page-v2 .cm-code {
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .club-page-v2 .ch-card-title {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .club-page-v2 .ch-card:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .club-page-v2 .season-title {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .club-page-v2 .cm-row :is(.av-avatar, .rc-avatar) {
+  flex: 0 0 var(--d-avatar);
+  width: var(--d-avatar);
+  height: var(--d-avatar);
+  font-size: var(--d-text-tiny);
+}
+
+.coach-v2 .club-page-v2 .cm-actions {
+  gap: var(--d-gap-1);
+}
+
+/* A member's name link is one 16 px line; its hit area reaches 24 px. */
+.coach-v2 .club-page-v2 .cm-link {
+  position: relative;
+}
+
+.coach-v2 .club-page-v2 .cm-link::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--d-gap-1)) 0;
+}
+
+/* ---- Card buttons (Hand over ownership, Log out, Delete account): 32 px rows; destructive ones stay red ---- */
+.coach-v2 :is(.club-page-v2, .pf-page) .cm-card-button {
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+  border-radius: 0;
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 :is(.club-page-v2, .pf-page) .cm-card-button + .cm-card-button {
+  border-top-color: var(--d-sep);
+}
+
+.coach-v2 :is(.club-page-v2, .pf-page) .cm-card-button:hover:not(:disabled) {
+  background: var(--d-hover);
+}
+
+.coach-v2 :is(.club-page-v2, .pf-page) .cm-card-destructive {
+  color: var(--d-error);
+}
+
+/* ---- Profile: the photo, name and buttons in one row; Save is the page's one filled action ---- */
+.coach-v2 .pf-page {
+  --pf-photo-size: var(--d-photo);
+}
+
+.coach-v2 .pf-page .pf-identity {
+  display: grid;
+  grid-template-columns: var(--d-photo) minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  gap: 0 var(--d-gap-3);
+  margin-bottom: var(--d-gap-4);
+}
+
+.coach-v2 .pf-page .pf-identity > * {
+  grid-column: 1 / -1;
+}
+
+.coach-v2 .pf-page .pf-identity > .pf-photo {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.coach-v2 .pf-page .pf-identity > :is(.pf-name, .pf-sub) {
+  grid-column: 2;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.coach-v2 .pf-page .pf-identity > .pf-name {
+  grid-row: 1;
+  align-self: end;
+}
+
+.coach-v2 .pf-page .pf-identity > .pf-sub {
+  grid-row: 2;
+  align-self: start;
+}
+
+.coach-v2 .pf-page .pf-identity > .pf-photo-buttons {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+.coach-v2 .pf-page .pf-initial {
+  font-size: var(--d-detail-title);
+}
+
+.coach-v2 .pf-page .pf-name {
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .pf-page .pf-sub {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .pf-page .pf-photo-buttons {
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 .pf-page .pe-heading {
+  margin: var(--d-gap-3) 0 var(--d-gap-1);
+}
+
+/* A field is as wide as its text, so the username's @ sits beside it at the right of the row. */
+.coach-v2 .pf-page .grouped-row-value .grouped-input {
+  width: auto;
+  min-width: var(--d-hit);
+  max-width: 100%;
+  field-sizing: content;
+}
+
+.coach-v2 .pf-page .pf-save-row {
+  margin-top: var(--d-gap-2);
+}
+
