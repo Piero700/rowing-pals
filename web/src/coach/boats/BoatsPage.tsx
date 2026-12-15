@@ -9,11 +9,13 @@ import { Link, matchPath, Navigate, useLocation, useNavigate, useSearchParams } 
 import { getSupabase } from "../../lib/supabase";
 import { loadMembers } from "../calendar/calendarService";
 import { links } from "../calendar/calendarLinks";
+import { CalIcon } from "../calendar/CalIcons";
 import { SeriesChoice } from "../calendar/SeriesChoice";
 import { dayLabel, parseDay } from "../rules/calendarRules";
 import type { ClubMember, WaterSession } from "../rules/calendarTypes";
 import { SplitView } from "../shell/SplitView";
 import { useWide } from "../shell/useWide";
+import { useVersion } from "../version/VersionContext";
 import { BoatTile } from "./BoatTile";
 import {
   availabilityOf, boatsOfSessions, deleteSavedBoat, deleteSessionBoat, savedBoats as readSavedBoats, sessionsFrom,
@@ -72,6 +74,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   const [query] = useSearchParams();
   const found = openFor(location.pathname);
   const wide = useWide();
+  const isNew = useVersion().version === "new";
 
   const [tab, setTab] = useState<Tab>(found?.kind === "saved" ? "saved" : "sessions");
   const [data, setData] = useState<Loaded | null>(null);
@@ -247,15 +250,20 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     </>
   );
 
+  const tabs = (
+    <div className="pe-segments" role="radiogroup" aria-label="Boats">
+      {TABS.map((t) => (
+        <button key={t.id} type="button" role="radio" aria-checked={tab === t.id} className="pe-segment" onClick={() => setTab(t.id)}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  // The new version puts the tabs in the toolbar row under the header; the old version keeps them at the top of the list.
   const list = (
     <div className="bt-list">
-      <div className="pe-segments" role="radiogroup" aria-label="Boats">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="radio" aria-checked={tab === t.id} className="pe-segment" onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {!isNew && tabs}
       {error && (
         <div className="pe-retry">
           <p className="form-error" role="alert">{error}</p>
@@ -306,8 +314,14 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     <section className="coach-page bt-page">
       <div className="bt-head-row">
         <h1>Boats</h1>
-        <Link className="cal-pill-button" to="/boats/new">New water session</Link>
+        {isNew ? (
+          <Link className="cal-pill-button d-primary" to="/boats/new"><CalIcon name="plus" />New water session</Link>
+        ) : (
+          <Link className="cal-pill-button" to="/boats/new">New water session</Link>
+        )}
       </div>
+      {/* On a narrow window an open session or boat takes over the page, so the list's tabs go with the list. */}
+      {isNew && (wide || detail === null) && <div className="bt-toolbar">{tabs}</div>}
       {asking && (
         <SeriesChoice title={asking.title} message={asking.message}
           choices={[{ label: "Delete", destructive: true, onChoose: () => { const a = asking; setAsking(null); void a.remove(); } }]}

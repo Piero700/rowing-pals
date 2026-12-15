@@ -443,3 +443,38 @@ describe("the specialist-word hints in the new version", () => {
     expect(screen.queryByText(TYPE)).toBeNull();
   });
 });
+
+describe("the new version (dense)", () => {
+  const openVersion = async (version: "old" | "new") => {
+    localStorage.setItem("rp.coach.version", version);
+    const router = createMemoryRouter([{ path: "/", element: <VersionProvider><CrewBoatPage clubId="c-1" runner={runner} mode={{ kind: "session", sessionId: "ws-1", boatId: null }} /></VersionProvider> }]);
+    const view = render(<RouterProvider router={router} />);
+    await screen.findByLabelText("Boat name");
+    return view;
+  };
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("pageHasOnePrimaryAction", async () => {
+    const { container } = await openVersion("new");
+    const primaries = container.querySelectorAll(".d-primary");
+    expect(primaries).toHaveLength(1);
+    expect(primaries[0]).toHaveTextContent("Save boat");
+  });
+
+  it("eachHintSitsRightAboveItsButtons", async () => {
+    await openVersion("new");
+    const typeHint = screen.getByText("Boat type: how many rowers, whether it has a cox, and sculling or sweep.");
+    expect(typeHint.nextElementSibling).toBe(screen.getByRole("group", { name: "Boat type" }));
+    const riggingHint = screen.getByText("Rigging: how the boat is set up for each seat (stroke side or bow side).");
+    expect(riggingHint.nextElementSibling).toBe(screen.getByRole("radiogroup", { name: "Rigging" }));
+  });
+
+  it("theOldVersionHasNoPrimaryClass", async () => {
+    const { container } = await openVersion("old");
+    expect(container.querySelectorAll(".d-primary")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Save boat" })).toHaveClass("form-button");
+  });
+});

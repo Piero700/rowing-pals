@@ -223,7 +223,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
       )}
       {c.error && <p className="form-error" role="alert">{c.error}</p>}
       <div className="pe-group">
-        <button type="button" className="form-button" disabled={c.saving || c.problem !== null} onClick={() => void c.save()}>Save boat</button>
+        <button type="button" className={isNew ? "form-button d-primary" : "form-button"} disabled={c.saving || c.problem !== null} onClick={() => void c.save()}>Save boat</button>
         {c.problem !== null && <p className="form-notice">{c.problem}</p>}
       </div>
       {!c.isNew && (

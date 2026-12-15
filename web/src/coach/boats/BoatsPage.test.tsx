@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, Link, RouterProvider, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { at, water } from "../rules/testFixtures";
+import { VersionProvider } from "../version/VersionContext";
 import { BoatsPage } from "./BoatsPage";
 import { boat, member, savedBoat } from "./boatFixtures";
 
@@ -326,5 +327,52 @@ describe("the address", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-1"));
     expect(screen.getByTestId("where")).not.toHaveTextContent("boat/b1");
+  });
+});
+
+describe("the new version (dense)", () => {
+  function openIn(version: "old" | "new", path = "/boats") {
+    localStorage.setItem("rp.coach.version", version);
+    const router = createMemoryRouter([{ path: "/boats/*", element: <><BoatsPage clubId="c-1" now={NOW} /><Where /></> }], { initialEntries: [path] });
+    return render(<VersionProvider><RouterProvider router={router} /></VersionProvider>);
+  }
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("pageHasOnePrimaryAction", async () => {
+    const { container } = openIn("new");
+    expect(await screen.findByText("Morning row")).toBeInTheDocument();
+    const primaries = container.querySelectorAll(".d-primary");
+    expect(primaries).toHaveLength(1);
+    expect(primaries[0]).toHaveAccessibleName("New water session");
+    expect(primaries[0]).toHaveAttribute("href", "/boats/new");
+    expect(primaries[0].closest(".bt-head-row")).not.toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));
+    expect(screen.getByRole("link", { name: "New saved boat" })).not.toHaveClass("d-primary");
+    expect(container.querySelectorAll(".d-primary")).toHaveLength(1);
+  });
+
+  it("theSessionsAndSavedTabsSitInTheToolbarRowUnderTheHeader", async () => {
+    const { container } = openIn("new");
+    expect(await screen.findByText("Morning row")).toBeInTheDocument();
+    const tabs = screen.getByRole("radiogroup", { name: "Boats" });
+    const toolbar = tabs.closest(".bt-toolbar");
+    expect(toolbar).not.toBeNull();
+    expect(tabs.closest(".bt-list")).toBeNull();
+    expect(container.querySelector(".bt-head-row")?.nextElementSibling).toBe(toolbar);
+    fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));
+    expect(screen.getByText("Novice four")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Saved boats" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("theOldVersionKeepsItsHeaderAndTabs", async () => {
+    const { container } = openIn("old");
+    expect(await screen.findByText("Morning row")).toBeInTheDocument();
+    expect(container.querySelectorAll(".d-primary")).toHaveLength(0);
+    expect(container.querySelector(".bt-toolbar")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Boats" }).closest(".bt-list")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "New water session" })).toHaveTextContent(/^New water session$/);
   });
 });

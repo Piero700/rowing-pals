@@ -64,6 +64,7 @@
   --d-name-min: 140px;
   --d-avatar-lg: 40px;
   --d-name-max: 200px;
+  --d-swatch: 18px;
   --d-brand: var(--accent-brand);
 
   /* type */
@@ -452,7 +453,8 @@
 
 .coach-v2 .cal-head,
 .coach-v2 .pe-head,
-.coach-v2 .ny-head {
+.coach-v2 .ny-head,
+.coach-v2 .bt-head-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -463,7 +465,8 @@
 }
 
 .coach-v2 .cal-head h1,
-.coach-v2 .ny-head h1 {
+.coach-v2 .ny-head h1,
+.coach-v2 .bt-head-row h1 {
   margin: 0;
   font-size: var(--d-title);
   font-weight: 600;
@@ -513,7 +516,8 @@
 .coach-v2 .cal-head-button:focus-visible,
 .coach-v2 .d-primary:focus-visible,
 .coach-v2 :is(.cmp-button, .cmp-pill, .cmp-name, .cmp-improved, .cmp-add-test, .rp-add-score, .rp-test, .rp-note, .pe-explain-toggle, .pe-explain-piece, .cmp-tick):focus-visible,
-.coach-v2 :is(.cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) :is(.cal-text-button, .cal-pill-button, .cal-icon-button, .wa-session, .cal-menu-item, .sp-boats, .pe-back, .pe-save, .pe-text-button, .pe-chip, .pe-segment, .reg-save):focus-visible {
+.coach-v2 :is(.cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) :is(.cal-text-button, .cal-pill-button, .cal-icon-button, .wa-session, .cal-menu-item, .sp-boats, .pe-back, .pe-save, .pe-text-button, .pe-chip, .pe-segment, .reg-save):focus-visible,
+.coach-v2 .bt-page :is(.cal-pill-button, .coach-back, .bt-link, .bt-card-head, .bt-delete, .bt-button, .bt-add-row, .form-button, .pe-back, .pe-text-button, .pe-chip, .pe-segment, .cb-row, .cb-swatch-button, .cb-any-input, .cb-flip, .rb-seat, .rb-strip-scroll):focus-visible {
   outline: var(--d-hair) solid var(--d-ink);
   outline-offset: var(--d-hair);
 }
@@ -533,7 +537,8 @@
 
 /* ---- Toolbar row: the filter chips and the view tabs, with a gap before the content ---- */
 .coach-v2 .cf-bar,
-.coach-v2 .cal-view-bar {
+.coach-v2 .cal-view-bar,
+.coach-v2 .bt-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -818,6 +823,11 @@
 
 .coach-v2 .grouped-row-label {
   color: var(--d-ink);
+}
+
+/* A destructive row (Delete boat, Delete session) keeps its red label. */
+.coach-v2 .form-link-destructive .grouped-row-label {
+  color: inherit;
 }
 
 .coach-v2 .grouped-row-value {
@@ -1727,7 +1737,7 @@
 }
 
 /* ---- The Calendar's pages and editors: quiet Back and Save, chips, segmented tabs, small headings ---- */
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-back {
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .cb-page) .pe-back {
   min-height: var(--d-btn);
   height: var(--d-btn);
   padding: 0 var(--d-gap-2);
@@ -1738,7 +1748,7 @@
   white-space: nowrap;
 }
 
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-back:hover {
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .cb-page) .pe-back:hover {
   background: var(--d-hover);
   color: var(--d-ink);
 }
@@ -1792,8 +1802,10 @@
   font-weight: 500;
 }
 
-/* "This term / 4 weeks / Custom", Race / Event and the register's marks: view tabs on a well track. */
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) :is(.pe-segments, .reg-marks) {
+/* "This term / 4 weeks / Custom", Race / Event, the register's marks, Boats' Sessions / Saved boats, Boat type and
+   Rigging: view tabs on a well track. */
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) :is(.pe-segments, .reg-marks),
+.coach-v2 .bt-page :is(.pe-segments, .cb-types) {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--d-track-inset);
@@ -1806,7 +1818,8 @@
   margin: var(--d-gap-1) var(--d-gap-3);
 }
 
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-segment {
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .bt-page) .pe-segment,
+.coach-v2 .bt-page .cb-types .pe-chip {
   position: relative;
   flex: 0 0 auto;
   min-height: calc(var(--d-btn) - 2 * var(--d-track-inset));
@@ -1820,13 +1833,15 @@
 }
 
 /* The segment looks 22 px tall; its hit area reaches the track's edge (26 px). */
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-segment::before {
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .bt-page) .pe-segment::before,
+.coach-v2 .bt-page .cb-types .pe-chip::before {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--d-track-inset)) 0;
 }
 
-.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-segment[aria-checked="true"] {
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .bt-page) .pe-segment[aria-checked="true"],
+.coach-v2 .bt-page .cb-types .pe-chip[aria-pressed="true"] {
   background: var(--d-raised);
   box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
   color: var(--d-ink);
@@ -1952,7 +1967,7 @@
 }
 
 /* ---- Editors: a row's value and its switch sit side by side; the switch keeps a 24 px hit area ---- */
-.coach-v2 .cal-sub-page .grouped-row-value {
+.coach-v2 :is(.cal-sub-page, .cb-page) .grouped-row-value {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
@@ -1960,7 +1975,7 @@
   min-width: 0;
 }
 
-.coach-v2 .cal-sub-page .pe-toggle {
+.coach-v2 :is(.cal-sub-page, .cb-page) .pe-toggle {
   flex: 0 0 var(--d-hit);
   width: var(--d-hit);
   height: var(--d-hit);
@@ -2405,4 +2420,422 @@
 .coach-v2 .cmp-pieces-title {
   font-size: var(--d-text);
   font-weight: 500;
+}
+
+/* ==== Boats and crewing (Task 8) ==== */
+/* The boat drawings keep their scale and colours; only the controls and lists around them get denser. */
+
+/* ---- Header: the title, and "+ New water session" as the one filled action ---- */
+.coach-v2 .bt-head-row .d-primary {
+  gap: var(--d-gap-1);
+  white-space: nowrap;
+}
+
+.coach-v2 .bt-head-row .d-primary .cal-icon {
+  flex: 0 0 var(--d-icon);
+  width: var(--d-icon);
+  height: var(--d-icon);
+}
+
+/* ---- Toolbar: Sessions / Saved boats as view tabs ---- */
+.coach-v2 .bt-toolbar .pe-segments {
+  margin: 0;
+}
+
+.coach-v2 .bt-page .pe-segment:hover:not([aria-checked="true"]),
+.coach-v2 .bt-page .cb-types .pe-chip:hover:not([aria-pressed="true"]) {
+  color: var(--d-ink);
+}
+
+/* ---- Narrow window: a quiet Back above the open session or boat ---- */
+.coach-v2 .bt-page .coach-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  margin-bottom: var(--d-gap-2);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-brand);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .bt-page .coach-back:hover {
+  background: var(--d-hover);
+}
+
+/* ---- Headings: 11 px faint, their left edge on the controls and hints under them ---- */
+.coach-v2 .bt-page .pe-heading {
+  margin: 0 0 var(--d-gap-1);
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+.coach-v2 .bt-page .pe-group {
+  margin-bottom: var(--d-gap-4);
+}
+
+.coach-v2 .bt-page .bt-section {
+  align-items: center;
+  min-height: var(--d-side-row);
+  margin-top: var(--d-gap-4);
+}
+
+.coach-v2 .bt-page .bt-section:first-of-type {
+  margin-top: 0;
+}
+
+.coach-v2 .bt-page :is(.bt-section, .bt-boats-head) .pe-heading {
+  margin-bottom: 0;
+}
+
+.coach-v2 .bt-page .bt-boats-head {
+  align-items: center;
+  min-height: var(--d-side-row);
+  margin-bottom: var(--d-gap-1);
+}
+
+.coach-v2 .bt-page .bt-summary {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+/* ---- The list: a session is a flat group, the open one filled with a 2 px brand bar ---- */
+.coach-v2 .bt-page .bt-card {
+  gap: var(--d-gap-2);
+  margin: 0;
+  padding: var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: transparent;
+}
+
+.coach-v2 .bt-page .bt-card + .bt-card {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  box-shadow: inset 0 var(--d-hair) 0 var(--d-sep);
+}
+
+.coach-v2 .bt-page .bt-card-open,
+.coach-v2 .bt-page .bt-card-open + .bt-card-open {
+  background: var(--d-hover);
+  box-shadow: inset var(--d-select-bar) 0 0 var(--d-brand);
+}
+
+.coach-v2 .bt-page .bt-card-head {
+  gap: var(--d-gap-1);
+  min-height: var(--d-row);
+  border-radius: var(--d-radius-seg);
+}
+
+.coach-v2 .bt-page .bt-when {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .bt-page :is(.bt-water, .bt-type, .bt-sent) {
+  padding: 0 var(--d-gap-1);
+  border-radius: var(--d-radius-tag);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+.coach-v2 .bt-page .bt-card-title {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .bt-page :is(.bt-card-sub, .bt-card-empty, .bt-card-plan) {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .bt-page .bt-person {
+  min-height: var(--d-chip);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-well);
+  font-size: var(--d-text-small);
+}
+
+/* ---- A boat: a background step round its name line and drawing ---- */
+.coach-v2 .bt-page .bt-boats {
+  gap: var(--d-gap-2);
+  margin-bottom: var(--d-gap-2);
+}
+
+.coach-v2 .bt-page .bt-tile {
+  gap: var(--d-gap-1);
+  padding: var(--d-gap-1) var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 .bt-page .bt-tile-selected {
+  box-shadow: 0 0 0 var(--d-hair) var(--d-brand), inset var(--d-select-bar) 0 0 var(--d-brand);
+}
+
+.coach-v2 .bt-page .bt-link {
+  gap: 0;
+  justify-content: center;
+  min-height: var(--d-row);
+  border-radius: var(--d-radius-seg);
+}
+
+.coach-v2 .bt-page .bt-head {
+  gap: var(--d-gap-2);
+}
+
+.coach-v2 .bt-page .bt-name {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .bt-page :is(.bt-uses, .bt-rigging) {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .bt-page .bt-delete {
+  min-width: var(--d-hit);
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .bt-page .bt-delete:hover:not(:disabled) {
+  background: var(--d-hover);
+}
+
+/* ---- Quiet 26 px buttons: Add boat, New saved boat, Save session and Send ---- */
+.coach-v2 .bt-page .bt-button,
+.coach-v2 .bt-page .form-button:not(.d-primary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-brand);
+  font-size: var(--d-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.coach-v2 .bt-page :is(.bt-button, .form-button:not(.d-primary)):hover:not(:disabled) {
+  background: var(--d-hover);
+}
+
+.coach-v2 .bt-page .bt-button-link {
+  margin-top: var(--d-gap-2);
+}
+
+/* Save boat: the crewing page's one filled action, its own width rather than the column's. */
+.coach-v2 .bt-page .form-button.d-primary {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+}
+
+.coach-v2 .bt-page .bt-send {
+  margin-top: var(--d-gap-2);
+}
+
+.coach-v2 .bt-page .bt-told {
+  gap: var(--d-gap-1);
+  margin-bottom: var(--d-gap-2);
+  padding: var(--d-gap-2) var(--d-gap-3);
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 .bt-page .bt-told-title {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .bt-page .bt-told-text {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+/* ---- Add a boat: rows of a background step, the type as a small square ---- */
+.coach-v2 .bt-page .bt-add-head h2 {
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .bt-page .bt-add-list {
+  gap: var(--d-gap-1);
+  margin-bottom: var(--d-gap-3);
+}
+
+.coach-v2 .bt-page .bt-add-row {
+  gap: var(--d-gap-3);
+  min-height: var(--d-row);
+  padding: var(--d-gap-2) var(--d-gap-3);
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .bt-page .bt-add-row:hover:not(:disabled) {
+  background: var(--d-hover);
+}
+
+.coach-v2 .bt-page .bt-add-type {
+  width: var(--d-row);
+  height: var(--d-row);
+  border-radius: var(--d-radius-btn);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .bt-page .bt-add-name {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .bt-page :is(.bt-add-crew, .bt-add-check) {
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .bt-page .bt-add-plus {
+  font-size: var(--d-detail-title);
+}
+
+/* ---- Crewing: the boat in a background step, then the details beside the picker ---- */
+.coach-v2 .cb-page {
+  --cb-swatch: var(--d-swatch);
+}
+
+.coach-v2 .cb-page .cb-crew {
+  margin-bottom: var(--d-gap-4);
+  padding: var(--d-gap-3);
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 .cb-page .cb-columns {
+  gap: var(--d-gap-5);
+}
+
+.coach-v2 .cb-page .cb-types {
+  gap: var(--d-track-inset);
+}
+
+.coach-v2 .cb-page .cb-colours {
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 .cb-page .cb-swatch-button {
+  min-width: var(--d-btn);
+  min-height: var(--d-btn);
+  border-radius: var(--d-radius-btn);
+}
+
+.coach-v2 .cb-page .cb-any {
+  min-height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+}
+
+.coach-v2 .cb-page .cb-any-text {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+/* ---- The picker: 32 px rows, the name then its detail on one line ---- */
+.coach-v2 .cb-page .cb-picker-head {
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-side-row);
+  margin-bottom: var(--d-gap-1);
+}
+
+.coach-v2 .cb-page .cb-picker-head .pe-heading {
+  margin: 0;
+}
+
+.coach-v2 .cb-page .cb-picker-caption {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .cb-page .cb-picker-card {
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 .cb-page :is(.cb-list li + li, .cb-empty + .cb-list) {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .cb-page .cb-row {
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .cb-page .cb-row:hover:not(:disabled) {
+  background: var(--d-hover);
+}
+
+.coach-v2 .cb-page .cb-row .av-avatar {
+  flex: 0 0 var(--d-avatar);
+  width: var(--d-avatar);
+  height: var(--d-avatar);
+  font-size: var(--d-text-tiny);
+}
+
+.coach-v2 .cb-page .cb-candidate-text {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--d-gap-2);
+}
+
+.coach-v2 .cb-page .cb-candidate-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: var(--d-name-max);
+  overflow: hidden;
+  font-size: var(--d-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coach-v2 .cb-page .cb-candidate-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .cb-page :is(.cb-chip, .cb-fits) {
+  height: auto;
+  padding: 0 var(--d-gap-1);
+  border-radius: var(--d-radius-tag);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+.coach-v2 .cb-page .cb-nobody {
+  padding: var(--d-gap-2) var(--d-gap-3);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
 }
