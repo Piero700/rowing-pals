@@ -16,9 +16,6 @@ import { ComparePage } from "../compare/ComparePage";
 import { WorkoutsPage } from "../workouts/WorkoutsPage";
 import { RowersPageV2 } from "../rowers/v2/RowersPageV2";
 import { NeedsYouProvider } from "../needs/NeedsYouContext";
-import { NotebookPage } from "../notepad/NotebookPage";
-import { NotebookRowerPage } from "../notepad/NotebookRowerPage";
-import { NotepadPage } from "../notepad/NotepadPage";
 import { ProfilePage } from "../profile/ProfilePage";
 import { Announcer } from "../shared/announce";
 import { usePageTitle } from "./pageTitle";
@@ -47,15 +44,14 @@ function EventRoute({ clubId }: { clubId: string }) {
   return <InCalendarSlot clubId={clubId}>{(k) => <EventPage key={k} clubId={clubId} />}</InCalendarSlot>;
 }
 
-/** `/notepad?workout=<id>` is that workout's notepad, keyed by it; `/notepad` alone opens the Notebook of past pages. */
-function NotepadRoute({ clubId }: { clubId: string }) {
+/** The Notepad's and the Notebook's old addresses (decision 130): a session's results, and Sessions & results. */
+function NotepadAddress() {
   const workoutId = useSearchParams()[0].get("workout");
-  return workoutId ? <NotepadPage key={workoutId} workoutId={workoutId} clubId={clubId} /> : <Navigate to="/notepad/notebook" replace />;
+  return <Navigate to={workoutId ? links.workout(workoutId) : links.workouts} replace />;
 }
 
-function NotebookRowerRoute({ clubId }: { clubId: string }) {
-  const id = useParams().id ?? "";
-  return <NotebookRowerPage key={id} rowerId={id} clubId={clubId} />;
+function NotebookRowerAddress() {
+  return <Navigate to={links.rowerResults(useParams().id ?? "")} replace />;
 }
 
 /** A session's page, keyed by it so one never shows over another. */
@@ -103,9 +99,9 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
               <Route path="/rowers/*" element={<RowersPageV2 clubId={clubId} clubName={clubName} />} />
               <Route path="/compare" element={<ComparePage clubId={clubId} />} />
               <Route path="/announcements/*" element={<AnnouncementsPage clubId={clubId} />} />
-              <Route path="/notepad" element={<NotepadRoute clubId={clubId} />} />
-              <Route path="/notepad/notebook" element={<NotebookPage clubId={clubId} />} />
-              <Route path="/notepad/notebook/rower/:id" element={<NotebookRowerRoute clubId={clubId} />} />
+              <Route path="/notepad" element={<NotepadAddress />} />
+              <Route path="/notepad/notebook" element={<NotepadAddress />} />
+              <Route path="/notepad/notebook/rower/:id" element={<NotebookRowerAddress />} />
               <Route path="/club" element={<ClubPageV2 clubId={clubId} clubName={clubName} onClubGone={onClubChanged} onClubChanged={onClubChanged} />} />
               <Route path="/challenges/*" element={<ChallengesPage clubId={clubId} />} />
               <Route path="/calendar/register/:id" element={<RegisterAddress />} />

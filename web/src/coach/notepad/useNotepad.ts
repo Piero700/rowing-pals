@@ -1,7 +1,8 @@
-// Port of NotepadViewModel (decision 96): one set workout's notepad. The Scores table — every rower the workout is for, in
-// erg order, one box per rep, filled from their own posts and whatever the club's coaches typed (or scanned on the
-// iPhone) — the text boxes and tables a coach added, and Notes. Scores save one at a time, as soon as Next or Sat out is
-// pressed; the page (blocks, Notes, erg order) saves a moment after typing stops, and again on leaving.
+// The engine of an erg session's Results tab (NotepadViewModel, decisions 96, 130): every rower it is for, in erg order, one
+// box per rep, filled from their own posts and whatever the club's coaches typed (or scanned on the iPhone), and the text
+// boxes and tables a coach added. Scores save one at a time, as soon as Next or Sat out is pressed; the page (blocks, erg
+// order) saves a moment after typing stops, and again on leaving. The page's Notes are the session's Notes tab: they are
+// carried through a save as they are.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "../../lib/supabase";
@@ -9,7 +10,9 @@ import { loadMembers, loadSquads } from "../calendar/calendarService";
 import type { CoachWorkout, WorkoutPiece } from "../rules/calendarTypes";
 import * as rules from "../rules/notepadRules";
 import type { Cell, EntryMode, NotepadBlock, NotepadScore, Spot, StandardTest } from "../rules/notepadRules";
+import { rowOf, type NotebookPage } from "../rules/notebookRules";
 import { audienceText, rowedReps, splitTenthsText, type RowedRep } from "../rules/workoutRules";
+import { testRep as testRepOf } from "../workouts/testTimes";
 import { linkedSessions, loadWorkout, workoutAudiences } from "../workouts/workoutService";
 import {
   deleteScore, loadNotepad, loadPostedSplits, loadScores, savePage as savePageRpc, saveScore,
@@ -39,6 +42,7 @@ interface Loaded {
   id: string;
   workout: CoachWorkout;
   audienceText: string;
+  squads: Record<string, string>;
   test: StandardTest | null;
   reps: (WorkoutPiece | null)[];
   /** The rowers the workout is for, by id. */
@@ -49,7 +53,6 @@ interface Loaded {
 
 interface Page {
   blocks: NotepadBlock[];
-  notes: string;
   order: string[];
 }
 
@@ -64,14 +67,9 @@ function clippedPage(page: Page): Page {
       title: rules.clipped(b.title, rules.maxTitleLength),
       cells: b.cells.map((row) => row.map((c) => rules.clipped(c, rules.maxTableCellLength))),
     })),
-    notes: rules.clipped(page.notes, rules.maxNotesLength),
     order: page.order,
   };
 }
-/** The notes to keep when they may have been changed elsewhere since `base` (the session page's Notes tab has the same ones):
- * whichever changed, or both, theirs first. */
-export const mergedNotes = (base: string, mine: string, theirs: string): string =>
-  theirs === base || theirs === mine ? mine : mine === base ? theirs : `${theirs}\n\n${mine}`;
 const pageText = (page: Page) => JSON.stringify(clippedPage(page));
 
 export function useNotepad(workoutId: string, clubId: string, client?: SupabaseClient) {
@@ -81,7 +79,6 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   const [tries, setTries] = useState(0);
   const [noted, setNoted] = useState<Map<string, NotepadScore>>(() => new Map());
   const [blocks, setBlocks] = useState<NotepadBlock[]>([]);
-  const [notes, setNotes] = useState("");
   const [order, setOrder] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -93,13 +90,11 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   const [rateText, setRateText] = useState("");
 
   // What the server last held, so loading or a no-op edit never saves.
-  const saved = useRef(pageText({ blocks: [], notes: "", order: [] }));
+  const saved = useRef(pageText({ blocks: [], order: [] }));
   const [savedText, setSavedText] = useState(saved.current);
-  /** The notes the server last gave or took. */
-  const savedNotes = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latest = useRef<Page>({ blocks: [], notes: "", order: [] });
-  latest.current = { blocks, notes, order };
+  const latest = useRef<Page>({ blocks: [], order: [] });
+  latest.current = { blocks, order };
   // Score saves and deletes still on their way, by box: leaving waits for them, and a reload keeps what they show.
   const inFlight = useRef(new Set<Promise<string | null>>());
   const inFlightKeys = useRef(new Map<string, number>());
@@ -130,10 +125,10 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
           if (segments.length > 0) posted.set(m.id, rowedReps(pieces, segments));
         }
         const people = new Map(inWorkout.map((m) => [m.id, { id: m.id, name: m.displayName, shortName: rules.shortName(m.displayName) }]));
+        const squadNames = Object.fromEntries(squads.map((s) => [s.id, s.name]));
         setLoaded({
-          id: workoutId, workout, test: rules.testOf(workout), reps: rules.reps(pieces), people, posted, postedSplits: splits,
-          audienceText: audienceText(workout, Object.fromEntries(squads.map((s) => [s.id, s.name])),
-            Object.fromEntries(members.map((m) => [m.id, m.displayName]))),
+          id: workoutId, workout, test: rules.testOf(workout), reps: rules.reps(pieces), people, posted, postedSplits: splits, squads: squadNames,
+          audienceText: audienceText(workout, squadNames, Object.fromEntries(members.map((m) => [m.id, m.displayName]))),
         });
         // A box whose save is still on its way keeps what it shows, so a score just put in never vanishes.
         const server = new Map(scores.map((s) => [rules.spotKey({ rowerId: s.userId, rep: s.pieceIndex }), s]));
@@ -148,16 +143,14 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
         const freshOrder = rules.ordered(inWorkout.map((m) => ({ id: m.id, name: m.displayName })), page?.rowerOrder ?? []);
         // Only replace what's on screen with the server's page when nothing is waiting to save.
         if (timer.current === null && pageText(latest.current) === saved.current) {
-          const fresh = { blocks: page?.blocks ?? [], notes: page?.notes ?? "", order: freshOrder };
+          const fresh = { blocks: page?.blocks ?? [], order: freshOrder };
           setBlocks(fresh.blocks);
-          setNotes(fresh.notes);
           setOrder(fresh.order);
           saved.current = pageText(fresh);
-          savedNotes.current = fresh.notes;
           setSavedText(saved.current);
         }
       } catch (e) {
-        if (current) setLoadError(`Couldn’t load the notepad. ${message(e)}`.trim());
+        if (current) setLoadError(`Couldn’t load the results. ${message(e)}`.trim());
       }
     })();
     return () => {
@@ -194,14 +187,11 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
     if (text === saved.current) return null;
     sending.current = text;
     try {
-      // The page saves whole, so the notes are read again first: ones written elsewhere meanwhile are kept.
-      const theirs = (await loadNotepad(db(), workoutId))?.notes ?? "";
-      const kept = clippedPage({ ...page, notes: mergedNotes(savedNotes.current, page.notes, theirs) });
-      await savePageRpc(db(), workoutId, kept.blocks, kept.notes, kept.order);
-      savedNotes.current = kept.notes;
-      saved.current = pageText(kept);
-      setSavedText(saved.current);
-      if (kept.notes !== page.notes) setNotes((now) => (now === page.notes ? kept.notes : `${theirs}\n\n${now}`));
+      // The page saves whole, so the session's note, written on its Notes tab, is read again first and kept.
+      const notes = (await loadNotepad(db(), workoutId))?.notes ?? "";
+      await savePageRpc(db(), workoutId, page.blocks, notes, page.order);
+      saved.current = text;
+      setSavedText(text);
       setError(null);
       return null;
     } catch (e) {
@@ -212,7 +202,7 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
     }
   }, [db, workoutId]);
 
-  const pageDirty = pageText({ blocks, notes, order }) !== savedText;
+  const pageDirty = pageText({ blocks, order }) !== savedText;
   useEffect(() => {
     if (!pageDirty) return;
     if (timer.current !== null) clearTimeout(timer.current);
@@ -220,7 +210,7 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
       timer.current = null;
       void savePageNow();
     }, PAGE_SAVE_DELAY_MS);
-  }, [blocks, notes, order, pageDirty, savePageNow]);
+  }, [blocks, order, pageDirty, savePageNow]);
   // The page going away some other way than moving to another page (signing out, say), which useNotepadLeave can't hold
   // up: whatever is waiting is sent once, straight to the database, and nothing is set on the page that's gone. An error
   // can't be shown any more, so it's dropped. A save already on its way with the same page isn't sent twice.
@@ -233,7 +223,7 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
     const text = pageText(page);
     if (text === saved.current || text === sending.current) return;
     const { db: client, workoutId: id } = unmountSave.current;
-    savePageRpc(client(), id, page.blocks, page.notes, page.order).catch(() => {});
+    loadNotepad(client(), id).then((now) => savePageRpc(client(), id, page.blocks, now?.notes ?? "", page.order)).catch(() => {});
   }, []);
 
   /** True while anything on the page isn't on the server yet: page edits waiting or saving, or a score on its way. */
@@ -266,6 +256,7 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   // MARK: - Boxes
 
   const postedRep = useCallback((spot: Spot): RowedRep | null => fresh?.posted.get(spot.rowerId)?.[spot.rep] ?? null, [fresh]);
+  const scoreAt = useCallback((spot: Spot): NotepadScore | null => noted.get(rules.spotKey(spot)) ?? null, [noted]);
   const cellAt = useCallback(
     (spot: Spot): Cell => rules.cell(noted.get(rules.spotKey(spot)), postedRep(spot)?.splitMs ?? null),
     [noted, postedRep],
@@ -279,22 +270,28 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   const metresAtSpot = useCallback((spot: Spot): number | null => {
     const piece = reps[spot.rep] ?? null;
     if (!piece || piece.kind !== "time") return null;
-    const score = noted.get(rules.spotKey(spot));
-    if (score && !score.satOut && score.distanceM !== null) return score.distanceM;
-    const split = splitAt(spot);
-    return split === null ? null : rules.metresAt(split, piece);
-  }, [reps, noted, splitAt]);
+    const c = cellAt(spot);
+    if (c.kind !== "posted" && c.kind !== "noted") return null;
+    return (c.kind === "noted" ? scoreAt(spot)?.distanceM : null) ?? rules.metresAt(c.splitMs, piece);
+  }, [reps, scoreAt, cellAt]);
 
-  const summaryOf = useCallback((rowerId: string) => rules.summary(reps.map((_, rep) => splitAt({ rowerId, rep }))), [reps, splitAt]);
+  /** The whole page as the averages are worked out from it (`notebookRules`), with each rower's targets. */
+  const pageWith = useCallback((target: (rowerId: string, piece: WorkoutPiece) => number | null): NotebookPage | null => fresh && {
+    workout: fresh.workout, reps: fresh.reps, test: fresh.test, notes: "",
+    rows: rowers.map((rower) => rowOf({
+      rower, reps: fresh.reps, test: fresh.test, noted: (rep) => scoreAt({ rowerId: rower.id, rep }),
+      posted: fresh.posted.get(rower.id) ?? null, target: (piece) => target(rower.id, piece),
+    })),
+  }, [fresh, rowers, scoreAt]);
 
   const testLine = useCallback((rowerId: string): TestLine => {
     const spot = { rowerId, rep: 0 };
     const piece = reps[0] ?? null;
     const split = splitAt(spot);
     if (split === null) return { result: "–", split: "", rate: "", isPosted: false, splits: [], source: "none" };
-    const score = noted.get(rules.spotKey(spot)) ?? null;
-    const postedRate = postedRep(spot)?.rate;
-    const rate = score?.rate ?? (postedRate === null || postedRate === undefined ? null : Math.round(postedRate));
+    const score = cellAt(spot).kind === "noted" ? scoreAt(spot) : null;
+    const postedRate = score ? null : postedRep(spot)?.rate ?? null;
+    const rate = score ? score.rate : postedRate === null ? null : Math.round(postedRate);
     let result: string;
     if (piece?.kind === "time") {
       const m = metresAtSpot(spot);
@@ -308,13 +305,15 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
       splits: score ? (score.splits500Ms ?? []) : (fresh?.postedSplits.get(rowerId) ?? []),
       source: score ? (score.source === "scanned" ? "scanned" : "typed") : "post",
     };
-  }, [reps, splitAt, noted, postedRep, metresAtSpot, fresh]);
+  }, [reps, splitAt, cellAt, scoreAt, postedRep, metresAtSpot, fresh]);
 
   // MARK: - Typing
 
   const selectedPiece = selection ? (reps[selection.rep] ?? null) : null;
   const entryModes = rules.modes(selectedPiece);
-  const hasTyped = mode === "metres" ? metresText !== "" : durationMs !== null;
+  /** The chosen box is filled by the rower's own post, so there is nothing to type. */
+  const isPosted = selection !== null && cellAt(selection).kind === "posted";
+  const hasTyped = !isPosted && (mode === "metres" ? metresText !== "" : durationMs !== null);
   const typedEntry = useMemo(() => {
     if (mode === "metres") {
       const m = rules.metres(metresText);
@@ -338,18 +337,26 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   const nextSpot = selection ? rules.next(selection, rowers.map((r) => r.id), reps.length, cellAfterSaving) : null;
   const isTestPage = fresh?.test != null && reps.length === 1;
 
+  const testRep = fresh ? testRepOf(fresh.test, reps) : null;
+
+  /** A test is typed as its time or metres, which is what a test time needs; anything else keeps what was typed last. */
+  function pickMode(spot: Spot) {
+    const available = rules.modes(reps[spot.rep] ?? null);
+    const isTest = isTestPage || spot.rep === testRep;
+    if (isTest && spot.rep !== selection?.rep) setMode(available.includes("metres") ? "metres" : available.includes("time") ? "time" : "split");
+    else if (!available.includes(mode)) setMode("split");
+  }
+
   function select(spot: Spot) {
     setSelection(spot);
     clearTyping();
-    const available = rules.modes(reps[spot.rep] ?? null);
-    if (isTestPage) setMode(available.includes("metres") ? "metres" : available.includes("time") ? "time" : "split");
-    else if (!available.includes(mode)) setMode("split");
+    pickMode(spot);
   }
 
   function moveTo(spot: Spot | null) {
     clearTyping();
     setSelection(spot);
-    if (spot && !rules.modes(reps[spot.rep] ?? null).includes(mode)) setMode("split");
+    if (spot) pickMode(spot);
   }
 
   function closeEntry() {
@@ -446,8 +453,17 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
     if (!selection) return "";
     const c = cellAt(selection);
     if (c.kind === "empty") return "Type it off the monitor.";
-    if (c.kind === "posted") return `From their own post: ${splitTenthsText(c.splitMs)}. Yours changes only this page.`;
-    if (c.kind === "noted") return `On the page: ${splitTenthsText(c.splitMs)}. Type to change it.`;
+    if (c.kind === "posted") {
+      const typed = scoreAt(selection);
+      const also = !typed ? "" : typed.satOut ? " You also marked them as sat out, which isn’t used." : ` You also typed ${splitTenthsText(typed.splitMs ?? 0)}, which isn’t used.`;
+      return `From their own post: ${splitTenthsText(c.splitMs)}. A post is used over a typed number.${also}`;
+    }
+    if (c.kind === "noted") {
+      const typed = scoreAt(selection);
+      const result = typed?.timeMs != null ? splitTenthsText(typed.timeMs) : typed?.distanceM != null ? `${rules.grouped(typed.distanceM)} m` : null;
+      const by = typed?.source === "scanned" ? "Scanned" : "Typed";
+      return `${by}: ${result === null ? "" : `${result}, `}${splitTenthsText(c.splitMs)} /500m. Type to change it.`;
+    }
     return "Marked as sat out. Type a score to change it.";
   })();
   const nextTitle = (() => {
@@ -464,22 +480,21 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   return {
     workout: fresh?.workout ?? null,
     audienceText: fresh?.audienceText ?? "",
+    squads: fresh?.squads ?? {},
     test: fresh?.test ?? null,
-    reps, rowers, isTestPage,
-    hasManyPieces: reps.length > rules.summaryRepThreshold,
+    reps, rowers, isTestPage, testRep,
     loadError, retry: () => setTries((n) => n + 1),
     error,
-    cellAt, splitAt, metresAtSpot, summaryOf, testLine,
+    cellAt, scoreAt, metresAtSpot, testLine, pageWith,
     // Typing
     selection, select, closeEntry, mode, setMode: (m: EntryMode) => { setMode(m); setDurationMs(null); setMetresText(""); },
     modes: entryModes, durationMs, setDurationMs, metresText, setMetresText, rateText, setRateText,
-    hasTyped, typedEntry, typedHint, selectionTitle, selectionNote, nextTitle, nextSpot,
+    isPosted, hasTyped, typedEntry, typedHint, selectionTitle, selectionNote, nextTitle, nextSpot,
     canClear: selection ? noted.has(rules.spotKey(selection)) : false,
     next, markSatOut, clearScore,
     // Page
-    blocks, setBlocks, notes, setNotes,
+    blocks, setBlocks,
     moveRower: (from: number, to: number) => setOrder((o) => rules.moved(o, [from], to)),
-    order,
     dirty: hasTyped || pageDirty,
     isSaving, saveBeforeLeaving,
   };

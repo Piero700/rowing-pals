@@ -1,12 +1,13 @@
 // Port of Core/Services/NotebookRules.swift (CoachNotebook, CoachNotebookRower; decision 96, NP4): one page per past workout
-// that has a notepad or any scores, each rower's pieces on it (their own post, or what a coach noted, which wins), and one
+// that has a notepad or any scores, each rower's pieces on it (their own post, which wins, or what a coach typed), and one
 // rower's line across the pages. Pure, so it can be tested.
 import { roundHalfAway } from "./coachingRules";
 import type { CoachWorkout, WorkoutPiece } from "./calendarTypes";
 import {
-  cell, fadeText, metresAt, ordered, reps as repsOf, spotKey, testOf, timeAt, type CoachNotepad, type NotepadScore, type StandardTest,
+  cell, fadeText, metresAt, ordered, reps as repsOf, rowStatus, spotKey, testOf, timeAt, type Cell, type CoachNotepad, type NotepadScore,
+  type RowStatus, type StandardTest,
 } from "./notepadRules";
-import { rowedReps, type WorkoutLinkedSession } from "./workoutRules";
+import { rowedReps, type RowedRep, type WorkoutLinkedSession } from "./workoutRules";
 
 /** One workout, with everything the Notebook reads about it. */
 export interface NotebookSource {
@@ -38,6 +39,10 @@ export function mean(values: readonly (number | null)[]): number | null {
 export interface NotebookRow {
   rowerId: string;
   name: string;
+  /** One per rep: what its box shows. */
+  cells: Cell[];
+  /** They have a post for it. */
+  hasPost: boolean;
   /** One per rep: the split, or null (not rowed, or sat out). */
   splits: (number | null)[];
   satOut: boolean[];
@@ -71,15 +76,19 @@ export interface NotebookPage {
 
 export const isTestPage = (page: NotebookPage): boolean => page.test !== null && page.reps.length === 1;
 
-/** "6 posted · 4 you noted · 1 sat out" (only the parts that aren't nought). */
+/** "6 posted · 4 typed · 1 sat out" (only the parts that aren't nought). Anyone a coach typed a piece for counts as typed. */
 export function sourcesText(page: NotebookPage): string {
   const count = (origin: Origin) => page.rows.filter((r) => r.origin === origin).length;
   const parts: string[] = [];
   if (count("posted") > 0) parts.push(`${count("posted")} posted`);
-  if (count("noted") > 0) parts.push(`${count("noted")} you noted`);
+  if (count("noted") > 0) parts.push(`${count("noted")} typed`);
   if (count("satOut") > 0) parts.push(`${count("satOut")} sat out`);
   return parts.length === 0 ? "Nothing in yet" : parts.join(" · ");
 }
+
+/** How far a rower is with the session. */
+export const statusOf = (page: NotebookPage, row: NotebookRow, isOver: boolean): RowStatus =>
+  rowStatus(row.cells, page.reps[0] !== null, row.hasPost, isOver);
 
 /** The squad's average on each piece. */
 export const squadSplits = (page: NotebookPage): (number | null)[] =>
@@ -93,13 +102,42 @@ export const squadDeltas = (page: NotebookPage): (number | null)[] =>
   })));
 export const squadAverageDelta = (page: NotebookPage): number | null => mean(page.rows.map(rowAverageDelta));
 export const squadTime = (page: NotebookPage): number | null => mean(page.rows.map((r) => r.timeMs));
+/** A timed test's average, to the metre. */
+export function squadMetres(page: NotebookPage): number | null {
+  const known = page.rows.map((r) => r.metres).filter((m): m is number => m !== null);
+  return known.length === 0 ? null : roundHalfAway(known.reduce((a, b) => a + b, 0) / known.length);
+}
 
 /** Whether a past workout gets a page: it has a notepad, a coach's score, or a rower's post. */
 export const hasPage = (source: NotebookSource): boolean =>
   source.notepad !== null || source.scores.length > 0 || source.sessions.length > 0;
 
-/** One workout's page: its rowers in erg order (only those in `squad`, when given), each with their pieces — the coach's
- *  score where there is one, else the rower's own post. */
+/** One rower's line: each box is their own post where it covers the piece, else what a coach typed. `posted` is null without a
+ *  post. The session page, the list of sessions and a rower's page all build it here. */
+export function rowOf(o: {
+  rower: NotebookRower; reps: readonly (WorkoutPiece | null)[]; test: StandardTest | null;
+  noted: (rep: number) => NotepadScore | null | undefined; posted: readonly (RowedRep | null)[] | null;
+  target?: (piece: WorkoutPiece) => number | null;
+}): NotebookRow {
+  const { rower, reps, test, noted, posted, target = () => null } = o;
+  const cells = reps.map((_, rep) => cell(noted(rep), posted?.[rep]?.splitMs ?? null));
+  const splits = cells.map((c) => (c.kind === "posted" || c.kind === "noted" ? c.splitMs : null));
+  const satOut = cells.map((c) => c.kind === "satOut");
+  const has = (kind: Cell["kind"]) => cells.some((c) => c.kind === kind);
+  // The time or metres a coach typed go with their split, never beside a posted one.
+  const typed = cells[0]?.kind === "noted" ? noted(0) : null;
+  const piece = reps[0] ?? null;
+  const first = splits[0] ?? null;
+  return {
+    rowerId: rower.id, name: rower.name, cells, hasPost: posted !== null, splits, satOut,
+    targets: reps.map((p) => (p === null ? null : target(p))),
+    timeMs: test === null ? null : typed?.timeMs ?? (first === null ? null : timeAt(first, piece)),
+    metres: test === null ? null : typed?.distanceM ?? (first === null ? null : metresAt(first, piece)),
+    origin: has("noted") ? "noted" : has("posted") ? "posted" : satOut.length > 0 && satOut.every(Boolean) ? "satOut" : "none",
+  };
+}
+
+/** One workout's page: its rowers in erg order (only those in `squad`, when given), each with their pieces. */
 export function page(
   source: NotebookSource, rowers: readonly NotebookRower[], squad: ReadonlySet<string> | null = null,
   target: (rowerId: string, piece: WorkoutPiece) => number | null = () => null,
@@ -107,36 +145,15 @@ export function page(
   const reps = repsOf(source.pieces);
   const test = testOf(source.workout);
   const inPage = rowers.filter((r) => source.audience.has(r.id) && (squad === null || squad.has(r.id)));
-  const order = ordered(inPage, source.notepad?.rowerOrder ?? []);
   const byId = new Map(inPage.map((r) => [r.id, r]));
   const noted = new Map(source.scores.map((s) => [spotKey({ rowerId: s.userId, rep: s.pieceIndex }), s]));
-
-  const rows: NotebookRow[] = order.flatMap((id) => {
-    const rower = byId.get(id);
-    if (!rower) return [];
-    const segments = source.sessions.filter((s) => s.userId === id).flatMap((s) => s.segments);
-    const posted = segments.length === 0 ? [] : rowedReps(source.pieces, segments);
-    const splits: (number | null)[] = [];
-    const satOut: boolean[] = [];
-    let anyNoted = false, anyPosted = false;
-    reps.forEach((_, rep) => {
-      const shown = cell(noted.get(spotKey({ rowerId: id, rep })), posted[rep]?.splitMs ?? null);
-      if (shown.kind === "noted") { splits.push(shown.splitMs); satOut.push(false); anyNoted = true; }
-      else if (shown.kind === "posted") { splits.push(shown.splitMs); satOut.push(false); anyPosted = true; }
-      else if (shown.kind === "satOut") { splits.push(null); satOut.push(true); }
-      else { splits.push(null); satOut.push(false); }
+  const rows = ordered(inPage, source.notepad?.rowerOrder ?? []).map((id) => {
+    const mine = source.sessions.filter((s) => s.userId === id);
+    return rowOf({
+      rower: byId.get(id)!, reps, test, noted: (rep) => noted.get(spotKey({ rowerId: id, rep })),
+      posted: mine.length === 0 ? null : rowedReps(source.pieces, mine.flatMap((s) => s.segments)),
+      target: (piece) => target(id, piece),
     });
-    const first = noted.get(spotKey({ rowerId: id, rep: 0 }));
-    const piece = reps[0] ?? null;
-    const firstSplit = splits[0] ?? null;
-    const timeMs = first?.timeMs ?? (firstSplit === null ? null : timeAt(firstSplit, piece));
-    const metres = first?.distanceM ?? (firstSplit === null ? null : metresAt(firstSplit, piece));
-    const origin: Origin = anyNoted ? "noted" : anyPosted ? "posted" : satOut.length > 0 && satOut.every(Boolean) ? "satOut" : "none";
-    return [{
-      rowerId: id, name: rower.name, splits, satOut,
-      targets: reps.map((p) => (p === null ? null : target(id, p))),
-      timeMs: test !== null ? timeMs : null, metres: test !== null ? metres : null, origin,
-    }];
   });
   return { workout: source.workout, reps, test, rows, notes: source.notepad?.notes ?? "" };
 }

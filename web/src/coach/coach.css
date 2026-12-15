@@ -4675,7 +4675,6 @@
 /* Coach web app: Workouts and the land session editor (Task 4.2) */
 
 :root {
-  --wk-bar-height: 8px;
   --wk-rate-width: 64px;
   --wk-notes-height: 96px;
 }
@@ -4684,114 +4683,6 @@
   flex: 1;
   margin: 0;
   font-size: var(--font-title);
-}
-
-.wk-card {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: var(--space-1);
-  padding: var(--space-2);
-  border: var(--hairline) solid var(--surface-line);
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-}
-
-.wk-card-open {
-  border-color: var(--accent-brand);
-}
-
-.wk-card-link {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-height: var(--row-height);
-  color: var(--ink-primary);
-  text-decoration: none;
-}
-
-.wk-card-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
-}
-
-.wk-when {
-  color: var(--ink-secondary);
-  font-size: var(--font-subhead);
-}
-
-.wk-when-today {
-  color: var(--accent-brand);
-  font-weight: var(--weight-title);
-}
-
-.wk-chip {
-  padding: 0 var(--space-1);
-  border-radius: var(--bt-chip-radius);
-  background: var(--accent-brand-tint);
-  color: var(--accent-brand);
-  font-size: var(--font-footnote);
-}
-
-.wk-card-title {
-  font-size: var(--font-body);
-  font-weight: var(--weight-medium);
-}
-
-.wk-card-sub {
-  color: var(--ink-secondary);
-  font-size: var(--font-subhead);
-}
-
-.wk-done {
-  font-size: var(--font-subhead);
-  font-weight: var(--weight-medium);
-}
-
-.wk-bar {
-  display: block;
-  height: var(--wk-bar-height);
-  border-radius: var(--radius-card);
-  background: var(--surface-raised);
-  overflow: hidden;
-}
-
-.wk-bar-fill {
-  display: block;
-  height: 100%;
-  background: var(--accent-brand);
-}
-
-.wk-bar-full {
-  background: var(--accent-success);
-}
-
-.wk-card-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-}
-
-.wk-notepad {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--row-height);
-  color: var(--accent-brand);
-  font-size: var(--font-subhead);
-  text-decoration: none;
-}
-
-.wk-card-actions .bt-delete {
-  margin-left: auto;
-}
-
-.wk-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .wk-rate {
@@ -4809,7 +4700,6 @@
 /* Coach web app: a workout's results (Task 4.3) */
 
 :root {
-  --rs-rep-min: 76px;
   --rs-stat-min: 72px;
 }
 
@@ -4819,26 +4709,6 @@
   gap: var(--space-2);
 }
 
-.rs-card {
-  padding: var(--space-2);
-  border: var(--hairline) solid var(--surface-line);
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-}
-
-.rs-card-row,
-.rs-section-head,
-.rs-row-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.rs-when,
-.rs-line,
-.rs-target,
-.rs-legend,
 .rs-stat-label {
   color: var(--ink-secondary);
   font-size: var(--font-subhead);
@@ -4846,15 +4716,6 @@
 
 .rs-title {
   margin: var(--space-1) 0 0;
-}
-
-.rs-line {
-  margin: 0;
-}
-
-.rs-notes {
-  margin: var(--space-1) 0 0;
-  font-size: var(--font-subhead);
 }
 
 .rs-stats {
@@ -4875,92 +4736,6 @@
   font-weight: var(--weight-title);
 }
 
-.rs-actions {
-  flex-wrap: wrap;
-}
-
-.rs-filter {
-  align-self: flex-start;
-}
-
-.rs-section-head .pe-heading {
-  margin: 0;
-}
-
-.rs-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--hairline) solid var(--surface-line);
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-}
-
-.rs-row {
-  padding: var(--space-1) var(--space-2);
-}
-
-.rs-row + .rs-row {
-  border-top: var(--hairline) solid var(--surface-line);
-}
-
-.rs-row-head {
-  justify-content: flex-start;
-  min-height: var(--row-height);
-  color: inherit;
-  text-decoration: none;
-}
-
-.rs-row-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.rs-name {
-  font-weight: var(--weight-medium);
-}
-
-.rs-done {
-  background: var(--bt-accent-success-tint);
-  color: var(--accent-success);
-}
-
-.rs-reps {
-  margin-top: var(--space-1);
-}
-
-.rs-reps-row {
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-}
-
-.rs-reps-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-1);
-}
-
-.rs-rep {
-  display: flex;
-  flex-direction: column;
-  min-width: var(--rs-rep-min);
-}
-
-.rs-rep-none {
-  color: var(--ink-secondary);
-}
-
-.rs-rep-split {
-  font-weight: var(--weight-medium);
-}
-
-.rs-rep-delta {
-  font-size: var(--font-footnote);
-}
-
 .rs-ahead {
   color: var(--accent-success);
 }
@@ -4969,21 +4744,24 @@
   color: var(--error);
 }
 
-/* Coach web app: the notepad and the notebook (Task 4.4) */
+/* Coach web app: an erg session's results and their typing bar */
 
 :root {
   --np-dot: 6px;
   --np-stack-line-height: 1.1;
   --np-box-min: 72px;
   --np-erg-column: 32px;
+  --er-name-min: 150px;
+  --er-name-max: 200px;
+  --er-name-phone: 120px;
+  --er-mark-gap: 6px;
+  --sl-number: 84px;
+  --sl-average: 116px;
+  --er-ring: 1.5px;
+  --er-changes-max: 50vh;
   --np-name-max: 160px;
-  --np-tile-min: 64px;
-  --np-tiles-per-row: 5;
   --np-rate-width: 96px;
   --np-selected-border: 2px;
-  --np-num-column: 72px;
-  --np-name-column: 1fr;
-  --nb-dot: 8px;
   --np-max-width: 960px;
 }
 
@@ -4994,24 +4772,9 @@
   max-width: var(--np-max-width);
 }
 
-.np-summary-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.np-summary-title .wk-title,
-.nb-page-title .wk-title {
-  margin: 0;
-}
-
 .np-meta {
   color: var(--ink-secondary);
   font-size: var(--font-footnote);
-}
-
-.np-summary .np-meta {
-  margin: 0;
 }
 
 .np-secondary {
@@ -5026,10 +4789,6 @@
   color: var(--error);
 }
 
-.np-pad {
-  padding: var(--space-2);
-}
-
 .np-card,
 .np-block {
   border: var(--hairline) solid var(--surface-line);
@@ -5039,20 +4798,6 @@
 
 .np-block {
   padding: var(--space-1) var(--space-2);
-}
-
-.np-card-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2) var(--space-1);
-}
-
-.np-card-title {
-  margin: 0;
-  font-size: var(--font-body);
-  font-weight: var(--weight-medium);
 }
 
 .np-scroll {
@@ -5101,8 +4846,6 @@
 }
 
 .np-box,
-.np-tile,
-.np-name-button,
 .np-order-row {
   display: inline-flex;
   align-items: center;
@@ -5159,48 +4902,6 @@
   border-top: var(--hairline) solid var(--surface-line);
 }
 
-.np-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.np-sum-item {
-  border-top: var(--hairline) solid var(--surface-line);
-}
-
-.np-sum-row,
-.np-test-row {
-  display: grid;
-  grid-template-columns: var(--np-name-column) repeat(4, var(--np-num-column));
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-2);
-  text-align: right;
-}
-
-.np-test-row {
-  grid-template-columns: var(--np-name-column) var(--np-box-min) var(--np-num-column) var(--np-num-column);
-}
-
-.np-sum-head {
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
-}
-
-.np-sum-head span:first-child {
-  text-align: left;
-}
-
-.np-name-button {
-  justify-content: flex-start;
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  text-align: left;
-  white-space: nowrap;
-}
-
 .np-chevron {
   display: inline-block;
   color: var(--ink-secondary);
@@ -5210,40 +4911,10 @@
   transform: rotate(90deg);
 }
 
-.np-tiles {
-  display: grid;
-  grid-template-columns: repeat(var(--np-tiles-per-row), minmax(var(--np-tile-min), 1fr));
-  gap: var(--space-1);
-  padding: 0 var(--space-2) var(--space-2);
-}
-
-.np-tile {
-  flex-direction: column;
-  gap: 0;
-  min-width: 0;
-  background: var(--surface-raised);
-}
-
-.np-tile.np-selected {
-  background: var(--accent-brand-tint);
-}
-
-.np-tile-static {
-  cursor: default;
-}
-
 .np-tile-label {
   color: var(--ink-secondary);
   font-size: var(--font-footnote);
   font-weight: normal;
-}
-
-.np-test-detail {
-  padding: 0 var(--space-2) var(--space-1);
-}
-
-.np-test-detail .np-tiles {
-  padding: 0;
 }
 
 .np-modes {
@@ -5266,16 +4937,14 @@
 .np-entry-head,
 .np-entry-buttons,
 .np-entry-fields,
-.np-add,
-.nb-foot {
+.np-add {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
 }
 
-.np-entry-head,
-.nb-foot {
+.np-entry-head {
   justify-content: space-between;
   flex-wrap: nowrap;
 }
@@ -5398,14 +5067,6 @@
   border-left: var(--hairline) solid var(--surface-line);
 }
 
-.np-notes .pe-heading {
-  margin-left: 0;
-}
-
-.np-notes .np-meta {
-  margin: var(--space-1) 0 0;
-}
-
 .np-order-list {
   margin: 0 0 var(--space-2);
   padding: 0;
@@ -5415,132 +5076,6 @@
 .np-order-row {
   justify-content: flex-start;
   width: 100%;
-}
-
-.nb-page-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2);
-}
-
-.nb-page-title {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.nb-arrow {
-  min-width: var(--row-height);
-  min-height: var(--row-height);
-  border: var(--hairline) solid var(--surface-line);
-  border-radius: 50%;
-  background: var(--surface-raised);
-  color: var(--ink-primary);
-  font: inherit;
-  cursor: pointer;
-}
-
-.nb-arrow:disabled {
-  color: var(--ink-faint);
-  cursor: default;
-}
-
-.nb-table .nb-value {
-  min-width: var(--np-num-column);
-  min-height: var(--row-height);
-  height: var(--row-height);
-  text-align: right;
-}
-
-.nb-name {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--row-height);
-  color: var(--ink-primary);
-  text-decoration: none;
-}
-
-.nb-bold {
-  font-weight: var(--weight-title);
-}
-
-.nb-secondary {
-  color: var(--ink-secondary);
-}
-
-.nb-faint {
-  color: var(--ink-faint);
-}
-
-.nb-ahead {
-  color: var(--accent-success);
-}
-
-.nb-behind {
-  color: var(--error);
-}
-
-.nb-notes {
-  margin: 0 0 var(--space-1);
-  white-space: pre-wrap;
-}
-
-.nb-dots {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1);
-}
-
-.nb-dot {
-  width: var(--nb-dot);
-  height: var(--nb-dot);
-  border-radius: 50%;
-  background: var(--surface-line);
-}
-
-.nb-dot-on {
-  background: var(--accent-brand);
-}
-
-.nb-centre {
-  margin: 0;
-  text-align: center;
-}
-
-.nb-who {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.nb-line {
-  display: flex;
-  flex-direction: column;
-  min-height: var(--row-height);
-  color: inherit;
-  text-decoration: none;
-}
-
-.nb-line-top,
-.nb-line-bottom {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-}
-
-.nb-line-top .rs-name,
-.nb-line-bottom span:first-child {
-  flex: 1;
-  min-width: 0;
-}
-
-.nb-delta {
-  min-width: var(--np-num-column);
-  text-align: right;
 }
 
 /* Coach web app: Announcements (Task 5.1) */
@@ -6714,23 +6249,6 @@
   flex: 0 0 var(--icon-size);
   width: var(--icon-size);
   height: var(--icon-size);
-}
-
-/* A results row's status chip beside its name link, so the chip can be a link of its own. */
-.coach-v2 .rs-row-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.coach-v2 .rs-row-line .rs-row-head {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.coach-v2 .rs-chip-link {
-  color: inherit;
-  text-decoration: none;
 }
 
 .coach-v2 .np-empty-state {

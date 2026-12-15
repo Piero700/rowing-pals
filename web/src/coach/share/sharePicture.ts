@@ -61,7 +61,7 @@ export function canCopyPicture(): boolean {
 /** Share with the browser's share sheet (`text` with it, the sign-up link), copy the picture, or download it. */
 export async function sharePicture(blob: Blob, text: string, how: HowToShare, filename = "rowing-pals.png"): Promise<void> {
   if (how === "share") {
-    await navigator.share({ files: [pictureFile(blob, filename)], text });
+    await navigator.share({ files: [pictureFile(blob, filename)], ...(text === "" ? {} : { text }) });
   } else if (how === "copy") {
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
   } else {

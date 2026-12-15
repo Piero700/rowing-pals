@@ -21,8 +21,10 @@ vi.mock("../rowersService", () => ({
   coachEnteredBests: (...a: unknown[]) => coachEnteredBests(...a),
   coachDeleteDeclaredBest: async () => undefined,
 }));
-vi.mock("../../notepad/useNotebook", () => ({
-  useNotebook: () => ({ loading: false, error: null, retry: () => {}, lines: () => [], fullNames: new Map(), squadNames: () => "" }),
+const typed = vi.fn();
+vi.mock("../enteredTests", async (actual) => ({ ...(await actual<object>()), enteredTests: (...a: unknown[]) => typed(...a) }));
+vi.mock("../../workouts/useSessionList", () => ({
+  useSessionList: () => ({ data: { today: "2026-10-07", ergs: [], gyms: [], rowers: [], squads: [] }, error: null, retry: () => {} }),
 }));
 
 const high = () => ({ ...prediction(), confidenceScore: "High", anchor: null }) as ReturnType<typeof prediction>;
@@ -49,6 +51,7 @@ beforeEach(() => {
   athleteDetails.mockReset().mockResolvedValue({ [ann]: { birthDate: new Date(2004, 5, 1), weightKg: 74 } });
   rowerPosts.mockReset().mockResolvedValue([{ sessionId: "p1", photoUrl: null }]);
   rowerTests.mockReset().mockResolvedValue([]);
+  typed.mockReset().mockResolvedValue([]);
   clubTests.mockReset().mockResolvedValue([]);
   coachEnteredBests.mockReset().mockResolvedValue([]);
   termMarks.mockReset().mockResolvedValue({ marks: ["present", "late", "absent", "present"], span: "this term" });
@@ -145,8 +148,18 @@ describe("RowerPageV2", () => {
     expect(within(list).getByRole("link")).toHaveAttribute("href", "/rowers/ann/tests");
   });
 
-  test("notesLinksToTheNotebookPage", async () => {
+  test("notesLinksToTheirLineInSessionsAndResults", async () => {
     open("/rowers/ann/notes");
-    expect(await screen.findByRole("link", { name: /notebook/i })).toHaveAttribute("href", "/notepad/notebook/rower/ann");
+    expect(await screen.findByRole("link", { name: "Open in Sessions & results" })).toHaveAttribute("href", "/workouts?rower=ann");
+  });
+
+  test("aSlowerTypedTimeIsTheirLatestTestWithoutThePBMark", async () => {
+    rowerTests.mockResolvedValue([{ user_id: ann, distance_key: "2k", distance_m: 2000, time_ms: 395_000, split_ms: 98_750, set_at: "2026-09-01T09:00:00" }]);
+    typed.mockResolvedValue([{ id: "e", userId: ann, key: "2k", distanceM: 2000, timeMs: 400_000, setOn: "2026-10-01", createdAt: "2026-10-01T10:00:00Z", workoutId: "w" }]);
+    open("/rowers/ann/tests");
+    const line = await screen.findByRole("link", { name: "2k, PB history" });
+    expect(line).toHaveTextContent("6:40.0");
+    expect(line).toHaveTextContent("Entered");
+    expect(line.querySelector(".rp-pb")).toBeNull();
   });
 });

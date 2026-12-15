@@ -226,13 +226,13 @@ describe("cancelling", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t cancel the session. Offline");
   });
 
-  it("anErgSessionIsDeletedWithItsNotepad", async () => {
+  it("anErgSessionIsDeletedWithItsScores", async () => {
     erg.deleteWorkout.mockResolvedValue(undefined);
     const own = { ...workout("18:00", "2026-12-16"), id: "w-1", practiceId: "p-1" };
     await open(session({ activity: "erg" }, { ergs: [own] }));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("its notepad and scores go with it");
+    expect(dialog).toHaveTextContent("its scores and notes go with it");
     expect(dialog).toHaveTextContent("Anyone who answered is told it’s off.");
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(erg.deleteWorkout).toHaveBeenCalledWith({ tag: "client" }, "w-1"));

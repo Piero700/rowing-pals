@@ -3,7 +3,7 @@
 import { dayLabel, parseDay, time, weekdayShort } from "./calendarRules";
 import type { ClubEvent, CoachWorkout, Practice, WaterSession, WorkoutPiece } from "./calendarTypes";
 import { sessions as foldedSessions, standalone, workoutStart } from "./practiceFold";
-import { clock, pieceRateText, piecesSummary, pieceTitle, rateText, restText, splitText } from "./workoutRules";
+import { clock, pieceRateText, piecesSummary, pieceTitle, rateText, restText, splitText, splitTenthsText } from "./workoutRules";
 
 export const footer = "Say if you can make it at rowingpals.com/go";
 export const link = "https://rowingpals.com/go";
@@ -98,6 +98,20 @@ export function workoutRows(workout: CoachWorkout): ShareCardRow[] {
   return (workout.pieces ?? []).map((piece, index) => ({
     id: `piece-${index}`, start: new Date(0), dayText: "", timeText: null, title: pieceTitle(piece), detail: pieceDetail(piece),
   }));
+}
+
+/** The same with the squad's average on each piece, once there are results. `averages` is one per rep, in order; a piece
+ * rowed more than once shows the average of its reps. No rower's name or number goes on the picture. */
+export function resultRows(workout: CoachWorkout, averages: readonly (number | null)[]): ShareCardRow[] {
+  let at = 0;
+  return workoutRows(workout).map((row, index) => {
+    const count = Math.max(1, workout.pieces?.[index]?.reps ?? 1);
+    const mine = averages.slice(at, at + count).filter((ms): ms is number => ms !== null);
+    at += count;
+    if (mine.length === 0) return row;
+    const average = `Squad average ${splitTenthsText(Math.round(mine.reduce((a, b) => a + b, 0) / mine.length))} /500m`;
+    return { ...row, detail: row.detail === null ? average : `${row.detail} · ${average}` };
+  });
 }
 
 /** A piece's targets on the card: "rate 26–28 · split 1:42 · 5:00 rest", or null with none. */

@@ -6,9 +6,9 @@ import { card, fontFamily, ink } from "./shareCardTokens";
 /** The picture a coach shares to WhatsApp (ShareWeekCardView; decision 110): a week ("This week", "Novice men ·
  * 23–29 Nov") or one workout (its title, "Wed 25 Nov · 06:30"). An SVG so it can be shown on the page and made into a
  * PNG; always the dark palette, fixed 360 wide, height from the rows. */
-export const ShareWeekCard = forwardRef<SVGSVGElement, { heading: string; subheading: string; rows: ShareCardRow[] }>(
-  function ShareWeekCard({ heading, subheading, rows }, ref) {
-    const layout = layoutCard(heading, subheading, rows);
+export const ShareWeekCard = forwardRef<SVGSVGElement, { heading: string; subheading: string; rows: ShareCardRow[]; signUp?: boolean }>(
+  function ShareWeekCard({ heading, subheading, rows, signUp = true }, ref) {
+    const layout = layoutCard(heading, subheading, rows, signUp);
     return (
       <svg
         ref={ref} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Picture to share" width={layout.width} height={layout.height}

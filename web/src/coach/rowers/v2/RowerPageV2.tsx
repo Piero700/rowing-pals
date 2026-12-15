@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { getSupabase } from "../../../lib/supabase";
 import { links } from "../../calendar/calendarLinks";
-import { useNotebook } from "../../notepad/useNotebook";
+import { rowerLines } from "../../workouts/sessionList";
+import { useSessionList } from "../../workouts/useSessionList";
 import { historyFrom, isShowable } from "../../predictions/predictionHistory";
 import type { RosterData } from "../../predictions/rosterData";
 import type { PredictionRunner } from "../../predictions/usePredictions";
@@ -21,6 +22,7 @@ import { ZoneMixBar } from "../charts/ZoneMixBar";
 import { rowerDetail } from "../rowerDetail";
 import { EffortCard, FlagCard, Identity, PostsGrid, Section, TestsCard, WeekStats } from "../RowerSections";
 import { athleteDetails, clubTests, coachEnteredBests, rowerPosts, rowerTests, termMarks, type AthleteDetail, type DeclaredBestRow, type PostTile } from "../rowersService";
+import { asResult, enteredTests } from "../enteredTests";
 import { catalogue, testLines, type TestLine } from "../testLines";
 import { PredictionExplainer } from "./PredictionExplainer";
 import { LoadError } from "../../shared/LoadError";
@@ -85,15 +87,16 @@ export function RowerPageV2(
     (async () => {
       try {
         const supabase = client ?? getSupabase();
-        const [details, posts, rows, club, marked, entered] = await Promise.all([
+        const [details, posts, rows, club, marked, entered, typed] = await Promise.all([
           athleteDetails(supabase, [rower.id]).catch((): Record<string, AthleteDetail> => ({})),
           rowerPosts(supabase, rower.id),
           rowerTests(supabase, rower.id),
           clubTests(supabase, clubId),
           termMarks(supabase, clubId, rower.id, asOf),
           coachEnteredBests(supabase, rower.id),
+          enteredTests(supabase, [rower.id]),
         ]);
-        if (current) setExtras({ details: details[rower.id] ?? null, tests: testLines(rows, catalogue(club)), posts, marks: marked.marks, entered });
+        if (current) setExtras({ details: details[rower.id] ?? null, tests: testLines([...rows, ...typed.map(asResult)], catalogue(club)), posts, marks: marked.marks, entered });
       } catch (e) {
         if (current) setError(message(e));
       }
@@ -180,31 +183,29 @@ export function RowerPageV2(
         </div>
       )}
 
-      {tab === "notes" && <RowerNotes rowerId={rower.id} clubId={clubId} client={client} now={asOf} runner={runner} />}
+      {tab === "notes" && <RowerNotes rowerId={rower.id} clubId={clubId} client={client} now={asOf} />}
     </article>
   );
 }
 
-/** The rower's line across the notebook (what NotebookRowerPage reads), newest first, with a link to that page. */
-function RowerNotes({ rowerId, clubId, client, now, runner }: { rowerId: string; clubId: string; client?: SupabaseClient; now: Date; runner?: PredictionRunner }) {
-  const book = useNotebook(clubId, { client, now, runner });
-  const lines = book.loading || book.error ? [] : book.lines(rowerId);
+/** The rower's average on each erg session, newest first, with a link to all of it in Sessions & results. */
+function RowerNotes({ rowerId, clubId, client, now }: { rowerId: string; clubId: string; client?: SupabaseClient; now: Date }) {
+  const list = useSessionList(clubId, { client, now });
+  const lines = useMemo(() => rowerLines(list.data, rowerId), [list.data, rowerId]);
   return (
     <div className="rp-column">
-      <Section title="Notebook">
-        {book.error && (
-          <LoadError what="the notebook" detail={book.error.replace(/^Couldn’t load the notebook\.\s*/, "")} onRetry={book.retry} />
-        )}
-        {book.loading && <p className="cal-note" aria-busy="true">Loading…</p>}
-        {!book.loading && !book.error && (lines.length === 0
-          ? <p className="rp-card rc-empty">Nothing in the notebook for this rower yet.</p>
+      <Section title="Erg sessions">
+        {list.error !== null && <LoadError what="their sessions" detail={list.error} onRetry={list.retry} />}
+        {!list.data && list.error === null && <p className="cal-note" aria-busy="true">Loading…</p>}
+        {list.data && (lines.length === 0
+          ? <p className="rp-card rc-empty">No erg sessions with results for this rower yet.</p>
           : (
             <ul className="rp-card rp-notes">
               {lines.map((line) => {
                 const average = nb.rowAverage(line.row);
                 return (
                   <li key={line.page.workout.id}>
-                    <Link className="rp-note" to={links.notepad(line.page.workout.id)}>
+                    <Link className="rp-note" to={links.workout(line.page.workout.id)}>
                       <span>{line.page.workout.title}</span>
                       <span className="rc-meta num">{whenText(line.page.workout)}</span>
                       <span className="num">{average === null ? missingText("na") : splitTenthsText(average)}</span>
@@ -214,7 +215,7 @@ function RowerNotes({ rowerId, clubId, client, now, runner }: { rowerId: string;
               })}
             </ul>
           ))}
-        <Link className="rp-add-score" to={links.notebookRower(rowerId)}>Open in the notebook</Link>
+        <Link className="rp-add-score" to={links.rowerResults(rowerId)}>Open in Sessions &amp; results</Link>
       </Section>
     </div>
   );

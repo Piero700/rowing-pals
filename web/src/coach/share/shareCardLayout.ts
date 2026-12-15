@@ -71,8 +71,9 @@ export function wrap(text: string, style: TextStyle, max: number): string[] {
 
 const baseline = (top: number, style: TextStyle) => top + (style.line - (fontAscent + fontDescent) * style.size) / 2 + fontAscent * style.size;
 
-/** The picture: heading and subheading, a card per row ("Nothing planned yet" with none), the footer and wordmark. */
-export function layoutCard(heading: string, subheading: string, rows: ShareCardRow[]): CardLayout {
+/** The picture: heading and subheading, a card per row ("Nothing planned yet" with none), the footer (left out when `signUp` is
+ * false: results ask nobody anything) and wordmark. */
+export function layoutCard(heading: string, subheading: string, rows: ShareCardRow[], signUp = true): CardLayout {
   const lines: Line[] = [];
   const boxes: RowBox[] = [];
   const inner = card.width - 2 * card.margin;
@@ -122,7 +123,7 @@ export function layoutCard(heading: string, subheading: string, rows: ShareCardR
 
   // Footer.
   y += card.sectionGap;
-  y += put(wrap(footer, type.meta, inner), card.margin, y, type.meta, "brand") + card.footerGap;
+  if (signUp) y += put(wrap(footer, type.meta, inner), card.margin, y, type.meta, "brand") + card.footerGap;
   y += put(["Rowing Pals".toUpperCase()], card.margin, y, type.overline, "primary");
 
   return { width: card.width, height: y + card.margin, lines, boxes };

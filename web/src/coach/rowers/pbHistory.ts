@@ -12,6 +12,8 @@ export interface PBPoint {
   date: Date;
   value: number;
   isPB: boolean;
+  /** Typed in, not photographed. */
+  entered: boolean;
 }
 
 export type Period = "threeMonths" | "sixMonths" | "all";
@@ -26,6 +28,8 @@ export interface ResultRow {
   distance_m: number;
   time_ms: number;
   set_at: string;
+  /** Typed in, not photographed. */
+  entered?: boolean;
 }
 
 /** Every result, oldest first, flagged for whether it beat everything before it. Whether a result was a PB is a
@@ -39,18 +43,20 @@ export function allPoints(rows: readonly ResultRow[], test: Pick<TestEntry, "isD
       // The first result ever is trivially a PB.
       const isPB = best === null || (test.isDurationBased ? value > best : value < best);
       if (isPB) best = value;
-      return { id: row.id, date: new Date(row.set_at), value, isPB };
+      return { id: row.id, date: new Date(row.set_at), value, isPB, entered: row.entered === true };
     });
 }
 
-/** The chart's and list's points: only the results that were a PB when set, in the period (months back from `now`). */
-export function pbPoints(points: readonly PBPoint[], period: Period, now: Date): PBPoint[] {
+/** The results in the period (months back from `now`): the list's. */
+export function inPeriod(points: readonly PBPoint[], period: Period, now: Date): PBPoint[] {
   const months = PERIODS.find((p) => p.id === period)?.months ?? null;
-  const pbs = points.filter((p) => p.isPB);
-  if (months === null) return pbs;
+  if (months === null) return [...points];
   const cutoff = new Date(now.getFullYear(), now.getMonth() - months, now.getDate(), now.getHours(), now.getMinutes());
-  return pbs.filter((p) => p.date >= cutoff);
+  return points.filter((p) => p.date >= cutoff);
 }
+
+/** The chart's points: only those that were a PB when set. */
+export const pbPoints = (points: readonly PBPoint[], period: Period, now: Date): PBPoint[] => inPeriod(points.filter((p) => p.isPB), period, now);
 
 /** The last PB ever, whatever the period. */
 export const currentPB = (points: readonly PBPoint[]): PBPoint | null => [...points].reverse().find((p) => p.isPB) ?? null;

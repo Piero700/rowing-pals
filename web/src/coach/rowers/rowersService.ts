@@ -97,6 +97,8 @@ export interface RowerTestRow {
   time_ms: number;
   split_ms: number;
   set_at: string;
+  /** Typed in, not photographed. */
+  entered?: boolean;
 }
 
 /** Every test result of one rower, newest first. */

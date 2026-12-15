@@ -677,6 +677,14 @@ export async function loadClubPractices(client: SupabaseClient, clubId: string, 
   return rows.map(decodePractice);
 }
 
+/** Every gym session of the club that isn't cancelled: weights and mixed. */
+export async function loadGymSessions(client: SupabaseClient, clubId: string): Promise<Practice[]> {
+  const rows = await paged<Json>((a, b) =>
+    client.from("practices").select("*, practice_squads(squad_id)").eq("club_id", clubId).in("kind", ["weights", "mixed"]).eq("cancelled", false)
+      .order("starts_at").order("id").range(a, b) as unknown as Rows);
+  return rows.map(decodePractice);
+}
+
 /** The coach's marks for these practices (CalendarService.marks(forPractices:)). */
 export async function loadMarksFor(client: SupabaseClient, practiceIds: string[]): Promise<AttendanceMark[]> {
   if (practiceIds.length === 0) return [];

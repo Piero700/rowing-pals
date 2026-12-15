@@ -429,7 +429,7 @@
   inset: calc(-1 * var(--d-track-inset)) 0;
 }
 
-.coach-v2 :is(.cal-segment-button, .cmp-seg)[aria-pressed="true"] {
+.coach-v2 :is(.cal-segment-button, .cmp-seg):is([aria-pressed="true"], [aria-current="page"]) {
   background: var(--d-raised);
   box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
   color: var(--d-ink);
@@ -2480,7 +2480,7 @@
   font-size: var(--d-text-small);
 }
 
-/* ==== Workouts, Notepad and Notebook, Announcements, Club, Challenges, Profile (Task 9) ==== */
+/* ==== Sessions & results, Announcements, Club, Challenges, Profile (Task 9) ==== */
 
 /* ---- Quiet 26 px buttons: Edit, Share workout, Erg order, Add text, Edit club, Invite a rower and the rest ---- */
 .coach-v2 :is(.wk-page, .np-page, .club-page-v2, .pf-page, .d-sub-page) .cal-pill-button:not(.d-primary) {
@@ -2510,159 +2510,14 @@
   white-space: nowrap;
 }
 
-/* A select styled as a pill (the Notebook's squad) is a 26 px field, like the other dense selects. */
-.coach-v2 .np-page select.cal-pill-button:not(.d-primary) {
-  padding: 0 var(--d-gap-2);
-  border: var(--d-hair) solid var(--d-edge);
-  background-color: var(--d-well);
-  color: var(--d-ink);
-}
-
 /* "Remove photo" stays red. */
 .coach-v2 .pf-page .cal-pill-button.pf-destructive {
   color: var(--d-error);
 }
 
-/* ---- Workouts: the list as flat rows, the open one filled with a 2 px brand bar ---- */
+/* ---- Sessions & results: its width decides which columns show ---- */
 .coach-v2 .wk-page .wk-list {
   container-type: inline-size;
-}
-
-.coach-v2 .wk-page .wk-card {
-  gap: var(--d-gap-1);
-  margin: 0;
-  padding: var(--d-gap-2) var(--d-gap-3);
-  border: 0;
-  border-radius: var(--d-radius-panel);
-  background: transparent;
-}
-
-.coach-v2 .wk-page .wk-card + .wk-card {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-  box-shadow: inset 0 var(--d-hair) 0 var(--d-sep);
-}
-
-.coach-v2 .wk-page .wk-card:hover {
-  background: var(--d-hover);
-}
-
-.coach-v2 .wk-page .wk-card-open,
-.coach-v2 .wk-page .wk-card-open + .wk-card-open {
-  background: var(--d-hover);
-  box-shadow: inset var(--d-select-bar) 0 0 var(--d-brand);
-}
-
-.coach-v2 .wk-page .wk-card-link {
-  gap: var(--d-gap-1);
-  min-height: 0;
-  border-radius: var(--d-radius-seg);
-}
-
-.coach-v2 .wk-page :is(.wk-when, .wk-card-sub, .wk-done) {
-  font-size: var(--d-text-small);
-}
-
-.coach-v2 .wk-page .wk-when-today {
-  font-weight: 500;
-}
-
-.coach-v2 :is(.wk-page, .np-page) .wk-chip {
-  padding: 0 var(--d-gap-1);
-  border-radius: var(--d-radius-tag);
-  font-size: var(--d-text-tiny);
-  font-weight: 500;
-}
-
-.coach-v2 .wk-page .wk-card-title {
-  overflow: hidden;
-  font-size: var(--d-text);
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.coach-v2 .wk-page .wk-bar {
-  height: var(--d-bar-h);
-  border-radius: var(--d-bar-h);
-  background: var(--d-raised);
-}
-
-.coach-v2 .wk-page .wk-card-actions {
-  margin-top: 0;
-}
-
-.coach-v2 .wk-page .wk-notepad {
-  min-height: var(--d-btn);
-  padding: 0 var(--d-gap-2);
-  border-radius: var(--d-radius-btn);
-  font-size: var(--d-text);
-  font-weight: 500;
-}
-
-.coach-v2 .wk-page .wk-notepad:hover {
-  background: var(--d-hover);
-}
-
-/* A list wide enough for one line: when, title, who, the zone, done and its bar, then the actions, in one 32 px row.
-   Container widths can't be variables: 600 px is the list width at which that line fits. */
-@container (min-width: 600px) {
-  .coach-v2 .wk-page .wk-card {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--d-gap-3);
-    min-height: var(--d-row);
-    padding: 0 var(--d-gap-3);
-  }
-
-  .coach-v2 .wk-page .wk-card-link {
-    flex: 1 1 auto;
-    flex-direction: row;
-    align-items: center;
-    gap: var(--d-gap-3);
-    min-width: 0;
-    min-height: var(--d-row);
-  }
-
-  .coach-v2 .wk-page .wk-card-row {
-    display: contents;
-  }
-
-  .coach-v2 .wk-page .wk-when {
-    flex: 0 0 var(--d-when);
-  }
-
-  .coach-v2 .wk-page .wk-card-title {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
-  .coach-v2 .wk-page .wk-card-link > .wk-card-sub {
-    flex: 1 1 0;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .coach-v2 .wk-page .wk-chip {
-    order: 1;
-  }
-
-  .coach-v2 .wk-page .wk-card-row > .wk-card-sub,
-  .coach-v2 .wk-page .wk-done {
-    order: 2;
-    white-space: nowrap;
-  }
-
-  .coach-v2 .wk-page .wk-bar {
-    flex: 0 0 var(--d-bar-w);
-    order: 3;
-  }
-
-  .coach-v2 .wk-page .wk-card-actions {
-    flex: 0 0 auto;
-  }
 }
 
 /* ---- Sessions & results: the header's buttons sit at its right ---- */
@@ -2674,12 +2529,6 @@
 .coach-v2 .rs-page {
   gap: var(--d-gap-2);
   max-width: none;
-}
-
-.coach-v2 .wk-page .rs-card {
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 
 .coach-v2 .wk-page .rs-title {
@@ -2705,86 +2554,8 @@
   font-weight: 600;
 }
 
-.coach-v2 .wk-page :is(.rs-stat-label, .rs-legend, .rs-target) {
+.coach-v2 .wk-page .rs-stat-label {
   color: var(--d-faint);
-  font-size: var(--d-text-small);
-}
-
-.coach-v2 .wk-page .rs-actions {
-  gap: var(--d-gap-1);
-}
-
-.coach-v2 .wk-page .rs-section-head {
-  min-height: var(--d-side-row);
-}
-
-.coach-v2 .wk-page .rs-section-head .pe-heading {
-  color: var(--d-faint);
-  font-size: var(--d-text-tiny);
-  font-weight: 500;
-}
-
-.coach-v2 .wk-page .rs-list {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.coach-v2 .wk-page .rs-row {
-  padding: var(--d-gap-1) 0;
-}
-
-.coach-v2 .wk-page .rs-row + .rs-row {
-  border-top-color: var(--d-sep);
-}
-
-.coach-v2 .wk-page :is(.rs-row-head, .rs-row-line) {
-  gap: var(--d-gap-2);
-  min-height: var(--d-row);
-}
-
-.coach-v2 .wk-page .rs-row-head:hover {
-  color: var(--d-ink);
-}
-
-.coach-v2 .wk-page .rs-row .rc-avatar {
-  flex: 0 0 var(--d-avatar);
-  width: var(--d-avatar);
-  height: var(--d-avatar);
-  font-size: var(--d-text-tiny);
-}
-
-.coach-v2 .wk-page .rs-row .rc-chip {
-  flex: 0 0 auto;
-  padding: 0 var(--d-gap-1);
-  border-radius: var(--d-radius-tag);
-  font-size: var(--d-text-tiny);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.coach-v2 .wk-page .rs-name {
-  font-size: var(--d-text);
-  font-weight: 500;
-}
-
-/* In the 288 px column the reps wrap into a grid instead of scrolling sideways. */
-.coach-v2 .wk-page .rs-reps-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--d-col-min), 1fr));
-  gap: var(--d-gap-1) var(--d-gap-2);
-  overflow-x: visible;
-}
-
-.coach-v2 .wk-page .rs-rep {
-  min-width: 0;
-}
-
-.coach-v2 .wk-page .rs-rep-split {
-  font-size: var(--d-text);
-}
-
-.coach-v2 .wk-page .rs-rep-delta {
   font-size: var(--d-text-small);
 }
 
@@ -2940,16 +2711,7 @@
   background: var(--d-raised);
 }
 
-/* ---- Notepad and Notebook: quiet Back and buttons, the modes as view tabs, flat tables of 32 px rows ---- */
-.coach-v2 .np-page .pe-head .pe-back {
-  color: var(--d-brand);
-}
-
-.coach-v2 .np-page .pe-head h1 {
-  flex: 1 1 auto;
-  font-size: var(--d-title);
-}
-
+/* ---- An erg session's results: the typing bar's modes as view tabs, one flat table ---- */
 .coach-v2 .np-page .np-modes {
   display: inline-flex;
   gap: var(--d-track-inset);
@@ -2957,15 +2719,6 @@
   padding: var(--d-track-inset);
   border-radius: var(--d-radius-track);
   background: var(--d-well);
-}
-
-.coach-v2 .np-page .np-summary {
-  margin-bottom: var(--d-gap-3);
-}
-
-.coach-v2 .np-page :is(.np-summary-title, .nb-page-title) .wk-title {
-  font-size: var(--d-detail-title);
-  font-weight: 600;
 }
 
 .coach-v2 .np-page .np-meta {
@@ -2982,15 +2735,6 @@
 .coach-v2 .np-page .np-empty-state {
   gap: var(--d-gap-2);
   padding: var(--d-gap-2) var(--d-gap-3);
-}
-
-.coach-v2 .np-page .np-card-head {
-  padding: var(--d-gap-2) var(--d-gap-3) var(--d-gap-1);
-}
-
-.coach-v2 .np-page .np-card-title {
-  font-size: var(--d-text);
-  font-weight: 500;
 }
 
 .coach-v2 .np-page .np-kicker {
@@ -3024,30 +2768,315 @@
   margin: var(--d-gap-2) 0;
 }
 
-.coach-v2 .np-page .nb-page-head {
+.coach-v2 .er-card {
+  container-type: inline-size;
+}
+
+.coach-v2 .er-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-gap-2) var(--d-gap-3);
+}
+
+.coach-v2 .er-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--d-gap-1);
+  margin-left: auto;
+}
+
+.coach-v2 .np-page .er-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.coach-v2 .er-table :is(th, td) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Erg numbers and names stay put while the pieces scroll sideways. */
+.coach-v2 .er-table .np-erg {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--np-erg-column);
+  min-width: var(--np-erg-column);
+  background: var(--d-well);
+}
+
+.coach-v2 .np-page .er-table .np-name {
+  left: var(--np-erg-column);
+  z-index: 1;
+  min-width: var(--er-name-min);
+  max-width: var(--er-name-max);
+}
+
+.coach-v2 .er-table .er-name {
+  padding-block: var(--d-gap-1);
+}
+
+.coach-v2 .er-rower,
+.coach-v2 .sl-link {
+  display: block;
+  overflow: hidden;
+  color: var(--d-ink);
+  font-weight: 500;
+  text-decoration: none;
+  text-overflow: ellipsis;
+}
+
+.coach-v2 :is(.er-rower, .sl-link):hover {
+  color: var(--d-brand);
+}
+
+.coach-v2 .er-sub {
+  display: block;
+  overflow: hidden;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.coach-v2 .er-average {
+  font-weight: 600;
+}
+
+/* The mark hangs to the left of its number, so the numbers line up with each other and with the averages. */
+.coach-v2 .er-table .np-dot {
+  margin-left: calc(-1 * var(--np-dot) - var(--er-mark-gap));
+}
+
+.coach-v2 .er-table .np-box {
+  gap: var(--er-mark-gap);
+}
+
+/* A number a coach typed is marked by a ring, a post by a filled dot: told apart by shape, not colour. */
+.coach-v2 .er-ring {
+  border: var(--er-ring) solid var(--d-faint);
+  background: transparent;
+}
+
+.coach-v2 .er-table tfoot > tr > :is(th, td) {
+  height: var(--d-row);
+  color: var(--d-sec);
+  font-weight: 500;
+  box-shadow: inset 0 var(--d-hair) 0 var(--d-edge);
+}
+
+.coach-v2 .er-table tfoot .rs-ahead {
+  color: var(--accent-success);
+}
+
+.coach-v2 .er-table tfoot .rs-behind {
+  color: var(--d-error);
+}
+
+.coach-v2 .er-table .er-none {
+  padding: var(--d-gap-3);
+}
+
+.coach-v2 .er-splits > td {
+  padding: var(--d-gap-2) var(--d-gap-3);
+  text-align: left;
+}
+
+.coach-v2 .er-splits p {
+  margin: 0;
+  white-space: normal;
+}
+
+.coach-v2 .er-split-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--d-gap-4);
+  margin-bottom: var(--d-gap-1);
+}
+
+.coach-v2 .er-split {
+  display: flex;
+  flex-direction: column;
+}
+
+.coach-v2 .er-card .np-legend {
+  flex-wrap: wrap;
+  gap: var(--d-gap-1) var(--d-gap-4);
   padding: var(--d-gap-2) var(--d-gap-3);
 }
 
-.coach-v2 .np-page .nb-arrow {
-  min-width: var(--d-btn);
-  min-height: var(--d-btn);
-  border: 0;
-  border-radius: var(--d-radius-btn);
-  background: transparent;
-  color: var(--d-sec);
+.coach-v2 .er-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-gap-1);
 }
 
-.coach-v2 .np-page .nb-arrow:hover:not(:disabled) {
-  background: var(--d-hover);
-  color: var(--d-ink);
+.coach-v2 .er-table .er-counts {
+  padding-inline: var(--d-gap-3);
+  text-align: right;
 }
 
-.coach-v2 .np-page .nb-arrow:disabled {
+.coach-v2 .er-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--d-gap-2);
+}
+
+.coach-v2 .er-switch .pe-toggle {
+  flex: 0 0 var(--d-hit);
+  width: var(--d-hit);
+  height: var(--d-hit);
+}
+
+.coach-v2 .er-saved {
+  color: var(--accent-success);
+  font-weight: 500;
+}
+
+.coach-v2 .er-tests {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--d-gap-2) var(--d-gap-3);
+}
+
+.coach-v2 .er-tests p {
+  margin: 0;
+}
+
+.coach-v2 .er-tests .form-error {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+.coach-v2 .er-changes {
+  max-height: var(--er-changes-max);
+  margin: 0 0 var(--d-gap-3);
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.coach-v2 .er-changes li {
+  display: flex;
+  flex-direction: column;
+  padding: var(--d-gap-2) 0;
+}
+
+.coach-v2 .er-changes li + li {
+  box-shadow: inset 0 var(--d-hair) 0 var(--d-sep);
+}
+
+.coach-v2 .er-change-who {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--d-gap-3);
+}
+
+/* ---- Sessions & results ---- */
+.coach-v2 .sl-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-gap-2);
+}
+
+/* Fixed, so Coming up and Past line up with each other. */
+.coach-v2 .sl-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.coach-v2 .sl-table :is(.sl-done, .sl-target) {
+  width: var(--sl-number);
+}
+
+.coach-v2 .sl-table .sl-average {
+  width: var(--sl-average);
+}
+
+.coach-v2 .sl-table :is(.sl-for, .sl-noted) {
+  width: 20%;
+}
+
+.coach-v2 .sl-table .sl-pieces {
+  width: 34%;
+}
+
+.coach-v2 .sl-table :is(th, td) {
+  height: var(--d-row);
+  padding: var(--d-gap-1) var(--d-gap-2);
+  font-size: var(--d-text);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.coach-v2 .sl-table thead th {
   color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 500;
 }
 
-.coach-v2 .np-page .nb-foot {
-  margin: var(--d-gap-2) 0;
+.coach-v2 .sl-table tbody tr {
+  box-shadow: inset 0 var(--d-hair) 0 var(--d-sep);
+}
+
+.coach-v2 .sl-table tbody tr:hover,
+.coach-v2 .sl-table .sl-row-open {
+  background: var(--d-hover);
+}
+
+.coach-v2 .sl-table .sl-session {
+  text-align: left;
+}
+
+.coach-v2 .sl-table .sl-words {
+  overflow: hidden;
+  color: var(--d-sec);
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.coach-v2 .sl-more {
+  align-self: center;
+}
+
+/* Container widths can't be variables: under 760 px (a phone, or the list beside the editor) the names go and the numbers stay. */
+@container (max-width: 760px) {
+  .coach-v2 .sl-table .sl-wide {
+    display: none;
+  }
+}
+
+/* 480 px is a phone: the words wrap and the numbers close up, so a session's name always shows. */
+@container (max-width: 480px) {
+  .coach-v2 .sl-table {
+    --sl-number: 60px;
+    --sl-average: 68px;
+  }
+
+  .coach-v2 .sl-table :is(th, td) {
+    padding-inline: var(--d-gap-1);
+    vertical-align: top;
+  }
+
+  .coach-v2 .sl-table :is(thead th, .sl-link, .er-sub),
+  .coach-v2 .er-table .er-sub {
+    white-space: normal;
+  }
+
+  .coach-v2 .np-page .er-table .np-name {
+    min-width: 0;
+    max-width: var(--er-name-phone);
+  }
+}
+
+.coach-v2 .pb-row-slower {
+  cursor: default;
 }
 
 /* ---- Announcements: the list as flat 32 px rows, the open one filled with a 2 px brand bar ---- */

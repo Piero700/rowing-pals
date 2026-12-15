@@ -8,7 +8,7 @@ export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; gapBefor
   { to: "/", label: "This week", icon: "calendar", on: /^\/($|session\/(?!erg\/)|calendar(?!\/attendance))/ },
   { to: "/rowers", label: "Rowers", icon: "people", on: /^\/(rowers|compare|calendar\/attendance)/ },
   { to: "/boats", label: "Boats", icon: "boat", on: /^\/boats/ },
-  { to: "/workouts", label: "Sessions & results", icon: "stopwatch", on: /^\/(workouts|notepad|session\/erg)/ },
+  { to: "/workouts", label: "Sessions & results", icon: "stopwatch", on: /^\/(workouts|session\/erg)/ },
   { to: "/announcements", label: "Announcements", icon: "megaphone", gapBefore: true, on: /^\/announcements/ },
   { to: "/club", label: "Club", icon: "club", on: /^\/(club|challenges)/ },
 ];

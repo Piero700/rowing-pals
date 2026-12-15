@@ -86,6 +86,13 @@ export const practiceNote = (client: SupabaseClient, practiceId: string): NoteSt
   },
 });
 
+/** Who last wrote each session's note, for those that have one. */
+export async function noteWriters(client: SupabaseClient, practiceIds: string[]): Promise<Map<string, string>> {
+  if (practiceIds.length === 0) return new Map();
+  const rows = await pagedIn(client, "session_notes", "practice_id, text, updated_by", "practice_id", practiceIds, ["practice_id"]);
+  return new Map(rows.flatMap((r) => (typeof r.updated_by === "string" && String(r.text ?? "").trim() !== "" ? [[str(r, "practice_id"), r.updated_by] as const] : [])));
+}
+
 /** An erg session's note is its notepad's Notes. The notepad saves as a whole page, so it is read again first: the rest of
  * the page is kept as it is now, and a note changed since is not written over. */
 export const notepadNote = (client: SupabaseClient, workoutId: string): NoteStore => {

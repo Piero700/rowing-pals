@@ -45,6 +45,8 @@ export interface TestLine {
   splitMs: number;
   isDurationBased: boolean;
   isBest: boolean;
+  /** The latest was typed in, not photographed. */
+  entered: boolean;
 }
 
 /** The latest result per test, in the catalogue's order, marked when it's also the best. */
@@ -54,7 +56,8 @@ export function testLines(rows: readonly RowerTestRow[], tests: readonly TestEnt
     const results = rows.filter((r) => r.distance_key === test.key);
     if (results.length === 0) continue;
     const when = (r: RowerTestRow) => new Date(r.set_at).getTime();
-    const latest = results.reduce((a, b) => (when(b) > when(a) ? b : a));
+    // On the same moment the later row wins: typed-in times come oldest first.
+    const latest = results.reduce((a, b) => (when(b) >= when(a) ? b : a));
     const best = results.reduce((a, b) =>
       (test.isDurationBased ? b.distance_m > a.distance_m : b.time_ms < a.time_ms) ? b : a);
     lines.push({
@@ -66,6 +69,7 @@ export function testLines(rows: readonly RowerTestRow[], tests: readonly TestEnt
       splitMs: latest.split_ms,
       isDurationBased: test.isDurationBased,
       isBest: test.isDurationBased ? best.distance_m === latest.distance_m : best.time_ms === latest.time_ms,
+      entered: latest.entered === true,
     });
   }
   return lines;
@@ -80,6 +84,7 @@ export function testDetail(line: TestLine, weightKg: number | null): string {
     parts.push(`${Math.round(power)} W`);
     if (weightKg !== null && weightKg > 0) parts.push(`${(power / weightKg).toFixed(2)} W/kg`);
   }
+  if (line.entered) parts.push("Entered");
   return parts.join(" · ");
 }
 

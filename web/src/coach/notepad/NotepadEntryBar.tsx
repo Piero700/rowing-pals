@@ -50,39 +50,44 @@ export function NotepadEntryBar({ np }: { np: Notepad }) {
         </div>
         <button type="button" className="cal-pill-button" onClick={np.closeEntry}>Close</button>
       </div>
-      {np.modes.length > 1 && (
-        <div className="pe-chips np-modes" role="group" aria-label="Type">
-          {np.modes.map((m) => (
-            <button key={m} type="button" className="cmp-seg" aria-pressed={np.mode === m} onClick={() => np.setMode(m)}>{LABELS[m]}</button>
-          ))}
-        </div>
-      )}
-      <div className="np-entry-fields">
-        <label className="np-field">
-          <span className="np-meta">{LABELS[np.mode]}</span>
-          {np.mode === "metres" ? (
-            <input
-              key={key} className="grouped-field np-score num" aria-label="Metres" inputMode="numeric" autoComplete="off" placeholder="0"
-              value={np.metresText} onChange={(e) => np.setMetresText(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            />
-          ) : (
-            <span className="np-score">
-              <DurationField key={key} valueMs={np.durationMs} onChange={np.setDurationMs} allowsTenths label={LABELS[np.mode]} placeholder="0:00.0" />
-            </span>
+      {/* A posted box has nothing to type: the post is used. */}
+      {!np.isPosted && (
+        <>
+          {np.modes.length > 1 && (
+            <div className="pe-chips np-modes" role="group" aria-label="Type">
+              {np.modes.map((m) => (
+                <button key={m} type="button" className="cmp-seg" aria-pressed={np.mode === m} onClick={() => np.setMode(m)}>{LABELS[m]}</button>
+              ))}
+            </div>
           )}
-          <span className={`np-meta num${bad ? " np-warn" : ""}`} role={bad ? "alert" : undefined}>{np.typedHint}</span>
-        </label>
-        <label className="np-field np-rate">
-          <span className="np-meta">Rate</span>
-          <input
-            className="grouped-field num" aria-label="Rate" inputMode="numeric" autoComplete="off" placeholder="–" value={np.rateText}
-            onChange={(e) => np.setRateText(e.target.value.replace(/\D/g, "").slice(0, 2))}
-          />
-        </label>
-      </div>
+          <div className="np-entry-fields">
+            <label className="np-field">
+              <span className="np-meta">{LABELS[np.mode]}</span>
+              {np.mode === "metres" ? (
+                <input
+                  key={key} className="grouped-field np-score num" aria-label="Metres" inputMode="numeric" autoComplete="off" placeholder="0"
+                  value={np.metresText} onChange={(e) => np.setMetresText(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                />
+              ) : (
+                <span className="np-score">
+                  <DurationField key={key} valueMs={np.durationMs} onChange={np.setDurationMs} allowsTenths label={LABELS[np.mode]} placeholder="0:00.0" />
+                </span>
+              )}
+              <span className={`np-meta num${bad ? " np-warn" : ""}`} role={bad ? "alert" : undefined}>{np.typedHint}</span>
+            </label>
+            <label className="np-field np-rate">
+              <span className="np-meta">Rate</span>
+              <input
+                className="grouped-field num" aria-label="Rate" inputMode="numeric" autoComplete="off" placeholder="–" value={np.rateText}
+                onChange={(e) => np.setRateText(e.target.value.replace(/\D/g, "").slice(0, 2))}
+              />
+            </label>
+          </div>
+        </>
+      )}
       <div className="np-entry-buttons">
-        <button type="button" className="cal-pill-button" onClick={() => void np.markSatOut()}>Sat out</button>
-        {np.canClear && <button type="button" className="cal-pill-button" onClick={() => void np.clearScore()}>Clear</button>}
+        {!np.isPosted && <button type="button" className="cal-pill-button" onClick={() => void np.markSatOut()}>Sat out</button>}
+        {np.canClear && <button type="button" className="cal-pill-button" onClick={() => void np.clearScore()}>{np.isPosted ? "Clear the typed one" : "Clear"}</button>}
         <button type="submit" className="np-next">{np.nextTitle}</button>
       </div>
       {np.error && <p className="form-error" role="alert">{np.error}</p>}

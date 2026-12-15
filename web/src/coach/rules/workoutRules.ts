@@ -216,13 +216,6 @@ export function targetSplitMs(piece: WorkoutPiece, zoneName: TierName, twoKSplit
   return roundHalfAway(seconds * 10) * 100;
 }
 
-/** "−0.2" (faster) or "+0.4" (slower), seconds per 500m. */
-export function deltaText(rowedMs: number, targetMs: number): string {
-  const tenths = roundHalfAway((rowedMs - targetMs) / 100);
-  const abs = Math.abs(tenths);
-  return `${tenths < 0 ? "−" : "+"}${Math.trunc(abs / 10)}.${abs % 10}`;
-}
-
 // MARK: - More wording
 
 /** "Rest 5:00 · rate 26–28 · split 1:42", or null with none of them. */

@@ -106,7 +106,7 @@ function Waiting({ error, onRetry }: { error: string | null; onRetry: () => void
   );
 }
 
-const DELETE_ERG = "It disappears for everyone it was set for, and its notepad and scores go with it. Posts already linked to it stay, unlinked.";
+const DELETE_ERG = "It disappears for everyone it was set for, and its scores and notes go with it. Test times already saved stay. Posts already linked to it stay, unlinked.";
 
 export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNow }: PageProps & { practiceId: string }) {
   const navigate = useNavigate();
@@ -229,7 +229,7 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
       {tab === "register" && (registerOpen(practice, now)
         ? <RegisterTab practiceId={practice.id} client={client} onSaved={refresh} />
         : <p className="cal-note num">The register opens on the day: {dayLabel(practice.startsAt)}.</p>)}
-      {tab === "results" && <Results ergs={ergs} own={own} clubId={clubId} clubName={clubName} client={client} now={fixedNow} />}
+      {tab === "results" && <Results practiceId={practice.id} ergs={ergs} own={own} clubId={clubId} clubName={clubName} client={client} now={fixedNow} />}
       {tab === "notes" && (
         <NotesTab source={{ practiceId: practice.id, workoutId: own?.id ?? null }} rowers={rowers} myId={team.myId} canManage={team.canManage} people={team.people} client={client} />
       )}
@@ -255,16 +255,17 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
   );
 }
 
-/** The results of the erg session in it; with more than one, a choice between them. */
-function Results({ ergs, own, ...rest }: { ergs: CoachWorkout[]; own: CoachWorkout | null; clubId: string; clubName: string | null; client?: SupabaseClient; now?: Date }) {
-  const [picked, setPicked] = useState(ergs[0].id);
-  const shown = ergs.find((w) => w.id === picked) ?? ergs[0];
+/** The results of the erg session in it; with more than one, a choice between them, kept in the address so that leaving one
+ * with a score half typed asks first. */
+function Results({ practiceId, ergs, own, ...rest }: { practiceId: string; ergs: CoachWorkout[]; own: CoachWorkout | null; clubId: string; clubName: string | null; client?: SupabaseClient; now?: Date }) {
+  const [query] = useSearchParams();
+  const shown = ergs.find((w) => w.id === query.get("erg")) ?? ergs[0];
   return (
     <>
       {ergs.length > 1 && (
-        <div className="cmp-period ss-ergs" role="group" aria-label="Erg session">
-          {ergs.map((w) => <button key={w.id} type="button" className="cmp-seg" aria-pressed={w.id === shown.id} onClick={() => setPicked(w.id)}>{w.title}</button>)}
-        </div>
+        <nav className="cmp-period ss-ergs" aria-label="Erg session">
+          {ergs.map((w) => <Link key={w.id} className="cmp-seg" aria-current={w.id === shown.id ? "page" : undefined} to={`${links.session(practiceId, "results")}&erg=${w.id}`}>{w.title}</Link>)}
+        </nav>
       )}
       <ResultsTab key={shown.id} workoutId={shown.id} named={shown.id !== own?.id} {...rest} />
     </>

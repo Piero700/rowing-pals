@@ -13,6 +13,9 @@ vi.mock("./rowersService", () => ({
   rowerName: (...a: unknown[]) => rowerName(...a),
 }));
 
+const entered = vi.fn();
+vi.mock("./enteredTests", async (actual) => ({ ...(await actual<object>()), enteredTests: (...a: unknown[]) => entered(...a) }));
+
 const NOW = new Date(2026, 9, 7, 14);
 const row = (id: string, set_at: string, time_ms: number, distance_m = 2000) => ({ id, set_at, time_ms, distance_m });
 const twoK = [row("a", "2026-01-10T09:00:00", 450_000), row("b", "2026-04-10T09:00:00", 460_000), row("c", "2026-06-10T09:00:00", 440_000), row("d", "2026-09-14T09:00:00", 425_200)];
@@ -27,6 +30,7 @@ function open(testKey = "2k") {
 
 beforeEach(() => {
   testResults.mockReset().mockResolvedValue(twoK);
+  entered.mockReset().mockResolvedValue([]);
   clubTests.mockReset().mockResolvedValue([]);
   rowerName.mockReset().mockResolvedValue("Ann Archer");
 });
@@ -72,16 +76,18 @@ describe("PBHistoryPage", () => {
 
   test("theListIsNewestFirstWithTheCurrentOneMarked", async () => {
     open();
-    await screen.findByText("Personal best history");
+    await screen.findByText("Every result");
     const rows = within(document.querySelector(".pb-list") as HTMLElement).getAllByRole("button");
     expect(rows.map((r) => r.textContent)).toEqual([
       "14 Sep 2026Current PB7:05.2", "10 Jun 2026Personal best7:20.0", "10 Jan 2026Personal best7:30.0",
     ]);
+    // The slower one is listed, with no PB mark and nothing to choose.
+    expect(document.querySelector(".pb-row-slower")).toHaveTextContent("10 Apr 20267:40.0");
   });
 
   test("choosingAResultShowsItInThePanelAndPreviousNextAndTheSliderStepThroughThem", async () => {
     open();
-    await screen.findByText("Personal best history");
+    await screen.findByText("Every result");
     const panel = () => document.querySelector(".rc-effort-panel") as HTMLElement;
     expect(panel()).toHaveTextContent("Latest personal best");
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
@@ -109,6 +115,16 @@ describe("PBHistoryPage", () => {
   test("allTimeIsTheDefaultPeriod", async () => {
     open();
     expect(await screen.findByRole("radio", { name: "All time" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("aSlowerTypedTimeIsTheirCurrentLevelAndThePBStays", async () => {
+    entered.mockResolvedValue([{ id: "e", userId: "ann", key: "2k", distanceM: 2000, timeMs: 430_000, setOn: "2026-10-01", createdAt: "2026-10-01T10:00:00Z", workoutId: "w" },
+      { id: "x", userId: "ann", key: "5k", distanceM: 5000, timeMs: 1_100_000, setOn: "2026-10-02", createdAt: "2026-10-02T10:00:00Z", workoutId: null }]);
+    open();
+    expect((await screen.findByText("Current personal best")).closest(".pb-current")).toHaveTextContent("7:05.2");
+    const first = document.querySelector(".pb-list li")!;
+    expect(first).toHaveTextContent("1 Oct 2026Current level · Entered7:10.0");
+    expect(first.querySelector("button")).toBeNull();
   });
 
   test("noResultsYet", async () => {

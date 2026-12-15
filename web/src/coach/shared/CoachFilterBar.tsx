@@ -49,7 +49,7 @@ export function CoachFilterNotes(
 
 /** One filter chip: "Squad: All" (dashed, unset) or "Squad: Seniors" with a clear button. Clicking it opens
  * a menu of the choices; Escape or a click outside closes it. */
-function FilterChip({ label, value, options, onPick }: { label: string; value: string; options: Named[]; onPick: (id: string) => void }) {
+export function FilterChip({ label, value, options, onPick }: { label: string; value: string; options: Named[]; onPick: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const chip = useRef<HTMLButtonElement>(null);

@@ -1,11 +1,11 @@
-// Copied from Rowing PalsTests/NotebookRulesTests.swift, same names: which workouts get a page, a page's rows (the coach's
-// score winning over the post, erg order, the squad filter), its averages and against-target figures, one rower's line,
+// Copied from Rowing PalsTests/NotebookRulesTests.swift, same names: which workouts get a page, a page's rows (the rower's
+// own post winning over a typed score, erg order, the squad filter), its averages and against-target figures, one rower's line,
 // and which noted scores reach the rower's Feed.
 import { describe, expect, it } from "vitest";
 import type { CoachWorkout, WorkoutPiece } from "./calendarTypes";
 import {
   deltaText, hasPage, isAllSatOut, isTestPage, lines, page, rowAverage, rowAverageDelta, sourcesText, squadAverage,
-  squadAverageDelta, squadSplits, summary, type NotebookRower, type NotebookSource,
+  squadAverageDelta, squadMetres, squadSplits, statusOf, summary, type NotebookRower, type NotebookSource,
 } from "./notebookRules";
 import { piecesOf, piecesOfWorkout, reps, rowerCardSince, rowerCards, type CoachNotedScores, type CoachNotepad, type NotepadScore } from "./notepadRules";
 import type { WorkoutLinkedSession } from "./workoutRules";
@@ -47,19 +47,21 @@ describe("NotebookRules: which erg sessions get a page", () => {
 });
 
 describe("NotebookRules: a page", () => {
-  it("theCoachsScoreWinsOverThePostAndSourcesAreCountedOnce", () => {
+  it("aPostWinsOverATypedScoreAndSourcesAreCountedOnce", () => {
     const w = workout();
     const p = page(source(w, {
-      sessions: [session(a, [104_000, 105_000, 106_000], w), session(b, [103_000, 103_000, 103_000], w)],
-      scores: [score(b, 1, 101_000, w), score(c, 0, null, w, true), score(c, 1, null, w, true), score(c, 2, null, w, true)],
+      sessions: [session(a, [104_000, 105_000, 106_000], w), session(b, [103_000], w)],
+      scores: [score(b, 0, 99_000, w), score(b, 1, 101_000, w), score(c, 0, null, w, true), score(c, 1, null, w, true), score(c, 2, null, w, true)],
     }), rowers);
     const amy = p.rows.find((r) => r.rowerId === a)!;
     const ben = p.rows.find((r) => r.rowerId === b)!;
     expect(amy.splits).toEqual([104_000, 105_000, 106_000]);
     expect(rowAverage(amy)).toBe(105_000);
-    expect(ben.splits).toEqual([103_000, 101_000, 103_000]);
+    expect(ben.splits).toEqual([103_000, 101_000, null]);
+    expect(statusOf(p, amy, true)).toEqual({ kind: "done" });
+    expect(statusOf(p, ben, true)).toEqual({ kind: "partly", completed: 2, total: 3 });
     expect(isAllSatOut(p.rows.find((r) => r.rowerId === c)!)).toBe(true);
-    expect(sourcesText(p)).toBe("1 posted · 1 you noted · 1 sat out");
+    expect(sourcesText(p)).toBe("1 posted · 1 typed · 1 sat out");
   });
 
   it("rowsFollowTheSavedErgOrderThenNames", () => {
@@ -96,6 +98,19 @@ describe("NotebookRules: a page", () => {
     expect(isTestPage(p)).toBe(true);
     expect(p.rows.find((r) => r.rowerId === a)?.timeMs).toBe(420_000);
     expect(p.rows.find((r) => r.rowerId === b)?.timeMs).toBeNull();
+  });
+
+  it("aTypedTimeNeverShowsBesideAPostedSplit", () => {
+    const w = workout("2026-10-28", { title: "2k test", testKey: "2k", pieces: [] });
+    const p = page(source(w, { sessions: [session(a, [105_000], w)], scores: [{ ...score(a, 0, 100_000, w), timeMs: 400_000 }] }), rowers);
+    expect(p.rows[0].splits).toEqual([105_000]);
+    expect(p.rows[0].timeMs).toBe(420_000);
+  });
+
+  it("aTimedTestsAverageIsToTheMetre", () => {
+    const w = workout("2026-10-28", { title: "30min", testKey: "30min", pieces: [] });
+    const p = page(source(w, { scores: [{ ...score(a, 0, 120_000, w), distanceM: 7501 }, { ...score(b, 0, 118_000, w), distanceM: 7634 }] }), rowers);
+    expect(squadMetres(p)).toBe(7568);
   });
 });
 

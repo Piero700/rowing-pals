@@ -105,13 +105,13 @@ describe("notepad reads", () => {
 
   it("scannedOnIphoneShows: a scanned score reads with its source and 500m splits", async () => {
     const f = fake({ coach_notepad_scores: [
-      { workout_id: "w1", user_id: "r1", piece_index: 0, split_ms: 104_600, time_ms: 418_400, distance_m: 2000, rate: 30, sat_out: false, source: "scanned", splits_500_ms: [103_000, 105_000, 105_400, 105_000] },
+      { workout_id: "w1", user_id: "r1", piece_index: 0, split_ms: 104_600, time_ms: 418_400, distance_m: 2000, rate: 30, sat_out: false, source: "scanned", splits_500_ms: [103_000, 105_000, 105_400, 105_000], updated_by: "c1" },
       { workout_id: "w1", user_id: "r2", piece_index: 0, split_ms: null, time_ms: null, distance_m: null, rate: null, sat_out: true, source: "typed", splits_500_ms: null },
     ] });
     const scores = await loadScores(f.client, "w1");
     expect(scores[0]).toEqual({
       workoutId: "w1", userId: "r1", pieceIndex: 0, splitMs: 104_600, timeMs: 418_400, distanceM: 2000, rate: 30, satOut: false,
-      source: "scanned", splits500Ms: [103_000, 105_000, 105_400, 105_000],
+      source: "scanned", splits500Ms: [103_000, 105_000, 105_400, 105_000], updatedBy: "c1",
     });
     expect(scores[1]).toMatchObject({ satOut: true, splitMs: null, source: "typed", splits500Ms: null });
   });

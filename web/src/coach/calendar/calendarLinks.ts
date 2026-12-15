@@ -70,10 +70,7 @@ export const links = {
   /** An erg session's results. */
   workout: (id: string) => `/session/erg/${id}?tab=results`,
   editWorkout: (id: string) => `/workouts/${id}/edit`,
-  /** The notebook of past notepads. */
-  notebook: "/notepad/notebook",
-  /** One rower's line across the notebook. */
-  notebookRower: (id: string) => `/notepad/notebook/rower/${id}`,
+  /** Sessions & results with one rower's own numbers. */
+  rowerResults: (id: string) => `/workouts?rower=${id}`,
   newWorkout: (day: Date) => `/workouts/new?day=${dayText(day)}`,
-  notepad: (workoutId: string) => `/notepad?workout=${workoutId}`,
 };

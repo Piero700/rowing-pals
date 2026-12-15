@@ -20,8 +20,6 @@ const PAGES: [RegExp, string][] = [
   [/^\/rowers/, "Rowers"],
   [/^\/compare/, "Compare"],
   [/^\/announcements/, "Announcements"],
-  [/^\/notepad\/notebook/, "Notebook"],
-  [/^\/notepad/, "Notepad"],
   [/^\/club/, "Club"],
   [/^\/challenges/, "Challenges"],
   [/^\/profile/, "Profile"],

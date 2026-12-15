@@ -7,8 +7,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { call, paged, pagedIn, str, toError, type Json } from "../calendar/calendarService";
 import { decodeBlock, encodeBlock, type CoachNotepad, type NotepadBlock, type NotepadScore } from "../rules/notepadRules";
 
-const pageColumns = "workout_id, club_id, blocks, notes, rower_order";
-const scoreColumns = "workout_id, user_id, piece_index, split_ms, time_ms, distance_m, rate, sat_out, source";
+const pageColumns = "workout_id, club_id, blocks, notes, rower_order, updated_by";
+const scoreColumns = "workout_id, user_id, piece_index, split_ms, time_ms, distance_m, rate, sat_out, source, updated_by";
 
 const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
 
@@ -19,6 +19,7 @@ export function decodeNotepad(r: Json): CoachNotepad {
     blocks: (Array.isArray(r.blocks) ? r.blocks : []).map(decodeBlock).filter((b): b is NotepadBlock => b !== null),
     notes: typeof r.notes === "string" ? r.notes : "",
     rowerOrder: Array.isArray(r.rower_order) ? r.rower_order.filter((id): id is string => typeof id === "string") : [],
+    updatedBy: typeof r.updated_by === "string" ? r.updated_by : null,
   };
 }
 
@@ -35,6 +36,7 @@ export function decodeScore(r: Json): NotepadScore {
     satOut: r.sat_out === true,
     source: r.source === "scanned" ? "scanned" : "typed",
     splits500Ms: splits,
+    updatedBy: typeof r.updated_by === "string" ? r.updated_by : null,
   };
 }
 

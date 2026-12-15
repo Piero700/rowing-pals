@@ -14,7 +14,6 @@ vi.mock("../workouts/WorkoutsPage", () => ({ WorkoutsPage: () => <h1>Sessions &a
 vi.mock("../rowers/v2/RowersPageV2", () => ({ RowersPageV2: () => <h1>Rowers</h1> }));
 vi.mock("../compare/ComparePage", () => ({ ComparePage: () => <h1>Compare</h1> }));
 vi.mock("../announcements/AnnouncementsPage", () => ({ AnnouncementsPage: () => <h1>Announcements</h1> }));
-vi.mock("../notepad/NotebookPage", () => ({ NotebookPage: () => <h1>Notepad</h1> }));
 vi.mock("../club/v2/ClubPageV2", () => ({ ClubPageV2: () => <h1>Club</h1> }));
 
 function open(path = "/", clubName: string | null = "Riverside BC") {
@@ -40,7 +39,7 @@ test("narrowShowsIconsOnly", () => {
 
 const PAGES = [
   ["/", "This week"], ["/calendar", "This week"], ["/club-overview", "This week"], ["/boats", "Boats"], ["/workouts", "Sessions & results"], ["/rowers", "Rowers"],
-  ["/compare", "Compare"], ["/announcements", "Announcements"], ["/notepad", "Notepad"], ["/club", "Club"], ["/profile", "Profile"],
+  ["/compare", "Compare"], ["/announcements", "Announcements"], ["/club", "Club"], ["/profile", "Profile"],
 ];
 
 test.each(PAGES)("%s shows its page title", (path, title) => {
@@ -63,7 +62,7 @@ test("currentLinkHasAriaCurrent", () => {
   expect(nav.getByRole("link", { name: "This week" })).not.toHaveAttribute("aria-current");
 });
 
-test.each([["/compare", "Rowers"], ["/calendar/2026-12-04", "This week"], ["/notepad", "Sessions & results"]])("%s lights %s in the side bar", (path, name) => {
+test.each([["/compare", "Rowers"], ["/calendar/2026-12-04", "This week"], ["/workouts", "Sessions & results"]])("%s lights %s in the side bar", (path, name) => {
   wide = true;
   open(path);
   const lit = within(screen.getByRole("navigation", { name: "Coach" })).getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page");

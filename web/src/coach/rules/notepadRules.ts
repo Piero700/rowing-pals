@@ -51,6 +51,8 @@ export interface NotepadScore {
   source: "typed" | "scanned";
   /** A test's 500m splits, when they were scanned off the monitor (NP3). */
   splits500Ms: number[] | null;
+  /** The coach who last put it in; missing where it isn't read. */
+  updatedBy?: string | null;
 }
 
 /** A set workout's page: the blocks, its Notes and the order the coach put the rowers in. */
@@ -61,6 +63,8 @@ export interface CoachNotepad {
   notes: string;
   /** Rowers in erg order; anyone not listed follows, by name. */
   rowerOrder: string[];
+  /** The coach who last changed the page; missing where it isn't read. */
+  updatedBy?: string | null;
 }
 
 export const newId = (): string =>
@@ -168,7 +172,7 @@ export function rowerCards(all: readonly CoachNotedScores[], today: string, sinc
 
 // MARK: - Many pieces (NP3)
 
-/** More reps than this and the Scores block shows Summary | Every piece. */
+/** More reps than this and the table adds each rower's best piece and fade. */
 export const summaryRepThreshold = 4;
 /** Slower by this much at the end and the fade shows in red. */
 export const fadeWarningMs = 1500;
@@ -258,14 +262,34 @@ export type Cell =
   | { kind: "noted"; splitMs: number }
   | { kind: "satOut" };
 
-/** What a box shows: a coach's score wins over the rower's own post, on the notepad only. */
+/** What a box shows on the web: the rower's own post wins over anything a coach typed (decision 130). The iPhone's notepad
+ *  still shows the coach's. */
 export function cell(noted: NotepadScore | null | undefined, postedSplitMs: number | null | undefined): Cell {
-  if (noted) {
-    if (noted.satOut) return { kind: "satOut" };
-    if (noted.splitMs !== null) return { kind: "noted", splitMs: noted.splitMs };
-  }
   if (postedSplitMs !== null && postedSplitMs !== undefined) return { kind: "posted", splitMs: postedSplitMs };
+  if (noted?.satOut) return { kind: "satOut" };
+  if (noted && noted.splitMs !== null) return { kind: "noted", splitMs: noted.splitMs };
   return { kind: "empty" };
+}
+
+/** How far a rower is with a session, from their posts and what a coach typed together. */
+export type RowStatus =
+  | { kind: "done" }
+  | { kind: "partly"; completed: number; total: number }
+  | { kind: "satOut" }
+  | { kind: "notYet" }
+  | { kind: "absent" };
+
+/** A rower's status from their boxes. `hasPost`: they have a post for it, which is the whole session when it has no pieces.
+ *  `isOver`: its day has gone, so nothing in is absent. */
+export function rowStatus(cells: readonly Cell[], hasPieces: boolean, hasPost: boolean, isOver: boolean): RowStatus {
+  const total = cells.length;
+  const completed = cells.filter((c) => c.kind === "posted" || c.kind === "noted").length;
+  const out = cells.filter((c) => c.kind === "satOut").length;
+  if (!hasPieces && hasPost) return { kind: "done" };
+  if (total > 0 && out === total) return { kind: "satOut" };
+  if (completed > 0 && completed + out === total) return { kind: "done" };
+  if (completed > 0 || out > 0 || hasPost) return { kind: "partly", completed, total };
+  return { kind: isOver ? "absent" : "notYet" };
 }
 
 /** One rower's rep, as Next walks the page. */
@@ -276,14 +300,15 @@ export interface Spot {
 
 export const spotKey = (spot: Spot): string => `${spot.rowerId}#${spot.rep}`;
 
-/** Where Next goes after `spot`: down to the next rower on the same rep, skipping anyone sat out on it; after the last, the
- *  first empty box of the next rep that has one. Null when the page is full. */
+/** Where Next goes after `spot`: down to the next rower on the same rep, skipping anyone sat out on it or whose own post has it;
+ *  after the last, the first empty box of the next rep that has one. Null when the page is full. */
 export function next(spot: Spot, order: readonly string[], repCount: number, cellAt: (spot: Spot) => Cell): Spot | null {
   const position = order.indexOf(spot.rowerId);
   if (position >= 0) {
     for (const rower of order.slice(position + 1)) {
       const candidate = { rowerId: rower, rep: spot.rep };
-      if (cellAt(candidate).kind !== "satOut") return candidate;
+      const { kind } = cellAt(candidate);
+      if (kind !== "satOut" && kind !== "posted") return candidate;
     }
   }
   if (spot.rep + 1 >= repCount) return null;

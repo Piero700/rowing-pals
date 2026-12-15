@@ -11,6 +11,8 @@ export interface SharePicture {
   heading: string;
   subheading: string;
   rows: ShareCardRow[];
+  /** false leaves out the line asking rowers to answer, and its link. */
+  signUp?: boolean;
 }
 
 /** The box both Share week and Share workout use: a preview of the picture, then Share (where the browser shares files),
@@ -47,7 +49,7 @@ export function SharePictureDialog({
     setBusy(true);
     setNotice(null);
     try {
-      await sharePicture(png, link, how, filename);
+      await sharePicture(png, picture?.signUp === false ? "" : link, how, filename);
       if (how === "copy") {
         setNotice({ text: "Picture copied.", error: false });
         announce("Picture copied.");
@@ -79,7 +81,7 @@ export function SharePictureDialog({
         {picture && (
           <>
             <div className="share-preview">
-              <ShareWeekCard ref={svg} heading={picture.heading} subheading={picture.subheading} rows={picture.rows} />
+              <ShareWeekCard ref={svg} heading={picture.heading} subheading={picture.subheading} rows={picture.rows} signUp={picture.signUp} />
             </div>
             <div className="share-buttons">
               {shareLeads && share}
@@ -88,7 +90,7 @@ export function SharePictureDialog({
               <button type="button" className="pe-dialog-button" disabled={!png || busy} onClick={() => run("download")}>Download picture</button>
             </div>
             {!shareLeads && canCopy && <p className="cal-note">Paste it into your WhatsApp group.</p>}
-            <p className="cal-note">Rowers answer at <a href={link} target="_blank" rel="noopener noreferrer">{link.replace(/^https?:\/\//, "")}</a></p>
+            {picture.signUp !== false && <p className="cal-note">Rowers answer at <a href={link} target="_blank" rel="noopener noreferrer">{link.replace(/^https?:\/\//, "")}</a></p>}
           </>
         )}
         {notice && <p className={notice.error ? "cal-error" : "cal-note"} role={notice.error ? "alert" : undefined}>{notice.text}</p>}

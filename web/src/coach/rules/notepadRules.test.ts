@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { entryFrom, millisecondsFromEntry } from "../../rules/durationEntry";
 import type { WorkoutPiece } from "./calendarTypes";
 import {
-  addingColumn, addingRow, canAddBlock, cell, decodeBlock, encodeBlock, entry, fadeText, fadeWindow, grouped, maxBlocks,
+  addingColumn, addingRow, canAddBlock, cell, rowStatus, decodeBlock, encodeBlock, entry, fadeText, fadeWindow, grouped, maxBlocks,
   maxTableColumns, maxTableRows, metresAt, modes, moved, newTable, newText, next, ordered, piecesOf, rate, reps, shortName,
   splitLabels, summary, timeAt, type Cell, type NotepadBlock, type NotepadScore,
 } from "./notepadRules";
@@ -39,11 +39,26 @@ describe("NotepadRules: columns", () => {
 });
 
 describe("NotepadRules: boxes", () => {
-  it("theCoachsScoreWinsOverThePostOnTheNotepad", () => {
-    expect(cell(score(a, 0, 103_000), 104_000)).toEqual(noted(103_000));
+  it("aPostWinsOverWhatACoachTyped", () => {
+    expect(cell(score(a, 0, 103_000), 104_000)).toEqual({ kind: "posted", splitMs: 104_000 });
+    expect(cell(score(a, 0, null, true), 104_000)).toEqual({ kind: "posted", splitMs: 104_000 });
+    expect(cell(score(a, 0, 103_000), null)).toEqual(noted(103_000));
+    expect(cell(score(a, 0, null, true), null)).toEqual(satOut);
     expect(cell(null, 104_000)).toEqual({ kind: "posted", splitMs: 104_000 });
     expect(cell(null, null)).toEqual(empty);
-    expect(cell(score(a, 0, null, true), 104_000)).toEqual(satOut);
+  });
+  it("aRowersStatusCountsPostsAndTypedScoresTogether", () => {
+    const posted: Cell = { kind: "posted", splitMs: 104_000 };
+    expect(rowStatus([posted, noted(103_000)], true, true, true)).toEqual({ kind: "done" });
+    // Sitting one out after rowing the rest is still done; sitting them all out isn't.
+    expect(rowStatus([posted, satOut], true, true, true)).toEqual({ kind: "done" });
+    expect(rowStatus([satOut, satOut], true, false, true)).toEqual({ kind: "satOut" });
+    expect(rowStatus([noted(103_000), empty, empty], true, false, false)).toEqual({ kind: "partly", completed: 1, total: 3 });
+    expect(rowStatus([empty, empty], true, false, false)).toEqual({ kind: "notYet" });
+    expect(rowStatus([empty, empty], true, false, true)).toEqual({ kind: "absent" });
+    // A post too short for any piece isn't absent, and a session with no pieces is done by any post.
+    expect(rowStatus([empty, empty], true, true, true)).toEqual({ kind: "partly", completed: 0, total: 2 });
+    expect(rowStatus([empty], false, true, true)).toEqual({ kind: "done" });
   });
 });
 
@@ -56,8 +71,12 @@ describe("NotepadRules: Next", () => {
   });
   it("nextStillStopsOnAFilledBoxOnTheSamePiece", () => {
     // Walking the line, the coach may want to correct a number already there.
-    const at = (s: { rowerId: string }): Cell => (s.rowerId === b ? { kind: "posted", splitMs: 104_000 } : empty);
+    const at = (s: { rowerId: string }): Cell => (s.rowerId === b ? noted(104_000) : empty);
     expect(next({ rowerId: a, rep: 0 }, [a, b], 2, at)).toEqual({ rowerId: b, rep: 0 });
+  });
+  it("nextSkipsAnyoneWhosePostHasThePiece", () => {
+    const at = (s: { rowerId: string }): Cell => (s.rowerId === b ? { kind: "posted", splitMs: 104_000 } : empty);
+    expect(next({ rowerId: a, rep: 0 }, [a, b, c], 2, at)).toEqual({ rowerId: c, rep: 0 });
   });
   it("afterTheLastErgNextGoesToTheFirstEmptyBoxOfTheNextPiece", () => {
     const filled = new Set([a, b]);

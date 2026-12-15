@@ -1,22 +1,26 @@
-// Port of CoachWorkoutsView and WorkoutsViewModel (decisions 39, 52, 60, 67): the workouts the club's coaches have set,
-// Today, Upcoming and Past, each with how many of its rowers have done it. Open notepad sits on today's, Notebook beside
-// Past. Each opens its own page (decision 130). The editor sits beside the list on a laptop, and takes over a narrow window.
+// Sessions & results (decision 130): the club's erg and gym sessions, Coming up and Past, with the squad's average, how far
+// off target it was and who noted it. Choosing a rower shows their own numbers, which is what the Notebook was for. Each
+// opens its own page. The erg session editor sits beside the list on a laptop, and takes over a narrow window.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
-import { Link, matchPath, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { getSupabase } from "../../lib/supabase";
+import { useMemo, useState, type ReactNode } from "react";
+import { Link, matchPath, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { links } from "../calendar/calendarLinks";
+import { useNeedsYou } from "../needs/NeedsYouContext";
+import type { PredictionRunner } from "../predictions/usePredictions";
 import { parseDay } from "../rules/calendarRules";
-import { loadMembers, loadSquads } from "../calendar/calendarService";
-import { SeriesChoice } from "../calendar/SeriesChoice";
-import { audienceText, section, statuses } from "../rules/workoutRules";
+import * as nb from "../rules/notebookRules";
+import { splitTenthsText } from "../rules/workoutRules";
 import { SplitView } from "../shell/SplitView";
 import { Breadcrumb } from "../shared/Breadcrumb";
+import { FilterChip } from "../shared/CoachFilterBar";
+import { LoadError } from "../shared/LoadError";
 import { useToday } from "../shared/useToday";
 import { LandSessionEditor } from "./LandSessionEditor";
-import { WorkoutCard, type WorkoutItem } from "./WorkoutCard";
-import { clubWorkouts, deleteWorkout, linkedSessions, workoutAudiences } from "./workoutService";
+import { tone } from "./ResultsTable";
+import { rowerLines, sessionRows } from "./sessionList";
+import { SessionTable } from "./SessionTable";
+import { useSessionList } from "./useSessionList";
+import { useTargets } from "./useTargets";
 
 type Open = { kind: "none" } | { kind: "new" } | { kind: "edit"; id: string } | { kind: "session"; id: string };
 
@@ -29,123 +33,86 @@ function openFor(pathname: string): Open | null {
   return results ? { kind: "session", id: results.params.id! } : null;
 }
 
-interface Sections {
-  today: WorkoutItem[];
-  upcoming: WorkoutItem[];
-  past: WorkoutItem[];
-}
+/** How many past sessions show at first, and each Show more adds. */
+const PAGE = 50;
 
-const whenKey = (i: WorkoutItem) => `${i.workout.workoutDate} ${i.workout.startTime ?? ""}`;
-
-const message = (e: unknown) => (e instanceof Error ? e.message : "");
-
-export function WorkoutsPage({ clubId, client, now }: { clubId: string; client?: SupabaseClient; now?: Date }) {
+export function WorkoutsPage({ clubId, client, now, runner }: { clubId: string; client?: SupabaseClient; now?: Date; runner?: PredictionRunner }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const [query, setQuery] = useSearchParams();
   const open = openFor(location.pathname);
+  const today = useToday(now);
+  // Read again when the open page changes: an erg session may have been set, edited or deleted.
+  const { data, error, retry } = useSessionList(clubId, { client, now, version: location.pathname });
+  const targets = useTargets(clubId, today, { client, runner });
+  const { team } = useNeedsYou();
+  const [shown, setShown] = useState(PAGE);
 
-  const [data, setData] = useState<Sections | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [reloads, setReloads] = useState(0);
-  const [asking, setAsking] = useState<WorkoutItem | null>(null);
-  const [busy, setBusy] = useState(false);
+  // An address naming a squad or rower that is gone reads as everyone.
+  const squadId = data?.squads.find((s) => s.id === query.get("squad"))?.id ?? null;
+  const rower = data?.rowers.find((r) => r.id === query.get("rower")) ?? null;
+  const rowerId = rower?.id ?? null;
+  const { target } = targets;
+  const rows = useMemo(() => data && sessionRows(data, { squadId, rowerId, target }), [data, squadId, rowerId, target]);
+  const summary = useMemo(() => (rowerId === null ? null : nb.summary(rowerLines(data, rowerId, target))), [data, rowerId, target]);
 
-  const todayText = useToday(now);
-
-  // Only the latest load applies; the page keeps what it shows while a newer one is on its way.
-  useEffect(() => {
-    let current = true;
-    (async () => {
-      try {
-        const db = client ?? getSupabase();
-        const workouts = await clubWorkouts(db, clubId);
-        const ids = workouts.map((w) => w.id);
-        const [audiences, sessions, squads, members] = await Promise.all([
-          workoutAudiences(db, ids), linkedSessions(db, ids), loadSquads(db, clubId), loadMembers(db, clubId),
-        ]);
-        if (!current) return;
-        const squadNames = Object.fromEntries(squads.map((s) => [s.id, s.name]));
-        const names = Object.fromEntries(members.map((m) => [m.id, m.displayName]));
-        const today = todayText;
-        const items = workouts.map((workout): WorkoutItem => {
-          const audience = audiences.get(workout.id) ?? new Set<string>();
-          const marks = statuses(workout, audience, sessions, today);
-          return {
-            workout, audienceText: audienceText(workout, squadNames, names),
-            done: [...marks.values()].filter((s) => s.kind === "done").length, total: audience.size,
-          };
-        });
-        const inSection = (name: "today" | "upcoming" | "past") => items.filter((i) => section(i.workout, today) === name);
-        setData({
-          today: inSection("today").sort((a, b) => (a.workout.startTime ?? "").localeCompare(b.workout.startTime ?? "")),
-          upcoming: inSection("upcoming").sort((a, b) => whenKey(a).localeCompare(whenKey(b))),
-          past: inSection("past").sort((a, b) => whenKey(b).localeCompare(whenKey(a))),
-        });
-        setError(null);
-      } catch (e) {
-        if (current) setError(`Couldn’t load erg sessions. ${message(e)}`.trim());
-      }
-    })();
-    return () => {
-      current = false;
-    };
-    // The list reads again when the open page changes (a workout set, edited or deleted), and when it says so.
-  }, [clubId, client, todayText, location.pathname, reloads]);
-
-  const onChanged = useMemo(() => () => setReloads((n) => n + 1), []);
   if (open === null) return <Navigate to={links.workouts} replace />;
   // An erg session's old address.
   if (open.kind === "session") return <Navigate to={links.workout(open.id)} replace />;
 
-  const all = data ? [...data.today, ...data.upcoming, ...data.past] : [];
   const openId = open.kind === "edit" ? open.id : null;
-
-  async function remove(item: WorkoutItem) {
-    setAsking(null);
-    setBusy(true);
-    try {
-      await deleteWorkout(client ?? getSupabase(), item.workout.id);
-      if (openId === item.workout.id) navigate(links.workouts);
-      onChanged();
-      setError(null);
-    } catch (e) {
-      setError(`Couldn’t delete the erg session. ${message(e)}`.trim());
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const card = (item: WorkoutItem, isToday: boolean) => (
-    <WorkoutCard key={item.workout.id} item={item} isToday={isToday} selected={openId === item.workout.id} disabled={busy}
-      onDelete={() => setAsking(item)} />
-  );
+  const names = new Map(data?.rowers.map((r) => [r.id, r.name]));
+  const coachName = (id: string) => (id === team.myId ? "You" : team.people.get(id) ?? names.get(id) ?? "A coach");
+  const pick = (name: "squad" | "rower", id: string) => {
+    setShown(PAGE);
+    setQuery((q) => {
+      const next = new URLSearchParams(q);
+      if (id === "all") next.delete(name);
+      else next.set(name, id);
+      return next;
+    });
+  };
+  const all = { id: "all", name: "All" };
+  const table = { rowerName: rower?.name ?? null, coachName, selectedId: openId };
+  const filtered = squadId !== null || rowerId !== null;
 
   const list: ReactNode = (
-    <div className="wk-list">
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {data === null && !error && <p className="form-notice" aria-busy="true">Loading…</p>}
-      {data === null && error && <button type="button" className="cal-pill-button" onClick={onChanged}>Try again</button>}
-      {data && all.length === 0 && (
-        <p className="form-notice">No erg sessions yet. Press New erg session to set one: the rowers it’s for see it in their week.</p>
+    <div className="wk-list sl-list">
+      {error !== null && <LoadError what={data ? "the latest sessions" : "sessions"} detail={error} onRetry={retry} />}
+      {!data && error === null && <p className="form-notice" aria-busy="true">Loading…</p>}
+      {data && (
+        <div className="cf-bar">
+          <FilterChip label="Squad" value={squadId ?? "all"} options={[all, ...data.squads]} onPick={(id) => pick("squad", id)} />
+          <FilterChip label="Rower" value={rowerId ?? "all"} options={[all, ...data.rowers]} onPick={(id) => pick("rower", id)} />
+        </div>
       )}
-      {data && data.today.length > 0 && (
+      {targets.error && data && (
+        <div className="pe-retry">
+          <p className="form-error" role="alert">{targets.error}</p>
+          <button type="button" className="cal-pill-button" onClick={targets.retry}>Try again</button>
+        </div>
+      )}
+      {rower && summary && (
+        <div className="rs-stats" role="group" aria-label={`${rower.name}’s sessions`}>
+          <Stat value={`${summary.done} of ${summary.of}`} label="past erg sessions" />
+          <Stat value={targets.pending ? "…" : summary.averageDelta === null ? "–" : nb.deltaText(summary.averageDelta)} label="average vs target" className={tone(summary.averageDelta)} />
+          <Stat value={summary.fastestMs === null ? "–" : splitTenthsText(summary.fastestMs)} label="fastest piece" />
+        </div>
+      )}
+      {rows && rows.coming.length === 0 && rows.past.length === 0 && (
+        <p className="form-notice">{filtered ? "No erg or gym sessions for that choice." : "No erg or gym sessions yet. Press New erg session to set one: the rowers it’s for see it in their week."}</p>
+      )}
+      {rows && rows.coming.length > 0 && (
         <>
-          <div className="bt-section"><h2 className="pe-heading">Today</h2></div>
-          {data.today.map((i) => card(i, true))}
+          <div className="bt-section"><h2 className="pe-heading">Coming up</h2></div>
+          <SessionTable label="Coming up" rows={rows.coming} {...table} />
         </>
       )}
-      {data && data.upcoming.length > 0 && (
+      {rows && rows.past.length > 0 && (
         <>
-          <div className="bt-section"><h2 className="pe-heading">Upcoming</h2></div>
-          {data.upcoming.map((i) => card(i, false))}
-        </>
-      )}
-      {data && data.past.length > 0 && (
-        <>
-          <div className="bt-section">
-            <h2 className="pe-heading">Past</h2>
-          </div>
-          {data.past.map((i) => card(i, false))}
+          <div className="bt-section"><h2 className="pe-heading">Past</h2></div>
+          <SessionTable label="Past" rows={rows.past.slice(0, shown)} {...table} />
+          {rows.past.length > shown && <button type="button" className="cal-pill-button sl-more" onClick={() => setShown(shown + PAGE)}>Show more</button>}
         </>
       )}
     </div>
@@ -162,16 +129,19 @@ export function WorkoutsPage({ clubId, client, now }: { clubId: string; client?:
     <section className="coach-page wk-page">
       <div className="bt-head-row">
         <h1>Sessions &amp; results</h1>
-        <Breadcrumb context={all.find((i) => i.workout.id === openId)?.workout.title} />
-        <Link className="cal-head-button" to={links.notebook}>Notebook</Link>
-        <Link className="cal-pill-button d-primary" to={links.newWorkout(parseDay(todayText) ?? new Date())}>New erg session</Link>
+        <Breadcrumb context={data?.ergs.find((e) => e.source.workout.id === openId)?.source.workout.title ?? rower?.name} />
+        <Link className="cal-pill-button d-primary" to={links.newWorkout(parseDay(today) ?? new Date())}>New erg session</Link>
       </div>
-      {asking && (
-        <SeriesChoice title={`Delete ${asking.workout.title}?`} message="It disappears for everyone it was set for. Posts already linked to it stay, unlinked."
-          choices={[{ label: "Delete", destructive: true, onChoose: () => void remove(asking) }]}
-          dismissLabel="Cancel" onDismiss={() => setAsking(null)} />
-      )}
       {detail === null ? list : <SplitView list={list} detail={detail} onBack={() => navigate(links.workouts)} />}
     </section>
+  );
+}
+
+function Stat({ value, label, className = "" }: { value: string; label: string; className?: string }) {
+  return (
+    <div className="rs-stat">
+      <span className={`rs-stat-value num ${className}`}>{value}</span>
+      <span className="rs-stat-label">{label}</span>
+    </div>
   );
 }

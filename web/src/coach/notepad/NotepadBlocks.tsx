@@ -1,5 +1,5 @@
-// The blocks a coach adds to the notepad (NotepadTextBlockView, NotepadTableBlockView, NotepadNotesSection; decision 96): a
-// text box, a table with a name, headings and rows (+ Row, + Column up to five, ✕ to take it off), and Notes, always last.
+// The blocks a coach adds under the results (NotepadTextBlockView, NotepadTableBlockView; decision 96): a
+// text box, a table with a name, headings and rows (+ Row, + Column up to five, ✕ to take it off).
 import * as rules from "../rules/notepadRules";
 import type { NotepadBlock } from "../rules/notepadRules";
 
@@ -53,18 +53,5 @@ export function TableBlock({ block, onChange, onRemove }: { block: NotepadBlock;
         <button type="button" className="cal-text-button" disabled={headings.length >= rules.maxTableColumns} onClick={() => onChange(rules.addingColumn(block))}>+ Column</button>
       </div>
     </div>
-  );
-}
-
-export function NotesSection({ notes, onChange }: { notes: string; onChange: (text: string) => void }) {
-  return (
-    <section className="np-notes" aria-labelledby="np-notes-heading">
-      <h2 id="np-notes-heading" className="pe-heading">Notes</h2>
-      <textarea
-        className="np-textarea np-block" aria-labelledby="np-notes-heading" placeholder="Anything else from today…" rows={5}
-        value={notes} onChange={(e) => onChange(rules.clipped(e.target.value, rules.maxNotesLength))}
-      />
-      <p className="np-meta">Only your club’s coaches see this page. None of it counts towards anyone’s volume, pieces or PBs.</p>
-    </section>
   );
 }
