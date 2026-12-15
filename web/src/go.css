@@ -1,11 +1,11 @@
 /*
- * The rower web page's New version (decision 127): the coach app's dense look at phone sizes, and the coach app's own
+ * The rower web page's look (decisions 127, 128): the coach app's dense look at phone sizes, and the coach app's own
  * sizes from 1024 px up. Colours, font and type come from dense-tokens.css, shared with the coach app; this file holds
- * only /go's sizes and layout. Every rule sits under .go-v2 (set on <html>), so the Old version is untouched.
+ * only /go's sizes and layout. Every rule sits under .go, the class on this page's <html>.
  */
 
 /* ---- Sizes: phone first ---- */
-.go-v2 {
+.go {
   --d-text: 15px;
   --d-text-small: 13px;
   --g-title: 17px;
@@ -44,7 +44,7 @@
 
 /* ---- Sizes: laptop, the coach app's dense values ---- */
 @media (min-width: 1024px) {
-  .go-v2 {
+  .go {
     --d-text: 13px;
     --d-text-small: 12px;
     --g-title: 14px;
@@ -59,12 +59,12 @@
 }
 
 /* ---- Page and header row ---- */
-.go-v2 .form-page {
+.go .form-page {
   padding: 0 var(--d-gap-4) var(--d-gap-6);
 }
 
-.go-v2 .go-header,
-.go-v2 .form-page > h1 {
+.go .go-header,
+.go .form-page > h1 {
   display: flex;
   align-items: center;
   min-height: var(--g-header);
@@ -72,11 +72,11 @@
   border-bottom: var(--g-hair) solid var(--d-sep);
 }
 
-.go-v2 .go-header {
+.go .go-header {
   gap: var(--d-gap-2);
 }
 
-.go-v2 h1 {
+.go h1 {
   color: var(--d-ink);
   font-size: var(--g-title);
   font-weight: 600;
@@ -84,7 +84,7 @@
 }
 
 /* On a phone the chips and rows below already say it, and the header needs the room. */
-.go-v2 .go-crumb {
+.go .go-crumb {
   display: none;
   min-width: 0;
   overflow: hidden;
@@ -93,23 +93,23 @@
   white-space: nowrap;
 }
 
-.go-v2 .go-header-grow {
+.go .go-header-grow {
   flex: 1;
 }
 
 /* The last link's text, not its padding, lines up with the cards' edge. */
-.go-v2 .go-header .go-quiet:last-child {
+.go .go-header .go-quiet:last-child {
   margin-right: calc(-1 * var(--d-gap-2));
 }
 
 @media (min-width: 1024px) {
-  .go-v2 .go-crumb {
+  .go .go-crumb {
     display: block;
   }
 }
 
 /* ---- Buttons: one filled main action, everything else quiet ---- */
-.go-v2 .form-button {
+.go .form-button {
   min-height: var(--g-btn);
   border-radius: var(--g-radius-btn);
   background: var(--d-brand);
@@ -119,13 +119,13 @@
   cursor: pointer;
 }
 
-.go-v2 .form-button:disabled {
+.go .form-button:disabled {
   opacity: var(--g-disabled);
   cursor: default;
 }
 
-.go-v2 .form-link,
-.go-v2 .go-quiet {
+.go .form-link,
+.go .go-quiet {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -144,84 +144,84 @@
   cursor: pointer;
 }
 
-.go-v2 .form-link {
+.go .form-link {
   display: flex;
   width: 100%;
   margin: var(--d-gap-2) 0 0;
 }
 
-.go-v2 .form-link-destructive {
+.go .form-link-destructive {
   color: var(--d-error);
 }
 
-.go-v2 .form-link:disabled {
+.go .form-link:disabled {
   opacity: var(--g-disabled);
   cursor: default;
 }
 
 /* ---- Cards, rows and fields ---- */
-.go-v2 .grouped-row,
-.go-v2 .setup-field {
+.go .grouped-row,
+.go .setup-field {
   padding: 0 var(--d-gap-3);
 }
 
-.go-v2 .grouped-row + .grouped-row,
-.go-v2 .grouped-button + .grouped-button,
-.go-v2 .week-row + .week-row {
+.go .grouped-row + .grouped-row,
+.go .grouped-button + .grouped-button,
+.go .week-row + .week-row {
   border-top: var(--g-hair) solid var(--d-sep);
 }
 
-.go-v2 .grouped-button {
+.go .grouped-button {
   cursor: pointer;
 }
 
-.go-v2 .grouped-button:disabled {
+.go .grouped-button:disabled {
   opacity: var(--g-disabled);
   cursor: default;
 }
 
-.go-v2 .grouped-input,
-.go-v2 .grouped-field,
-.go-v2 .week-sheet-input {
+.go .grouped-input,
+.go .grouped-field,
+.go .week-sheet-input {
   font-size: var(--g-input);
 }
 
-.go-v2 .grouped-input,
-.go-v2 .grouped-field {
+.go .grouped-input,
+.go .grouped-field {
   padding: 0;
 }
 
-.go-v2 .grouped-row:focus-within,
-.go-v2 .setup-field:focus-within {
+.go .grouped-row:focus-within,
+.go .setup-field:focus-within {
   background: var(--d-hover);
 }
 
-.go-v2 .form-gap {
+.go .form-gap {
   height: var(--d-gap-4);
 }
 
-.go-v2 .form-notice,
-.go-v2 .form-error,
-.go-v2 .form-legal {
+.go .form-notice,
+.go .form-error,
+.go .form-legal {
   margin: var(--d-gap-1) var(--d-gap-1) 0;
   line-height: 1.4;
 }
 
 /* A tick box's whole line answers a tap. */
-.go-v2 .form-notice label {
+.go .form-notice label {
   display: block;
   padding: calc((var(--g-hit) - 1.4em) / 2) 0;
   cursor: pointer;
 }
 
 /* ---- Your week: chips, day cards, rows ---- */
-.go-v2 .week-tabs {
+.go .week-tabs {
   gap: var(--d-gap-2);
   margin: 0;
 }
 
-.go-v2 .week-tab,
-.go-v2 .week-pill {
+.go .week-tab,
+.go .week-pill {
   position: relative;
   flex: 0 0 auto;
   min-width: var(--g-hit);
@@ -237,105 +237,105 @@
 }
 
 /* The chip looks small; the area that answers a tap is the full target size (its border included). */
-.go-v2 .week-tab::after,
-.go-v2 .week-pill::after {
+.go .week-tab::after,
+.go .week-pill::after {
   position: absolute;
   inset: calc((var(--g-chip) - var(--g-hit)) / 2 - var(--g-hair)) 0;
   content: "";
 }
 
-.go-v2 .week-tab-on {
+.go .week-tab-on {
   background: var(--d-raised);
   color: var(--d-ink);
 }
 
-.go-v2 .week-pill-on {
+.go .week-pill-on {
   border-color: var(--d-brand);
   background: var(--d-raised);
   color: var(--d-brand);
 }
 
-.go-v2 .week-pill-off {
+.go .week-pill-off {
   border-color: var(--d-error);
   background: transparent;
   color: var(--d-error);
 }
 
 /* The reason sheet's Save is the one filled button on Your week. */
-.go-v2 .week-sheet .week-pill-on {
+.go .week-sheet .week-pill-on {
   background: var(--d-brand);
   color: var(--d-ground);
 }
 
-.go-v2 .week-pill:disabled {
+.go .week-pill:disabled {
   opacity: var(--g-disabled);
   cursor: default;
 }
 
-.go-v2 .week-day-heading {
+.go .week-day-heading {
   margin: var(--d-gap-5) var(--d-gap-1) var(--d-gap-2);
   color: var(--d-sec);
   font-size: var(--d-text-small);
   font-weight: 600;
 }
 
-.go-v2 .week-row {
+.go .week-row {
   padding: var(--d-gap-2) var(--d-gap-3);
 }
 
-.go-v2 .week-row-head {
+.go .week-row-head {
   gap: var(--d-gap-3);
   min-height: 0;
   padding: var(--d-gap-1) 0;
 }
 
-.go-v2 .week-time {
+.go .week-time {
   color: var(--d-sec);
 }
 
-.go-v2 .week-times {
+.go .week-times {
   gap: var(--d-gap-1);
 }
 
-.go-v2 .week-title {
+.go .week-title {
   gap: var(--d-gap-1);
   font-weight: 500;
 }
 
-.go-v2 .week-sub {
+.go .week-sub {
   font-weight: 400;
 }
 
-.go-v2 .week-actions {
+.go .week-actions {
   gap: var(--d-gap-3) var(--d-gap-2);
   padding: var(--d-gap-2) 0;
 }
 
-.go-v2 .week-chip {
+.go .week-chip {
   border-color: var(--d-edge);
   border-radius: var(--g-radius-btn);
   color: var(--d-sec);
 }
 
-.go-v2 .week-sheet-input {
+.go .week-sheet-input {
   border-radius: var(--g-radius-btn);
   background: var(--d-well);
 }
 
 /* ---- Hover (a mouse only) and keyboard focus ---- */
 @media (hover: hover) {
-  .go-v2 .form-link:not(:disabled):hover,
-  .go-v2 .go-quiet:hover,
-  .go-v2 .grouped-button:not(:disabled):hover,
-  .go-v2 .week-tab:not(.week-tab-on):hover,
-  .go-v2 .week-pill:not(.week-pill-on):not(:disabled):hover {
+  .go .form-link:not(:disabled):hover,
+  .go .go-quiet:hover,
+  .go .grouped-button:not(:disabled):hover,
+  .go .week-tab:not(.week-tab-on):hover,
+  .go .week-pill:not(.week-pill-on):not(:disabled):hover {
     background: var(--d-hover);
   }
 }
 
-.go-v2 button:focus-visible,
-.go-v2 a:focus-visible,
-.go-v2 .week-sheet-input:focus-visible {
+.go button:focus-visible,
+.go a:focus-visible,
+.go .week-sheet-input:focus-visible {
   outline: var(--g-ring) solid var(--d-brand);
   outline-offset: calc(-1 * var(--g-ring));
 }

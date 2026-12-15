@@ -4,7 +4,6 @@ import { messageFor } from "../auth/authService";
 import { GroupedCard } from "../components/GroupedCard";
 import { GroupedRow } from "../components/GroupedRow";
 import { getSupabase } from "../lib/supabase";
-import { useGoVersion } from "../version/GoVersion";
 import { deleteMyAccount } from "../setup/setupService";
 import { leaveClub, loadClubName, signOut } from "./accountService";
 
@@ -24,8 +23,6 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleted, setDeleted] = useState(false);
-  const { version, setVersion } = useGoVersion();
-  const isNew = version === "new";
 
   useEffect(() => {
     let live = true;
@@ -64,23 +61,14 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
   const club = clubName ?? "your club";
   return (
     <main className="form-page">
-      {isNew ? (
-        <header className="go-header">
-          <h1>Account</h1>
-          {username && <span className="go-crumb">/ @{username}</span>}
-          <span className="go-header-grow" />
-          <button className="go-quiet" type="button" onClick={onBack}>
-            Back to your week
-          </button>
-        </header>
-      ) : (
-        <>
-          <button className="form-link" type="button" onClick={onBack}>
-            Back to your week
-          </button>
-          <h1>Account</h1>
-        </>
-      )}
+      <header className="go-header">
+        <h1>Account</h1>
+        {username && <span className="go-crumb">/ @{username}</span>}
+        <span className="go-header-grow" />
+        <button className="go-quiet" type="button" onClick={onBack}>
+          Back to your week
+        </button>
+      </header>
       <GroupedCard>
         <GroupedRow label="Username">{username ? `@${username}` : ""}</GroupedRow>
         <GroupedRow label="Club">{clubName ?? ""}</GroupedRow>
@@ -132,19 +120,6 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
           </button>
         </div>
       )}
-      <div className="form-gap" />
-      <GroupedCard>
-        <button
-          className="grouped-button"
-          type="button"
-          role="switch"
-          aria-label="New version"
-          aria-checked={isNew}
-          onClick={() => setVersion(isNew ? "old" : "new")}
-        >
-          <GroupedRow label="New version">{isNew ? "New" : "Old"}</GroupedRow>
-        </button>
-      </GroupedCard>
     </main>
   );
 }

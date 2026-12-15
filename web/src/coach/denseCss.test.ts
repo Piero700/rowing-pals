@@ -108,7 +108,7 @@ describe("dense CSS guards", () => {
   it("sharedTokensAreOnlyTheTwoNewVersions", () => {
     const lists = selectorLists(sharedCss());
     expect(lists.length).toBe(2);
-    for (const list of lists) expect(splitSelectors(list)).toEqual([".coach-v2", ".go-v2"]);
+    for (const list of lists) expect(splitSelectors(list)).toEqual([".coach-v2", ".go"]);
   });
 
   it("goPageLoadsTheSharedLookButNotTheCoachLayout", () => {
@@ -128,7 +128,7 @@ describe("dense CSS guards", () => {
     // The same file the @font-face loads, so Vite gives both the one hashed URL.
     expect(sourceOf("../inter-latin.css")).toContain("inter-latin-wght-normal.woff2");
     expect(sourceOf("../../coach/public/assets/Inter-LICENSE.txt")).toContain("SIL Open Font License");
-    // /go serves the licence too, but does not preload the font: most rowers are on the Old version.
+    // /go serves the licence too.
     expect(sourceOf("../../public/assets/Inter-LICENSE.txt")).toContain("SIL Open Font License");
     expect(sourceOf("../../index.html")).not.toMatch(/inter/i);
   });

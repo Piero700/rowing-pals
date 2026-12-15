@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "../lib/supabase";
-import { useGoVersion } from "../version/GoVersion";
 import { isSessionExpired } from "../setup/sessionExpired";
 import { buildWeek, type EventAnswer, type PracticeAnswer, type WeekData } from "./buildWeek";
 import { DayCard } from "./DayCard";
@@ -83,7 +82,6 @@ export function WeekScreen({
     }
   };
 
-  const isNew = useGoVersion().version === "new";
   const onPractice = (id: string, answer: PracticeAnswer | null, reason?: string) =>
     run(id, () => respond(getSupabase(), id, answer, reason));
   const onEvent = (id: string, answer: EventAnswer | null, reason?: string) =>
@@ -92,39 +90,22 @@ export function WeekScreen({
 
   return (
     <main className="form-page">
-      {isNew ? (
-        <header className="go-header">
-          <h1>Your week</h1>
-          <span className="go-crumb">/ {which === "this" ? "This week" : "Next week"}</span>
-          <span className="go-header-grow" />
-          {isCoach && (
-            // A plain link, not a router link: /coach is a separate build of this site, so the browser loads it afresh.
-            <a className="go-quiet" href="/coach/">
-              Coach tools
-            </a>
-          )}
-          {onAccount && (
-            <button className="go-quiet" type="button" onClick={onAccount}>
-              Account
-            </button>
-          )}
-        </header>
-      ) : (
-        <>
-          {isCoach && (
-            // A plain link, not a router link: /coach is a separate build of this site, so the browser loads it afresh.
-            <a className="form-link coach-notice" href="/coach/">
-              Coach tools
-            </a>
-          )}
-          <h1>Your week</h1>
-          {onAccount && (
-            <button className="form-link" type="button" onClick={onAccount}>
-              Account
-            </button>
-          )}
-        </>
-      )}
+      <header className="go-header">
+        <h1>Your week</h1>
+        <span className="go-crumb">/ {which === "this" ? "This week" : "Next week"}</span>
+        <span className="go-header-grow" />
+        {isCoach && (
+          // A plain link, not a router link: /coach is a separate build of this site, so the browser loads it afresh.
+          <a className="go-quiet" href="/coach/">
+            Coach tools
+          </a>
+        )}
+        {onAccount && (
+          <button className="go-quiet" type="button" onClick={onAccount}>
+            Account
+          </button>
+        )}
+      </header>
       <div className="week-tabs" role="tablist">
         {(["this", "next"] as const).map((w) => (
           <button

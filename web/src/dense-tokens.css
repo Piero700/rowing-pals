@@ -1,11 +1,11 @@
 /*
  * The dense look's shared values: palette A (dark and light), the font, the type scale and the spacing scale.
- * Used by the coach web app's New version (.coach-v2) and the rower page's New version (.go-v2), so the two
- * always show the same greys and type. Sizes and palette B stay with each app (coach/coach-dense.css, go-dense.css).
+ * Used by the coach web app's New version (.coach-v2) and the rower page (.go), so the two
+ * always show the same greys and type. Sizes and palette B stay with each app (coach/coach-dense.css, go.css).
  */
 
 .coach-v2,
-.go-v2 {
+.go {
   --d-ground: #101114;
   --d-card: #16171b;
   --d-raised: #292c34;
@@ -36,7 +36,7 @@
 
 @media (prefers-color-scheme: light) {
   .coach-v2,
-  .go-v2 {
+  .go {
     --d-ground: #edf0f5;
     --d-card: #ffffff;
     --d-raised: #dce2ec;
