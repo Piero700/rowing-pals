@@ -95,6 +95,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Club overview page", () => {
+  test("pageHasOnePrimaryAction", async () => {
+    const { container } = open();
+    await card("Sessions planned and crewed").findByRole("link", { name: "2 practices" });
+    expect(container.querySelectorAll(".ny-head .d-primary").length).toBeLessThanOrEqual(1);
+  });
+
   test("showsFourCardsEachWithItsPeriodAndLinkedNumbers", async () => {
     open();
     const planned = card("Sessions planned and crewed");

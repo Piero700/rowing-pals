@@ -62,6 +62,15 @@ beforeEach(() => {
 });
 
 describe("Needs you (new version)", () => {
+  test("pageHasOnePrimaryAction", async () => {
+    const { container } = open();
+    await screen.findByText("Ben Carter");
+    const primaries = container.querySelectorAll(".ny-head .d-primary");
+    expect(primaries).toHaveLength(1);
+    expect(primaries[0]).toHaveTextContent("Add");
+    expect(container.querySelector(".ny-head .cal-head-button")).not.toHaveClass("d-primary"); // Share week stays quiet
+  });
+
   test("eachLineSaysWhenAndSince", async () => {
     open();
     await screen.findByText("Ben Carter");

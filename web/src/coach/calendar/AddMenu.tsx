@@ -19,7 +19,7 @@ const KINDS: { icon: CalIconName; title: string; detail: string; to: (day: Date)
 
 /** Add on a day of the coach's Calendar (CoachCalendarAdd; decisions 68, 116): a practice, a weights or mixed session, an announcement, a challenge, an erg event, a land
  * session, a water session, a race or regatta, or another event. Each leads to its editor. */
-export function AddMenu({ day }: { day: Date }) {
+export function AddMenu({ day, primary = false }: { day: Date; primary?: boolean }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -39,7 +39,7 @@ export function AddMenu({ day }: { day: Date }) {
 
   return (
     <div className="cal-add" ref={root}>
-      <button type="button" className="cal-pill-button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className={primary ? "cal-pill-button d-primary" : "cal-pill-button"} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <CalIcon name="plus" />
         Add
       </button>

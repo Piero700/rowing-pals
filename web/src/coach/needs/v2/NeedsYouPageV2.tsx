@@ -173,7 +173,7 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
           <CalIcon name="share" />
           Share week
         </Link>
-        <AddMenu day={today} />
+        <AddMenu day={today} primary />
       </header>
       <CoachFilterBar
         filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={team.squads.map((x) => ({ id: x.id, name: x.name }))}

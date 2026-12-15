@@ -45,6 +45,16 @@
   --d-menu-min: 160px;
   --d-menu-max: 240px;
   --d-chip-text-max: 200px;
+  --d-avatar: 24px;
+  --d-total-min: 140px;
+  --d-list-min: 480px;
+  --d-week-min: 260px;
+  --d-week-max: 320px;
+  --d-bar-w: 48px;
+  --d-bar-h: 4px;
+  --d-time-w: 40px;
+  --d-count-w: 24px;
+  --d-fact-min: 120px;
   --d-brand: var(--accent-brand);
 
   /* type */
@@ -783,4 +793,448 @@
 
 .coach-v2 .form-notice + .pe-segments {
   padding-top: 0;
+}
+
+/* ==== Needs you and Club overview (Task 5) ==== */
+
+/* ---- Header: the title with its date line beside it ---- */
+.coach-v2 .ny-head-text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--d-gap-2);
+  min-width: 0;
+}
+
+.coach-v2 .ny-head .cal-add {
+  display: flex;
+  align-items: center;
+}
+
+/* ---- Totals: a background step, the stat at 22 px ---- */
+.coach-v2 .ny-totals {
+  grid-template-columns: repeat(auto-fit, minmax(var(--d-total-min), 1fr));
+  gap: var(--d-gap-2);
+  margin-bottom: var(--d-gap-3);
+}
+
+.coach-v2 .ny-total {
+  gap: var(--d-hair);
+  min-height: 0;
+  padding: var(--d-gap-2) var(--d-gap-3);
+  border: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+  box-shadow: inset 0 0 0 var(--d-hair) transparent;
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .ny-total:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .ny-total-picked,
+.coach-v2 .ny-total-picked:hover {
+  border: 0;
+  background: var(--d-hover);
+  box-shadow: inset 0 0 0 var(--d-hair) var(--d-brand);
+}
+
+.coach-v2 .ny-total:focus-visible,
+.coach-v2 .ny-chip:focus-visible,
+.coach-v2 .ny-line-text:focus-visible,
+.coach-v2 .ny-fix:focus-visible,
+.coach-v2 .ny-tick:focus-visible {
+  outline: var(--d-hair) solid var(--d-ink);
+  outline-offset: var(--d-hair);
+}
+
+.coach-v2 .ny-total-label {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .ny-total-value {
+  font-size: var(--d-stat);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-v2 .ny-total-sub {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Body: the list, and next week's column ---- */
+.coach-v2 .ny-body {
+  gap: var(--d-gap-4);
+}
+
+.coach-v2 .ny-list {
+  flex: 999 1 var(--d-list-min);
+}
+
+.coach-v2 .ny-week {
+  flex: 1 1 var(--d-week-min);
+  min-width: var(--d-week-min);
+  max-width: var(--d-week-max);
+}
+
+/* ---- The "All 4 / Not answered 3" filter: small chip tabs ---- */
+.coach-v2 .ny-chips {
+  gap: var(--d-gap-1);
+  margin-bottom: var(--d-gap-2);
+}
+
+.coach-v2 .ny-chip {
+  min-height: var(--d-chip);
+  height: var(--d-chip);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-v2 .ny-chip:hover {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .ny-chip-on,
+.coach-v2 .ny-chip-on:hover {
+  background: var(--d-raised);
+  color: var(--d-ink);
+}
+
+/* ---- The list: one panel, 32 px lines under a hairline ---- */
+.coach-v2 .ny-card {
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-card);
+}
+
+.coach-v2 .ny-line + .ny-line {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .ny-line-main {
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+}
+
+.coach-v2 .ny-line-main:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .ny-avatar {
+  flex: 0 0 var(--d-avatar);
+  width: var(--d-avatar);
+  height: var(--d-avatar);
+  background: var(--d-raised);
+  font-size: var(--d-text-tiny);
+  font-weight: 600;
+}
+
+.coach-v2 .ny-line-text {
+  flex-flow: row wrap;
+  align-items: baseline;
+  column-gap: var(--d-gap-2);
+  min-height: var(--d-hit);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .ny-line-name {
+  gap: var(--d-gap-2);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .ny-line-name strong {
+  font-weight: 500;
+}
+
+.coach-v2 .ny-group {
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.coach-v2 .ny-line-why {
+  color: var(--d-sec);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .ny-line-context {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+/* Fix and Hide: quiet 26 px buttons */
+.coach-v2 .ny-fix {
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-ink);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .ny-fix:hover {
+  background: var(--d-raised);
+}
+
+.coach-v2 .ny-remind-all {
+  margin-bottom: var(--d-gap-2);
+}
+
+.coach-v2 .ny-tick,
+.coach-v2 .ny-tick-hide {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.coach-v2 .ny-tick:hover {
+  background: var(--d-raised);
+  color: var(--d-ink);
+}
+
+/* Assign row and expanded facts */
+.coach-v2 .ny-assign {
+  gap: var(--d-gap-2);
+  padding: 0 var(--d-gap-3) var(--d-gap-1) calc(var(--d-gap-3) + var(--d-avatar) + var(--d-gap-2));
+}
+
+.coach-v2 .ny-assigned {
+  color: var(--d-brand);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .ny-facts {
+  grid-template-columns: repeat(auto-fit, minmax(var(--d-fact-min), 1fr));
+  gap: var(--d-gap-1);
+  padding: 0 var(--d-gap-3) var(--d-gap-2) calc(var(--d-gap-3) + var(--d-avatar) + var(--d-gap-2));
+}
+
+.coach-v2 .ny-fact {
+  padding: var(--d-gap-1) var(--d-gap-2);
+  border-radius: var(--d-radius-seg);
+  background: var(--d-well);
+}
+
+.coach-v2 .ny-fact dt {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .ny-fact dd {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .ny-empty {
+  padding: var(--d-gap-5) var(--d-gap-3);
+  color: var(--d-faint);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .ny-done {
+  gap: var(--d-gap-2);
+  margin-top: var(--d-gap-2);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 :is(.ny-page, .ov-page) .cal-text-button {
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 :is(.ny-page, .ov-page) .cal-text-button:hover {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 :is(.ny-page, .ov-page) .cal-note {
+  margin: 0 0 var(--d-gap-2);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+/* ---- Next week: a column of day headings and 28 px practice rows ---- */
+.coach-v2 .ny-week-head {
+  padding: 0 var(--d-gap-1) var(--d-gap-1);
+}
+
+.coach-v2 .ny-label {
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.coach-v2 .ny-week-of {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .ny-day {
+  padding: var(--d-gap-1) var(--d-gap-3);
+}
+
+.coach-v2 .ny-day + .ny-day {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .ny-day-name {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+}
+
+.coach-v2 .ny-rest {
+  min-height: var(--d-side-row);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .ny-practice {
+  gap: var(--d-gap-2);
+  min-height: var(--d-side-row);
+}
+
+.coach-v2 .ny-practice-time {
+  flex: 0 0 var(--d-time-w);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-weight: 400;
+}
+
+.coach-v2 .ny-practice-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--d-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coach-v2 .ny-bar {
+  flex: 0 0 var(--d-bar-w);
+  height: var(--d-bar-h);
+  border-radius: var(--d-bar-h);
+  background: var(--d-raised);
+}
+
+.coach-v2 .ny-bar-fill {
+  height: var(--d-bar-h);
+}
+
+.coach-v2 .ny-count {
+  flex: 0 0 var(--d-count-w);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+/* ---- Club overview: four panels, 32 px rows under a hairline ---- */
+.coach-v2 .ov-grid {
+  gap: var(--d-gap-3);
+  margin-top: 0;
+}
+
+.coach-v2 .ov-card {
+  padding: var(--d-gap-2) var(--d-gap-3) var(--d-gap-1);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-card);
+}
+
+.coach-v2 .ov-title {
+  gap: var(--d-gap-2);
+  margin: 0 0 var(--d-gap-1);
+  font-size: var(--d-text);
+  font-weight: 600;
+}
+
+.coach-v2 .ov-period {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 400;
+}
+
+.coach-v2 .ov-rows li {
+  box-sizing: border-box;
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .ov-rows li + li {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .ov-rows + .ov-rows {
+  margin-top: var(--d-gap-1);
+  border-top: var(--d-hair) solid var(--d-edge);
+}
+
+.coach-v2 .ov-name {
+  color: var(--d-sec);
+}
+
+.coach-v2 .ov-num {
+  min-height: var(--d-hit);
+  min-width: var(--d-hit);
+  color: var(--d-brand);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.coach-v2 .ov-num:hover {
+  text-decoration: underline;
+}
+
+.coach-v2 .ov-num:focus-visible {
+  outline: var(--d-hair) solid var(--d-ink);
+  outline-offset: var(--d-hair);
+}
+
+.coach-v2 .ov-empty {
+  min-height: var(--d-row);
+  margin: 0;
+  color: var(--d-faint);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .ov-flagged {
+  box-sizing: border-box;
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  border-top: var(--d-hair) solid var(--d-sep);
+  color: var(--d-sec);
+  font-size: var(--d-text);
 }
