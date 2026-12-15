@@ -10,7 +10,7 @@ const sourceOf = (name: string) => fs.readFileSync(new URL(name, import.meta.url
 const css = sourceOf("./go.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
 vi.mock("./lib/supabase", () => ({ getSupabase: () => ({}) }));
-vi.mock("./account/accountService", () => ({ loadClubName: async () => "Test BC", leaveClub: vi.fn(), signOut: vi.fn() }));
+vi.mock("./account/accountService", () => ({ loadClubName: async () => "Test BC", loadIsCox: async () => false, leaveClub: vi.fn(), signOut: vi.fn() }));
 vi.mock("./week/weekService", () => ({
   load: async () => ({ from: new Date(), to: new Date(), practices: [], events: [], myAnswers: {}, myEventAnswers: {} }),
   respond: vi.fn(),

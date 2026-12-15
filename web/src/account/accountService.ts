@@ -15,6 +15,15 @@ export async function loadClubName(client: SupabaseClient): Promise<string | nul
   return (club.data.name as string | null) ?? null;
 }
 
+/** Whether the rower's side is Cox: they choose which boats their week shows (decision 131). */
+export async function loadIsCox(client: SupabaseClient): Promise<boolean> {
+  const { data: session } = await client.auth.getSession();
+  const id = session.session?.user.id;
+  if (!id) return false;
+  const { data, error } = await client.from("profiles").select("side").eq("id", id).single();
+  return !error && data.side === "cox";
+}
+
 export async function leaveClub(client: SupabaseClient): Promise<void> {
   const { error } = await client.rpc("leave_club");
   if (error) throw error;

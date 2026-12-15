@@ -27,6 +27,8 @@ final class PushNotificationService {
     var opensFeed = false
     /// A rank-change alert asks the rower app to show Rankings (decision 89).
     var opensRankings = false
+    /// Set by a tapped "Say which sessions you can make next week" (decision 131): the Calendar tab.
+    var opensCalendar = false
     /// Whether iOS lets this app show alerts — Settings explains when it doesn't.
     private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
 
@@ -128,6 +130,18 @@ final class PushNotificationService {
             // Last week's metres (decision 89): Rankings, in the rowing version.
             UserDefaults.standard.set(AppMode.rowing.rawValue, forKey: AppMode.storageKey)
             opensRankings = true
+            return
+        }
+        if kind == "availability_ask" {
+            // The weekly question (decision 131): the rower's Calendar, in the rowing version.
+            UserDefaults.standard.set(AppMode.rowing.rawValue, forKey: AppMode.storageKey)
+            opensCalendar = true
+            return
+        }
+        if kind == "workout_reminder" {
+            // Today's workout sits on the Feed (decisions 57, 131).
+            UserDefaults.standard.set(AppMode.rowing.rawValue, forKey: AppMode.storageKey)
+            opensFeed = true
             return
         }
         if kind == "announcement" {

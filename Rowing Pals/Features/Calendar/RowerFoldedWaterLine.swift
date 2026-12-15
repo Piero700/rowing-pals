@@ -19,9 +19,14 @@ struct RowerFoldedWaterLine: View {
         } label: {
             HStack(spacing: Tokens.Spacing.tight) {
                 RPIconView(icon: .boat, size: Tokens.Icon.small)
-                Text(row.foldedDetail)
-                    .textStyle(Typography.statLabel)
-                    .multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(row.foldedDetail)
+                    if let others = row.otherBoatsLine {
+                        Text(others).foregroundStyle(Tokens.Ink.secondary)
+                    }
+                }
+                .textStyle(Typography.statLabel)
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 RPIconView(icon: .chevronRight, size: Tokens.Icon.small)
                     .foregroundStyle(Tokens.Ink.faint)
@@ -31,6 +36,6 @@ struct RowerFoldedWaterLine: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(IconPressStyle())
-        .accessibilityLabel("Boats: \(row.foldedDetail)")
+        .accessibilityLabel(["Boats: \(row.foldedDetail)", row.otherBoatsLine].compactMap { $0 }.joined(separator: ". "))
     }
 }

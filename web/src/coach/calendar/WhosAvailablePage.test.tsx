@@ -16,6 +16,8 @@ vi.mock("./calendarService", () => ({
   loadAvailabilityWeek: (...a: unknown[]) => loadAvailabilityWeek(...a),
   loadMembers: (...a: unknown[]) => loadMembers(...a),
 }));
+const crew = vi.hoisted(() => ({ loadCrewRequests: vi.fn(), askForCrew: vi.fn() }));
+vi.mock("./crewRequests", async (importActual) => ({ ...(await importActual<typeof import("./crewRequests")>()), ...crew }));
 let wide = true;
 vi.mock("../shell/useWide", () => ({ useWide: () => wide }));
 
@@ -63,6 +65,8 @@ async function open(week: AvailabilityWeekData = weekOf([monday, wednesday]), re
 beforeEach(() => {
   loadSquads.mockReset().mockResolvedValue([]);
   loadAvailabilityWeek.mockReset();
+  crew.loadCrewRequests.mockReset().mockResolvedValue(null);
+  crew.askForCrew.mockReset().mockResolvedValue(undefined);
   loadMembers.mockReset();
   wide = true;
 });
@@ -241,5 +245,41 @@ describe("the page", () => {
     const glance = screen.getByRole("heading", { name: "At a glance" });
     const available = screen.getByRole("heading", { name: "Available" });
     expect(glance.compareDocumentPosition(available) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("ask for a crew", () => {
+  it("isHiddenUntilTheDatabaseHasIt", async () => {
+    await open();
+    await waitFor(() => expect(crew.loadCrewRequests).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Ask for a crew" })).not.toBeInTheDocument();
+  });
+
+  it("asksThoseWhoHaventAnsweredAndAnyTicked", async () => {
+    crew.loadCrewRequests.mockResolvedValue([]);
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "Ask for a crew" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Ask for a crew" }));
+    expect(dialog.getByText("“We want to send out an 8 on Mon 7 Dec at 06:30. Are you available?”")).toBeInTheDocument();
+    // Only Leo hasn't answered Monday.
+    expect(dialog.getByRole("checkbox", { name: "Leo Park" })).toBeChecked();
+    expect(dialog.getByRole("checkbox", { name: "Tom Ashworth" })).not.toBeChecked();
+    fireEvent.click(dialog.getByRole("button", { name: "a coxed 4" }));
+    fireEvent.click(dialog.getByRole("checkbox", { name: "Tom Ashworth" }));
+    crew.loadCrewRequests.mockResolvedValue([{ id: "r-1", boatType: "4+", rowerIds: [leo.id, tom.id] }]);
+    fireEvent.click(dialog.getByRole("button", { name: "Ask 2" }));
+    expect(await screen.findByText("Asked for a coxed 4")).toBeInTheDocument();
+    expect(crew.askForCrew).toHaveBeenCalledWith(expect.anything(), monday.id, "4+", [leo.id, tom.id]);
+    expect(screen.getByText("1 of 2 available · 1 no answer")).toBeInTheDocument();
+  });
+
+  it("keepsTheDialogOpenWhenItFails", async () => {
+    crew.loadCrewRequests.mockResolvedValue([]);
+    crew.askForCrew.mockRejectedValue(new Error("This session has started."));
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "Ask for a crew" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask 1" }));
+    expect(await screen.findByText("Couldn’t ask them. This session has started.")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Ask for a crew" })).toBeInTheDocument();
   });
 });

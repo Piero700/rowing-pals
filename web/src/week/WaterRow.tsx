@@ -14,6 +14,7 @@ export function WaterRow({ water }: { water: WeekWater }) {
         <span className="week-title week-grow">
           {water.title}
           <span className={seated ? "week-sub week-sub-brand" : "week-sub"}>{water.detail}</span>
+          {water.others && <span className="week-sub">{water.others}</span>}
         </span>
         <span className="week-chip">Water</span>
       </div>

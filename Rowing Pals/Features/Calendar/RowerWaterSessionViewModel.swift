@@ -40,7 +40,11 @@ final class RowerWaterSessionViewModel {
 
     func load() async {
         do {
-            myId = try await ViewerContext.shared.current().userId
+            let viewer = try await ViewerContext.shared.current()
+            myId = viewer.userId
+            // A cox who chose Only my boat sees no others here either (decision 131).
+            let showsOnlyMine = WaterCalendarScope.isCoxOnly(isCoach: viewer.isCoach, clubRole: viewer.clubRole, side: viewer.side)
+                && WaterCalendarScope.stored == .mine
             async let sessionTask = BoatService.session(sessionId)
             async let boatsTask = BoatService.boats(ofSessions: [sessionId])
             async let membersTask = CalendarService.members()
@@ -55,7 +59,7 @@ final class RowerWaterSessionViewModel {
                 setByName = looked[coach]
             }
             self.names = names
-            self.boats = boats
+            self.boats = showsOnlyMine ? boats.filter { boat in boat.seats.contains { $0.userId == viewer.userId } } : boats
             self.session = session
             errorMessage = nil
         } catch {

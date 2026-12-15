@@ -147,6 +147,11 @@ struct RootView: View {
                 push.opensRankings = false
                 selection = .rankings
             }
+            .onChange(of: push.opensCalendar, initial: true) {
+                guard push.opensCalendar else { return }
+                push.opensCalendar = false
+                selection = .calendar
+            }
             .onChange(of: push.pendingRoute, initial: true) {
                 // Next run loop: on a launch from an alert, the window is still being set up.
                 Task { openPendingRoute() }

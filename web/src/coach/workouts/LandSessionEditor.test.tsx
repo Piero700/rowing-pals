@@ -105,7 +105,7 @@ describe("the erg session editor", () => {
 
   it("forWholeClubSquadsRowers", async () => {
     await open("/workouts/new?day=2026-12-16");
-    expect(screen.getByText(/^12 rowers get/)).toHaveTextContent("12 rowers get “New workout from your coach”.");
+    expect(screen.getByText(/^12 rowers get/)).toHaveTextContent("12 rowers get it in their week.");
     expect(screen.getByText("Whole club", { selector: ".grouped-row-value span" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Squads" }));
     expect(screen.getByText(/^0 rowers get/)).toBeInTheDocument();
@@ -177,7 +177,7 @@ describe("the erg session editor", () => {
     expect(screen.getByLabelText("Zone")).toHaveValue("UT1");
     expect(screen.getByLabelText("Notes for rowers")).toHaveValue("Bring water");
     expect(screen.getByRole("button", { name: "Senior men" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Saving changes doesn’t alert anyone again.")).toBeInTheDocument();
+    expect(screen.getByText("Saving changes doesn’t alert anyone.")).toBeInTheDocument();
     type("Zone", "AT");
     save("Save");
     await waitFor(() => expect(svc.updateWorkout).toHaveBeenCalled());

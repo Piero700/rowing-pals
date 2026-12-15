@@ -3,6 +3,9 @@
 Date: 2026-12-15. Status: **approved by the user, 2026-12-15**, with decision 4 below. Follows decision 129 (Phase 1). Source: section C1–C6 and W-21
 of `docs/reviews/2026-12-15-web-review/`. The user's go-ahead: "start phase 2".
 
+> **Changed by decision 131 (2026-12-15):** a new session no longer alerts anyone, whatever this spec says about alerts on creation.
+> See `2026-12-15-attendance-crews-cox-design.md`.
+
 ## Why
 
 The review's three blockers are structural. The home page doesn't show the week. Boats live apart from the session they

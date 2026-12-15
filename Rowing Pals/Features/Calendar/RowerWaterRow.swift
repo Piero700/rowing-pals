@@ -39,6 +39,12 @@ struct RowerWaterRow: View {
                         Text(row.detail)
                             .textStyle(Typography.statLabel)
                             .foregroundStyle(row.myBoat == nil ? Tokens.Ink.secondary : Tokens.Accent.brand)
+                        if let others = row.otherBoatsLine {
+                            Text(others)
+                                .textStyle(Typography.statLabel)
+                                .foregroundStyle(Tokens.Ink.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     WaterChip(text: "Water")

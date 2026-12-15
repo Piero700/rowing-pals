@@ -73,7 +73,7 @@ describe("a new session", () => {
     expect(field("Until").value).toBe("2027-02-08");
     expect(screen.getByRole("checkbox", { name: "Remind rowers" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Whole club" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("4 rowers are notified. Editing or cancelling this session or its series notifies them again.")).toBeInTheDocument();
+    expect(screen.getByText("For 4 rowers. It goes in their week. Changing or cancelling it alerts them.")).toBeInTheDocument();
   });
 
   it("startsMovesEnds", async () => {
@@ -92,11 +92,11 @@ describe("a new session", () => {
   it("squadsCountTheirOwnRowersAndWholeClubClearsThem", async () => {
     await open("/calendar/practice/new?day=2026-12-14");
     fireEvent.click(await screen.findByRole("button", { name: "Senior men" }));
-    expect(screen.getByText(/^2 rowers are notified/)).toBeInTheDocument();
+    expect(screen.getByText(/^For 2 rowers\. It goes/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Novice women" }));
-    expect(screen.getByText(/^3 rowers are notified/)).toBeInTheDocument();
+    expect(screen.getByText(/^For 3 rowers\. It goes/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Whole club" }));
-    expect(screen.getByText(/^4 rowers are notified/)).toBeInTheDocument();
+    expect(screen.getByText(/^For 4 rowers\. It goes/)).toBeInTheDocument();
   });
 
   it("savesTheDraftAndReturnsToTheDay", async () => {
@@ -413,12 +413,10 @@ describe("who is notified", () => {
     await openIn("/calendar/practice/p-1");
   }
 
-  it("newVersionPutsTheSummaryDirectlyAboveSaveAndFollowsTheReminder", async () => {
+  it("newVersionPutsTheSummaryDirectlyAboveSaveAndSaysWhoItIsFor", async () => {
     await openIn();
-    expect(summary()).toHaveTextContent("Notifies 4 rowers (whole club) · Tue 15 Dec 06:30");
+    expect(summary()).toHaveTextContent("For 4 rowers (whole club) · Tue 15 Dec 06:30");
     expect(summary().nextElementSibling).toBe(screen.getByRole("button", { name: "Save" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Remind rowers" }));
-    expect(summary()).toHaveTextContent("No one is notified");
   });
 
   it("newVersionCountsTheSeries", async () => {

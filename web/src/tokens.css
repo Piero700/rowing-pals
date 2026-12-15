@@ -405,6 +405,10 @@ a {
   flex: 1;
 }
 
+.week-crew-question {
+  margin: var(--space-1) 0;
+  font-weight: 600;
+}
 .week-sub-brand {
   color: var(--accent-brand);
 }

@@ -16,12 +16,14 @@ export function seriesDates(first: Date, until: Date): Date[] {
   return dates;
 }
 
+/** Who a new session is for. It sends no alert (decision 131), which isn't said here: the site can be live before the
+ * database stops sending them. */
 export function practiceNotifySummary(p: {
-  remind: boolean; rowers: number; squadNames: string[]; day: Date; start: string; repeats: boolean; repeatUntil: Date | null;
+  rowers: number; squadNames: string[]; day: Date; start: string; repeats: boolean; repeatUntil: Date | null;
 }): string {
-  if (!p.remind || p.rowers === 0) return NO_ONE;
+  if (p.rowers === 0) return NO_ONE;
   const who = p.squadNames.length === 0 ? "whole club" : p.squadNames.join(", ");
-  const parts = [`Notifies ${countText(p.rowers, "rower")} (${who})`, `${dayLabel(p.day)} ${p.start}`];
+  const parts = [`For ${countText(p.rowers, "rower")} (${who})`, `${dayLabel(p.day)} ${p.start}`];
   if (p.repeats && p.repeatUntil) {
     const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(p.day);
     const practices = seriesDates(p.day, p.repeatUntil).length;

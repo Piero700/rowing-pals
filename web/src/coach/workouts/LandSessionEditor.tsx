@@ -30,7 +30,7 @@ const toggled = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x
 
 /** New or Edit land session (NewWorkoutView; decisions 39, 97): the pieces first, since they decide the reps; then Title
  * (written from the pieces until typed), Date, Time, Zone (hidden on a test day), For, Test day and Notes for rowers.
- * Set (Save when editing) sits top right. Setting tells the rowers; saving changes doesn't alert anyone again. */
+ * Set (Save when editing) sits top right. Setting puts it in their week with no alert; they're reminded on the day (decision 131). */
 export function LandSessionEditor({ clubId, client, workoutId }: { clubId: string; client?: SupabaseClient; workoutId: string | null }) {
   // The id is a prop: the editor sits under the page's `/workouts/*` route, where the router has no `:id` to read.
   const id = workoutId ?? undefined;
@@ -233,8 +233,8 @@ export function LandSessionEditor({ clubId, client, workoutId }: { clubId: strin
         </GroupedCard>
         <p className="form-notice num">
           {isNew
-            ? `${count} rower${count === 1 ? "" : "s"} get “New workout from your coach”.`
-            : "Saving changes doesn’t alert anyone again."}
+            ? `${count} rower${count === 1 ? " gets" : "s get"} it in their week.`
+            : "Saving changes doesn’t alert anyone."}
         </p>
       </div>
 

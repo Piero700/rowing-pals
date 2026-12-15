@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { WeekStart } from "../rules/calendar";
 import { weekRange } from "../rules/calendar";
 import type { EventAnswer, MyEventRow, MyPracticeRow, PracticeAnswer, WeekData, WeekEvent, WeekPractice, WeekWater, WeekWorkout } from "./buildWeek";
-import { waterDetail } from "./waterDetail";
+import { crewQuestion } from "../rules/crewAsk";
+import { loadCoxBoats } from "./coxBoats";
+import { otherBoats, waterDetail } from "./waterDetail";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const dayText = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -16,8 +18,10 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
   const userId = session.data.session?.user.id;
   if (!userId) throw new Error("Not signed in.");
 
-  const profile = await client.from("profiles").select("club_id").eq("id", userId).single();
+  const profile = await client.from("profiles").select("club_id, side").eq("id", userId).single();
   if (profile.error) throw profile.error;
+  const isCox = profile.data.side === "cox";
+  const onlyMine = isCox && loadCoxBoats() === "mine";
   let startsOn: WeekStart = "monday";
   if (profile.data.club_id) {
     const club = await client.from("clubs").select("week_starts_on").eq("id", profile.data.club_id).single();
@@ -55,23 +59,27 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
   let water: WeekWater[] = [];
   const sessions = waterRes.error ? [] : ((waterRes.data ?? []) as Row[]);
   if (sessions.length > 0) {
-    const boatsRes = await client.from("session_boats").select("session_id, name, boat_type, session_boat_seats(seat, user_id)")
-      .in("session_id", sessions.map((s) => s.id as string));
+    const boatsRes = await client.from("session_boats").select("session_id, name, boat_type, sent_at, session_boat_seats(seat, user_id)")
+      .in("session_id", sessions.map((s) => s.id as string)).order("position");
     const boats = boatsRes.error ? [] : ((boatsRes.data ?? []) as Row[]);
-    water = sessions.map((s) => {
-      const inSession = boats.filter((b) => b.session_id === s.id).map((b) => ({
+    water = sessions.flatMap((s) => {
+      const all = boats.filter((b) => b.session_id === s.id).map((b) => ({
         name: b.name as string,
+        sent: b.sent_at !== null,
         boatType: b.boat_type as string,
         seats: ((b.session_boat_seats ?? []) as Row[]).map((seat) => ({ seat: seat.seat as number, userId: seat.user_id as string })),
       }));
-      return {
+      const inSession = onlyMine ? all.filter((b) => b.seats.some((seat) => seat.userId === userId)) : all;
+      if (onlyMine && inSession.length === 0) return [];
+      return [{
         id: s.id as string,
         title: s.title as string,
         startsAt: new Date(s.starts_at as string),
         endsAt: new Date(s.ends_at as string),
         practiceId: (s.practice_id as string | null) ?? null,
         detail: waterDetail(inSession, userId),
-      };
+        others: isCox ? otherBoats(inSession, userId) : null,
+      }];
     });
   }
 
@@ -113,6 +121,16 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
       };
     }
   }
+  // A coach asking them for a crew (decision 131); none before the database has the requests. The newest one shows.
+  const crewQuestions: Record<string, string> = {};
+  if (practices.length > 0) {
+    const res = await client.from("crew_requests").select("practice_id, boat_type, crew_request_rowers!inner(user_id)")
+      .eq("crew_request_rowers.user_id", userId).in("practice_id", practices.map((p) => p.id)).order("asked_at");
+    for (const r of (res.error ? [] : (res.data ?? [])) as Row[]) {
+      const practice = practices.find((p) => p.id === r.practice_id);
+      if (practice) crewQuestions[practice.id] = crewQuestion(r.boat_type as string, practice.startsAt, today);
+    }
+  }
   const myEventAnswers: Record<string, MyEventRow> = {};
   if (events.length > 0) {
     const res = await client
@@ -128,7 +146,7 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
       };
     }
   }
-  return { from, to, practices, events, myAnswers, myEventAnswers, workouts, water, startsOn };
+  return { from, to, practices, events, myAnswers, myEventAnswers, crewQuestions, workouts, water, startsOn };
 }
 
 const clean = (reason?: string) => (reason?.trim() ? reason.trim() : null);

@@ -116,6 +116,15 @@ struct RowerPracticeView: View {
         SectionTitle("Your answer")
             .padding(.top, Tokens.Spacing.group)
             .padding(.bottom, Tokens.Spacing.tight)
+        if let request = viewModel.crewRequest, let practice = viewModel.practice, viewModel.canAnswer {
+            Text(CrewRequestRules.question(request.boatType, startsAt: practice.startsAt, now: Date(), calendar: viewModel.calendar))
+                .textStyle(Typography.rowTitle)
+                .tabularNumerals()
+                .foregroundStyle(Tokens.Ink.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+                .padding(.bottom, Tokens.Spacing.loose)
+        }
         AnswerControl(answer: viewModel.answer, isEnabled: viewModel.canAnswer && !viewModel.isSaving, isWide: true) { answer in
             Task { await viewModel.setAnswer(answer) }
         }

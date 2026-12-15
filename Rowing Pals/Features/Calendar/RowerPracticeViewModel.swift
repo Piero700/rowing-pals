@@ -22,6 +22,8 @@ final class RowerPracticeViewModel {
     private(set) var mark: AttendanceMark?
     private(set) var markIsFromLastPractice = false
     private(set) var markedByName: String?
+    /// A coach asking them for a crew in this session (decision 131).
+    private(set) var crewRequest: CrewRequest?
     private(set) var isSaving = false
     var errorMessage: String?
     private(set) var weekStart: WeekStart = .monday
@@ -37,8 +39,9 @@ final class RowerPracticeViewModel {
 
 #if DEBUG
     /// For tests: shows this practice and answer, and does not ask the server.
-    func seed(practice: Practice, answer: PracticeAnswer?) {
+    func seed(practice: Practice, answer: PracticeAnswer?, crewRequest: CrewRequest? = nil) {
         isSeeded = true
+        self.crewRequest = crewRequest
         self.practice = practice
         self.answer = answer
     }
@@ -64,6 +67,8 @@ final class RowerPracticeViewModel {
             savedReason = mine?.reason ?? ""
             reason = savedReason
             setByName = await name(of: practice.createdBy)
+            // Before its migration there are none; the practice still shows.
+            crewRequest = try? await CrewRequestService.latest(forPractice: practiceId, asking: me)
             var marks = try await CalendarService.marks(forPractices: [practiceId]).filter { $0.userId == me }
             markIsFromLastPractice = false
             if marks.isEmpty, let previous = try await CalendarService.previousInSeries(practice) {

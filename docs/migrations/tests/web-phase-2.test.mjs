@@ -1,4 +1,4 @@
-// Tests docs/migrations/2026-12-15-web-phase-2.sql on an in-memory Postgres holding the whole production setup. It never
+// Tests docs/migrations/2026-12-15-web-phase-2.sql and 2026-12-15-attendance-and-crews.sql on an in-memory Postgres holding the whole production setup. It never
 // touches a real database. How to run it: README.md beside this file.
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const { PGlite } = await import(pathToFileURL(createRequire(process.cwd() + "/").resolve("@electric-sql/pglite")).href);
 const read = (path) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
 const MIGRATION = read("docs/migrations/2026-12-15-web-phase-2.sql");
+const CREWS = read("docs/migrations/2026-12-15-attendance-and-crews.sql");
 
 // MARK: - A database like Supabase's
 
@@ -143,6 +144,8 @@ const before = await alerts();
 await db.exec(MIGRATION);
 const firstRun = await sql("select id from practices order by id");
 await db.exec(MIGRATION);
+await db.exec(CREWS);
+await db.exec(CREWS);
 
 // MARK: - Conversion
 
@@ -165,13 +168,13 @@ await test("practices already called Water and Erg are marked", async () =>
 
 // MARK: - Water sessions, as the iPhone saves them
 
-await test("a new water session makes one outing and one alert each", async () => {
+await test("a new water session makes one outing and alerts nobody", async () => {
   const n = (await one("select count(*)::int n from practices")).n;
   const id = await saveWater(null, "T".repeat(80), at(10), at(10, 8), { meet: "Dock" });
   const pr = await practice((await water(id)).practice_id);
   eq([pr.title.length, pr.place, pr.remind, pr.activity], [80, "Dock", true, "water"]);
   eq((await one("select count(*)::int n from practices")).n, n + 1);
-  eq(await alerts("new_practice"), 3, "Jack, Tom and Sam");
+  eq(await alerts(), before);
 });
 await test("an older app, with no end, still saves and keeps the length", async () => {
   const id = await saveWater(null, "Outing", at(10), at(10, 9));
@@ -302,7 +305,7 @@ await test("save_outing makes the pair; editing keeps it together", async () => 
   const p = await saveOuting(null, { title: "T".repeat(80), start: at(10), end: at(10, 8), squads: [SENIORS] });
   const boats = () => sql("select * from water_sessions where practice_id = $1", [p]);
   const ws = await boats();
-  eq([ws.length, ws[0].meet_at, ws[0].plan, (await practice(p)).activity, await alerts("new_practice")], [1, "Dock", "Steady", "water", 1]);
+  eq([ws.length, ws[0].meet_at, ws[0].plan, (await practice(p)).activity, await alerts("new_practice")], [1, "Dock", "Steady", "water", 0]);
   await saveOuting(p, { title: "Long steady", start: at(11), end: at(11, 9), squads: [SENIORS] });
   const after = await boats();
   eq([after.length, after[0].id, after[0].title, after[0].starts_at.toISOString(), after[0].ends_at.toISOString()],
@@ -331,9 +334,9 @@ await test("an iPhone Water practice renamed is no longer an outing, unless it h
 
 // MARK: - Erg sessions that ask
 
-await test("an erg session that asks makes a practice and sends one alert each", async () => {
+await test("an erg session that asks makes a practice and alerts nobody", async () => {
   const pr = await practice(await practiceOf(await saveErg(null, { audience: "squads", squads: [SENIORS] })));
-  eq([pr.activity, pr.ends_at - pr.starts_at, pr.place, await alerts("new_practice"), await alerts("new_workout")], ["erg", 5_400_000, "Gym", 0, 1]);
+  eq([pr.activity, pr.ends_at - pr.starts_at, pr.place, await alerts("new_practice"), await alerts("new_workout")], ["erg", 5_400_000, "Gym", 0, 0]);
   const sees = async (who) => (await as(who, "select id from practices where id = $1", [pr.id])).length;
   eq([await sees(JACK), await sees(TOM)], [1, 0]);
 });
@@ -532,6 +535,178 @@ await test("a deleted squad's announcement stays hidden from everyone else", asy
   const id = await post([SENIORS]);
   await sql("delete from squads where id = $1", [SENIORS]);
   eq([await sees(JACK, id), await sees(TOM, id), await sees(COACH, id)], [0, 0, 1]);
+});
+
+// MARK: - Quiet sessions, reminders, the weekly question, crews and coxes (2026-12-15-attendance-and-crews.sql)
+
+const told = async (kind) => (await sql("select recipient_id r from notifications where kind = $1 order by r", [kind])).map((x) => x.r);
+const addPractice = async (start, o = {}) =>
+  (await one(`insert into practices (club_id, title, starts_at, ends_at, remind, cancelled)
+              values ($1, 'Session', $2::timestamptz, $2::timestamptz + interval '90 minutes', $3, $4) returning id`,
+    [o.club ?? CLUB, start, o.remind ?? true, o.cancelled ?? false])).id;
+const inMinutes = (n) => new Date(Date.now() + n * 60_000).toISOString();
+/** A workout whose start is `minutes` from now, or with no time, set for today in London. */
+const addWorkout = async (minutes) =>
+  (await one(`insert into coach_workouts (club_id, created_by, title, workout_date, start_time, pieces, audience, time_zone)
+    select $1, $2, 'UT2', (t at time zone 'Europe/London')::date, case when $3::int is null then null else (t at time zone 'Europe/London')::time end, '[]', 'club', 'Europe/London'
+    from (select now() + coalesce($3::int, 0) * interval '1 minute' as t) x returning id`, [CLUB, COACH, minutes])).id;
+
+await test("a plain practice and a plain workout alert nobody", async () => {
+  await call(COACH, "create_practice('Gym', null, $1::timestamptz, $2::timestamptz, '{}'::uuid[], null, true, 'Europe/London')", [at(3), at(3, 8)]);
+  await saveErg(null, { ask: false });
+  eq(await alerts(), before);
+});
+await test("a changed session still alerts", async () => {
+  const p = await addPractice(at(3));
+  await call(COACH, "update_practice($1, false, 'Gym', null, $2::timestamptz, $3::timestamptz, '{}'::uuid[], true, 'Europe/London')", [p, at(4), at(4, 8)]);
+  eq(await told("practice_changed"), [JACK, TOM, SAM]);
+});
+await test("a session set an hour ahead reminds once, not those who can't; one three hours ahead waits", async () => {
+  const soon = await addPractice(inMinutes(60));
+  await addPractice(inMinutes(180));
+  await respond(TOM, soon, "cant");
+  await sql("select queue_practice_reminders()");
+  await sql("select queue_practice_reminders()");
+  eq(await told("practice_reminder"), [COACH, JACK, SAM]);
+});
+await test("a workout outside any session reminds once, unless it was posted or the rower turned it off", async () => {
+  const w = await addWorkout(60);
+  await addWorkout(180);
+  await sql("insert into notification_settings (user_id, new_workouts) values ($1, false)", [TOM]);
+  await sql("select queue_workout_reminders(now())");
+  await sql("select queue_workout_reminders(now())");
+  eq([await told("workout_reminder"), (await sql("select distinct workout_id w from notifications where kind = 'workout_reminder'")).map((x) => x.w)], [[COACH, JACK, SAM], [w]]);
+});
+await test("a workout inside a session that reminds has no reminder of its own", async () => {
+  await addPractice(inMinutes(50));
+  await addWorkout(60);
+  await sql("select queue_workout_reminders(now())");
+  eq(await told("workout_reminder"), []);
+});
+await test("a workout with no time reminds from 08:00 on its day", async () => {
+  const w = await addWorkout(null);
+  await sql("update coach_workouts set workout_date = '2027-01-12' where id = $1", [w]);
+  const run = async (when) => { await sql("select queue_workout_reminders($1::timestamptz)", [when]); return (await told("workout_reminder")).length; };
+  eq([await run("2027-01-11T12:00:00Z"), await run("2027-01-12T07:55:00Z"), await run("2027-01-12T08:00:00Z"), await run("2027-01-12T08:05:00Z")], [0, 0, 4, 4]);
+});
+
+await test("a cancelled erg session reminds nobody, until it is asked about again", async () => {
+  const start = new Date(Date.now() + 60 * 60_000);
+  const w = await saveErg(null, { title: "Cancelled erg", date: start.toISOString().slice(0, 10), time: start.toISOString().slice(11, 16), tz: "UTC" });
+  await call(COACH, "cancel_practice($1, false)", [await practiceOf(w)]);
+  await sql("delete from notifications");
+  await sql("select queue_workout_reminders(now())");
+  eq(await told("workout_reminder"), []);
+  eq((await one("select remind r from coach_workouts where id = $1", [w])).r, false);
+  await sql("update coach_workouts set start_time = start_time + interval '5 minutes' where id = $1", [w]);
+  eq((await one("select remind r from coach_workouts where id = $1", [w])).r, true);
+});
+
+// 2027-01-15 is a Friday; the next weeks start Monday 18 and Sunday 17 January.
+const ask = async (when) => { await sql("select queue_availability_asks($1::timestamptz)", [when]); return told("availability_ask"); };
+await test("the weekly question goes once, on Friday at 18:00, to rowers with something unanswered", async () => {
+  const [a, b] = [await addPractice("2027-01-18T06:00:00Z"), await addPractice("2027-01-24T09:00:00Z")];
+  await addPractice("2027-01-16T09:00:00Z");
+  await respond(JACK, a, "going");
+  await respond(JACK, b, "cant");
+  await respond(TOM, a, "going");
+  eq(await ask("2027-01-15T17:55:00Z"), [], "before 18:00");
+  eq(await ask("2027-01-14T18:30:00Z"), [], "on Thursday");
+  eq(await ask("2027-01-15T18:00:00Z"), [TOM, SAM]);
+  eq(await ask("2027-01-15T18:05:00Z"), [TOM, SAM], "a second run");
+  await call(COACH, "set_club_availability_day(6)");
+  eq(await ask("2027-01-16T18:00:00Z"), [TOM, SAM], "the day changed after it went");
+});
+await test("nobody is asked about an empty week, and sessions added that evening still are", async () => {
+  await addPractice("2027-01-27T06:00:00Z");
+  await addPractice("2027-01-20T06:00:00Z", { cancelled: true });
+  eq(await ask("2027-01-15T18:00:00Z"), []);
+  await addPractice("2027-01-20T06:00:00Z");
+  eq(await ask("2027-01-15T19:00:00Z"), [JACK, TOM, SAM]);
+});
+await test("a club whose week starts on Sunday is asked about that week; Off asks nobody", async () => {
+  await call(COACH, "set_club_week_start('sunday')");
+  await addPractice("2027-01-17T09:00:00Z");
+  await call(COACH, "set_club_availability_day(null)");
+  eq(await ask("2027-01-15T18:00:00Z"), []);
+  await call(COACH, "set_club_availability_day(5)");
+  eq(await ask("2027-01-15T18:00:00Z"), [JACK, TOM, SAM]);
+});
+await test("asked on a Sunday, a Monday club means the week starting tomorrow", async () => {
+  await call(COACH, "set_club_availability_day(7)");
+  await addPractice("2027-01-18T06:00:00Z");
+  eq(await ask("2027-01-17T18:00:00Z"), [JACK, TOM, SAM]);
+});
+await test("Practice reminders off means no weekly question; a coach in a squad is asked", async () => {
+  await addPractice("2027-01-18T06:00:00Z");
+  await sql("insert into notification_settings (user_id, practice_reminders) values ($1, false)", [JACK]);
+  await sql("insert into squad_members (squad_id, user_id) values ($1, $2)", [SENIORS, COACH]);
+  eq(await ask("2027-01-15T18:00:00Z"), [COACH, TOM, SAM]);
+});
+await test("nobody is asked after 21:00, nor again when the week's first day changes", async () => {
+  await addPractice("2027-01-20T06:00:00Z");
+  eq(await ask("2027-01-15T21:00:00Z"), [], "at 21:00");
+  eq(await ask("2027-01-15T20:55:00Z"), [JACK, TOM, SAM]);
+  await call(COACH, "set_club_week_start('sunday')");
+  await call(COACH, "set_club_availability_day(6)");
+  eq(await ask("2027-01-16T18:00:00Z"), [JACK, TOM, SAM]);
+});
+await test("only coaches choose the day, and it has to be a day", async () => {
+  await refused(/coaches/, () => call(JACK, "set_club_availability_day(1)"));
+  await refused(/day of the week/, () => call(COACH, "set_club_availability_day(8)"));
+});
+
+const askCrew = (p, rowers, by = COACH, boat = "8+") => call(by, "ask_for_crew($1, $2, $3::uuid[])", [p, boat, rowers]);
+await test("asking for a crew alerts only those asked, and the answer is the session's", async () => {
+  const p = await addPractice(at(1));
+  const id = await askCrew(p, [JACK, TOM]);
+  eq((await sql("select recipient_id r, practice_id p, crew_request_id c from notifications where kind = 'crew_ask' order by r")).map((x) => [x.r, x.p, x.c]), [[JACK, p, id], [TOM, p, id]]);
+  await respond(JACK, p, "going");
+  eq((await as(COACH2, "select user_id u from attendance_responses where practice_id = $1 and answer = 'going'", [p])).map((x) => x.u), [JACK]);
+});
+await test("a rower sees only being asked themselves; coaches see everyone; others nothing", async () => {
+  const id = await askCrew(await addPractice(at(1)), [JACK, TOM]);
+  const sees = async (who) => [
+    (await as(who, "select 1 from crew_requests where id = $1", [id])).length,
+    (await as(who, "select 1 from crew_request_rowers where request_id = $1", [id])).length,
+  ];
+  eq([await sees(JACK), await sees(SAM), await sees(COACH2), await sees(OTHER_COACH)], [[1, 1], [0, 0], [1, 2], [0, 0]]);
+});
+await test("a crew can't be asked for by a rower, another club, for a past or cancelled session, a made-up boat or nobody", async () => {
+  const p = await addPractice(at(1));
+  await refused(/coaches/, () => askCrew(p, [JACK], TOM));
+  await refused(/coaches/, () => askCrew(p, [JACK], OTHER_COACH));
+  await refused(/started/, async () => askCrew(await addPractice(inMinutes(-10)), [JACK]));
+  await refused(/cancelled/, async () => askCrew(await addPractice(at(1), { cancelled: true }), [JACK]));
+  await refused(/Choose a boat/, () => askCrew(p, [JACK], COACH, "9+"));
+  await refused(/at least one rower/, () => askCrew(p, []));
+  await refused(/at least one rower/, () => askCrew(p, [OTHER_COACH]));
+});
+await test("only rowers the session is for are asked", async () => {
+  const p = await saveOuting(null, { start: at(2), end: at(2, 8), squads: [SENIORS] });
+  await askCrew(p, [JACK, TOM]);
+  eq(await told("crew_ask"), [JACK]);
+});
+
+await test("a cox sees every published boat and its crew, never an unpublished one, and nobody else does", async () => {
+  const id = await saveWater(null, "Outing", at(3), at(3, 8));
+  const boat = async (name, sent, seats) => {
+    const b = (await one("insert into session_boats (session_id, name, boat_type, sent_at) values ($1, $2, '8+', $3) returning id", [id, name, sent ? new Date() : null])).id;
+    for (const [seat, user] of seats) await sql("insert into session_boat_seats (boat_id, seat, user_id) values ($1, $2, $3)", [b, seat, user]);
+  };
+  await boat("M1", true, [[0, SAM], [1, JACK]]);
+  await boat("W1", true, [[1, COACH]]);
+  await boat("Draft", false, [[1, TOM]]);
+  const sees = async (who) => (await as(who, "select b.name, (select count(*)::int from session_boat_seats s where s.boat_id = b.id) n from session_boats b where b.session_id = $1 order by b.name", [id])).map((b) => [b.name, b.n]);
+  eq([await sees(SAM), await sees(TOM)], [[["M1", 2]], []], "before choosing Cox");
+  await sql("update profiles set side = 'cox' where id in ($1, $2)", [SAM, TOM]);
+  eq(await sees(SAM), [["M1", 2], ["W1", 1]], "Sam");
+  eq(await sees(TOM), [["M1", 2], ["W1", 1]], "a cox in no boat");
+  eq((await as(TOM, "select 1 from water_sessions where id = $1", [id])).length, 1);
+  const draft = await saveWater(null, "Not published", at(4), at(4, 8));
+  eq((await as(SAM, "select 1 from water_sessions where id = $1", [draft])).length, 0);
+  await sql("update profiles set side = 'cox' where id = $1", [OTHER_COACH]);
+  eq(await sees(OTHER_COACH), [], "another club's cox");
 });
 
 console.log(failed === 0 ? "\nAll passed." : `\n${failed} failed.`);

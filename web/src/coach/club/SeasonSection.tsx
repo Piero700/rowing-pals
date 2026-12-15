@@ -7,6 +7,7 @@ import { addDays, dayText, parseDay } from "../rules/calendarRules";
 import type { WeekStart } from "../rules/calendarTypes";
 import { announce } from "../shared/announce";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
+import { AvailabilityDayCard } from "./AvailabilityDayCard";
 
 /** One term as the editor holds it: `termId` is null until it has been saved (TermsEditorView.Draft). */
 interface Draft {
@@ -232,6 +233,7 @@ export function SeasonSection({ clubId, clubName = null, client }: { clubId: str
       {problem && <p className="form-error" role="alert">{problem}</p>}
       {notice && <p className="form-notice">{notice}</p>}
       <WeekStartCard clubId={clubId} clubName={clubName} client={client} />
+      <AvailabilityDayCard clubId={clubId} client={client} />
     </div>
   );
 }

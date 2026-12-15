@@ -688,3 +688,16 @@ export async function loadWeekStart(client: SupabaseClient, clubId: string): Pro
 export async function setWeekStart(client: SupabaseClient, day: WeekStart): Promise<void> {
   await call(client, "set_club_week_start", { p_day: day });
 }
+
+/** The day rowers are asked which sessions they can make next week (decision 131): 1 Monday … 7 Sunday, 0 for never;
+ * undefined before the database has the setting. */
+export async function loadAvailabilityDay(client: SupabaseClient, clubId: string): Promise<number | undefined> {
+  const { data, error } = await client.from("clubs").select("availability_day").eq("id", clubId).maybeSingle();
+  if (error || !data) return undefined;
+  const day = (data as Json).availability_day;
+  return typeof day === "number" ? day : day === null ? 0 : undefined;
+}
+
+export async function setAvailabilityDay(client: SupabaseClient, day: number): Promise<void> {
+  await call(client, "set_club_availability_day", { p_day: day === 0 ? null : day });
+}

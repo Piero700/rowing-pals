@@ -44,6 +44,8 @@ export interface WeekWater {
   /** The practice it was planned for: shown inside that practice while it's open (decision 123). */
   practiceId: string | null;
   detail: string;
+  /** The other boats going out, for a cox (decision 131). */
+  others?: string | null;
 }
 
 export interface MyPracticeRow {
@@ -65,6 +67,8 @@ export interface WeekData {
   events: WeekEvent[];
   myAnswers: Record<string, MyPracticeRow>;
   myEventAnswers: Record<string, MyEventRow>;
+  /** A coach asking for a crew, by session: the question as they read it (decision 131). */
+  crewQuestions?: Record<string, string>;
   workouts?: WeekWorkout[];
   water?: WeekWater[];
 }
@@ -79,6 +83,7 @@ export type WeekItem =
       checkedInText: string | null;
       /** Boats planned for this practice, shown inside it (decision 123). */
       boats: WeekWater[];
+      crewQuestion: string | null;
     }
   | { kind: "event"; event: WeekEvent; answer: EventAnswer | null; reason: string | null }
   | { kind: "workout"; workout: WeekWorkout }
@@ -117,6 +122,7 @@ export function buildWeek(data: WeekData, now: Date): { day: string; heading: st
         checkInOpen: canCheckIn(practice, now) && !mine?.checkedInAt,
         checkedInText: mine?.checkedInAt ? `Checked in ${timeText(mine.checkedInAt)}` : null,
         boats: boatsFor(practice, allWater),
+        crewQuestion: data.crewQuestions?.[practice.id] ?? null,
       };
       return { item, start: practice.startsAt };
     });

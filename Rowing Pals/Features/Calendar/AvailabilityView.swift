@@ -228,6 +228,12 @@ struct AvailabilityView: View {
         .padding(.top, Tokens.Spacing.group)
         FormFootnote("Only available rowers are offered when you crew the boats. The boats are saved into this practice, so nothing new is added to the calendar.")
             .guidance()
+        if viewModel.canAskForCrews {
+            AskCrewSection(practice: practice, viewModel: viewModel)
+                // A new session picked starts afresh: no sheet or open card carried over.
+                .id(practice.id)
+                .padding(.top, Tokens.Spacing.loose)
+        }
     }
 
     /// Opens the water session already planned for this practice, or a new one from it.

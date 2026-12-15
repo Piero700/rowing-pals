@@ -33,6 +33,8 @@ final class ViewerContext {
         let isCoach: Bool
         /// False for a coach-only account (decision 34).
         let isRower: Bool
+        /// Stroke, bow, both or cox; a cox sees every published boat (decision 131).
+        var side: RowingSide?
         /// Everyone in the viewer's club, the viewer included; empty without a club.
         let clubmateIds: [UUID]
         /// Accepted follows only — a pending request is not a follow.
@@ -116,6 +118,7 @@ final class ViewerContext {
             let clubRole: ClubRole?
             let isCoach: Bool?
             let isRower: Bool?
+            let side: RowingSide?
             let club: Club?
             enum CodingKeys: String, CodingKey {
                 case displayName = "display_name"
@@ -125,6 +128,7 @@ final class ViewerContext {
                 case clubRole = "club_role"
                 case isCoach = "is_coach"
                 case isRower = "is_rower"
+                case side
                 case club = "clubs"
             }
             /// Whether the database has usernames yet (the column is there, even if empty).
@@ -141,6 +145,7 @@ final class ViewerContext {
                 clubRole = try c.decodeIfPresent(ClubRole.self, forKey: .clubRole)
                 isCoach = try c.decodeIfPresent(Bool.self, forKey: .isCoach)
                 isRower = try c.decodeIfPresent(Bool.self, forKey: .isRower)
+                side = try? c.decodeIfPresent(RowingSide.self, forKey: .side)
                 club = try c.decodeIfPresent(Club.self, forKey: .club)
             }
         }
@@ -186,6 +191,7 @@ final class ViewerContext {
             clubRole: profile.clubRole ?? .member,
             isCoach: profile.isCoach ?? false,
             isRower: profile.isRower ?? true,
+            side: profile.side,
             clubmateIds: clubmateIds,
             followingIds: followingIds,
             nonRowerIds: nonRowerIds

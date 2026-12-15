@@ -35,6 +35,10 @@ final class AvailabilityViewModel {
     private(set) var events: [ClubEvent] = []
     private(set) var eventAudiences: [UUID: Set<UUID>] = [:]
     private(set) var eventResponses: [UUID: [EventResponse]] = [:]
+    /// Crews asked for, newest first, by session (decision 131).
+    private(set) var crewRequests: [UUID: [CrewRequest]] = [:]
+    /// False until docs/migrations/2026-12-15-attendance-and-crews.sql has run.
+    private(set) var canAskForCrews = false
     private(set) var hasLoaded = false
     var errorMessage: String?
 
@@ -68,6 +72,12 @@ final class AvailabilityViewModel {
 
     func counts(for practice: Practice) -> CalendarRules.Counts {
         CalendarRules.counts(audience: audiences[practice.id] ?? [], responses: responses[practice.id] ?? [])
+    }
+
+    /// Everyone the practice is for, by name.
+    func audienceMembers(for practice: Practice) -> [ClubMember] {
+        let audience = audiences[practice.id] ?? []
+        return members.filter { audience.contains($0.id) }
     }
 
     func audienceCount(for practice: Practice) -> Int { audiences[practice.id]?.count ?? 0 }
@@ -120,8 +130,12 @@ final class AvailabilityViewModel {
             let eventIds = events.map(\.id)
             async let eventAudiencesTask = CalendarService.audiences(ofEvents: eventIds)
             async let eventResponsesTask = CalendarService.eventResponses(eventIds)
+            async let requestsTask = try? CrewRequestService.requests(forPractices: ids)
             let (audiences, responses, eventAudiences, eventResponses) =
                 try await (audiencesTask, responsesTask, eventAudiencesTask, eventResponsesTask)
+            let requests = await requestsTask
+            canAskForCrews = requests != nil
+            crewRequests = Dictionary(grouping: requests ?? [], by: \.practiceId)
             self.practices = practices
             self.members = members
             self.audiences = audiences

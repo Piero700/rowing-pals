@@ -130,7 +130,7 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
       {data === null && !error && <p className="form-notice" aria-busy="true">Loading…</p>}
       {data === null && error && <button type="button" className="cal-pill-button" onClick={onChanged}>Try again</button>}
       {data && all.length === 0 && (
-        <p className="form-notice">No erg sessions yet. Press New erg session to set one: the rowers it’s for are told, and see it on the day.</p>
+        <p className="form-notice">No erg sessions yet. Press New erg session to set one: the rowers it’s for see it in their week.</p>
       )}
       {data && data.today.length > 0 && (
         <>

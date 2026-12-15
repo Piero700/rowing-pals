@@ -9,7 +9,7 @@ import SwiftUI
 /// style (user, 2026-11-05): the pieces first, since they decide the reps; then the title, date,
 /// time, zone and who it's for; then test day and notes. The title is written from the pieces
 /// unless the coach types their own. **Set** (or **Save** when editing) sits top right. Setting
-/// tells the rowers ("New workout from your coach"); saving changes doesn't tell them again.
+/// puts it in the rowers' Calendar with no alert; they're reminded on the day (decision 131).
 struct NewWorkoutView: View {
     @State private var viewModel: NewWorkoutViewModel
     @State private var editingPiece: EditingPiece?
@@ -161,7 +161,7 @@ struct NewWorkoutView: View {
     private var detailsSection: some View {
         let count = viewModel.recipientCount
         return GroupedSection(
-            footer: viewModel.isEditing ? nil : "\(count) rower\(count == 1 ? "" : "s") get “New workout from your coach”.",
+            footer: viewModel.isEditing ? nil : "\(count) rower\(count == 1 ? "" : "s") get it in their Calendar, with a reminder on the day.",
             hint: viewModel.isEditing ? "Saving changes doesn't alert anyone again." : nil
         ) {
             GroupedRow(label: "Title") {

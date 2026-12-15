@@ -8,6 +8,7 @@ import { addDays, counts as practiceCounts, dayLabel, dayText, parseDay, shortDa
 import type { ClubMember, Practice } from "../rules/calendarTypes";
 import type { RowerGroup } from "../rules/rowerGroup";
 import { useWide } from "../shell/useWide";
+import { AskCrewSection } from "./AskCrewSection";
 import { Glance, Races, SessionSection } from "./AvailabilitySections";
 import { CoachFilterBar } from "../shared/CoachFilterBar";
 import { filterPractices, resolveFilter, squadsInView } from "../shared/coachFilter";
@@ -106,9 +107,13 @@ export function WhosAvailablePage({ clubId, client, now }: { clubId: string; cli
     setter(next);
   };
 
-  const session = selected && model && (
+  const session = selected && model && loaded && (
+    <>
     <SessionSection practice={selected} closed={closedList} onToggle={toggle(closedList, setClosedList)}
       groups={availableGroups(selected, members, model.audiences.get(selected.id) ?? new Set(), model.responses.get(selected.id) ?? [])} />
+    <AskCrewSection key={selected.id} practice={selected} members={loaded.members} client={client} now={now ?? new Date()}
+      audience={members.filter((m) => model.audiences.get(selected.id)?.has(m.id))} responses={loaded.week.responses[selected.id] ?? []} />
+    </>
   );
 
   const coachName = effective.coach === "me" ? "Your squads" : team.coaches.find((c) => c.id === effective.coach)?.name;

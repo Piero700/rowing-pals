@@ -35,6 +35,11 @@ struct RowerCalendarContent: View {
             RowerDayCard(viewModel: viewModel)
                 .padding(.top, Tokens.Spacing.group)
 
+            if viewModel.isCox {
+                CoxBoatsCard(viewModel: viewModel)
+                    .padding(.top, Tokens.Spacing.group)
+            }
+
             racesSection
 
             Text("You can change an answer until the session starts. Your coaches see it straight away.")

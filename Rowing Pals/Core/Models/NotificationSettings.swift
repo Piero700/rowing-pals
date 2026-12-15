@@ -16,9 +16,9 @@ nonisolated struct NotificationSettings: Codable, Equatable {
     var personalBests: Bool
     /// A clubmate posts.
     var clubActivity: Bool
-    /// A coach sets a workout for you (decision 36).
+    /// The reminder on the day of a workout a coach set for you (decisions 36, 131).
     var newWorkouts: Bool
-    /// Two hours before a practice you're going to (decision 68).
+    /// Two hours before a practice you're going to, and the weekly "which sessions can you make" (decisions 68, 131).
     var practiceReminders: Bool
     /// Monday: your place on last week's metres board moved (decision 89).
     var rankChanges: Bool

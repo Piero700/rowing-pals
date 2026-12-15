@@ -65,6 +65,31 @@ enum CalendarService {
         try await SupabaseService.shared.rpc("set_club_week_start", params: Params(p_day: day.rawValue)).execute()
     }
 
+    /// The day rowers are asked about next week (decision 131); throws before its migration has run.
+    static func availabilityDay() async throws -> AvailabilityDay? {
+        nonisolated struct Row: Decodable {
+            let day: Int?
+            enum CodingKeys: String, CodingKey { case day = "availability_day" }
+        }
+        guard let clubId = try await ViewerContext.shared.current().clubId else { return nil }
+        let row: Row = try await SupabaseService.shared
+            .from("clubs").select("availability_day").eq("id", value: clubId).single().execute().value
+        return AvailabilityDay(stored: row.day)
+    }
+
+    static func setAvailabilityDay(_ day: AvailabilityDay) async throws {
+        struct Params: Encodable {
+            let p_day: Int?
+            // A nil day is sent as null, not left out: the function needs its parameter.
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.container(keyedBy: Keys.self)
+                try c.encode(p_day, forKey: .p_day)
+            }
+            enum Keys: String, CodingKey { case p_day }
+        }
+        try await SupabaseService.shared.rpc("set_club_availability_day", params: Params(p_day: day.stored)).execute()
+    }
+
     // MARK: - Practices
 
     /// The club's practices starting in [from, to) — for its coaches.

@@ -137,7 +137,7 @@ struct PracticeEditorView: View {
             }
 
             GroupedSection(footer: viewModel.isNew
-                ? "\(viewModel.audienceCount) rower\(viewModel.audienceCount == 1 ? " is" : "s are") notified. Editing or cancelling this practice or its series notifies them again."
+                ? "For \(viewModel.audienceCount) rower\(viewModel.audienceCount == 1 ? "" : "s"). It goes in their Calendar with no alert. Changing or cancelling it does alert them."
                 : "Everyone it’s for is notified when you save or cancel it.") {
                 GroupedToggleRow(label: "Remind rowers", hint: "2 hours before. Rowers can turn this off in Settings.",
                                  isOn: $viewModel.remind)

@@ -5,6 +5,7 @@ import { AccountScreen } from "./AccountScreen";
 const invoke = vi.fn();
 const rpc = vi.fn();
 const signOut = vi.fn();
+let side = "bow";
 
 function chain(result: unknown) {
   const c: Record<string, unknown> = {};
@@ -19,7 +20,7 @@ const client = {
   functions: { invoke },
   rpc,
   from: (table: string) =>
-    table === "profiles" ? chain({ data: { club_id: "c1" }, error: null }) : chain({ data: { name: "Test BC" }, error: null }),
+    table === "profiles" ? chain({ data: { club_id: "c1", side }, error: null }) : chain({ data: { name: "Test BC" }, error: null }),
 };
 vi.mock("../lib/supabase", () => ({ getSupabase: () => client }));
 
@@ -30,6 +31,8 @@ const setup = () => {
 };
 
 beforeEach(() => {
+  side = "bow";
+  localStorage.clear();
   invoke.mockReset().mockResolvedValue({ error: null });
   rpc.mockReset().mockResolvedValue({ error: null });
   signOut.mockReset().mockResolvedValue({ error: null });
@@ -85,4 +88,16 @@ test("Leave club and Delete account rows are red (destructive)", () => {
   setup();
   expect(screen.getByRole("button", { name: /Leave club/ })).toHaveClass("form-link-destructive");
   expect(screen.getByRole("button", { name: /Delete account/ })).toHaveClass("form-link-destructive");
+});
+
+test("only a cox chooses which boats their week shows, and it is kept", async () => {
+  setup();
+  await screen.findByText("Test BC");
+  expect(screen.queryByLabelText("Boats in your week")).not.toBeInTheDocument();
+  side = "cox";
+  setup();
+  const select = await screen.findByLabelText("Boats in your week");
+  expect(select).toHaveDisplayValue("Every boat");
+  fireEvent.change(select, { target: { value: "mine" } });
+  expect(localStorage.getItem("coxBoats")).toBe("mine");
 });

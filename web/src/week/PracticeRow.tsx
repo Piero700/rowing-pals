@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { timeText } from "../rules/calendar";
 import type { PracticeAnswer, WeekItem } from "./buildWeek";
 import { ReasonSheet } from "./ReasonSheet";
@@ -36,9 +36,10 @@ export function PracticeRow({
           {item.boats.map((boat) => {
             const seated = boat.detail.startsWith("You’re");
             return (
-              <span key={boat.id} className={seated ? "week-sub week-sub-brand" : "week-sub"}>
-                {seated ? boat.detail : "Boats planned"}
-              </span>
+              <Fragment key={boat.id}>
+                <span className={seated ? "week-sub week-sub-brand" : "week-sub"}>{seated ? boat.detail : "Boats planned"}</span>
+                {boat.others && <span className="week-sub">{boat.others}</span>}
+              </Fragment>
             );
           })}
         </span>
@@ -47,6 +48,7 @@ export function PracticeRow({
         <p className="week-cancelled">Cancelled</p>
       ) : (
         <>
+          {item.crewQuestion && !started && <p className="week-crew-question">{item.crewQuestion}</p>}
           <div className="week-actions">
             <button
               className={`week-pill${item.answer === "going" ? " week-pill-on" : ""}`}

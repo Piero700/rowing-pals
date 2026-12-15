@@ -33,9 +33,9 @@ struct SettingsNotificationsSection: View {
                     SettingsDivider()
                     switchRow("Club activity", "New posts from \(viewModel.clubName ?? "your club")", \.clubActivity)
                     SettingsDivider()
-                    switchRow("New workouts", "When your coach sets you a workout", \.newWorkouts)
+                    switchRow("Workout reminders", "On the day of a workout your coach set you", \.newWorkouts)
                     SettingsDivider()
-                    switchRow("Practice reminders", "Two hours before a practice you’re going to", \.practiceReminders)
+                    switchRow("Practice reminders", "Two hours before, and once a week to say what you can make", \.practiceReminders)
                     SettingsDivider()
                     switchRow("Rank changes", "Mondays, when your place in last week’s metres moved", \.rankChanges)
                 } else {

@@ -18,6 +18,8 @@ type Kind =
   | "comment" | "reply" | "pb" | "club_post" | "club_invite" | "new_workout"
   | "new_practice" | "practice_changed" | "practice_cancelled" | "practice_reminder" | "new_event"
   | "boat_seat" | "announcement" | "rank_change" | "turns_post"
+  // docs/migrations/2026-12-15-attendance-and-crews.sql, decision 131.
+  | "workout_reminder" | "availability_ask" | "crew_ask"
 
 interface NotificationRow {
   id: string
@@ -39,6 +41,8 @@ interface NotificationRow {
   announcement_id?: string | null
   // Last week's place on the weekly metres board (docs/migrations/2026-10-18-rank-change-alerts.sql, decision 89).
   rank_change_id?: string | null
+  // A coach asking for a crew (docs/migrations/2026-12-15-attendance-and-crews.sql, decision 131).
+  crew_request_id?: string | null
 }
 
 interface DeviceToken {
@@ -139,6 +143,35 @@ async function composeAlert(admin: SupabaseClient, row: NotificationRow) {
       body: `${coach}: ${workout.title} · ${when(workout.workout_date, workout.start_time)}`,
     }
   }
+  if (row.kind === "workout_reminder") {
+    const { data: workout } = await admin
+      .from("coach_workouts")
+      .select("title, workout_date, start_time")
+      .eq("id", row.workout_id)
+      .maybeSingle()
+    if (!workout) return null
+    const time = (workout.start_time as string | null)?.slice(0, 5)
+    // One just after midnight is reminded of the evening before.
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" })
+    return { title: workout.workout_date === today ? "Workout today" : "Workout coming up", body: time ? `${workout.title} · ${time}` : workout.title as string }
+  }
+  if (row.kind === "availability_ask") {
+    return { title: "Your week", body: "Say which sessions you can make next week." }
+  }
+  if (row.kind === "crew_ask") {
+    const { data: request } = await admin
+      .from("crew_requests")
+      .select("boat_type, practices(starts_at, cancelled)")
+      .eq("id", row.crew_request_id)
+      .maybeSingle()
+    const practice = request?.practices as { starts_at?: string; cancelled?: boolean } | null | undefined
+    if (!request || !practice?.starts_at || practice.cancelled) return null
+    const coach = await displayName(admin, row.actor_id)
+    return {
+      title: coach,
+      body: `We want to send out ${boatPhrase(request.boat_type as string)} ${dayPhrase(practice.starts_at)} at ${clock(practice.starts_at)}. Are you available?`,
+    }
+  }
   if (row.kind === "announcement") {
     const { data: announcement } = await admin
       .from("announcements")
@@ -200,7 +233,7 @@ async function composeAlert(admin: SupabaseClient, row: NotificationRow) {
     const where = practice.place ? ` · ${practice.place}` : ""
     if (row.kind === "practice_reminder") {
       if (practice.cancelled) return null
-      return { title: "Practice in 2 hours", body: `${what} · ${clock(practice.starts_at)}${where}` }
+      return { title: `Session in ${timeLeft(practice.starts_at)}`, body: `${what} · ${clock(practice.starts_at)}${where}` }
     }
     const coach = await displayName(admin, row.actor_id)
     if (row.kind === "new_practice") {
@@ -319,6 +352,35 @@ function seatPhrase(seat: number, type: string) {
   if (seat === count) return "you’re at stroke in"
   if (seat === 1) return "you’re at bow in"
   return `you’re in seat ${seat} in`
+}
+
+/// "an 8", "a coxed 4" (as BoatRules.askPhrase in the app and askPhrase on the web).
+function boatPhrase(type: string) {
+  const words: Record<string, string> = {
+    "1x": "a single", "2x": "a double", "2-": "a pair", "4-": "a coxless 4", "4+": "a coxed 4", "4x": "a quad", "4x+": "a coxed quad", "8+": "an 8",
+  }
+  return words[type] ?? "a boat"
+}
+
+/// "today", "tomorrow" or "on Sat 19 Dec", in UK time.
+function dayPhrase(iso: string) {
+  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Europe/London" })
+  const start = day(new Date(iso))
+  if (start === day(new Date())) return "today"
+  // Noon today plus a day, so a clock change never skips or repeats one.
+  const tomorrow = new Date(`${day(new Date())}T12:00:00Z`)
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+  if (start === tomorrow.toISOString().slice(0, 10)) return "tomorrow"
+  return `on ${when(start, null)}`
+}
+
+/// "2 hours", "1 hour", "1 hour 20 minutes", "25 minutes": to the nearest five minutes, as the job runs every five.
+function timeLeft(iso: string) {
+  const total = Math.max(5, Math.round((new Date(iso).getTime() - Date.now()) / 300_000) * 5)
+  const hours = Math.floor(total / 60)
+  const minutes = total % 60
+  const parts = [hours > 0 ? `${hours} hour${hours === 1 ? "" : "s"}` : "", minutes > 0 ? `${minutes} minutes` : ""]
+  return parts.filter(Boolean).join(" ")
 }
 
 /// "Tue 20 Oct, 06:30": a practice's start, in UK time.

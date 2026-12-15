@@ -5,7 +5,8 @@ import { GroupedCard } from "../components/GroupedCard";
 import { GroupedRow } from "../components/GroupedRow";
 import { getSupabase } from "../lib/supabase";
 import { deleteMyAccount } from "../setup/setupService";
-import { leaveClub, loadClubName, signOut } from "./accountService";
+import { leaveClub, loadClubName, loadIsCox, signOut } from "./accountService";
+import { loadCoxBoats, saveCoxBoats, type CoxBoats } from "../week/coxBoats";
 
 type Confirming = "leave" | "delete" | null;
 
@@ -19,6 +20,8 @@ interface Props {
 /** Username, club, Leave club, Sign out, Delete account. Confirmations sit on the page. */
 export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Props) {
   const [clubName, setClubName] = useState<string | null>(null);
+  const [isCox, setIsCox] = useState(false);
+  const [coxBoats, setCoxBoats] = useState<CoxBoats>(loadCoxBoats);
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,6 +31,9 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
     let live = true;
     loadClubName(getSupabase())
       .then((name) => live && setClubName(name))
+      .catch(() => undefined);
+    loadIsCox(getSupabase())
+      .then((cox) => live && setIsCox(cox))
       .catch(() => undefined);
     return () => {
       live = false;
@@ -73,6 +79,26 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
         <GroupedRow label="Username">{username ? `@${username}` : ""}</GroupedRow>
         <GroupedRow label="Club">{clubName ?? ""}</GroupedRow>
       </GroupedCard>
+      {isCox && (
+        <>
+          <div className="form-gap" />
+          <GroupedCard>
+            <div className="grouped-row">
+              <label className="grouped-row-label" htmlFor="cox-boats">Boats in your week</label>
+              <span className="grouped-row-value">
+                <select id="cox-boats" className="grouped-input" value={coxBoats} onChange={(e) => {
+                  const next = e.target.value as CoxBoats;
+                  setCoxBoats(next);
+                  saveCoxBoats(next);
+                }}>
+                  <option value="mine">Only my boat</option>
+                  <option value="every">Every boat</option>
+                </select>
+              </span>
+            </div>
+          </GroupedCard>
+        </>
+      )}
       <div className="form-gap" />
       <GroupedCard>
         <button className="grouped-button form-link-destructive" type="button" disabled={busy} onClick={() => setConfirming("leave")}>

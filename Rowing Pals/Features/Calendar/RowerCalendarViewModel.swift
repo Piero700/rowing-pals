@@ -19,7 +19,15 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
         let mySeat: Int?
         /// Boats in it (the whole club's view; 0 when only the rower's own are loaded).
         let boatCount: Int
+        /// The other boats' names, in order, for a cox (decision 131); empty for anyone else.
+        var otherBoats: [String] = []
         var id: UUID { session.id }
+
+        /// "Also out: W1 eight, Novice four"; "Out: …" when they're in none of them.
+        var otherBoatsLine: String? {
+            guard !otherBoats.isEmpty else { return nil }
+            return "\(myBoat == nil ? "Out" : "Also out"): \(otherBoats.joined(separator: ", "))"
+        }
 
         /// "You’re at stroke in M1 four", "3 boats", "No boats yet".
         var detail: String {
@@ -52,6 +60,8 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
     /// Water sessions (decision 79): the rower's own, or the whole club's for those who chose it in
     /// Settings.
     private(set) var water: [WaterRow] = []
+    /// Their side is Cox: the week's boats show under the day (decision 131).
+    private(set) var isCox = false
     private(set) var hasLoaded = false
     var errorMessage: String?
 #if DEBUG
@@ -63,8 +73,9 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
     /// For tests: shows these, and does not ask the server.
     /// `day` is the day picked (today's by default), its week opened.
     func seed(day: Date? = nil, practices: [Practice], answers: [UUID: PracticeAnswer], events: [ClubEvent],
-              water: [WaterRow] = [], workouts: [CoachWorkout] = []) {
+              water: [WaterRow] = [], workouts: [CoachWorkout] = [], isCox: Bool = false) {
         isSeeded = true
+        self.isCox = isCox
         if let day { select(day) }
         self.practices = practices
         self.answers = answers
@@ -138,6 +149,13 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
     func water(in practice: Practice) -> [WaterRow] {
         let ids = PracticeFold.sessions(in: practice, from: water.map(\.session)).map(\.id)
         return ids.compactMap { id in water.first { $0.id == id } }
+    }
+
+    /// The open week's water sessions, by start time (a cox's Boats this week, decision 131).
+    var waterInOpenWeek: [WaterRow] {
+        guard let end = calendar.date(byAdding: .day, value: 7, to: openWeekStart) else { return [] }
+        return water.filter { $0.session.startsAt >= openWeekStart && $0.session.startsAt < end }
+            .sorted { $0.session.startsAt < $1.session.startsAt }
     }
 
     func events(on day: Date) -> [ClubEvent] {
@@ -250,7 +268,9 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
             let loadedWater = await waterRows
             // A newer month was asked for while this one loaded: leave it to that load.
             guard month == requested else { return }
-            let me = try? await ViewerContext.shared.current().userId
+            let viewer = try? await ViewerContext.shared.current()
+            let me = viewer?.userId
+            isCox = viewer?.side == .cox
             practices = kept
             workouts = loadedWorkouts
             events = loadedEvents
@@ -271,12 +291,11 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
     }
 
     /// The water sessions: the sent boats the rower is in, or — for a coach, owner, co-owner or admin
-    /// who chose Whole club in Settings — every water session in the club (decision 79).
+    /// who chose Whole club in Settings — every water session in the club (decision 79). A cox on Every
+    /// boat gets the same, but the database sends them only published boats (decision 131).
     private func loadWater(from first: Date, to end: Date) async throws -> [WaterRow] {
         let viewer = try await ViewerContext.shared.current()
-        let preferred = UserDefaults.standard.string(forKey: WaterCalendarScope.storageKey)
-            .flatMap(WaterCalendarScope.init(rawValue:)) ?? .club
-        let scope = WaterCalendarScope.resolved(preferred, isCoach: viewer.isCoach, clubRole: viewer.clubRole)
+        let scope = WaterCalendarScope.resolved(.stored, isCoach: viewer.isCoach, clubRole: viewer.clubRole, side: viewer.side)
         switch scope {
         case .mine:
             return try await BoatService.myBoats(from: first)
@@ -293,7 +312,8 @@ final class RowerCalendarViewModel: MonthWithWeekOpen {
                 let mine = inSession.first { boat in boat.seats.contains { $0.userId == viewer.userId } }
                 return WaterRow(session: session, myBoat: mine,
                                 mySeat: mine?.seats.first { $0.userId == viewer.userId }?.seat,
-                                boatCount: inSession.count)
+                                boatCount: inSession.count,
+                                otherBoats: viewer.side == .cox ? inSession.filter { $0.isSent && $0.id != mine?.id }.map(\.name) : [])
             }
         }
     }

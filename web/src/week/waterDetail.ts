@@ -17,6 +17,14 @@ export function seatPhrase(seat: number, boatType: string): string {
   return `You’re in seat ${seat} in`;
 }
 
+/** "Also out: W1 eight, Novice four" for a cox (decision 131), "Out: …" when they're in none; null with no others.
+ * Only published boats: a coach who coxes can read the rest too. */
+export function otherBoats(boats: (DetailBoat & { sent: boolean })[], userId: string): string | null {
+  const isMine = (b: DetailBoat) => b.seats.some((s) => s.userId === userId);
+  const names = boats.filter((b) => b.sent && !isMine(b)).map((b) => b.name);
+  return names.length === 0 ? null : `${boats.some(isMine) ? "Also out" : "Out"}: ${names.join(", ")}`;
+}
+
 /** "You’re at stroke in M1 four", "3 boats", "No boats yet" (as the app's water row). */
 export function waterDetail(boats: DetailBoat[], userId: string): string {
   for (const boat of boats) {

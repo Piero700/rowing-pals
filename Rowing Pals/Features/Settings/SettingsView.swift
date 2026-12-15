@@ -43,8 +43,8 @@ struct SettingsView: View {
     @AppStorage(AppMode.storageKey) private var appMode: AppMode = .rowing
     /// Which water sessions the Calendar shows (decision 79): theirs or the whole club's.
     @AppStorage(WaterCalendarScope.storageKey) private var waterScope: WaterCalendarScope = .club
-    /// True for a rower who's a coach, owner, co-owner or admin: only they can see the whole club's.
-    @State private var canChooseWaterScope = false
+    /// Set for a rower who's a coach, owner, co-owner, admin or cox: only they can see the whole club's.
+    @State private var waterScopeViewer: ViewerContext.Snapshot?
     /// True for an account that rows and coaches: only it can switch.
     @State private var canSwitchVersion = false
     /// Coaches set the day the club's week starts (decision 69); nil for anyone else.
@@ -96,8 +96,9 @@ struct SettingsView: View {
             .task {
                 if let viewer = try? await ViewerContext.shared.current() {
                     canSwitchVersion = viewer.isCoach && viewer.isRower
-                    canChooseWaterScope = viewer.isRower && viewer.clubId != nil
-                        && WaterCalendarScope.canChoose(isCoach: viewer.isCoach, clubRole: viewer.clubRole)
+                    let canChoose = viewer.isRower && viewer.clubId != nil
+                        && WaterCalendarScope.canChoose(isCoach: viewer.isCoach, clubRole: viewer.clubRole, side: viewer.side)
+                    waterScopeViewer = canChoose ? viewer : nil
                     if viewer.clubRole == .owner, let clubId = viewer.clubId {
                         ownedClub = (clubId, viewer.clubName ?? "Your club")
                         verification = (try? await ClubService.verificationStatus()) ?? .none
@@ -202,16 +203,8 @@ struct SettingsView: View {
                             .guidance()
                     }
 
-                    if canChooseWaterScope {
-                        SettingsGroup(title: "Boats") {
-                            SettingsStackedRow(title: "Water sessions in Calendar",
-                                       subtitle: "Just the ones you’re in, or every water session in the club.") {
-                                PillSegmentedControl(options: WaterCalendarScope.allCases.map(\.label), selection: Binding(
-                                    get: { WaterCalendarScope.allCases.firstIndex(of: waterScope) ?? 0 },
-                                    set: { waterScope = WaterCalendarScope.allCases[$0] }
-                                ), compact: true)
-                            }
-                        }
+                    if let waterScopeViewer {
+                        SettingsBoatsSection(viewer: waterScopeViewer, scope: $waterScope)
                     }
 
                     if let clubWeek {
@@ -223,6 +216,7 @@ struct SettingsView: View {
                                     set: { index in Task { await setWeekStart(WeekStart.allCases[index]) } }
                                 ), compact: true)
                             }
+                            SettingsAvailabilityDayRow()
                         }
                         if let weekStartError {
                             Text(weekStartError)

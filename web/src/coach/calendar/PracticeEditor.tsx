@@ -131,7 +131,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
     // A cancel always notifies (cancel_practice has no reminder switch); a change follows Remind rowers.
     changeNotifySummary({ action, practices, rowers: count, remind: action === "cancel" || state.remind });
   const summary = practiceNotifySummary({
-    remind: state.remind, rowers: count, squadNames, day: state.day, start: state.start,
+    rowers: count, squadNames, day: state.day, start: state.start,
     repeats: isNew && state.repeats, repeatUntil: state.repeats ? state.repeatUntil : null,
   });
 
@@ -292,7 +292,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
         <p className="form-notice">2 hours before. Rowers can turn this off in Settings.</p>
         <p className="form-notice num">
           {isNew
-            ? `${count} rower${count === 1 ? " is" : "s are"} notified. Editing or cancelling this session or its series notifies them again.`
+            ? `For ${count} rower${count === 1 ? "" : "s"}. It goes in their week. Changing or cancelling it alerts them.`
             : "Everyone it’s for is notified when you save or cancel it."}
         </p>
       </div>
