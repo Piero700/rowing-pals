@@ -1,0 +1,16 @@
+# Migration tests
+
+`web-phase-2.test.mjs` loads `docs/production/production-setup.sql` into a Postgres held in memory (PGlite), runs
+`2026-12-15-web-phase-2.sql` twice and checks its rules with made-up people. It never connects to Supabase.
+
+PGlite is not one of the project's packages. Install it in any empty folder outside the repository and run the test from there:
+
+```bash
+mkdir -p ~/pglite-tests && cd ~/pglite-tests && npm install @electric-sql/pglite
+```
+
+```bash
+node "/path/to/Rowing Pals/docs/migrations/tests/web-phase-2.test.mjs"
+```
+
+Every line should start with `ok`, ending with `All passed.`

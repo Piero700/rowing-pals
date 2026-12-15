@@ -185,10 +185,14 @@ After any change:
 
 ## Current focus
 
+**In progress (2026-12-15): the web review, Phase 2, one page per session** (decision 130), in seven parts; spec
+`docs/superpowers/specs/2026-12-15-web-review-phase-2-design.md`. **Part 1, the database, is on `main`** and waits on the user
+running `docs/migrations/2026-12-15-web-phase-2.sql` on staging (section 1 of `docs/testing/web-review-phase-2.md`). Parts 2 to
+7 (the web pages) must not go live before that. Tests: `docs/migrations/tests/`. No iPhone code change. Phase 3 not started. Earlier:
+
 **On `main` (2026-12-15): the web review, Phase 1** (decision 129), for the coach web app and `/go`: the app's icons, one set
 of words, coaches out of the counts, registers to take, race answers, 44 px touch sizes, one focus ring, offline answers.
-No migration and no iPhone change. Checklist `docs/testing/web-review-phase-1.md` (not yet run by the user). Phases 2 and 3
-are in `docs/reviews/2026-12-15-web-review/` and not started. Earlier:
+No migration and no iPhone change. Checklist `docs/testing/web-review-phase-1.md` (not yet run by the user). Earlier:
 
 **On `main` (2026-12-15): one version of each web page, in the cool greys** (decision 128). The coach web app and `/go` have
 the dense, Linear-style look (decisions 126, 127) at their usual addresses: the Old pages, the New version and Colours A / B
