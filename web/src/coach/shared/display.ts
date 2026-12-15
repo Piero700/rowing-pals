@@ -50,3 +50,8 @@ export function periodText(from: Date, to: Date): string {
   if (from.getMonth() === to.getMonth()) return `${fromDay}–${toDay} ${toMonth}`;
   return `${fromDay} ${fromMonth}–${toDay} ${toMonth}`;
 }
+
+/** Wording that differs by version: the New version is built for a mouse, so it says "click" (or nothing about the gesture); the Old version keeps "tap". */
+export function clickOrTap(isNew: boolean, newText: string, oldText: string): string {
+  return isNew ? newText : oldText;
+}

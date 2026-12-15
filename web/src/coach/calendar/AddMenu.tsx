@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { dayLabel } from "../rules/calendarRules";
 import { CalIcon, type CalIconName } from "./CalIcons";
+import { useVersion } from "../version/VersionContext";
 import { links } from "./calendarLinks";
 
-const KINDS: { icon: CalIconName; title: string; detail: string; to: (day: Date) => string }[] = [
+const KINDS: { icon: CalIconName; title: string; detail: string; newDetail?: string; to: (day: Date) => string }[] = [
   { icon: "calendar", title: "Practice", detail: "A time and place for squads. Can repeat every week, and rowers say if they can come.", to: (d) => links.newPractice(d, "practice") },
   { icon: "dumbbell", title: "Weights session", detail: "In the gym: a time and place, and the exercises with sets, reps and loads. Rowers say if they can come.", to: (d) => links.newPractice(d, "weights") },
   { icon: "dumbbell", title: "Mixed session", detail: "Circuits: erg pieces and exercises in order, repeated for a number of rounds. Rowers say if they can come.", to: (d) => links.newPractice(d, "mixed") },
-  { icon: "megaphone", title: "Announcement", detail: "A notice for every rower. Its heading sits at the top of their Feed; they tap it to read the rest.", to: () => "/announcements/new" },
+  { icon: "megaphone", title: "Announcement", detail: "A notice for every rower. Its heading sits at the top of their Feed; they tap it to read the rest.", newDetail: "A notice for every rower. Its heading sits at the top of their Feed; they open it to read the rest.", to: () => "/announcements/new" },
   { icon: "rankings", title: "Challenge", detail: "A personal target, a club total or squad against squad, on erg metres between two days. It shows in Rankings and on rowers’ Feeds.", to: () => "/challenges/new" },
   { icon: "flag", title: "Erg event", detail: "A set piece rowed in a window, like a club 2k day. Everyone’s best goes on one board.", to: () => "/challenges/event/new" },
   { icon: "stopwatch", title: "Land session", detail: "An erg workout with pieces and target splits.", to: (d) => links.newWorkout(d) },
@@ -20,6 +21,7 @@ const KINDS: { icon: CalIconName; title: string; detail: string; to: (day: Date)
 /** Add on a day of the coach's Calendar (CoachCalendarAdd; decisions 68, 116): a practice, a weights or mixed session, an announcement, a challenge, an erg event, a land
  * session, a water session, a race or regatta, or another event. Each leads to its editor. */
 export function AddMenu({ day, primary = false }: { day: Date; primary?: boolean }) {
+  const isNew = useVersion().version === "new";
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -51,7 +53,7 @@ export function AddMenu({ day, primary = false }: { day: Date; primary?: boolean
               <CalIcon name={k.icon} className="cal-menu-icon" />
               <span className="cal-menu-text">
                 <span className="cal-menu-title">{k.title}</span>
-                <span className="cal-menu-detail">{k.detail}</span>
+                <span className="cal-menu-detail">{isNew && k.newDetail ? k.newDetail : k.detail}</span>
               </span>
               <CalIcon name="chevronRight" className="cal-icon" />
             </Link>

@@ -15,6 +15,7 @@ import { dayLabel, parseDay } from "../rules/calendarRules";
 import type { ClubMember, WaterSession } from "../rules/calendarTypes";
 import { SplitView } from "../shell/SplitView";
 import { useWide } from "../shell/useWide";
+import { clickOrTap } from "../shared/display";
 import { useVersion } from "../version/VersionContext";
 import { BoatTile } from "./BoatTile";
 import {
@@ -227,7 +228,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
 
   const savedList: ReactNode = (
     <>
-      <p className="form-notice">Crews you put out again and again. Add one to a session in a tap, then swap anyone who can’t make it.</p>
+      <p className="form-notice">Crews you put out again and again. Add one to a session {clickOrTap(isNew, "in one click", "in a tap")}, then swap anyone who can’t make it.</p>
       {data && data.saved.length === 0 ? (
         <p className="form-notice">No saved boats yet. Save one here, or turn on Keep in Saved boats when you crew a boat.</p>
       ) : (

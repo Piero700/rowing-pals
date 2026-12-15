@@ -2,7 +2,9 @@
 // ("All 4 available", "Lucy can’t make it: swap them after adding", "Joe is already in M1 four"), or New boat. A saved
 // boat already in the session isn't offered again.
 import { useId, useRef } from "react";
+import { clickOrTap } from "../shared/display";
 import { useDialog } from "../shared/useDialog";
+import { useVersion } from "../version/VersionContext";
 import { crewLine, savedBoatCheck } from "../rules/boatRules";
 import { label } from "../rules/boatType";
 import type { SavedBoatRecord, SessionBoat } from "./boatService";
@@ -24,6 +26,7 @@ export interface AddBoatDialogProps {
 }
 
 export function AddBoatDialog({ whenText, savedBoats, boats, names, available, cant, busy, onAdd, onNew, onCancel }: AddBoatDialogProps) {
+  const isNew = useVersion().version === "new";
   const heading = useId();
   const root = useRef<HTMLDivElement>(null);
   useDialog(root, onCancel, { busy });
@@ -41,7 +44,7 @@ export function AddBoatDialog({ whenText, savedBoats, boats, names, available, c
           {whenText} · {available === null ? "no practice or race at this time to check against" : "checked against who’s available"}
         </p>
         {savedBoats.length === 0 ? (
-          <p>No saved boats yet. Make a new one, and turn on Keep in Saved boats to add it in a tap next time.</p>
+          <p>No saved boats yet. Make a new one, and turn on Keep in Saved boats to add it {clickOrTap(isNew, "in one click", "in a tap")} next time.</p>
         ) : addable.length === 0 ? (
           <p>Every saved boat is in this session already.</p>
         ) : null}

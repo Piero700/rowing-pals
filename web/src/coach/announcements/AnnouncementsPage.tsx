@@ -6,6 +6,7 @@ import { CalIcon } from "../calendar/CalIcons";
 import { isLive, listLine, type Announcement } from "../rules/announcementRules";
 import { SplitView } from "../shell/SplitView";
 import { useWide } from "../shell/useWide";
+import { clickOrTap } from "../shared/display";
 import { useVersion } from "../version/VersionContext";
 import { AnnouncementEditor } from "./AnnouncementEditor";
 import { loadAnnouncements, loadAuthorNames } from "./announcementService";
@@ -96,7 +97,7 @@ export function AnnouncementsPage({ clubId, client, now: fixedNow }: { clubId: s
               ))}
             </div>
           )}
-          <p className="form-notice">Tap one to change it or take it down.</p>
+          <p className="form-notice">{clickOrTap(isNewVersion, "Click", "Tap")} one to change it or take it down.</p>
         </>
       )}
     </section>

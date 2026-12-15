@@ -11,6 +11,7 @@ import { loadMembers } from "../calendar/calendarService";
 import { SaveArea } from "../calendar/NotifySummaryCard";
 import { announcementNotifySummary } from "../calendar/notifySummary";
 import { SeriesChoice } from "../calendar/SeriesChoice";
+import { clickOrTap } from "../shared/display";
 import { useVersion } from "../version/VersionContext";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { deleteAnnouncement, loadAnnouncement, loadAuthorNames, postAnnouncement, updateAnnouncement } from "./announcementService";
@@ -191,7 +192,7 @@ export function AnnouncementEditor(
               onChange={(e) => change({ message: e.target.value })} />
           </div>
         </GroupedCard>
-        <p className="form-notice">The heading is all rowers see on their Feed until they tap it.</p>
+        <p className="form-notice">The heading is all rowers see on their Feed until they {clickOrTap(isNewVersion, "open", "tap")} it.</p>
       </div>
 
       <div className="pe-group">

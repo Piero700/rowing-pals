@@ -20,6 +20,7 @@ import { setupOf } from "../rules/crewPicker";
 import { useWide } from "../shell/useWide";
 import { BOAT_TYPE_HINT, Hint, RIGGING_HINT } from "../shared/Hint";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
+import { clickOrTap } from "../shared/display";
 import { useVersion } from "../version/VersionContext";
 import { BOAT, RACE } from "../tokens";
 import { ColourPicker } from "./ColourPicker";
@@ -143,7 +144,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
         </SidewaysBoatStrip>
       </div>
       {sweep && <p className="form-notice">Stroke side’s oars are above the boat, bow side’s below.</p>}
-      <p className="form-notice">Tap a seat, then a rower. Hold and drag a rower to swap seats. Rowers set their side in their profile.</p>
+      <p className="form-notice">{clickOrTap(isNew, "Click", "Tap")} a seat, then a rower. Hold and drag a rower to swap seats. Rowers set their side in their profile.</p>
     </div>
   );
 
@@ -182,7 +183,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
       </div>
       <p className="form-notice">
         {crew.rigging === "custom"
-          ? "Custom: tap ⇄ beside an oar to put it on the other side — for a bucket rig or any staggered setup."
+          ? `Custom: ${clickOrTap(isNew, "click", "tap")} ⇄ beside an oar to put it on the other side — for a bucket rig or any staggered setup.`
           : "Stroke-rigged: the stroke’s oar is on stroke side, then the seats alternate. Bow-rigged is the other way round."}
       </p>
     </div>
@@ -218,7 +219,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
                 onChange={(e) => c.setKeepSaved(e.target.checked)} />
             </GroupedRow>
           </GroupedCard>
-          <p className="form-notice">Add this crew to later sessions in a tap.</p>
+          <p className="form-notice">Add this crew to later sessions {clickOrTap(isNew, "in one click", "in a tap")}.</p>
         </div>
       )}
       {c.error && <p className="form-error" role="alert">{c.error}</p>}

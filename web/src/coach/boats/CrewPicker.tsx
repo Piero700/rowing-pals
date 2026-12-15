@@ -3,6 +3,8 @@
 import type { ReactElement } from "react";
 import type { Candidate } from "../rules/crewPicker";
 import { ROWING_SIDE_LABELS } from "../rules/calendarTypes";
+import { clickOrTap } from "../shared/display";
+import { useVersion } from "../version/VersionContext";
 
 export interface CrewPickerProps {
   /** "Choose for seat 2 · stroke side"; null with no seat chosen. */
@@ -21,11 +23,12 @@ export interface CrewPickerProps {
 }
 
 export function CrewPicker({ title, caption, candidates, canEmpty, seatTitleOf, note, onChoose, onEmpty }: CrewPickerProps): ReactElement {
+  const isNew = useVersion().version === "new";
   if (title === null) {
     return (
       <div className="cb-picker">
         <h2 className="pe-heading">Choose a rower</h2>
-        <p className="form-notice">Tap a seat to choose who sits there.</p>
+        <p className="form-notice">{clickOrTap(isNew, "Click", "Tap")} a seat to choose who sits there.</p>
       </div>
     );
   }

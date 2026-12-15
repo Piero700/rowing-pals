@@ -9,6 +9,8 @@ import { day, eventStatus, kindLabel, pieceLabel, status, type Challenge, type E
 import { days as challengeDays, eventWhen, when as challengeWhen } from "../rules/challengeText";
 import { loadChallenges } from "../club/challengeService";
 import { loadErgEvents } from "../club/ergEventService";
+import { clickOrTap } from "../shared/display";
+import { useVersion } from "../version/VersionContext";
 import { CalIcon } from "./CalIcons";
 import { links } from "./calendarLinks";
 import { nextWeekSummary, upcomingEvents } from "./calendarModel";
@@ -20,6 +22,7 @@ const FORTNIGHT_MS = 14 * 24 * 60 * 60 * 1000;
 /** The announcements on rowers' Feeds, and those that came off in the last two weeks (CalendarAnnouncementsSection;
  * decision 75). Extra on the Calendar: with none, the section is left out; if they can't be read it says so, with Try again. */
 function AnnouncementsSection({ clubId, client, now: fixed }: { clubId: string; client?: SupabaseClient; now?: Date }) {
+  const isNew = useVersion().version === "new";
   const now = useNow(fixed);
   const [rows, setRows] = useState<Announcement[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -76,7 +79,7 @@ function AnnouncementsSection({ clubId, client, now: fixed }: { clubId: string; 
           </Link>
         ))}
       </div>
-      <p className="cal-note">Tap one to change it or take it down. New ones come from Add.</p>
+      <p className="cal-note">{clickOrTap(isNew, "Click", "Tap")} one to change it or take it down. New ones come from Add.</p>
     </section>
   );
 }
@@ -85,6 +88,7 @@ function AnnouncementsSection({ clubId, client, now: fixed }: { clubId: string; 
  * follow and change them: erg events first, soonest first, then challenges, soonest first. Extra on the Calendar: if they
  * can't be read, or there are none, the section is left out. */
 function ChallengesSection({ clubId, client, now: fixed }: { clubId: string; client?: SupabaseClient; now?: Date }) {
+  const isNew = useVersion().version === "new";
   const now = useNow(fixed);
   const [rows, setRows] = useState<Challenge[]>([]);
   const [events, setEvents] = useState<ErgEvent[]>([]);
@@ -138,7 +142,7 @@ function ChallengesSection({ clubId, client, now: fixed }: { clubId: string; cli
           </Link>
         ))}
       </div>
-      <p className="cal-note">Tap one to see how it’s going, change it or delete it. New ones come from Add.</p>
+      <p className="cal-note">{clickOrTap(isNew, "Click", "Tap")} one to see how it’s going, change it or delete it. New ones come from Add.</p>
     </section>
   );
 }

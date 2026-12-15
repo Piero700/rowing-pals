@@ -16,6 +16,7 @@ import { isoDay } from "../predictions/predictionHistory";
 import type { RosterData } from "../predictions/rosterData";
 import { predictedTime } from "../rules/coachingRules";
 import { startOfDay } from "../rules/dates";
+import { clickOrTap } from "../shared/display";
 
 export type NeedKind = "notAnswered" | "comingLess" | "notFaster" | "noErgPosts" | "boatUnfinished" | "notCrewed";
 export type NeedFix = "remind" | "openRower" | "seePieces" | "addTestScore" | "crewBoat";
@@ -295,7 +296,7 @@ export interface ProgressTotal {
 }
 
 /** The four totals. "Getting faster" is shown whenever `progress` is given, with "–" and a reason until it has a number. */
-export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date, progress?: ProgressTotal): NeedTotal[] {
+export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date, progress?: ProgressTotal, isNew = false): NeedTotal[] {
   const { audience, answered } = nextWeekAnswers(data);
   const everyone = data.members.filter((m) => audience.has(m.id));
   const said = everyone.filter((m) => answered.has(m.id)).length;
@@ -316,7 +317,7 @@ export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date, prog
     {
       filter: "notAnswered", label: "Answered next week", tone: "normal",
       value: everyone.length === 0 ? "–" : `${said} of ${everyone.length}`,
-      sub: everyone.length === 0 ? "No practices next week" : "Tap to see who hasn’t",
+      sub: everyone.length === 0 ? "No practices next week" : clickOrTap(isNew, "Click to see who hasn’t", "Tap to see who hasn’t"),
     },
     {
       filter: "comingLess", label: `Attendance · ${NEEDS.weeks} wks`, tone: under > 0 ? "warn" : "normal",

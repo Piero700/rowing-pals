@@ -192,7 +192,7 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
           {progress.status === "loading" && <p className="cal-note" aria-busy="true">Working out who isn’t getting faster…</p>}
           {showing !== null && <p className="cal-note ny-showing">{`Showing: ${showing}`}</p>}
           <div className="ny-totals">
-            {totals(totalsData ?? data, scope(needs.lines), today, { status: progress.status, tally }).map((t) => (
+            {totals(totalsData ?? data, scope(needs.lines), today, { status: progress.status, tally }, true).map((t) => (
               <TotalCard key={t.filter} total={{ ...t, value: t.value === "–" ? "—" : t.value }} picked={filter === t.filter} onPick={() => setFilter(filter === t.filter ? "all" : t.filter)} />
             ))}
           </div>
