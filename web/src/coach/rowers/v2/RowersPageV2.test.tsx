@@ -277,4 +277,17 @@ describe("RowersPageV2", () => {
     expect(screen.getAllByRole("columnheader")[0]).toHaveAttribute("aria-sort", "descending");
     expect(screen.getAllByRole("columnheader").filter((h) => h.hasAttribute("aria-sort"))).toHaveLength(1);
   });
+
+  test("everyColumnHasAClassSoNarrowListsCanDropTheLowestValueOnesAndCellsCarryTheirFullText", async () => {
+    open("new");
+    await screen.findByRole("table");
+    const classes = screen.getAllByRole("columnheader").map((h) => [...h.classList].find((c) => c.startsWith("rt-col-")));
+    expect(classes).toEqual(["rt-col-name", "rt-col-group", "rt-col-side", "rt-col-predicted2k", "rt-col-change", "rt-col-attendance", "rt-col-ergKm", "rt-col-answered"]);
+    const row = within(screen.getByRole("link", { name: "Ann Archer" }).closest("tr") as HTMLElement);
+    expect(row.getByRole("link", { name: "Ann Archer" })).toHaveAttribute("title", "Ann Archer");
+    for (const td of row.getAllByRole("cell")) {
+      expect(td).toHaveAttribute("title", td.textContent ?? "");
+      expect([...td.classList].some((c) => c.startsWith("rt-col-"))).toBe(true);
+    }
+  });
 });

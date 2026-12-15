@@ -53,7 +53,7 @@ export function RosterTable(
             {ROSTER_COLUMNS.map((c) => {
               const on = sort.by === c;
               return (
-                <th key={c} scope="col" className={c === "name" ? "cmp-th cmp-th-name" : "cmp-th"}
+                <th key={c} scope="col" className={c === "name" ? `cmp-th cmp-th-name rt-col-${c}` : `cmp-th rt-col-${c}`}
                   aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
                   <button type="button" className="cmp-sort" onClick={() => onSort(c)}>
                     {ROSTER_HEADINGS[c]}
@@ -70,13 +70,13 @@ export function RosterTable(
             return (
               <tr key={r.id} className={selected ? "cmp-row rt-row rt-row-selected" : "cmp-row rt-row"} aria-current={selected ? "true" : undefined}
                 onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) navigate(keep(links.rower(r.id))); }}>
-                <th scope="row" className="cmp-name-cell">
-                  <Link className="cmp-name" to={keep(links.rower(r.id))}>{r.name}</Link>
+                <th scope="row" className="cmp-name-cell rt-col-name">
+                  <Link className="cmp-name" to={keep(links.rower(r.id))} title={r.name}>{r.name}</Link>
                   {r.cox && <span className="cmp-tag">Cox</span>}
                 </th>
                 {ROSTER_COLUMNS.slice(1).map((c) => {
                   const text = cellText(r, c, answersLoaded);
-                  return <td key={c} className={WORDS.test(text) ? "cmp-td num rt-words" : "cmp-td num"}>{text}</td>;
+                  return <td key={c} title={text} className={WORDS.test(text) ? `cmp-td num rt-words rt-col-${c}` : `cmp-td num rt-col-${c}`}>{text}</td>;
                 })}
               </tr>
             );

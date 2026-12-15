@@ -63,6 +63,7 @@
   --d-col-min: 72px;
   --d-name-min: 140px;
   --d-avatar-lg: 40px;
+  --d-name-max: 200px;
   --d-brand: var(--accent-brand);
 
   /* type */
@@ -754,7 +755,7 @@
   border: 0;
 }
 
-.coach-v2 .cmp-table tbody tr + tr > :is(th, td) {
+.coach-v2 .cmp-table tbody tr + tr:not(.cmp-breakdown-row) > :is(th, td) {
   box-shadow: inset 0 var(--d-hair) 0 var(--d-sep);
 }
 
@@ -763,10 +764,24 @@
   min-height: var(--d-row);
   padding: 0 var(--d-gap-2);
   font-size: var(--d-text);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
 /* ---- Lists: flat 32 px rows, a hover fill, and a fill plus a 2 px brand bar on the picked row ---- */
+/* On a narrow window a panel opens over the page: it starts to the right of the 48 px side bar, not under it. */
+.coach-v2 .list-panel-overlay {
+  padding: var(--d-gap-3) var(--d-gap-4) var(--d-gap-3) calc(var(--d-side-narrow) + var(--d-gap-4));
+  background: var(--d-ground);
+}
+
+.coach-v2 .list-panel-back {
+  min-height: var(--d-btn);
+  margin-bottom: var(--d-gap-2);
+  color: var(--d-brand);
+  font-size: var(--d-text);
+}
+
 .coach-v2 .list-panel-list .wa-session,
 .coach-v2 .list-panel-list .cmp-row {
   min-height: var(--d-row);
@@ -2006,10 +2021,6 @@
   line-height: var(--d-row);
 }
 
-.coach-v2 .cmp-td {
-  font-weight: 400;
-}
-
 .coach-v2 .cmp-dot {
   width: var(--d-gap-2);
   height: var(--d-gap-2);
@@ -2060,10 +2071,39 @@
   font-size: var(--d-text);
 }
 
-/* A cell never wraps: a table that outgrows its card scrolls inside it, so every row stays 32 px. */
+/* A cell never wraps, so every row stays 32 px. A name ends in an ellipsis (its cell carries the full text as a title);
+   the figures are never cut: when the list is narrow, the lowest-value columns (Answered, Side, then Group) go. */
 .coach-v2 .rt-table .cmp-td,
 .coach-v2 .rt-table .cmp-td.rt-words {
   white-space: nowrap;
+}
+
+.coach-v2 .rt-table .cmp-name-cell {
+  max-width: var(--d-name-max);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coach-v2 .rt-table .cmp-name {
+  max-width: 100%;
+}
+
+.coach-v2 .rr-list {
+  container-type: inline-size;
+}
+
+/* Container widths can't be variables: 860 px is the list width at which all eight columns fit; 740 px the one at which seven do. */
+@container (max-width: 860px) {
+  .coach-v2 .rt-table .rt-col-answered,
+  .coach-v2 .rt-table .rt-col-side {
+    display: none;
+  }
+}
+
+@container (max-width: 740px) {
+  .coach-v2 .rt-table .rt-col-group {
+    display: none;
+  }
 }
 
 .coach-v2 .rt-row {
@@ -2105,19 +2145,6 @@
 .coach-v2 .rr-page .list-panel-stack > .list-panel-panel {
   padding-top: var(--d-gap-3);
   border-top: var(--d-hair) solid var(--d-sep);
-}
-
-/* On a narrow window the panel opens over the page: it starts to the right of the 48 px side bar, not under it. */
-.coach-v2 .rr-page .list-panel-overlay {
-  padding: var(--d-gap-3) var(--d-gap-4) var(--d-gap-3) calc(var(--d-side-narrow) + var(--d-gap-4));
-  background: var(--d-ground);
-}
-
-.coach-v2 .rr-page .list-panel-back {
-  min-height: var(--d-btn);
-  margin-bottom: var(--d-gap-2);
-  color: var(--d-brand);
-  font-size: var(--d-text);
 }
 
 /* ---- A rower's page: tabs as view tabs, then rows of 28 px ---- */
