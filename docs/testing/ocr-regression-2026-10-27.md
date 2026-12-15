@@ -206,3 +206,40 @@ the symlink is untracked and not committed.)
 - **OCR fix**: run the test. If a fix makes a baseline field read correctly, the test fails with
   "now reads correctly … Remove "<field>" from its baselineFailures". Remove it and the test locks in
   the improvement.
+
+## iOS 27.2 reads the same photos differently (2026-12-15)
+
+Five photo tests failed on iOS 27.2 and passed on 26.5 with the same build. The app had not changed:
+Apple's text reader (Vision) had. Both versions use revision 3, the only current one, so there is no
+older reader to ask for. On 27.2 it reads some photos better (the 10 readings 26.5 leaves blank are
+all read) and gets others wrong, always with full confidence:
+
+| What went wrong | Photos |
+|---|---|
+| The split's decimal point lost: `1:41.7` as `1:417`, taken for 7:57.0 | IMG_0625, IMG_0866, IMG_1007 |
+| A wrong digit in a time: `1:46.5` as `1:45.5`, `1:48.3` as `1:40.3` or `1:49.3`, `.7` as `.3` | IMG_0648, IMG_0897, IMG_0898 |
+| A right split then "corrected" to match the wrong time beside it | IMG_0898, last row |
+
+What changed in the app:
+
+1. **A lost point is put back.** The monitor prints two digits of seconds, so `1:417` can only be
+   1:41.7. Seconds of 60 or more are never accepted.
+2. **A row that doesn't add up is looked at again.** Time, metres and split must agree on every row.
+   When one doesn't, `OCRService` reads the table again at two other sizes and keeps the time and
+   split read most often that do agree (`MonitorParser+CloserLook.swift`). Numbers are only ever
+   replaced by ones Vision read there; if none agree, or two tie, the row is left as it was.
+
+Wrong times and splits over the 18 photos on 27.2, and over shrunken copies the tests don't use
+(a whole row missed counts every row after it):
+
+| Photo size | One read | With the closer look |
+|---|---|---|
+| 100% | 7 | 0 |
+| 85% | 5 | 0 |
+| 70% | 13 | 8 |
+| 50% | 12 | 9 |
+| 40% | 9 | 6 |
+
+It was never worse than one read, on 26.5 either. In the simulator a photo that needs the closer look
+takes about 1 to 1.5 seconds longer; one that adds up takes no longer. No expected value was changed.
+Not measured on a real iPhone.
