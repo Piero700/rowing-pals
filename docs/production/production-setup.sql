@@ -8225,16 +8225,18 @@ language sql stable security definer set search_path = public as $$
      and not exists (select 1 from attendance_marks m where m.practice_id = p_practice);
 $$;
 
--- Takes away a practice whose session has gone. Rowers are told only if someone had answered. Internal.
+-- Takes away a practice whose session has gone: cancelled, not deleted, if someone had answered (they're told) or a coach
+-- had written a note on it. Internal.
 create or replace function drop_practice(p_practice uuid)
 returns void
 language plpgsql security definer set search_path = public as $$
+declare
+  v_answered boolean := exists (select 1 from attendance_responses r where r.practice_id = p_practice and r.answer is not null);
 begin
-  if not practice_is_removable(p_practice) then return; end if;
-  if exists (select 1 from attendance_responses r where r.practice_id = p_practice and r.answer is not null)
-     and not (select cancelled from practices where id = p_practice) then
+  if not practice_is_removable(p_practice) or (select cancelled from practices where id = p_practice) then return; end if;
+  if v_answered or exists (select 1 from session_notes n where n.practice_id = p_practice and btrim(n.text) <> '') then
     update practices set cancelled = true where id = p_practice;
-    perform notify_practice(p_practice, 'practice_cancelled');
+    if v_answered then perform notify_practice(p_practice, 'practice_cancelled'); end if;
   else
     delete from practices where id = p_practice;
   end if;
@@ -8297,6 +8299,15 @@ begin
     insert into practice_squads (practice_id, squad_id)
       select v_target, s.id from squads s where s.id = any(coalesce(p_squads, '{}')) and s.club_id = v_row.club_id;
     perform move_practice_contents(v_target, v_old_start);
+    -- Its erg session keeps the same name and squads, so a later change there doesn't undo this one.
+    update coach_workouts w set
+      title = coalesce((select pr.title from practices pr where pr.id = v_target), w.title),
+      audience = case when exists (select 1 from practice_squads where practice_id = v_target) then 'squads' else 'club' end
+    where w.practice_id = v_target;
+    delete from coach_workout_targets t using coach_workouts w where w.id = t.workout_id and w.practice_id = v_target;
+    insert into coach_workout_targets (workout_id, squad_id)
+      select w.id, ps.squad_id from coach_workouts w join practice_squads ps on ps.practice_id = w.practice_id
+      where w.practice_id = v_target;
   end loop;
   perform notify_practice(p_practice, 'practice_changed');
 end $$;
@@ -8348,6 +8359,20 @@ begin
   return v_id;
 end $$;
 
+-- The water session that made this outing has left it: the next one there leads it now. False if there's none. Internal.
+create or replace function hand_over_outing(p_practice uuid, p_from uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  v_next uuid;
+begin
+  select id into v_next from water_sessions where practice_id = p_practice and event_id is null and id <> p_from
+  order by created_at, id limit 1;
+  if v_next is null then return false; end if;
+  update practices set made_by_water = v_next where id = p_practice;
+  return true;
+end $$;
+
 -- As in 2026-10-18-water-session-ends.sql, always with an outing.
 create or replace function save_water_session(
   p_session uuid, p_title text, p_starts_at timestamptz, p_ends_at timestamptz, p_meet_at text, p_plan text,
@@ -8365,6 +8390,7 @@ declare
   v_old water_sessions;
   v_linked practices;
   v_new uuid;
+  v_shared boolean;
 begin
   select club_id into v_club from profiles where id = auth.uid();
   if v_club is null or not is_club_coach(v_club) then raise exception 'Only your club''s coaches can set water sessions.'; end if;
@@ -8393,12 +8419,13 @@ begin
   -- A race keeps its race, and a cancelled session stays cancelled.
   if v_old.event_id is not null or v_linked.cancelled then return v_id; end if;
 
-  if v_linked.made_by_water = v_id and (p_practice is null or p_practice = v_linked.id) then
+  v_shared := exists (select 1 from water_sessions ws where ws.practice_id = v_linked.id and ws.id <> v_id);
+  if v_linked.made_by_water = v_id and (p_practice is null or p_practice = v_linked.id)
+     and (not v_shared or p_starts_at = v_old.starts_at) then
     -- Its own outing goes with it. Its squads stay as the coach set them.
     update practices set title = v_title, starts_at = p_starts_at, ends_at = v_ends, place = coalesce(v_meet, place)
     where id = v_linked.id;
     if (v_linked.starts_at, v_linked.ends_at) is distinct from (p_starts_at, v_ends) then
-      perform move_practice_contents(v_linked.id, v_linked.starts_at);
       if v_ends > now() then perform notify_practice(v_linked.id, 'practice_changed'); end if;
     end if;
     return v_id;
@@ -8410,9 +8437,13 @@ begin
       then v_linked.id end);
   if v_new is null then v_new := outing_for_water(v_id, true); end if;
   update water_sessions set practice_id = v_new where id = v_id;
-  if v_linked.made_by_water = v_id and v_new is distinct from v_linked.id
-     and not exists (select 1 from water_sessions where practice_id = v_linked.id) then
-    perform drop_practice(v_linked.id);
+  if v_linked.made_by_water = v_id then
+    if v_shared then
+      -- Another water session is still there at the old time: the outing is now that one's.
+      perform hand_over_outing(v_linked.id, v_id);
+    elsif v_new is distinct from v_linked.id then
+      perform drop_practice(v_linked.id);
+    end if;
   end if;
   return v_id;
 end $$;
@@ -8442,9 +8473,7 @@ begin
   if ws.id is null or not is_club_coach(ws.club_id) then return; end if;
   v_made := exists (select 1 from practices where id = ws.practice_id and made_by_water = ws.id);
   delete from water_sessions where id = ws.id;
-  if v_made and not exists (select 1 from water_sessions where practice_id = ws.practice_id) then
-    perform drop_practice(ws.practice_id);
-  end if;
+  if v_made and not hand_over_outing(ws.practice_id, ws.id) then perform drop_practice(ws.practice_id); end if;
 end $$;
 
 -- The web's outing: the practice and its water session, together. Weekly when p_repeat_until is set (new ones only).
@@ -8769,7 +8798,9 @@ begin
     insert into session_notes (practice_id, text, updated_by, updated_at) values (p_practice, coalesce(p_text, ''), auth.uid(), v_now)
     on conflict (practice_id) do nothing returning * into n;
   else
-    update session_notes set text = coalesce(p_text, ''), updated_by = auth.uid(), updated_at = v_now
+    update session_notes set text = coalesce(p_text, ''), updated_by = auth.uid(),
+      -- Always later than the version it replaces, even within one tick of the clock.
+      updated_at = greatest(v_now, p_base + interval '1 microsecond')
     where practice_id = p_practice and updated_at = p_base returning * into n;
   end if;
   if n.practice_id is not null then return jsonb_build_object('saved', true, 'text', n.text, 'updated_at', n.updated_at); end if;
@@ -8918,7 +8949,10 @@ begin
       select r.distance_m, r.time_ms::bigint from test_results r where r.user_id = p_user and r.distance_key = p_key
     ) x where case when v_timed then x.distance_m >= p_distance_m else x.time_ms <= p_time_ms end) into v_pb;
   insert into entered_test_history (user_id, distance_key, distance_m, time_ms, set_on, entered_by, by_coach, workout_id, created_at)
-  values (p_user, p_key, p_distance_m, p_time_ms, p_on, auth.uid(), true, p_workout, clock_timestamp());
+  values (p_user, p_key, p_distance_m, p_time_ms, p_on, auth.uid(), true, p_workout,
+          -- Always the latest typed, even within one tick of the clock, so it's the current one of its day.
+          greatest(clock_timestamp(), (select max(h.created_at) + interval '1 microsecond' from entered_test_history h
+                                       where h.user_id = p_user and h.distance_key = p_key)));
 
   perform set_current_entered_test(p_user, p_key);
   select exists (select 1 from declared_bests d where d.user_id = p_user and d.distance_m = p_distance_m
@@ -9133,7 +9167,7 @@ begin
   -- Helpers: only other functions call them.
   foreach f in array array[
     'practices_set_activity()', 'practice_is_removable(uuid)', 'drop_practice(uuid)',
-    'move_practice_contents(uuid, timestamptz)', 'outing_for_water(uuid, boolean)', 'sync_erg_practice(uuid)',
+    'move_practice_contents(uuid, timestamptz)', 'outing_for_water(uuid, boolean)', 'hand_over_outing(uuid, uuid)', 'sync_erg_practice(uuid)',
     'attendance_responses_answered_by()', 'can_change_rower_note(uuid)', 'set_current_entered_test(uuid, text)',
     'record_entered_test(uuid, text, int, bigint, date, uuid)'
   ] loop

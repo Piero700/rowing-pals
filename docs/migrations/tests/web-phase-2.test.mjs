@@ -234,6 +234,35 @@ await test("deleting the second boat session leaves the first one's outing; a co
   await call(COACH, "delete_water_session($1)", [boats]);
   eq((await practice(waterPractice)).cancelled, false);
 });
+await test("with two boat sessions at one time, moving one leaves the other and the outing where they were", async () => {
+  const first = await saveWater(null, "A", at(10), at(10, 8));
+  const second = await saveWater(null, "B", at(10), at(10, 8));
+  const p = (await water(first)).practice_id;
+  await saveWater(first, "A", at(10), at(10, 9));
+  eq((await water(second)).ends_at.toISOString(), at(10, 8), "a longer A");
+  await saveWater(first, "A", at(10, 12), at(10, 14));
+  const [a, b] = [await water(first), await water(second)];
+  eq([b.starts_at.toISOString(), b.practice_id, (await practice(p)).starts_at.toISOString()], [at(10), p, at(10)]);
+  eq([a.practice_id === p, (await practice(a.practice_id)).starts_at.toISOString()], [false, at(10, 12)]);
+  await saveWater(second, "B", at(11), at(11, 8));
+  eq((await practice(p)).starts_at.toISOString(), at(11), "the outing is B's now");
+});
+await test("deleting the session that made a shared outing hands it on, and the last one takes it", async () => {
+  const first = await saveWater(null, "A", at(10), at(10, 8));
+  const second = await saveWater(null, "B", at(10), at(10, 8));
+  const p = (await water(first)).practice_id;
+  await call(COACH, "delete_water_session($1)", [first]);
+  eq((await practice(p)).made_by_water, second);
+  await call(COACH, "delete_water_session($1)", [second]);
+  eq((await practice(p)) === undefined, true);
+});
+await test("a coach's note on an outing survives its water session being deleted, with no alert", async () => {
+  const id = await saveWater(null, "Outing", at(10), at(10, 8));
+  const p = (await water(id)).practice_id;
+  await call(COACH, "save_session_note($1, 'Bring the spare rigger', null)", [p]);
+  await call(COACH, "delete_water_session($1)", [id]);
+  eq([(await practice(p)).cancelled, (await sql("select * from session_notes where practice_id = $1", [p])).length, await alerts("practice_cancelled")], [true, 1, 0]);
+});
 await test("an outing with a register stays when its water session goes", async () => {
   const id = await saveWater(null, "Outing", at(10), at(10, 8));
   const p = (await water(id)).practice_id;
@@ -339,6 +368,16 @@ await test("the iPhone moving or deleting the erg session carries to its practic
   eq(await one("select workout_date::text d, start_time::text t from coach_workouts where id = $1", [w]), { d: day(7), t: "08:15:00" });
   await call(COACH, "delete_workout($1)", [w]);
   eq((await practice(p)) === undefined, true);
+});
+await test("new squads and name given to an erg session's practice on the iPhone are kept", async () => {
+  const w = await saveErg(null, { audience: "squads", squads: [SENIORS] });
+  const p = await practiceOf(w);
+  await call(COACH, `update_practice($1, false, 'Ladder', null, ($2::text || ' 07:00')::timestamp at time zone 'Europe/London',
+                     ($2::text || ' 08:30')::timestamp at time zone 'Europe/London', $3::uuid[], true, 'Europe/London')`, [p, day(5), [NOVICES]]);
+  const saved = () => one("select w.title, w.audience, array_agg(t.squad_id) squads from coach_workouts w join coach_workout_targets t on t.workout_id = w.id where w.id = $1 group by w.id", [w]);
+  eq(await saved(), { title: "Ladder", audience: "squads", squads: [NOVICES] });
+  await saveErg(w, { title: "Ladder", audience: "squads", squads: [NOVICES] });
+  eq((await sql("select squad_id from practice_squads where practice_id = $1", [p])).map((x) => x.squad_id), [NOVICES]);
 });
 await test("cancelling an erg session's practice keeps the session", async () => {
   const w = await saveErg(null, {});

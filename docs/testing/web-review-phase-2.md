@@ -22,14 +22,19 @@ if they can come.
 1. Paste this and click **Run**:
 
    ```sql
-   select ws.starts_at, ws.title, ws.meet_at, c.name as club
+   select ws.starts_at, ws.title, ws.meet_at, c.name as club,
+     (select coalesce(pr.title, 'Practice') from practices pr
+      where pr.club_id = ws.club_id and not pr.cancelled and pr.kind = 'practice' and lower(btrim(coalesce(pr.title, ''))) <> 'erg'
+        and ws.starts_at >= pr.starts_at - interval '30 minutes' and ws.starts_at < pr.ends_at
+      order by abs(extract(epoch from pr.starts_at - ws.starts_at)) limit 1) as joins_practice
    from water_sessions ws join clubs c on c.id = ws.club_id
    where ws.event_id is null and ws.practice_id is null and ws.ends_at > now()
    order by ws.starts_at;
    ```
 
 2. You see the boat sessions still to come that no practice asks about. Each one will start asking the rowers in its club if
-   they can come. Nobody gets an alert. "No rows" is fine: there is nothing to convert.
+   they can come. If `joins_practice` has a name, there is already a practice at that time and the boats go inside that one
+   instead. Nobody gets an alert. "No rows" is fine: there is nothing to convert.
 3. If you see one you don't want, such as boats left over from a race you deleted, delete it first: on the iPhone, open it
    in **Boats** and delete it. Then run the query again.
 
