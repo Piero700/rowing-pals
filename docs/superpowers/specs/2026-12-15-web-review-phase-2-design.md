@@ -48,25 +48,42 @@ Delivery: **seven parts, each tested and merged on its own**, in the order below
 
 | Change | What it does |
 |---|---|
-| `practices.activity` (null, `water`, `erg`) | What a session is. Null keeps today's meaning |
-| `coach_workouts.practice_id` (null, unique, on delete set null) | The practice that asks for an erg session's answers |
-| `save_water_session` (both signatures) | With no race: keeps its linked outing in step, else links to an open session at that time that isn't erg or gym, else **makes an outing** (activity `water`, whole club, same times, reminder on, the usual new-session alert) |
-| `delete_water_session` | Also cancels the outing if this water session made it (`practices.made_by_water`) |
-| Trigger on `practices` times | A linked water session with the same old start moves too. It stops when both already match |
+| `practices.activity` (null, `water`, `erg`) | What a session is. A trigger sets it when a plain practice is saved with the iPhone's own titles "Water" or "Erg", and future ones are filled in the same way. Anything else stays null |
+| `practices.title` up to 80 characters | Water sessions allow 80; at today's 40 a long title would make the save fail |
+| `coach_workouts.practice_id` (null, unique, on delete set null) | The practice that asks for an erg session's answers. See rule 4 |
+| `practices.made_by_water` | Marks an outing the database made for a water session. Only these follow it |
+| `save_water_session` (both signatures) | See rules 1 and 2 |
+| `delete_water_session`, `cancel_practice` | See rule 3 |
 | `save_outing(...)` | Creates or edits an outing and its water session together: title, place, meet at, plan, times, squads, reminder, weekly repeat, this one or the rest |
-| `cancel_outing(practice, rest)` | Cancels, and deletes the water sessions and crews inside. Otherwise the iPhone would show them as live. Saved crews stay |
-| `save_erg_session(...)` | Creates or edits an erg session with the ask switch. On: makes or updates its practice (activity `erg`). Off: cancels that practice |
+| `save_erg_session(...)` | Creates or edits an erg session with the ask switch. See rules 4 and 5 |
 | `coach_respond_practice(practice, user, answer, reason)` and `attendance_responses.answered_by` | A coach answers for a rower, until the start, as the rower can. A later answer by the rower clears `answered_by` |
 | `practice_reminders(practice_id, user_id, by, at)` | Written by `log_reminder` when Remind is used |
-| `follow_up_done(club_id, item_key, done_by, done_at)` | ✓ on a Needs doing line, shared by all coaches. The key includes the facts, so a changed line comes back |
-| `session_notes(practice_id, text, updated_by, updated_at)` | Notes on an outing or gym session. Erg sessions keep `coach_notepads.notes` |
-| `rower_notes(id, club_id, rower_id, author_id, practice_id, workout_id, text, created_at, updated_at)` | Read policy: the club's coaches. Being the rower gives no access. Edit and delete: the author, or an owner or co-owner |
-| `record_test_times(workout, rows)` | For a test-day session, sets a rower's entered best **only if it is faster** than the one they have; returns what happened per rower |
-| `announcement_squads` and `post_announcement` / `update_announcement` with squads | No squads means the whole club. Read policy: its squads' members, the club's coaches and managers. Alerts go to the same people. The old signatures stay for the iPhone, and an edit from it keeps the squads |
+| `follow_up_done(club_id, item_key, done_by, done_at)` | ✓ on a Needs doing line, shared by all coaches. It stores the line's facts beside today's key, so a changed line comes back and its Assign to… is kept |
+| `session_notes(practice_id, text, updated_by, updated_at)` | Notes on an outing or gym session; erg sessions keep `coach_notepads.notes`. A save names the version it started from. If another coach saved since, nothing is overwritten: the page shows both texts to merge |
+| `rower_notes(id, club_id, rower_id, author_id, practice_id, workout_id, text, created_at, updated_at)` | Read policy: the club's coaches, **except the rower the note is about**, so a coach who also rows never sees notes on themselves. Edit and delete: the author, or an owner or co-owner |
+| `record_test_times(workout, rows)` | For a test-day session, sets a rower's entered best **only if it is better** than the entered one they have; returns what happened per rower |
+| `announcement_squads` and `post_announcement` / `update_announcement` with squads | A stored `audience` (`club` or `squads`) decides, never the lack of rows. If its last squad is deleted, only coaches still see it. Read policy: its squads' members, the club's coaches and managers. Alerts go to the same people. The old signatures stay for the iPhone, and an edit from it keeps the squads |
 
-**Conversion.** Every future water session with no race and no open practice gets an outing, made by direct insert: no
-alert, and **reminder off**, because the two-hour reminder is an alert too. Past ones are left alone, so old attendance
-doesn't change.
+**Rules that keep things together**
+
+1. **Saving a water session** with no race uses the outing it is linked to; else an open practice at that time, as today, but not
+   an erg or gym one; else a new outing. One already linked to a **cancelled** practice never gets a new outing, nor does one
+   that has ended.
+2. **Only an outing made by its water session follows it** (title, meeting place and times; its squads stay as the coach set them). An ordinary
+   practice that boats happen to be linked to is never rewritten. Rowers hear "changed" only when the time moves.
+3. **Cancelling an outing, on the web or the iPhone,** removes its water sessions and crews, so nothing cancelled looks live.
+   The web says so first; saved crews stay. **Deleting a water session** cancels its outing only if it made it, no other
+   water session uses it, it hasn't started and it has no register. Rowers are told only if someone had answered.
+4. **An erg session that asks** needs a start time and a length (90 minutes unless changed), and is for the club or squads. For named
+   rowers the switch is hidden. It sends one alert, the erg one. A change or deletion on the iPhone carries to its
+   practice by trigger; changing that practice's time moves the erg session.
+5. **Turning the switch off** is possible until the start. It removes the practice silently: the session is still on, so
+   nobody gets a "cancelled" alert. If anyone has answered, the page says how many answers go. On again starts afresh.
+
+**Conversion.** Every future water session with no race and **no practice link at all** gets an outing, made by direct insert: no
+alert, and **reminder off**, because the two-hour reminder is an alert too. Ones planned from a cancelled
+practice, and past ones, are left alone. The file first lists what it will convert, so the user can look before running it. Boats left
+behind by a deleted race can't be told apart from ordinary ones, and this list is where they'd show.
 
 Rowers asked about more sessions will see "answered every session" drop until they answer. That is true, not a fault.
 
@@ -110,8 +127,8 @@ squads, place, Edit, Cancel.
 - **Who's coming:** everyone invited, by category, with ✓ ✕ ?, their reason, **Change**, "set by Pat" and "reminded Tue
   18:02". Beside it: available, can't, no answer, coxes available, and the boats so far. Change stops at the start.
 - **Register:** today's register, with Save always in view.
-- **Notes:** one shared note for the session, plus notes about rowers. Typing **@** and choosing a rower files that
-  paragraph as a note on them. The page says "Only coaches can read this".
+- **Notes:** one shared note for the session, plus notes about rowers. Typing **@** and choosing a rower **copies** that
+  paragraph to their notes when it is saved. The copy is then its own note, and the page says so. The page says "Only coaches can read this".
 - Opens on Who's coming before the start and on Register afterwards; a session without those opens on Results.
 - The register, practice, water session and results pages become these tabs; old links redirect.
 - A race keeps its own page, with its boats on it.
@@ -137,9 +154,10 @@ squads, place, Edit, Cancel.
   order, Share results. Each cell shows whether it came from a post or was typed; a post wins over a typed number.
 - The typing bar stays fixed under the table and keeps the Notepad's keys, limits and Sat out. The Notepad's extra text
   and tables stay, under the results.
-- **Counts as their 2k.** On a test-day session each typed time has a switch, on by default, with one for everybody. It
-  needs a **time**, not a split. **Nothing goes on a board until the coach clicks Save test times**, which first lists who will
+- **Counts as their 2k.** On a test-day session each typed time has a switch, on by default, with one for everybody. A
+  distance test needs a **time**, a timed test (4, 30 or 60 minutes) needs **metres**; never a split. **Nothing goes on a board until the coach clicks Save test times**, which first lists who will
   change: "Jack 6:28, was 6:31" and "Sam 6:40: slower than 6:35, stays as it is".
+- It compares with the rower's entered best only. A photographed result is separate and is never touched.
 - Standard tests only. A club's own test has no entered board, so the switch isn't shown.
 - **Sessions & results** lists erg and gym sessions: Coming up and Past, with squad average, against target, and who
   noted. A rower filter replaces the Notebook's pages. The side bar's Notepad goes.
@@ -161,6 +179,11 @@ squads, place, Edit, Cancel.
 File layout, names, tokens and test layout, following the code as it is. Every number has one function behind it: the
 board, session page and share picture use the same counts. Every new setting gets loading, empty, error and offline states.
 
+## Calls made after the reviewer's check (for the user to see)
+
+Rules 1 to 5; the coach who rows; both texts kept when two coaches write notes at once; a deleted squad's notice hidden rather than
+shown to all; titles up to 80 characters; timed tests by metres.
+
 ## Not in this phase
 
 /go additions (announcements, coming up, notes on Available, how many are coming), copy last week, drag to another day,
@@ -170,7 +193,8 @@ board, session page and share picture use the same counts. Every new setting get
 
 Each part: unit tests first, the whole suite, then a browser check with made-up data at 375, 820, 1024, 1280 and 1920 px,
 light and dark, mouse and finger. The migration is run twice on a throwaway local Postgres, with tests for: no alert on
-conversion; an iPhone-style save makes one outing; moving or deleting keeps the pair together; a rower can't read notes about
+conversion; an iPhone-style save makes one outing; moving or deleting keeps the pair together, from either side; switching Ask off alerts nobody; a deleted squad's notice stays
+hidden; a coach who rows can't read notes on themselves; two coaches' notes are never overwritten; a rower can't read notes about
 them; a slower test time changes nothing; a squad's announcement is hidden from others. Checklist:
 `docs/testing/web-review-phase-2.md`, one section per part.
 
