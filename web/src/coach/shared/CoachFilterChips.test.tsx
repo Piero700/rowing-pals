@@ -58,6 +58,16 @@ describe("the Coach and Squad filter", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("clearingAChipFocusesTheChipAndTabClosesTheMenu", () => {
+    const { onChange } = show("new", { coach: "all", squad: "s1" });
+    fireEvent.click(screen.getByRole("button", { name: "Clear squad" }));
+    expect(onChange).toHaveBeenLastCalledWith({ coach: "all", squad: "all" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Squad: Seniors" }));
+    fireEvent.click(screen.getByRole("button", { name: "Coach: All" }));
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Coach" }), { key: "Tab" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
   it("oldVersionFilterStillSelects", () => {
     show("old");
     expect(screen.getByRole("combobox", { name: "Coach" })).toBeInTheDocument();

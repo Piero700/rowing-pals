@@ -44,6 +44,7 @@
   --d-select-bar: 2px;
   --d-menu-min: 160px;
   --d-menu-max: 240px;
+  --d-chip-text-max: 200px;
   --d-brand: var(--accent-brand);
 
   /* type */
@@ -513,7 +514,7 @@
   align-items: center;
   gap: var(--d-gap-2);
   min-height: var(--d-toolbar);
-  margin-bottom: var(--d-gap-2);
+  margin-bottom: var(--d-gap-3);
 }
 
 /* ---- View tabs: a well track with a 2 px inset; the picked segment is raised ---- */
@@ -592,6 +593,15 @@
   font: inherit;
   font-size: var(--d-text);
   cursor: pointer;
+}
+
+/* A long coach or squad name ends in an ellipsis instead of widening the chip or the menu. */
+.coach-v2 .cf-chip-text {
+  display: block;
+  max-width: var(--d-chip-text-max);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .coach-v2 .cf-chip-button {

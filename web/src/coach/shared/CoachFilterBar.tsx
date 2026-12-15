@@ -82,6 +82,10 @@ function FilterChip({ label, value, options, onPick }: { label: string; value: s
       close();
       return;
     }
+    if (e.key === "Tab") {
+      setOpen(false);
+      return;
+    }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
     const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
@@ -101,10 +105,10 @@ function FilterChip({ label, value, options, onPick }: { label: string; value: s
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
-          {label}: {picked.name}
+          <span className="cf-chip-text">{label}: {picked.name}</span>
         </button>
         {isSet && (
-          <button type="button" className="cf-chip-clear" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => onPick("all")}>
+          <button type="button" className="cf-chip-clear" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => { onPick("all"); chip.current?.focus(); }}>
             <span aria-hidden="true">×</span>
           </button>
         )}
@@ -121,7 +125,7 @@ function FilterChip({ label, value, options, onPick }: { label: string; value: s
               tabIndex={-1}
               onClick={() => pick(o.id)}
             >
-              {o.name}
+              <span className="cf-chip-text">{o.name}</span>
             </button>
           ))}
         </div>
