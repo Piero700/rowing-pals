@@ -63,7 +63,7 @@ export function ComparePage(
   const [loaded, setLoaded] = useState<{ key: string; value: CompareData } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  const [squad, setSquad] = useState<string | null>(null);
+  const [squad, setSquad] = useState<string | null>(params.get("squad"));
   const [sort, setSort] = useState<SortState>({ key: "name", ascending: true });
   const [ticked, setTicked] = useState<Set<string>>(() => new Set(withId ? [withId] : []));
   const [openImproved, setOpenImproved] = useState<string | null>(null);

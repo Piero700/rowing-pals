@@ -26,7 +26,7 @@ function Pills({ groups }: { groups: AgendaSession["groups"] }) {
 function Row({ session, selected, onPick }: { session: AgendaSession; selected: boolean; onPick: (id: string) => void }) {
   const cls = ["wa-session", selected ? "wa-session-selected" : "", session.cancelled ? "wa-session-cancelled" : ""].filter(Boolean).join(" ");
   return (
-    <button type="button" className={cls} aria-pressed={selected} onClick={() => onPick(session.id)}>
+    <button type="button" data-session={session.id} className={cls} aria-pressed={selected} onClick={() => onPick(session.id)}>
       <span className="wa-time num">{session.start ? time(session.start) : ""}</span>
       <CalIcon name={LOOK[session.look].icon} className="wa-kind-icon" />
       <span className="wa-kind-name">{LOOK[session.look].name}</span>

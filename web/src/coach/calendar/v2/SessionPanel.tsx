@@ -135,7 +135,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
     const boats = waterIn(data, p);
     return (
       <div className="session-panel">
-        <h2 className="sp-title">{p.title ?? "Session"}</h2>
+        <h2 tabIndex={-1} className="sp-title">{p.title ?? "Session"}</h2>
         <p className="sp-time num">{dayLabel(p.startsAt)} · {time(p.startsAt)}–{time(p.endsAt)}</p>
         <Props rows={[["Place", p.place], ["Squad", squadText(data, p)], ["Plan", plan], ["Status", p.cancelled ? "Cancelled" : null]]} />
         <div className="sp-actions">
@@ -160,7 +160,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
     const responses = data.eventResponses[e.id] ?? [];
     return (
       <div className="session-panel">
-        <h2 className="sp-title">{e.name}</h2>
+        <h2 tabIndex={-1} className="sp-title">{e.name}</h2>
         <p className="sp-time num">{eventDays(e)}</p>
         <Props rows={[["Place", e.place], ["Note", e.note]]} />
         <div className="sp-actions">
@@ -180,7 +180,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
     const workoutDay = day ? dayLabel(day) : w.workoutDate;
     return (
       <div className="session-panel">
-        <h2 className="sp-title">{w.title}</h2>
+        <h2 tabIndex={-1} className="sp-title">{w.title}</h2>
         <p className="sp-time num">{[workoutDay, start ? time(start) : null].filter(Boolean).join(" · ")}</p>
         <Props rows={[["Plan", w.description]]} />
         <div className="sp-actions">
@@ -194,7 +194,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
   if (ws) {
     return (
       <div className="session-panel">
-        <h2 className="sp-title">{ws.title}</h2>
+        <h2 tabIndex={-1} className="sp-title">{ws.title}</h2>
         <p className="sp-time num">{dayLabel(ws.startsAt)} · {time(ws.startsAt)}–{time(ws.endsAt)}</p>
         <Props rows={[["Plan", ws.plan], ["Boats", boatsLine(data, ws)]]} />
         <div className="sp-actions">

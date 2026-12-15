@@ -53,6 +53,16 @@ const names = (card: HTMLElement) => within(card).getAllByRole("listitem").map((
 const column = (heading: string) => screen.getByRole("heading", { name: heading }).closest(".att-column") as HTMLElement;
 
 describe("AttendancePage", () => {
+  it("opensOnTheFourWeeksAndSquadItsLinkNames", async () => {
+    render(<MemoryRouter initialEntries={["/calendar/attendance?span=weeks&squad=s-a"]}><AttendancePage clubId="c-1" now={now} /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "By squad" });
+    expect(screen.getByRole("radio", { name: "4 weeks" })).toBeChecked();
+    expect(names(column("By squad"))).toEqual(["Novice men"]);
+    expect(names(column("By rower"))).toEqual(["Leo Park"]);
+    fireEvent.change(screen.getByRole("combobox", { name: "Squad" }), { target: { value: "" } });
+    expect(names(column("By squad"))).toHaveLength(3);
+  });
+
   it("periodsThisTermFourWeeksCustom", async () => {
     await open();
     expect(screen.getByText("Michaelmas · 5 Oct – 11 Dec")).toBeInTheDocument();

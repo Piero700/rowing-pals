@@ -1,5 +1,8 @@
 # Coach web app (rowingpals.com/coach): test checklist
 
+> **Changed since (decision 130, 2026-12-15):** Needs you, Club overview and Calendar are now one page, **This week**, and the side
+> bar is shorter. Use section 3 of `web-review-phase-2.md` for those. The steps below that name them describe the older pages.
+
 Decision 124 in `docs/design/v2-decisions.md`. Spec `docs/superpowers/specs/2026-12-13-coach-web-app-design.md`, plan
 `docs/superpowers/plans/2026-12-13-coach-web-app.md`.
 

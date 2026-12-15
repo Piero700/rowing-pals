@@ -27,7 +27,7 @@ function WhoCanCome({ session: s }: { session: AgendaSession }) {
 
 function Card({ session: s, onPick }: { session: AgendaSession; onPick: (id: string) => void }) {
   return (
-    <button type="button" className={s.cancelled ? "wb-card wb-card-cancelled" : "wb-card"} onClick={() => onPick(s.id)}>
+    <button type="button" data-session={s.id} className={s.cancelled ? "wb-card wb-card-cancelled" : "wb-card"} onClick={() => onPick(s.id)}>
       <span className="wb-card-top">
         <CalIcon name={LOOK[s.look].icon} className="wb-icon" />
         {s.start && <span className="wb-time num">{time(s.start)}</span>}

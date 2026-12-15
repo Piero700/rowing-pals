@@ -186,13 +186,15 @@ After any change:
 ## Current focus
 
 **In progress (2026-12-15): the web review, Phase 2, one page per session** (decision 130), in seven parts; spec
-`docs/superpowers/specs/2026-12-15-web-review-phase-2-design.md`. **Part 1, the database, is on `main`** and waits on the user
-running `docs/migrations/2026-12-15-web-phase-2.sql` on staging (section 1 of `docs/testing/web-review-phase-2.md`). Parts 2 to
-7 (the web pages) must not go live before that. Tests: `docs/migrations/tests/`. Phase 3 not started.
-**Also built (decision 131):** new sessions are silent, a weekly "which sessions can you make" alert on a day the coach picks,
-**Ask for a crew** on Who's available, and a cox's **Boats this week** with Only my boat / Every boat; iPhone, `/coach` and `/go`.
-Waits on `docs/migrations/2026-12-15-attendance-and-crews.sql` (after web-phase-2) and deploying `send-push` to staging
-(section 2 of the same checklist); the web parts hide themselves until then. Earlier:
+`docs/superpowers/specs/2026-12-15-web-review-phase-2-design.md`. **Part 1, the database, and decision 131** (silent new
+sessions, a weekly "which sessions can you make" alert, **Ask for a crew**, a cox's **Boats this week**) are on `main` and set up
+on staging (both `docs/migrations/2026-12-15-*.sql` run, `send-push` deployed). **Part 2, This week, is on `main`:** `/` is the
+week as seven day columns (a day list under 1200 px) with Month as a tab, **Needs doing** (grouped, ✓ and Undo for every coach,
+Assign to…) and the squad's last four weeks under it; the side bar is This week · Rowers · Boats · Sessions & results ·
+Announcements · Club. Club overview and the separate Calendar page are gone (old addresses redirect); Attendance and Compare
+open from Rowers, the Notebook from Sessions & results. The page is `calendar/v2/WeekPage.tsx`; its lines are
+`needs/needsDoing.ts`. No migration. Parts 3 to 7 and Phase 3 not started. Checklist `docs/testing/web-review-phase-2.md`
+(sections 2.3 on and 3 not yet run by the user). Database tests: `docs/migrations/tests/`. Earlier:
 
 **On `main` (2026-12-15): the web review, Phase 1** (decision 129), for the coach web app and `/go`: the app's icons, one set
 of words, coaches out of the counts, registers to take, race answers, 44 px touch sizes, one focus ring, offline answers.

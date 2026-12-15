@@ -8,7 +8,7 @@ import { weekName } from "../../needs/needsYouRules";
 import { SetUpClubCard } from "../../needs/SetUpClubCard";
 import { SquadTotalsCard } from "../../needs/SquadTotalsCard";
 import { addDays, dayText, monthTitle, parseDay, weekStart } from "../../rules/calendarRules";
-import type { ClubMember } from "../../rules/calendarTypes";
+import type { ClubMember, CoachWorkout, WeekStart } from "../../rules/calendarTypes";
 import { startOfDay } from "../../rules/dates";
 import { Breadcrumb } from "../../shared/Breadcrumb";
 import { CoachFilterBar, CoachFilterNotes } from "../../shared/CoachFilterBar";
@@ -33,15 +33,20 @@ import { WeekBoard } from "./WeekBoard";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
-/** The month with only what is for the squads in view: whole-club sessions stay, and the outings and erg sessions that
- * belong to a session that drops out go with it, or they would stand alone. */
-function inSquads(data: MonthData, view: Set<string> | null): MonthData {
+/** The month with only what is for the squads in view. What is for the whole club stays, an erg session for named rowers
+ * stays when one of them is in view, and what belongs to a session that drops out goes with it, or it would stand alone. */
+function inSquads(data: MonthData, view: Set<string> | null, squadsOf: (rowerId: string) => readonly string[]): MonthData {
   if (view === null) return data;
   const practices = filterPractices(data.practices, view);
   const kept = new Set(practices.map((p) => p.id));
   const dropped = new Set(data.practices.filter((p) => !kept.has(p.id)).map((p) => p.id));
   const stays = (x: { practiceId?: string | null }) => !x.practiceId || !dropped.has(x.practiceId);
-  return { ...data, practices, waterSessions: data.waterSessions.filter(stays), workouts: data.workouts.filter(stays) };
+  const forView = (w: CoachWorkout) => w.audience === "squads" ? (w.squadIds ?? []).some((id) => view.has(id))
+    : w.audience === "rowers" ? (w.rowerIds ?? []).some((r) => squadsOf(r).some((id) => view.has(id))) : true;
+  return {
+    ...data, practices, events: filterPractices(data.events, view), waterSessions: data.waterSessions.filter(stays),
+    workouts: data.workouts.filter((w) => stays(w) && forView(w)),
+  };
 }
 
 /** The home (decision 130): the week as seven day columns with Needs doing and the squad's last four weeks under it, or the
@@ -97,7 +102,14 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
     };
   }, [client, clubId, monthKey, tries]);
 
-  const startsOn = data?.weekStartsOn ?? "monday";
+  // The club's first day of the week, kept while another month loads or fails: the arrows and the lines go by it.
+  const readStart = data?.weekStartsOn ?? needsData?.weekStartsOn ?? null;
+  const [keptStart, setKeptStart] = useState<WeekStart | null>(null);
+  useEffect(() => {
+    if (readStart !== null) setKeptStart(readStart);
+  }, [readStart]);
+  const knownStart = readStart ?? keptStart;
+  const startsOn = knownStart ?? "monday";
   const openWeek = weekStart(selected, startsOn);
   const openWeekTime = openWeek.getTime();
   const isThisWeek = weekStart(today, startsOn).getTime() === openWeekTime;
@@ -143,8 +155,8 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
 
   // The lines follow the week on show, and go back to this week when the page is left.
   useEffect(() => {
-    if (data) showWeek(isThisWeek || view === "month" ? null : new Date(openWeekTime));
-  }, [data, isThisWeek, view, openWeekTime, showWeek]);
+    if (knownStart !== null) showWeek(isThisWeek || view === "month" ? null : new Date(openWeekTime));
+  }, [knownStart, isThisWeek, view, openWeekTime, showWeek]);
   useEffect(() => () => showWeek(null), [showWeek]);
   // Coming back to the page asks for what has changed since; the first visit is already loading.
   const onOpen = useRef({ again: needsData !== null, refresh, reload: team.reload });
@@ -154,7 +166,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
     onOpen.current.reload();
   }, []);
 
-  const shown = useMemo(() => data && inSquads(data, inView), [data, inView]);
+  const shown = useMemo(() => data && inSquads(data, inView, team.squadsOf), [data, inView, team.squadsOf]);
   const context = useMemo<AgendaContext>(() => ({ now: now ?? new Date(), marked }), [now, marked]);
   const days = useMemo(() => (shown ? weekAgenda(new Date(openWeekTime), shown, today, members, context) : []), [shown, openWeekTime, today, members, context]);
 
@@ -176,9 +188,33 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
   const openId = query.get("session");
   const known = !!data && !!openId && [data.practices, data.events, data.workouts, data.waterSessions].some((list) => list.some((x) => x.id === openId));
   const session = data && openId && known && !editor ? <SessionPanel id={openId} data={data} members={members} today={today} client={client} /> : null;
-  const closeSession = () => change("session", null);
-
   const top = useRef<HTMLElement>(null);
+  // Opening and closing swap the board for the day list, so what was clicked can be gone: the keyboard then goes on from
+  // the session's name, and back on its card after Close.
+  const focusNext = useRef<{ on: "name" } | { on: "card"; id: string } | null>(null);
+  const pick = (id: string) => {
+    // Beside an editor the session takes its place (an editor with changes asks first).
+    if (editor) {
+      navigate(withFilterQuery(`${links.day(selected)}?session=${encodeURIComponent(id)}`, query.toString()));
+      return;
+    }
+    focusNext.current = { on: "name" };
+    change("session", id);
+  };
+  const closeSession = () => {
+    if (openId) focusNext.current = { on: "card", id: openId };
+    change("session", null);
+  };
+  useEffect(() => {
+    const next = focusNext.current;
+    if (!next || !top.current) return;
+    const found = next.on === "name" ? top.current.querySelector<HTMLElement>(".sp-title")
+      : [...top.current.querySelectorAll<HTMLElement>("[data-session]")].find((x) => x.dataset.session === next.id);
+    if (!found || (next.on === "card") === (session !== null)) return;
+    focusNext.current = null;
+    if (next.on === "card" || document.activeElement === document.body) found.focus({ preventScroll: next.on === "name" });
+  });
+
   const asPage = session !== null && !wide;
   useEffect(() => {
     if (asPage) top.current?.scrollIntoView?.({ block: "start" });
@@ -212,8 +248,8 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
       {error !== null && <LoadError what="the week" detail={error} onRetry={() => setTries(tries + 1)} />}
       {!data && error === null && <p className="cal-note" aria-busy="true">Loading…</p>}
       {data && view === "week" && (wide && !panel
-        ? <WeekBoard days={days} onPick={(id) => change("session", id)} />
-        : <WeekAgenda days={days} selectedId={openId} onPick={(id) => change("session", id)} />)}
+        ? <WeekBoard days={days} onPick={pick} />
+        : <WeekAgenda days={days} selectedId={openId} onPick={pick} />)}
       {data && view === "month" && (
         <MonthCard data={shown ?? data} month={month} selected={selected} today={today} onSelect={openWeekOf} onMonth={showMonth}
           sessionsOn={(day) => (shown ? sessionsOnDay(day, shown, members).filter((s) => !s.cancelled) : [])} />
@@ -252,9 +288,9 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
         <CoachFilterBar {...filterProps} onChange={setCoachFilter} notes={false} />
         {view === "week" && (
           <div className="cal-week-nav">
-            <button type="button" className="cal-text-button cal-page-arrow" aria-label="Previous week" title="Previous week" onClick={() => goTo(addDays(openWeek, -7))}>‹</button>
+            <button type="button" className="cal-text-button cal-page-arrow" aria-label="Previous week" title="Previous week" onClick={() => goTo(addDays(knownStart === null ? selected : openWeek, -7))}>‹</button>
             <button type="button" className="cal-text-button" aria-current={isThisWeek ? "true" : undefined} onClick={() => goTo(today)}>Today</button>
-            <button type="button" className="cal-text-button cal-page-arrow" aria-label="Next week" title="Next week" onClick={() => goTo(addDays(openWeek, 7))}>›</button>
+            <button type="button" className="cal-text-button cal-page-arrow" aria-label="Next week" title="Next week" onClick={() => goTo(addDays(knownStart === null ? selected : openWeek, 7))}>›</button>
           </div>
         )}
       </div>

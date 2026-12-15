@@ -13,6 +13,8 @@ export const links = {
   /** Who's available on the week holding `day`. */
   availableWeek: (day: Date) => `/calendar/available?week=${dayText(day)}`,
   attendance: "/calendar/attendance",
+  /** Attendance on its 4 weeks, as This week counts it. */
+  attendanceWeeks: "/calendar/attendance?span=weeks",
   shareWeek: "/calendar/share",
   event: (id: string) => `/calendar/event/${id}`,
   /** `day` is the event's first day: the Calendar beside the editor shows that month. */

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { GroupedCard } from "../../components/GroupedCard";
 import { getSupabase } from "../../lib/supabase";
 import { addDays, dayText, parseDay, percentText, term, termText, totalsOf, type Totals } from "../rules/calendarRules";
@@ -92,7 +92,10 @@ function LineCard({ lines, opensRower }: { lines: Line[]; opensRower: boolean })
  * then By squad and By rower, lowest first, side by side on a wide window. */
 export function AttendancePage({ clubId, client, now }: { clubId: string; client?: SupabaseClient; now?: Date }) {
   const wide = useWide();
-  const [span, setSpan] = useState<Span>("term");
+  // This week's links come with ?span=weeks and the squad picked there.
+  const [params] = useSearchParams();
+  const [span, setSpan] = useState<Span>(params.get("span") === "weeks" ? "fourWeeks" : "term");
+  const [squad, setSquad] = useState<string | null>(params.get("squad"));
   const today = useMemo(() => startOfDay(now ?? new Date()), [now]);
   const [customFrom, setCustomFrom] = useState(() => dayText(addDays(today, -27)));
   const [customTo, setCustomTo] = useState(() => dayText(today));
@@ -154,6 +157,9 @@ export function AttendancePage({ clubId, client, now }: { clubId: string; client
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, clubId, base, rangeKey, now]);
 
+  const picked = base?.squads.find((s) => s.id === squad) ?? null;
+  const squadLines = marked?.squadLines.filter((l) => picked === null || l.id === picked.id) ?? [];
+  const rowerLines = marked?.rowerLines.filter((l) => picked === null || picked.memberIds.includes(l.id)) ?? [];
   const loaded = base !== null && marked !== null && marked.key === rangeKey;
   return (
     <section className="coach-page att-page">
@@ -177,6 +183,15 @@ export function AttendancePage({ clubId, client, now }: { clubId: string; client
           </button>
         ))}
       </div>
+      {base && base.squads.length > 0 && (
+        <label className="cmp-field">
+          <span className="cmp-field-label">Squad</span>
+          <select className="cmp-select" value={picked?.id ?? ""} onChange={(e) => setSquad(e.target.value === "" ? null : e.target.value)}>
+            <option value="">All squads</option>
+            {base.squads.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+      )}
       {span === "custom" && (
         <GroupedCard>
           <div className="grouped-row">
@@ -206,14 +221,14 @@ export function AttendancePage({ clubId, client, now }: { clubId: string; client
           <div className={wide ? "att-columns att-columns-wide" : "att-columns"}>
             <div className="att-column">
               <h2 className="pe-heading">By squad</h2>
-              {marked.squadLines.length === 0 ? <p className="cal-note">No squads yet.</p> : <LineCard lines={marked.squadLines} opensRower={false} />}
+              {squadLines.length === 0 ? <p className="cal-note">No squads yet.</p> : <LineCard lines={squadLines} opensRower={false} />}
             </div>
             <div className="att-column">
               <div className="att-column-head">
                 <h2 className="pe-heading">By rower</h2>
                 <span className="att-detail">Lowest first</span>
               </div>
-              {marked.rowerLines.length === 0 ? <p className="cal-note">No registers taken in these dates yet.</p> : <LineCard lines={marked.rowerLines} opensRower />}
+              {rowerLines.length === 0 ? <p className="cal-note">No registers taken in these dates yet.</p> : <LineCard lines={rowerLines} opensRower />}
             </div>
           </div>
           <p className="cal-note">Present and Late count as attended. Excused sessions are left out of the total.</p>

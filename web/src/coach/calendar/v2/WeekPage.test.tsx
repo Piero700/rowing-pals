@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, practice } from "../../rules/testFixtures";
 import type { MonthData } from "../calendarTypes";
@@ -276,7 +276,82 @@ describe("WeekPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     await waitFor(() => expect(loadNeedsWeek).toHaveBeenLastCalledWith(expect.anything(), "c-1", NOW, at(2026, 12, 7)));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Next week");
-    expect(await screen.findByText("Nothing left to do for these two weeks.", {}, { timeout: 50 }).catch(() => screen.getByText("Working out the 2k trends…"))).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Needs doing 0" })).toBeInTheDocument();
+  });
+
+  it("comingBackAfterTakingARegisterReadsTheLinesAgain", async () => {
+    const p = practice(at(2026, 12, 3, 6, 30), { title: "Morning" });
+    const week = (marks: { practiceId: string }[]) => weekData({ from: at(2026, 11, 30), practices: [p], marks: marks as never });
+    loadNeedsWeek.mockResolvedValue(week([]));
+    loadMonth.mockResolvedValue({ ...emptyMonth(), practices: [p] });
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <NeedsYouProvider clubId="c-1" now={NOW}>
+          <Routes>
+            <Route path="/" element={pageFor()} />
+            <Route path="/calendar/register/:id" element={<Link to="/">Saved</Link>} />
+          </Routes>
+        </NeedsYouProvider>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("link", { name: "Take register" }));
+    loadNeedsWeek.mockResolvedValue(week([{ practiceId: p.id }]));
+    loadMarksFor.mockResolvedValue([{ practiceId: p.id }]);
+    fireEvent.click(screen.getByRole("link", { name: "Saved" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Morning/ })).toHaveTextContent("Register taken"));
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Take register" })).toBeNull());
+  });
+
+  it("aSundayClubsArrowsStayRightWhileAnotherMonthLoads", async () => {
+    loadNeedsWeek.mockImplementation(async (_c: unknown, _id: unknown, _now: unknown, week: Date | null) => weekData({ from: week ?? at(2026, 11, 29), weekStartsOn: "sunday" }));
+    await open({ ...emptyMonth(), weekStartsOn: "sunday" }, "/calendar/2026-11-29");
+    loadMonth.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(screen.getByTestId("where").textContent).toBe("/calendar/2026-12-06");
+    expect(document.querySelector(".cal-head")).toHaveTextContent("6–12 Dec");
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(screen.getByTestId("where").textContent).toBe("/calendar/2026-12-13");
+  });
+
+  it("theLinesStillComeWhenAnotherMonthFails", async () => {
+    await open(emptyMonth());
+    loadMonth.mockRejectedValue(new Error("offline"));
+    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    fireEvent.click(screen.getByRole("button", { name: /Next month/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Week" }));
+    expect(await screen.findByText(/Couldn’t load the week/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Needs doing 0" })).toBeInTheDocument();
+  });
+
+  it("theKeyboardGoesToTheSessionAndBackToItsCard", async () => {
+    withWidth(1400);
+    const a = practice(at(2026, 12, 4, 18, 0), { title: "Evening" });
+    await open({ ...emptyMonth(), practices: [a] });
+    const card = screen.getByRole("button", { name: /Evening/ });
+    card.focus();
+    fireEvent.click(card);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Evening", level: 2 })).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Evening/ })).toHaveFocus());
+  });
+
+  it("aSessionClickedBesideAnEditorOpensInItsPlace", async () => {
+    withWidth(1400);
+    const a = practice(at(2026, 12, 4, 18, 0), { title: "Evening" });
+    loadMonth.mockResolvedValue({ ...emptyMonth(), practices: [a] });
+    render(
+      <MemoryRouter initialEntries={["/calendar/practice/new?day=2026-12-04"]}>
+        <Routes>
+          <Route path="/calendar/practice/new" element={<WeekPage clubId="c-1" now={NOW} editor={<p>The editor</p>} />} />
+          <Route path="/calendar/:day" element={pageFor()} />
+        </Routes>
+        <Where />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Evening/ }));
+    expect(screen.getByTestId("where").textContent).toBe(`/calendar/2026-12-04?session=${a.id}`);
+    expect(await screen.findByRole("heading", { name: "Evening", level: 2 })).toBeInTheDocument();
+    expect(screen.queryByText("The editor")).toBeNull();
   });
 
   describe("coach and squad filters", () => {
@@ -293,6 +368,20 @@ describe("WeekPage", () => {
       expect(await screen.findByRole("button", { name: /Erg/ })).toBeInTheDocument();
       expect(rowFor("Club run")).not.toBeNull();
       expect(rowFor("Water")).toBeNull();
+    });
+
+    it("aSquadHidesOtherSquadsErgSessionsAndRaces", async () => {
+      team.loadSquads.mockResolvedValue([{ id: "s1", name: "Seniors", memberIds: ["r1"] }, { id: "s2", name: "Novices", memberIds: ["r2"] }]);
+      const erg = (id: string, title: string, more: object) => ({ id, clubId: "c", title, workoutDate: "2026-12-04", startTime: "07:00", ...more });
+      const race = (id: string, name: string, squadIds: string[]) => ({ id, clubId: "c", kind: "race" as const, name, firstDay: "2026-12-05", lastDay: "2026-12-05", place: null, note: null, asksAvailability: false, squadIds });
+      await open({
+        ...emptyMonth(), events: [race("e1", "Senior head", ["s1"]), race("e2", "Novice cup", ["s2"]), race("e3", "Club regatta", [])],
+        workouts: [erg("w1", "Novice steady", { audience: "squads", squadIds: ["s2"] }), erg("w2", "Senior steady", { audience: "squads", squadIds: ["s1"] }),
+          erg("w3", "Club steady", {}), erg("w4", "For one senior", { audience: "rowers", rowerIds: ["r1"] }), erg("w5", "For one novice", { audience: "rowers", rowerIds: ["r2"] })],
+      }, "/calendar/2026-12-04?squad=s1");
+      await waitFor(() => expect(rowFor("Novice steady")).toBeNull());
+      for (const gone of ["Novice cup", "For one novice"]) expect(rowFor(gone)).toBeNull();
+      for (const kept of ["Senior head", "Club regatta", "Senior steady", "Club steady", "For one senior"]) expect(rowFor(kept)).not.toBeNull();
     });
 
     it("coachMeUsesTheSquadsILookAfter", async () => {

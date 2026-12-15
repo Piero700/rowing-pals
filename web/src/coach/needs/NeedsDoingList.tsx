@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { links } from "../calendar/calendarLinks";
@@ -9,6 +9,7 @@ import { GROUP_NAMES } from "../rules/rowerGroup";
 import { announce } from "../shared/announce";
 import { countText } from "../shared/display";
 import type { CoachingTeam } from "../shared/useCoachingTeam";
+import { useFilterPath } from "../shared/useCoachFilter";
 import { FixButton } from "./FixButton";
 import type { NeedGroup, NeedsDoing } from "./needsDoing";
 import { lineContext } from "./needsContext";
@@ -18,6 +19,7 @@ import { messageLink, remindAllLink } from "./remind";
 
 /** A group's one action. One line keeps its own; more share one that deals with them together. */
 function GroupAction({ group, myId }: { group: NeedGroup; myId: string }) {
+  const path = useFilterPath();
   const [first] = group.lines;
   if (group.lines.length === 1) return <FixButton line={first} mine={myId !== "" && first.rowerId === myId} />;
   // Nobody sends themself a reminder.
@@ -28,9 +30,9 @@ function GroupAction({ group, myId }: { group: NeedGroup; myId: string }) {
     case "noErgPosts":
       return <a className="ny-fix" href={messageLink(names)} target="_blank" rel="noopener noreferrer">Message them</a>;
     case "comingLess":
-      return <Link className="ny-fix" to={links.attendance}>See attendance</Link>;
+      return <Link className="ny-fix" to={path(links.attendanceWeeks)}>See attendance</Link>;
     case "notFaster":
-      return <Link className="ny-fix" to="/compare">Compare</Link>;
+      return <Link className="ny-fix" to={path("/compare")}>Compare</Link>;
     default:
       return first.sessionId ? <Link className="ny-fix" to={links.waterSession(first.sessionId)}>Crew boats</Link> : null;
   }
@@ -66,7 +68,7 @@ function Assign({ group, label, actions: { team, busy, run, clubId } }: { group:
   if (team.canManage && (team.coaches.length > 1 || coachId)) {
     const others = team.coaches.filter((c) => c.id !== coachId);
     return (
-      <select className={coachId ? "cmp-select nd-assign nd-assigned" : "cmp-select nd-assign"} value={coachId} disabled={busy}
+      <select data-line={group.lines[0].key} className={coachId ? "cmp-select nd-assign nd-assigned" : "cmp-select nd-assign"} value={coachId} disabled={busy}
         aria-label={coachId ? `${label}: ${assignedText(coachId, team)}` : `Assign ${label} to…`}
         onChange={(e) => (e.target.value === "" ? clear() : each((sb, key) => assignFollowUp(sb, clubId, key, e.target.value)))}>
         <option value="">{coachId ? "Unassign" : "Assign to…"}</option>
@@ -170,6 +172,17 @@ export function NeedsDoingList({ clubId, doing, client }: { clubId: string; doin
   const [error, setError] = useState<{ key: string; message: string } | null>(null);
   const [showDone, setShowDone] = useState(false);
   const doneToggle = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // An assigned line can move to another group, which draws its menu again: the keyboard stays on that line's menu.
+  const assigned = useRef<{ line: string; before: NeedsDoing | null } | null>(null);
+  useEffect(() => {
+    const now = assigned.current;
+    if (!now || busy) return;
+    if (document.activeElement === document.body) {
+      [...document.querySelectorAll<HTMLElement>("select[data-line]")].find((x) => x.dataset.line === now.line)?.focus({ preventScroll: true });
+    }
+    if (doing !== now.before) assigned.current = null;
+  }, [busy, doing]);
 
   const attempt = async (key: string, change: () => Promise<void>): Promise<boolean> => {
     setBusy(true);
@@ -187,6 +200,7 @@ export function NeedsDoingList({ clubId, doing, client }: { clubId: string; doin
   const actions: Actions = {
     team, today, busy, clubId,
     run: (key, change) => void attempt(key, async () => {
+      assigned.current = { line: doing?.open.find((g) => g.key === key)?.lines[0].key ?? "", before: doing };
       try {
         await change(client ?? getSupabase());
       } finally {
@@ -201,13 +215,18 @@ export function NeedsDoingList({ clubId, doing, client }: { clubId: string; doin
       setTimeout(() => doneToggle.current?.focus({ preventScroll: true }), 0);
     }),
   };
-  const undo = (group: NeedGroup) => void attempt(group.key, () => tick(group.lines, false)).then((ok) => ok && announce("Back on the list."));
+  const undo = (group: NeedGroup) => void attempt(group.key, () => tick(group.lines, false)).then((ok) => {
+    if (!ok) return;
+    announce("Back on the list.");
+    // Its Undo has gone with it: the keyboard goes on from the top of the list.
+    setTimeout(() => heading.current?.focus({ preventScroll: true }), 0);
+  });
 
   // An error whose line is no longer listed (or an Undo's) shows at the foot instead.
   const loose = error && !doing?.open.some((g) => g.key === error.key) ? error.message : null;
   return (
     <section className="nd" aria-labelledby="nd-title">
-      <h2 id="nd-title" className="nd-title">Needs doing{" "}{doing && <span className="nd-count num">{doing.open.length}</span>}</h2>
+      <h2 ref={heading} tabIndex={-1} id="nd-title" className="nd-title">Needs doing{" "}{doing && <span className="nd-count num">{doing.open.length}</span>}</h2>
       {progress.note && <p className="cal-error" role="alert">{progress.note}</p>}
       <div className="ny-card">
         {!doing && <p className="ny-empty" aria-busy="true">Loading…</p>}

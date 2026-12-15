@@ -15,7 +15,7 @@ function rowsOf({ rowers, attendance, ergMetres, trend }: SquadTotals, status: P
   const everyone = countText(rowers, "rower");
   return [
     {
-      name: "Attendance", to: links.attendance, value: percentText(attendance) ?? "—",
+      name: "Attendance", to: links.attendanceWeeks, value: percentText(attendance) ?? "—",
       detail: attendance.counted === 0 ? "No registers taken yet" : `${attendance.attended} of ${attendance.counted} marks`,
     },
     { name: "Erg km", to: "/rowers", value: ergMetres === null ? missing(status) : kmText(ergMetres), detail: everyone },
@@ -30,9 +30,18 @@ function rowsOf({ rowers, attendance, ergMetres, trend }: SquadTotals, status: P
  * rowers in view. Each opens the page with the detail. */
 export function SquadTotalsCard({ view }: { view: Set<string> | null }) {
   const { totalsFor, team, data, progress } = useNeedsYou();
-  const path = useFilterPath();
+  const filterPath = useFilterPath();
+  // The pages these open take one squad: the one picked, or the only one the picked coach looks after.
+  const path = (to: string) => {
+    const [bare, query = ""] = filterPath(to).split("?");
+    const params = new URLSearchParams(query);
+    if (view?.size === 1) params.set("squad", [...view][0]);
+    const text = params.toString();
+    return text === "" ? bare : `${bare}?${text}`;
+  };
   const ids = view === null || !data ? null : new Set(data.members.filter((m) => team.squadsOf(m.id).some((id) => view.has(id))).map((m) => m.id));
-  const totals = totalsFor(ids);
+  // Until the squads are read nobody is in one, which would read as "0 rowers".
+  const totals = view !== null && !team.ready ? null : totalsFor(ids);
   return (
     <section className="st" aria-labelledby="st-title">
       <h2 id="st-title" className="nd-title num">Squad · last {NEEDS.weeks} weeks</h2>

@@ -44,7 +44,8 @@ export interface NeedsYou {
   totalsFor: (rowerIds: ReadonlySet<string> | null) => SquadTotals | null;
   /** The week the lines are about: the one holding this day, or this week for null. */
   showWeek: (day: Date | null) => void;
-  /** Loads again unless the data is fresh. `force` loads regardless (Try again). */
+  /** Reads the week's lines again, as a register or boats may just have been saved. The 2k predictions, which are slow, run
+   * again only when they are no longer fresh, or with `force` (Try again). */
   refresh: (force?: boolean) => void;
 }
 
@@ -221,9 +222,9 @@ export function NeedsYouProvider(
       load();
       return;
     }
-    if (!force && (inFlight.current || (loadedAt.current !== null && Date.now() - loadedAt.current < NEEDS.staleMs))) return;
-    load();
-  }, [load, syncDay]);
+    if (!force && (inFlight.current || (loadedAt.current !== null && Date.now() - loadedAt.current < NEEDS.staleMs))) loadWeek();
+    else load();
+  }, [load, loadWeek, syncDay]);
 
   // Predictions at four weeks ago and today. The days are the same every render of a day (usePredictions keys by day).
   const days = useMemo(() => progressDays(today), [today]);

@@ -6,6 +6,7 @@ Decision 130 in `docs/design/v2-decisions.md`. Phase 2 comes in seven parts; eac
 | --- | --- | --- |
 | 1 | The database update (run this before the other parts go live) | 10 |
 | 2 | Alerts, asking for a crew, and a cox's boats | 25 |
+| 3 | This week: the coach website's new home | 20 |
 
 ## 1. The database update
 
@@ -158,3 +159,73 @@ Things I decided that you didn't ask for in words. Tell me any you want changed.
 - [ ] A workout with no time reminds at **08:00** on the day.
 - [ ] Turning off **Practice reminders** also turns off the weekly question.
 - [ ] The cox's choice is kept on each phone or browser, not on the account, and starts on **Every boat**.
+
+## 3. This week: the coach website's new home
+
+Nothing to run first. Open https://rowingpals.com/coach/ on a laptop and sign in as a coach whose club has sessions this week.
+If the page looks like the old one, hold **Shift** and click the browser's reload button.
+
+### 3.1 The side bar
+
+- [ ] It reads **This week · Rowers · Boats · Sessions & results · Announcements · Club**, with your name at the foot.
+- [ ] **Rowers** has **Attendance** and **Compare** at the top right. **Sessions & results** has **Notebook** at the top right.
+- [ ] Type `rowingpals.com/coach/club-overview` in the address bar and press Return: it opens This week.
+
+### 3.2 The week
+
+Make the browser window as wide as your screen.
+
+- [ ] There are seven columns, one per day, with today's name in blue.
+- [ ] Each session's card has its time, kind, name and squads, a bar of who can come, and ✓ ✕ ? counts. The bar is amber when
+      fewer than half can come.
+- [ ] A coming outing says **No boats**, **1 of 2 boats published** or **Boats published**.
+- [ ] A session that ended over two hours ago says **Register not taken** or **Register taken**.
+1. Click a card.
+   - [ ] The session opens on the right and the week becomes a list on the left. **Close** brings the columns back.
+2. Click the **+** beside a day's name, then **Session**.
+   - [ ] The date is already that day. Click **‹ Week** to leave without saving.
+3. Click **›**, then **Today**.
+   - [ ] The heading says **Next week**, then **This week**.
+4. Click **Squad: All** and pick a squad.
+   - [ ] The cards, Needs doing and the squad's numbers are only that squad's, erg sessions and races too. Sessions for the whole club stay.
+5. Click **Month**, then click a day.
+   - [ ] That day's week opens.
+6. Make the window about half as wide.
+   - [ ] The week is a list, and clicking a session opens it as its own page with **‹ Week** at the top.
+
+### 3.3 Needs doing
+
+- [ ] It covers the week you are looking at and the one after it. Its number matches the one beside **This week** in the side bar.
+1. Click a line such as "9 rowers haven't answered for next week".
+   - [ ] It opens to their names.
+2. Click **Remind all**.
+   - [ ] WhatsApp opens with a message that names them and the right week. Don't send it.
+3. Click the **✓** on any line.
+   - [ ] It leaves the list, the number goes down, and it is under **Hide done** at the foot.
+   - [ ] **Undo** brings it back.
+4. If your club has two coaches, use **Assign to…** on a line.
+   - [ ] It says who it is assigned to. Choosing **Unassign** clears it.
+   - [ ] Signed in as the other coach, the line says **Assigned to you** and is at the top. A line you ticked is gone for them too.
+
+5. Click **Take register** on a line, mark someone and save, then click **This week**.
+   - [ ] The line has gone and the session's card says **Register taken**.
+
+### 3.4 Squad · last 4 weeks
+
+- [ ] It shows attendance, erg km and the 2k trend, with how many rowers the trend covers. Each one opens its page.
+- [ ] **Attendance** opens on **4 weeks** and, if you picked a squad, on that squad.
+
+### 3.5 Keep or drop
+
+Things I decided that you didn't ask for in words. Tell me any you want changed.
+
+- [ ] Ticked lines stay under **Show … done** so Undo is always there. A ticked line comes back by itself if its facts change,
+      for example when someone answers one more session.
+- [ ] With this week on screen, registers from the **last 7 days** are listed too, so Sunday's isn't lost on Monday.
+- [ ] Rowers coming less, 2k not getting faster, and no erg posts are still in the list, one line for each.
+- [ ] Events that ask who can come say **Asks who can come**, like races do.
+- [ ] Announcements and races coming up are under **Month** only.
+- [ ] **Attendance** has a new **Squad** menu, so the number you clicked is the one you land on.
+- [ ] An erg session for the whole club stays when you pick a squad, even if it is at the same time as another squad's session.
+- [ ] Lines about answers or boats that you assigned before this update may need assigning again, once.
+- [ ] The page always opens on **Week**; it no longer remembers Month.
