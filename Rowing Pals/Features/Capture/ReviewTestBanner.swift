@@ -32,7 +32,7 @@ struct ReviewTestBanner: View {
             } label: {
                 Text("Yes")
                     .textStyle(Typography.rowTitle)
-                    .foregroundStyle(Tokens.Base.dark)
+                    .foregroundStyle(Tokens.Ink.onBrand)
                     .padding(.horizontal, 16)
                     .padding(.vertical, Tokens.Spacing.tight)
                     .background { Self.buttonShape.fill(Tokens.Accent.brand) }
