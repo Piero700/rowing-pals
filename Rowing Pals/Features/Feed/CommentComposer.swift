@@ -25,16 +25,16 @@ struct CommentComposer: View {
             Button(action: send) {
                 RPIconView(icon: .send)
                     .textStyle(Typography.buttonGlyph)
-                    .foregroundStyle(Tokens.Base.dark)
+                    .foregroundStyle(isEmpty ? Tokens.Accent.brand : Tokens.Ink.onBrand)
                     .frame(width: Tokens.Size.sendButton, height: Tokens.Size.sendButton)
                     .background {
-                        Circle().fill(isEmpty ? Tokens.Accent.brand.opacity(0.4) : Tokens.Accent.brand)
+                        Circle().fill(isEmpty ? Tokens.Accent.brand.opacity(0.14) : Tokens.Accent.brand)
                     }
                     .frame(width: Tokens.Size.minTap, height: Tokens.Size.minTap)
                     .contentShape(Circle())
             }
             .accessibilityLabel("Send comment")
-            .buttonStyle(.plain)
+            .buttonStyle(UndimmedButtonStyle())
             .disabled(isEmpty)
         }
         .padding(.leading, 16)
@@ -50,5 +50,13 @@ struct CommentComposer: View {
         let text = draft
         draft = ""
         onSend(text)
+    }
+}
+
+/// Leaves a disabled button as drawn: the plain style fades it, and the empty box's arrow, already
+/// on a pale circle, was hard to see (user, 2026-12-15).
+private struct UndimmedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
     }
 }

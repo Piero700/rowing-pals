@@ -17,7 +17,7 @@ struct ReviewIntervalButton: View {
         Button(action: action) {
             Text(label)
                 .textStyle(Typography.rowTitle)
-                .foregroundStyle(isPrimary ? Tokens.Base.dark : Tokens.Ink.primary.opacity(0.8))
+                .foregroundStyle(isPrimary ? Tokens.Ink.onBrand : Tokens.Ink.primary.opacity(0.8))
                 .padding(.horizontal, 16)
                 .padding(.vertical, Tokens.Spacing.tight)
                 .background { Self.shape.fill(isPrimary ? Tokens.Accent.brand : Tokens.Ink.primary.opacity(0.1)) }

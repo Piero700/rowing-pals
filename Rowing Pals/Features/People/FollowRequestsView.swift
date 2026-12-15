@@ -93,7 +93,7 @@ struct FollowRequestsView: View {
             } label: {
                 Text("Accept")
                     .textStyle(Typography.fieldLabel)
-                    .foregroundStyle(Tokens.Base.dark)
+                    .foregroundStyle(Tokens.Ink.onBrand)
                     .padding(.horizontal, Tokens.Spacing.loose)
                     .padding(.vertical, Tokens.Spacing.tight)
                     .background { Capsule().fill(Tokens.Accent.brand) }
