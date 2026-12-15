@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>For coaches — Rowing Pals</title>
+  <meta name="description" content="Plan the week, crew the boats, take the register and see every split, in your browser. Create your coach account.">
+  <meta name="theme-color" content="#101114">
+  <meta property="og:title" content="Rowing Pals for coaches">
+  <meta property="og:description" content="Plan the week, crew the boats and see every split, in your browser.">
+  <meta property="og:image" content="https://rowingpals.com/assets/og.png">
+  <meta property="og:url" content="https://rowingpals.com/coaches/">
+  <link rel="canonical" href="https://rowingpals.com/coaches/">
+  <link rel="icon" href="/assets/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/icon-256.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/ui.css">
+  <link rel="stylesheet" href="/assets/boats.css">
+  <link rel="stylesheet" href="/assets/coachsite.css">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+
+<header class="nav glass small">
+  <a href="/" class="logo"><img src="/assets/icon-256.png" alt=""><span>Rowing Pals</span></a>
+  <ol class="fit-steps" id="steps" aria-label="Progress"><li>Your week</li><li>How it helps</li><li>Get started</li></ol>
+  <div class="nav-account"><a href="/coach/sign-in" class="nav-signin">Sign in</a></div>
+</header>
+
+<main class="fit">
+  <section class="fit-step" id="week" data-step>
+    <div class="wrap">
+      <span class="eyebrow">For coaches</span>
+      <h1 tabindex="-1">What eats up<br>your <span class="hl">week?</span></h1>
+      <p class="lead">Pick as many as you like, and see what changes.</p>
+      <form class="fit-picks" id="picks">
+        <label class="fit-pick"><input type="checkbox" name="pick" value="who"><i data-icon="people"></i><span><b>Finding out who’s coming</b>Messages, polls and “sorry, just seen this”</span><em data-icon="check"></em></label>
+        <label class="fit-pick"><input type="checkbox" name="pick" value="boats"><i data-icon="boat"></i><span><b>Crewing the boats</b>One late drop-out and you start again</span><em data-icon="check"></em></label>
+        <label class="fit-pick"><input type="checkbox" name="pick" value="plan"><i data-icon="calendar"></i><span><b>Planning the week</b>Outings, ergs, gym and races in different places</span><em data-icon="check"></em></label>
+        <label class="fit-pick"><input type="checkbox" name="pick" value="scores"><i data-icon="stopwatch"></i><span><b>Collecting scores</b>Photos of monitors, scraps of paper, a spreadsheet</span><em data-icon="check"></em></label>
+        <label class="fit-pick"><input type="checkbox" name="pick" value="rowers"><i data-icon="clipboard"></i><span><b>Knowing how everyone’s doing</b>Who’s flying, who’s tired, who’s gone quiet</span><em data-icon="check"></em></label>
+        <label class="fit-pick"><input type="checkbox" name="pick" value="club"><i data-icon="megaphone"></i><span><b>Getting word to everyone</b>The half of the squad who missed the message</span><em data-icon="check"></em></label>
+      </form>
+      <div class="hero-ctas">
+        <a href="#yours" class="btn btn-primary" id="show">Show me everything <span class="arrow">→</span></a>
+        <a href="/coach/create-account" class="btn btn-ghost">Straight to create account</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="fit-step" id="yours" data-step>
+    <div class="wrap">
+      <span class="eyebrow">How it helps</span>
+      <h1 tabindex="-1">Here’s your week<br>with <span class="hl">Rowing Pals.</span></h1>
+      <div id="panels">
+      <article class="fit-panel" data-pick="who">
+        <div class="fit-words"><div><span class="eyebrow">Finding out who’s coming</span><h2>Answers come to you.</h2><p>Rowers tap Available or Can’t for each session, with a reason if they want to give one. You see names and numbers the moment you open the session.</p></div>
+          <ul><li>Anyone who hasn’t answered is asked once a week, on the day you pick</li><li>Remind the last few with one click</li><li>Any phone works: the iPhone app or rowingpals.com/go</li></ul></div>
+        <div data-coachsite="session"></div>
+      </article>
+      <article class="fit-panel" data-pick="boats">
+        <div class="fit-words"><div><span class="eyebrow">Crewing the boats</span><h2>Fill the boat, not your evening.</h2><p>Click a seat and pick from the rowers who can come, with their side and predicted 2k beside them. When someone drops out, you can see who fits.</p></div>
+          <ul><li>Ask for a crew: “We want to send out an 8 tomorrow. Are you available?”</li><li>Keep your regular crews and use them again</li><li>Publish, and every rower gets their seat and where to meet</li></ul></div>
+        <div data-coachsite="boats"></div>
+      </article>
+      <article class="fit-panel" data-pick="plan">
+        <div class="fit-words"><div><span class="eyebrow">Planning the week</span><h2>Your whole week, on one page.</h2><p>Outings, erg sessions, gym sessions and races sit side by side. Copy last week and change what’s different.</p></div>
+          <ul><li>Drag a session to another day: crews stay, and its rowers are told</li><li>Repeat a session every week</li><li>Share the week to your WhatsApp group as a picture</li></ul></div>
+        <div data-coachsite="week"></div>
+      </article>
+      <article class="fit-panel" data-pick="scores">
+        <div class="fit-words"><div><span class="eyebrow">Collecting scores</span><h2>Scores that write themselves in.</h2><p>When rowers post their erg, their splits land in your table. Type in anyone who’s missing, and see the squad against target.</p></div>
+          <ul><li>On the bank, point your iPhone at a monitor and it fills the row</li><li>A target for each rower, from their own 2k</li><li>Every past session kept in your notebook</li></ul></div>
+        <div data-coachsite="results"></div>
+      </article>
+      <article class="fit-panel" data-pick="rowers">
+        <div class="fit-words"><div><span class="eyebrow">Knowing how everyone’s doing</span><h2>Know before they tell you.</h2><p>Predicted 2k, trend, attendance and erg metres for every rower, in one table you can sort. Compare a few on the same chart.</p></div>
+          <ul><li>A nudge when someone stops posting or stops coming</li><li>Predictions that show how they were worked out</li><li>Private notes on each rower, for coaches only</li></ul></div>
+        <div data-coachsite="rowers"></div>
+      </article>
+      <article class="fit-panel" data-pick="club">
+        <div class="fit-words"><div><span class="eyebrow">Getting word to everyone</span><h2>Say it once. Everyone sees it.</h2><p>Put an announcement on every rower’s Feed, or only the squads it’s for. Set a challenge and the whole club is in it.</p></div>
+          <ul><li>Squads, each with its own coaches</li><li>One invite code to bring everyone in</li><li>Club test days with one board</li></ul></div>
+        <div data-coachsite="club"></div>
+      </article>
+      </div>
+      <p class="fit-more" id="more" hidden></p>
+      <div class="hero-ctas">
+        <a href="#start" class="btn btn-primary">Set up my club <span class="arrow">→</span></a>
+        <a href="#week" class="btn btn-ghost">Change my picks</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="fit-step" id="start" data-step>
+    <div class="wrap">
+      <span class="eyebrow">Get started</span>
+      <h1 tabindex="-1">Your first session,<br>set up <span class="hl">today.</span></h1>
+      <ol class="fit-path">
+        <li><b>Create your account</b><span>Your name, email, a password and your date of birth. We email you a code to confirm it’s you.</span></li>
+        <li><b>Start your club</b><span>Tick “I coach this club”. Already here? Join it, and ask its owner to make you a coach.</span></li>
+        <li><b>Send the invite code</b><span>Drop it in the squad’s group chat. Rowers join on any phone.</span></li>
+        <li><b>Add your first session</b><span>Rowers say if they can make it, and you crew the boat.</span></li>
+      </ol>
+      <div class="hero-ctas">
+        <a href="/coach/create-account" class="btn btn-primary">Create your coach account <span class="arrow">→</span></a>
+        <a href="/coach/sign-in" class="btn btn-ghost">I already have an account</a>
+      </div>
+      <p class="fit-row">Here to row, not coach? <a href="/go/create-account">Create a rower account</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <a href="/" class="logo"><img src="/assets/icon-256.png" alt=""><span>Rowing Pals</span></a>
+    <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></nav>
+    <span>© 2026 Rowing Pals</span>
+  </div>
+</footer>
+
+<script src="/assets/boats.js"></script>
+<script src="/assets/ui.js"></script>
+<script src="/assets/coachsite.js"></script>
+<script src="/assets/coaches.js"></script>
+</body>
+</html>

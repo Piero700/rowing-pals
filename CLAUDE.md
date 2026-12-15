@@ -185,6 +185,9 @@ After any change:
 
 ## Current focus
 
+**Built, not live yet (2026-12-15): the main website refresh** (decision 134), branch `claude/website-refresh`: real boats, corrected
+copy, a coach site section, Sign in / Create account, and the `/coaches/` sign-up page. How it is made: `marketing/README.md`.
+
 **On `main` (2026-12-15): the web review, Phase 3** (decision 133): rowers on /go, and planning a week
 quicker. Spec `docs/superpowers/specs/2026-12-15-web-review-phase-3-design.md`. `docs/migrations/2026-12-15-web-phase-3.sql` was
 run on staging by the user (2026-12-15; in `MIGRATIONS`); where it hasn't run the new parts stay hidden. /go (`web/src/week/`): announcements, Coming up, who is coming, notes with
@@ -252,7 +255,7 @@ rowingpals.com/coach (decision 124), waiting on the user's one browser test. It 
 (Calendar with the Add menu, practices, weights and mixed sessions, Who's available, register, Attendance, Season, races,
 Share week; Boats and crewing; Workouts, results, Share workout, Notepad and notebook; Rowers and a rower's page; Announcements;
 Club with members, squads, invitations, verification, challenges, club tests and erg events; Profile) plus **Needs you** (the home)
-and **Compare**, in a laptop or iPad browser. `/go` shows a coach a plain **Coach tools** link to `/coach/` (the only link to it; no
+and **Compare**, in a laptop or iPad browser. `/go` shows a coach a plain **Coach tools** link to `/coach/` (the main website links to it too since decision 134; no
 noindex). Writes go only through the database functions the iPhone calls; predictions run in a Web Worker. **Stays in the iPhone
 app:** scanning, alerts settings, the helper-text switch (the iPhone stores it on the device), profiles for members who don't row,
 live updates, the metres/km setting. **Must be run on staging first:** `docs/migrations/2026-12-14-coach-entered-bests.sql` (coach-entered

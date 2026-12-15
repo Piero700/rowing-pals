@@ -140,12 +140,8 @@
 .rp-ann { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 15px; padding: 11px 14px; box-shadow: inset 0 0 0 .5px var(--edge); margin-bottom: 10px; color: var(--brand); }
 .rp-ann b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
 .rp-ann span { font-size: 12px; color: var(--ink2); }
-.rp-ends { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--ink2); letter-spacing: .05em; margin: 8px 0 0; }
-.rp-boat-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
-.rp-bn { font: 600 13px var(--sys); fill: var(--ink); text-anchor: middle; }
-.rp-bn.mine { fill: var(--brand); font-weight: 700; }
-.rp-br { font: 400 11px var(--sys); fill: var(--ink2); text-anchor: middle; }
-.rp-bm { font: 700 9.5px var(--sys); text-anchor: middle; dominant-baseline: central; }
+.rp-water { border-radius: 14px; overflow: hidden; margin-top: 8px; }
+.rp-water .rb-svg { display: block; width: 100%; height: auto; }
 
 /* ---------- PM5 monitor (the "photo") ---------- */
 .pm5 {
@@ -266,7 +262,7 @@
 .rp-cal-grid .d.today { background: var(--brand); color: var(--on-brand); font-weight: 700; }
 .rp-cal-grid .d .dots { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 3px; }
 .rp-cal-grid .d .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--brand); }
-.rp-cal-grid .d .dots i.r { background: var(--ink2); }
+.rp-cal-grid .d .dots i.r { background: var(--rank); }
 .rp-cal-grid .d.today .dots i { background: var(--on-brand); }
 .rp-counts { display: flex; gap: 8px; margin-top: 8px; }
 .rp-counts div { flex: 1; background: var(--raised); border-radius: 10px; padding: 7px 10px; }
@@ -290,5 +286,20 @@
 @keyframes scoreIn { from { opacity: 0; transform: scale(.7); background: var(--brand); } }
 .rp-legend { font-size: 11px; color: var(--ink2); padding: 8px 12px; border-top: .5px solid var(--edge); display: flex; align-items: center; gap: 5px; }
 .rp-legend i { width: 5px; height: 5px; border-radius: 50%; background: var(--brand); }
-.phone.on .bn-in, .in .bn-in { animation: seatIn .45s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: var(--d, 0s); }
 @keyframes seatIn { from { opacity: 0; transform: translateY(8px); } }
+
+/* Calendar: the month with one week open (decisions 115, 122) */
+.rp-cal-top { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 8px; }
+.rp-cal-nav { display: inline-flex; gap: 14px; color: var(--brand); }
+.rp-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: 4px -8px; padding: 6px 2px; border-radius: 10px; background: var(--raised); }
+.rp-week .od { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; min-height: 92px; text-align: center; }
+.rp-week .od > b { font-size: 13px; font-weight: 600; align-self: center; width: 24px; line-height: 24px; border-radius: 50%; }
+.rp-week .od.today > b { background: var(--brand); color: var(--on-brand); }
+.rp-week small { font-size: 10px; color: var(--ink3); }
+.rp-week .oc { padding: 3px 0; border-radius: 6px; background: var(--card); font-size: 10px; font-weight: 600; line-height: 1.35; }
+.rp-week .oc em { display: flex; align-items: center; justify-content: center; gap: 2px; font-style: normal; color: var(--ink2); }
+.rp-week .oc.yes em { color: var(--success); }
+.rp-week .oc.no em { color: var(--error); }
+.rp-week .oc.race { color: var(--rank); }
+.rp-week .oc.race em { color: var(--rank); }
+.rp-week .oc u { width: 9px; height: 9px; border: 1.5px solid var(--ink3); border-radius: 50%; }
