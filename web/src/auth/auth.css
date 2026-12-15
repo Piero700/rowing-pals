@@ -1,0 +1,259 @@
+/*
+ * The signed-out screens (sign in, create account, code, reset) on /go and /coach: one centred column in the web apps'
+ * look (decision 128). Colours and font come from dense-tokens.css. Loaded after each app's own stylesheet, and every rule
+ * starts main.auth-page, so neither app's form styles change it.
+ */
+main.auth-page {
+  --d-text: 15px;
+  --d-text-small: 13px;
+  --a-title: 22px;
+  --a-input: 16px; /* under 16 px, iPhone and iPad Safari zoom the page when a field is tapped */
+  --a-row: 44px;
+  --a-column: 360px;
+  --a-icon: 40px;
+  --a-icon-radius: 9px;
+  --a-google: 18px;
+  --a-tick: 18px;
+  --a-hair: 1px;
+  --a-ring: 2px;
+  --a-radius: 8px;
+  --a-radius-btn: 6px;
+  --a-top: 12vh;
+
+  /* the names the shared card and rows read */
+  --surface-card: var(--d-card);
+  --surface-line: var(--d-edge);
+  --radius-card: var(--a-radius);
+  --row-height: var(--a-row);
+
+  display: flex;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--a-top) var(--d-gap-4) var(--d-gap-6);
+  background: var(--d-ground);
+  color: var(--d-ink);
+  font-family: var(--d-font);
+  font-size: var(--d-text);
+}
+
+/* A laptop with a mouse gets smaller rows; an iPad keeps the touch sizes. */
+@media (min-width: 1024px) and (pointer: fine) {
+  main.auth-page {
+    --d-text: 14px;
+    --a-input: 14px;
+    --a-row: 36px;
+    --a-top: 18vh;
+  }
+}
+
+main.auth-page .auth-column {
+  width: 100%;
+  max-width: var(--a-column);
+}
+
+main.auth-page .auth-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-3);
+  margin-bottom: var(--d-gap-5);
+  font-weight: 600;
+}
+
+main.auth-page .auth-icon {
+  width: var(--a-icon);
+  height: var(--a-icon);
+  border-radius: var(--a-icon-radius);
+}
+
+main.auth-page h1 {
+  margin: 0 0 var(--d-gap-4);
+  color: var(--d-ink);
+  font-size: var(--a-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+main.auth-page .auth-note {
+  margin: calc(-1 * var(--d-gap-2)) 0 var(--d-gap-4);
+  color: var(--d-sec);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Fields ---- */
+main.auth-page .grouped-row {
+  padding: 0 var(--d-gap-3);
+  font-size: var(--d-text);
+}
+
+main.auth-page .grouped-row + .grouped-row {
+  border-top: var(--a-hair) solid var(--d-sep);
+}
+
+main.auth-page .grouped-row:focus-within {
+  background: var(--d-hover);
+}
+
+main.auth-page .grouped-row-label {
+  color: var(--d-faint);
+}
+
+main.auth-page .grouped-input,
+main.auth-page .grouped-field {
+  padding: 0;
+  color: var(--d-ink);
+  font-size: var(--a-input);
+}
+
+main.auth-page .grouped-field::placeholder {
+  color: var(--d-faint);
+}
+
+main.auth-page .form-error,
+main.auth-page .form-notice {
+  margin: var(--d-gap-2) 0 0;
+  font-size: var(--d-text-small);
+  line-height: 1.4;
+}
+
+/* ---- Buttons: one filled, Google outlined, the rest are words ---- */
+main.auth-page .form-button,
+main.auth-page .auth-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--d-gap-2);
+  width: 100%;
+  min-height: var(--a-row);
+  border: var(--a-hair) solid transparent;
+  border-radius: var(--a-radius-btn);
+  font: inherit;
+  font-size: var(--d-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+main.auth-page .form-button {
+  margin-top: var(--d-gap-4);
+  background: var(--d-brand);
+  color: var(--d-ground);
+}
+
+main.auth-page .form-button:disabled {
+  background: var(--d-raised);
+  color: var(--d-sec);
+  opacity: 1;
+  cursor: default;
+}
+
+main.auth-page .auth-google {
+  border-color: var(--d-edge);
+  background: var(--d-card);
+  color: var(--d-ink);
+}
+
+main.auth-page .auth-google img {
+  width: var(--a-google);
+  height: var(--a-google);
+}
+
+main.auth-page .auth-or {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-3);
+  margin: var(--d-gap-2) 0 var(--d-gap-4);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+main.auth-page .auth-or::before,
+main.auth-page .auth-or::after {
+  flex: 1;
+  height: var(--a-hair);
+  background: var(--d-edge);
+  content: "";
+}
+
+main.auth-page .form-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: var(--a-row);
+  margin: var(--d-gap-1) auto 0;
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--a-radius-btn);
+  background: transparent;
+  color: var(--d-brand);
+  font: inherit;
+  font-size: var(--d-text);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* "New to Rowing Pals? Create account": words, then the link, on one line. */
+main.auth-page .auth-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin: var(--d-gap-4) 0 0;
+  color: var(--d-sec);
+}
+
+main.auth-page .auth-switch .form-link {
+  margin: 0;
+}
+
+main.auth-page .form-legal {
+  margin: var(--d-gap-3) 0 0;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  line-height: 1.45;
+  text-align: center;
+}
+
+main.auth-page .form-legal a,
+main.auth-page .auth-agree a {
+  color: var(--d-sec);
+}
+
+/* The tick box's whole line answers a tap. */
+main.auth-page .auth-agree {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-3);
+  min-height: var(--a-row);
+  margin-top: var(--d-gap-3);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+main.auth-page .auth-agree input {
+  flex: none;
+  width: var(--a-tick);
+  height: var(--a-tick);
+  margin: 0;
+  accent-color: var(--d-brand);
+}
+
+/* ---- Hover (a mouse only) and keyboard focus ---- */
+@media (hover: hover) {
+  main.auth-page .form-link:hover,
+  main.auth-page .auth-google:hover {
+    background: var(--d-hover);
+  }
+}
+
+main.auth-page :focus-visible {
+  outline: var(--a-ring) solid var(--d-brand);
+  outline-offset: var(--a-ring);
+}
+
+/* The card clips what sticks out, so a field's ring is drawn inside it. */
+main.auth-page .grouped-row :focus-visible {
+  outline-offset: calc(-1 * var(--a-ring));
+}

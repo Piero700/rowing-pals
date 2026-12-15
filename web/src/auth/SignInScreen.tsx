@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { GroupedCard } from "../components/GroupedCard";
 import { getSupabase } from "../lib/supabase";
 import { EmailNotConfirmedError, ensureProfileExists, messageFor, resendSignupCode, signIn, signInWithGoogle } from "./authService";
+import { AuthPage } from "./AuthPage";
+import googleG from "./google-g.svg";
 import { FormError, FieldRow } from "./FormBits";
 
 export function SignInScreen() {
@@ -67,9 +69,7 @@ export function SignInScreen() {
   }
 
   return (
-    <main className="form-page">
-      <h1>Sign in</h1>
-      <div className="form-gap" />
+    <AuthPage title="Sign in">
       <form onSubmit={submit}>
         <GroupedCard>
           <FieldRow
@@ -89,7 +89,6 @@ export function SignInScreen() {
           />
         </GroupedCard>
         <FormError message={error} />
-        <div className="form-gap" />
         <button className="form-button" type="submit" disabled={busy || !identifier.trim() || !password}>
           Sign in
         </button>
@@ -97,17 +96,22 @@ export function SignInScreen() {
       <button className="form-link" type="button" onClick={() => navigate("/reset")}>
         Forgot password?
       </button>
-      <button className="form-link" type="button" onClick={google}>
+      <p className="auth-or">or</p>
+      <button className="auth-google" type="button" onClick={google}>
+        <img src={googleG} alt="" />
         Continue with Google
-      </button>
-      <button className="form-link" type="button" onClick={() => navigate("/create-account")}>
-        Create account
       </button>
       <p className="form-legal">
         By continuing with Google you agree to the{" "}
         <a href="https://rowingpals.com/terms">Terms of Service</a> and{" "}
         <a href="https://rowingpals.com/privacy">Privacy Policy</a>.
       </p>
-    </main>
+      <div className="auth-switch">
+        New to Rowing Pals?
+        <button className="form-link" type="button" onClick={() => navigate("/create-account")}>
+          Create account
+        </button>
+      </div>
+    </AuthPage>
   );
 }

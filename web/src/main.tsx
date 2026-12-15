@@ -4,6 +4,7 @@ import "./tokens.css";
 import "./inter-latin.css";
 import "./dense-tokens.css";
 import "./go.css";
+import "./auth/auth.css";
 import { App } from "./App";
 
 const root = document.getElementById("root");

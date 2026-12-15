@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { GroupedCard } from "../components/GroupedCard";
 import { getSupabase } from "../lib/supabase";
 import { messageFor, resendSignupCode, verifySignupCode } from "./authService";
+import { AuthPage } from "./AuthPage";
 import { FormError, FormNotice, FieldRow } from "./FormBits";
 
 export function VerifyCodeScreen() {
@@ -45,10 +46,10 @@ export function VerifyCodeScreen() {
   }
 
   return (
-    <main className="form-page">
-      <h1>Check your email</h1>
-      <p className="form-notice">We’ve sent a code to {email}. Type it in to confirm your address.</p>
-      <div className="form-gap" />
+    <AuthPage
+      title="Check your email"
+      note={`We’ve sent a code to ${email}. Type it in to confirm your address.`}
+    >
       <form onSubmit={submit}>
         <GroupedCard>
           <FieldRow
@@ -61,7 +62,6 @@ export function VerifyCodeScreen() {
         </GroupedCard>
         <FormError message={error} />
         <FormNotice message={notice} />
-        <div className="form-gap" />
         <button className="form-button" type="submit" disabled={busy || !complete}>
           Confirm
         </button>
@@ -69,6 +69,6 @@ export function VerifyCodeScreen() {
       <button className="form-link" type="button" onClick={resend}>
         Resend code
       </button>
-    </main>
+    </AuthPage>
   );
 }

@@ -1,11 +1,12 @@
 /*
  * The web pages' shared values: the cool greys (dark and light), the font, the type scale and the spacing scale.
- * Used by the coach web app (.coach-v2) and the rower page (.go), so the two always show the same greys and
+ * Used by the coach web app (.coach-v2) and the rower page (.go), and the signed-out screens both share (.auth-page), so they always show the same greys and
  * type. Sizes stay with each app (coach/coach-dense.css, go.css).
  */
 
 .coach-v2,
-.go {
+.go,
+.auth-page {
   --d-ground: #101114;
   --d-card: #16171b;
   --d-raised: #292c34;
@@ -36,7 +37,8 @@
 
 @media (prefers-color-scheme: light) {
   .coach-v2,
-  .go {
+  .go,
+  .auth-page {
     --d-ground: #edf0f5;
     --d-card: #ffffff;
     --d-raised: #dce2ec;

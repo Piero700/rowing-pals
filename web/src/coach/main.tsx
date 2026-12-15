@@ -5,6 +5,7 @@ import "../inter-latin.css";
 import "../dense-tokens.css";
 import "./coach.css";
 import "./coach-dense.css";
+import "../auth/auth.css";
 import { CoachApp } from "./CoachApp";
 
 const root = document.getElementById("root");

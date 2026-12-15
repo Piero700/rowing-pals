@@ -105,10 +105,10 @@ describe("dense CSS guards", () => {
     }
   });
 
-  it("sharedTokensAreOnlyTheCoachAppAndGo", () => {
+  it("sharedTokensAreOnlyTheCoachAppGoAndTheSignedOutScreens", () => {
     const lists = selectorLists(sharedCss());
     expect(lists.length).toBe(2);
-    for (const list of lists) expect(splitSelectors(list)).toEqual([".coach-v2", ".go"]);
+    for (const list of lists) expect(splitSelectors(list)).toEqual([".coach-v2", ".go", ".auth-page"]);
   });
 
   it("goPageLoadsTheSharedLookButNotTheCoachLayout", () => {

@@ -4,6 +4,7 @@ import { GroupedCard } from "../components/GroupedCard";
 import { getSupabase } from "../lib/supabase";
 import { TOO_YOUNG_MESSAGE, isOldEnough } from "../rules/age";
 import { MINIMUM_PASSWORD_LENGTH, messageFor, signUp } from "./authService";
+import { AuthPage } from "./AuthPage";
 import { FieldRow, FormError, InputRow } from "./FormBits";
 
 export function CreateAccountScreen() {
@@ -37,9 +38,7 @@ export function CreateAccountScreen() {
   }
 
   return (
-    <main className="form-page">
-      <h1>Create account</h1>
-      <div className="form-gap" />
+    <AuthPage title="Create account">
       <form onSubmit={submit}>
         <GroupedCard>
           <FieldRow label="Name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={40} />
@@ -61,21 +60,23 @@ export function CreateAccountScreen() {
           <InputRow label="Date of birth" type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
         </GroupedCard>
         <FormError message={error} />
-        <p className="form-notice">
-          <label>
-            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} /> I agree to the{" "}
-            <a href="https://rowingpals.com/terms">Terms of Service</a> and{" "}
+        <label className="auth-agree">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+          <span>
+            I agree to the <a href="https://rowingpals.com/terms">Terms of Service</a> and{" "}
             <a href="https://rowingpals.com/privacy">Privacy Policy</a>.
-          </label>
-        </p>
-        <div className="form-gap" />
+          </span>
+        </label>
         <button className="form-button" type="submit" disabled={busy || !name.trim() || !email.trim() || !password}>
           Create account
         </button>
       </form>
-      <button className="form-link" type="button" onClick={() => navigate("/sign-in")}>
-        I already have an account
-      </button>
-    </main>
+      <div className="auth-switch">
+        Already have an account?
+        <button className="form-link" type="button" onClick={() => navigate("/sign-in")}>
+          Sign in
+        </button>
+      </div>
+    </AuthPage>
   );
 }

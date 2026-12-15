@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { GroupedCard } from "../components/GroupedCard";
 import { getSupabase } from "../lib/supabase";
 import { MINIMUM_PASSWORD_LENGTH, messageFor, resetWithCode, sendReset } from "./authService";
+import { AuthPage } from "./AuthPage";
 import { FormError, FormNotice, FieldRow } from "./FormBits";
 
 export function ResetScreen() {
@@ -61,10 +62,10 @@ export function ResetScreen() {
 
   if (!sent) {
     return (
-      <main className="form-page">
-        <h1>Reset password</h1>
-        <p className="form-notice">Enter your email or username and we’ll send a code.</p>
-        <div className="form-gap" />
+      <AuthPage
+        title="Reset password"
+        note="Enter your email or username and we’ll send a code."
+      >
         <form onSubmit={send}>
           <GroupedCard>
             <FieldRow
@@ -76,7 +77,6 @@ export function ResetScreen() {
             />
           </GroupedCard>
           <FormError message={error} />
-          <div className="form-gap" />
           <button className="form-button" type="submit" disabled={busy || !identifier.trim()}>
             Send code
           </button>
@@ -84,15 +84,15 @@ export function ResetScreen() {
         <button className="form-link" type="button" onClick={() => navigate("/sign-in")}>
           Back to sign in
         </button>
-      </main>
+      </AuthPage>
     );
   }
 
   return (
-    <main className="form-page">
-      <h1>Enter the code</h1>
-      <p className="form-notice">If that account exists, we’ve emailed it a code. Type it in with a new password.</p>
-      <div className="form-gap" />
+    <AuthPage
+      title="Enter the code"
+      note="If that account exists, we’ve emailed it a code. Type it in with a new password."
+    >
       <form onSubmit={reset}>
         <GroupedCard>
           <FieldRow
@@ -112,7 +112,6 @@ export function ResetScreen() {
         </GroupedCard>
         <FormError message={error} />
         <FormNotice message={notice} />
-        <div className="form-gap" />
         <button className="form-button" type="submit" disabled={busy || code.replace(/\D/g, "").length < 6 || !newPassword}>
           Set password
         </button>
@@ -120,6 +119,6 @@ export function ResetScreen() {
       <button className="form-link" type="button" onClick={resend}>
         Resend code
       </button>
-    </main>
+    </AuthPage>
   );
 }

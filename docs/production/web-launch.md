@@ -156,3 +156,17 @@ badge's script; it does not matter, because the switch below is what controls it
 5. Check: open https://rowingpals.com/coach/ in a private window and look at the bottom-right corner. The badge should be
    gone. A visitor can hide it for themselves with **Hide this badge** on it, but that only affects their own browser.
 6. The same setting is per project: if you make the production site in section 4, repeat steps 2 to 5 on it.
+
+## 5. Show "Rowing Pals" on Google's sign-in page
+Google shows `<project ref>.supabase.co` until it has verified the app's name. Free, and no code change. It covers the
+iPhone app too when it uses the same Google project.
+1. https://search.google.com/search-console, with the Google account that owns the Google Cloud project: **Add property** →
+   **Domain** → `rowingpals.com` → **Continue**. Prove it's yours with the TXT record at GoDaddy, where the domain's DNS is.
+2. https://console.cloud.google.com → project **Rowing Pals** → **Google Auth Platform** → **Branding**: App name
+   `Rowing Pals`, home page `https://rowingpals.com`, privacy policy `https://rowingpals.com/privacy`, terms
+   `https://rowingpals.com/terms`, Authorised domains `rowingpals.com` (keep the Supabase one). **Save**.
+3. **Audience** → **Publish app**, if it says Testing.
+4. **Branding** → **Verify branding**. Google says minutes; Supabase says it can take a few business days. Publish the result
+   when it passes (it expires after 7 days otherwise).
+If Google refuses because of the supabase.co address, the paid way is a Supabase custom domain (`auth.rowingpals.com`, $10 a
+month on top of a paid plan).
