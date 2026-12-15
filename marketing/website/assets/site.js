@@ -11,8 +11,10 @@
   // The app's own icons wherever the page asks for one.
   $$('[data-icon]').forEach(el => { el.innerHTML = RPUI.ico(el.dataset.icon, el.dataset.icon === 'shield' ? 18 : 20); });
 
-  // An eight on its side, seat 5 is yours.
-  $('#boatDemo').innerHTML = RPUI.boat(RPUI.crew, { type: '8+', mine: 5 });
+  // An eight from above, seat 5 is yours.
+  $('#boatDemo').innerHTML = RPUI.boat('eight');
+  const boatScroll = $('.boat-scroll');
+  boatScroll.scrollLeft = (boatScroll.scrollWidth - boatScroll.clientWidth) / 2;
 
   /* ---------- segmented control with a sliding thumb ---------- */
   function segmented(root, onPick) {
@@ -170,6 +172,43 @@
   grid.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { grid.classList.remove('paused'); startTimer(); } });
   const coachIO = new IntersectionObserver((en) => { if (en[0].isIntersecting) { showCoach(0); startTimer(); coachIO.disconnect(); } }, { threshold: .3 });
   coachIO.observe(grid);
+
+  /* ---------- coach site: tabs change the window and the words under it ---------- */
+  RPCoach.mount();
+  const csTabs = $$('.cs-tabs button'), csWindow = $('#csWindow');
+  function showSite(tab) {
+    csTabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
+    RPCoach.show(csWindow, tab.dataset.cs);
+    $$('.cs-text > div').forEach(d => { d.hidden = d.dataset.for !== tab.dataset.cs; });
+  }
+  csTabs.forEach((t, i) => {
+    t.tabIndex = i === 0 ? 0 : -1;
+    t.addEventListener('click', () => showSite(t));
+    t.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = csTabs[(i + step + csTabs.length) % csTabs.length];
+      e.preventDefault(); showSite(next); next.focus();
+    });
+  });
+
+  /* ---------- sign in / create account: which app? ---------- */
+  const who = $('#who'), MODES = {
+    '#sign-in': { title: 'Sign in', go: 'in', other: '#create-account', text: 'New here? Create an account' },
+    '#create-account': { title: 'Create your account', go: 'up', other: '#sign-in', text: 'Already have an account? Sign in' }
+  };
+  function openWho() {
+    const m = MODES[location.hash];
+    if (!m) { if (who.open) who.close(); return; }
+    $('#whoTitle').textContent = m.title;
+    $$('.who-card', who).forEach(a => { a.href = a.dataset[m.go]; });
+    $('#whoSwitch').href = m.other; $('#whoSwitch').textContent = m.text;
+    if (!who.open) who.showModal();
+  }
+  who.addEventListener('close', () => { if (MODES[location.hash]) history.replaceState(null, '', location.pathname + location.search); });
+  who.addEventListener('click', (e) => { if (e.target === who || e.target.closest('[data-close]')) who.close(); });
+  addEventListener('hashchange', openWho);
+  openWho();
 
   /* ---------- water: layered swells on a canvas, solid lines with a soft glow ---------- */
   $$('canvas[data-water]').forEach(cv => {

@@ -33,8 +33,8 @@ No keys or project references go in this file: take them from `Staging.xcconfig`
 > **/coach on the site (13 Dec 2026).** `npm run build:site` now also builds the coach app into `web/dist/coach`, and
 > `web/netlify.toml` has a second rewrite (`/coach/*` to `/coach/index.html`), so nothing is added in Netlify by hand: the
 > same site, the same environment variables, the same Publish directory (`web/dist`). The coach app is not hidden from
-> search engines and is not listed on the website; the only link to it is **Coach tools** at the top of `/go` for a
-> signed-in coach (a plain link, not a hidden page).
+> search engines. It is linked from **Coach tools** at the top of `/go` for a signed-in coach, and since decision 134 from
+> the main website (Sign in, Create account and the coach site section).
 >
 > **Deep links fixed (14 Dec 2026).** The live site kept a stale copy of `netlify.toml` from before the `/coach/*` rule
 > (603 bytes, only the `/go` rule), so opening `/coach/calendar` or refreshing any coach page showed Netlify's "Page not

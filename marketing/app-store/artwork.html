@@ -12,6 +12,7 @@
   <title>Rowing Pals — App Store artwork</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../website/assets/ui.css">
+  <link rel="stylesheet" href="../website/assets/boats.css">
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--base); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -65,6 +66,7 @@
 </head>
 <body>
 <div id="root"></div>
+<script src="../website/assets/boats.js"></script>
 <script src="../website/assets/ui.js"></script>
 <script>
   RPUI.base = '../website/assets/';
@@ -104,7 +106,7 @@
       <div class="dev">${phone('feed')}</div></div>` },
     'banner-coach-promo-1024': { w: 1024, h: 1024, html: () => `<div class="art promo">
       <div class="copy"><span class="eyebrow">Rowing Pals</span><h1>Coach<br><span class="hl">the squad.</span></h1></div>
-      <div class="boat"><div class="hull">${RPUI.boat(RPUI.crew, { type: '8+', colour: '#2C5F8A', deck: '#20405C' })}</div></div>
+      <div class="boat"><div class="hull">${RPUI.boat('eightBlue')}</div></div>
       <div class="foot"><b>Rowers · Workouts · Notepad · Boats · Calendar</b><br>The coach’s own version of the app.</div></div>` }
   };
 

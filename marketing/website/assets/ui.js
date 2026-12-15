@@ -1,4 +1,5 @@
-/* Rowing Pals — phone screen mockups as HTML strings, drawn to match the app as of 2026-11-06.
+/* Rowing Pals — phone screen mockups as HTML strings, drawn to match the app as of 2026-12-15.
+   Needs boats.js and boats.css beside it: the boats come from the coach site's own drawing.
    Usage: <div class="phone" data-screen="feed"></div>, then RPUI.mount().
    Set RPUI.base to the folder holding icon-256.png before mounting.
    Names, clubs and numbers are sample data. */
@@ -98,68 +99,13 @@
     </div>`;
   };
 
-  /* ---------- Boats on their side, stern left (decisions 82, 86, 88; SidewaysBoatParts.swift) ---------- */
-  const B = { hh: 9, reach: 13, spread: 11, lead: 4, angle: 38, outb: 40, inb: 13, blade: 17, bladeW: 6.5, ball: 2.8, seat: 10.5, cox: 16, y: 74, nameY: 140, h: 174 };
-  const TYPES = { '8+': { seats: 8, cox: true }, '4+': { seats: 4, cox: true }, '4x': { seats: 4, sculls: true }, '2x': { seats: 2, sculls: true } };
-
-  function oar(x, up) {
-    const s = up ? -1 : 1, edge = B.y + s * B.hh * .85;
-    const px = x + B.lead, py = B.y + s * (B.hh + B.reach);
-    const a = B.angle * Math.PI / 180, dx = Math.sin(a), dy = s * Math.cos(a);
-    const bx = px + dx * B.outb, by = py + dy * B.outb, hx = px - dx * B.inb, hy = py - dy * B.inb;
-    // The spoon's face widens from the neck and squares off at the tip, towards the stern.
-    let nx = -dy, ny = dx;
-    if (nx > 0) { nx = -nx; ny = -ny; }
-    const pt = (al, ac) => `${(bx + dx * B.blade * al + nx * ac).toFixed(1)} ${(by + dy * B.blade * al + ny * ac).toFixed(1)}`;
-    const face = [[0, .18], [.18, .78], [.55, 1], [.88, .92], [1, .45]];
-    const spoon = 'M' + face.map(([al, sh]) => pt(al, B.bladeW * sh * .85)).join('L') + 'L' + [1, .5, 0].map(al => pt(al, -B.bladeW * .22)).join('L') + 'Z';
-    return `<path d="M${px - B.spread} ${edge}L${px} ${py}L${px + B.spread} ${edge}M${px} ${edge}L${px} ${py}" fill="none" stroke="#BBC0CE" stroke-width="1.3" stroke-linejoin="round"/>
-      <line x1="${hx.toFixed(1)}" y1="${hy.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#F7F8FC" stroke-width="1.9" stroke-linecap="round"/>
-      <circle cx="${px}" cy="${py}" r="1.8" fill="#BBC0CE"/><path d="${spoon}" fill="#F7F8FC"/>`;
-  }
-
-  // names: { 0: cox, 8, 7, … 1 } first names by seat. opts: { type, mine (seat), colour, deck }.
-  RPUI.boat = (names, opts = {}) => {
-    const type = opts.type || '4+', t = TYPES[type], order = [];
-    if (t.cox) order.push(0);
-    for (let s = t.seats; s >= 1; s--) order.push(s);
-    const xs = {};
-    let x = 38;
-    order.forEach((s, i) => { xs[s] = x; if (i < order.length - 1) x += (s === 0) ? 46 : 64; });
-    const W = x + 50, L = 3, R = W - 3, len = R - L, hh = B.hh, y = B.y;
-    const hull = `M${L} ${y}C${L + len * .07} ${y - hh * .4} ${L + len * .28} ${y - hh} ${L + len * .5} ${y - hh}C${L + len * .72} ${y - hh} ${R - len * .07} ${y - hh * .4} ${R} ${y}C${R - len * .07} ${y + hh * .4} ${L + len * .72} ${y + hh} ${L + len * .5} ${y + hh}C${L + len * .28} ${y + hh} ${L + len * .07} ${y + hh * .4} ${L} ${y}Z`;
-    const seated = order.filter(s => s !== 0);
-    const dl = xs[seated[0]] - 26, dh = xs[seated[seated.length - 1]] + 26;
-    let g = `<svg class="rp-boat-svg" style="max-width:${W}px" viewBox="0 0 ${W} ${B.h}" role="img" aria-label="A ${type} on its side, stern on the left">
-      <path d="${hull}" fill="${opts.colour || '#4C505B'}" stroke="#BBC0CE" stroke-width="1.2"/>
-      <rect x="${dl}" y="${y - hh * .55}" width="${dh - dl}" height="${hh * 1.1}" rx="${hh * .55}" fill="${opts.deck || '#292C34'}"/>
-      <circle cx="${R - 1.5 - B.ball}" cy="${y}" r="${B.ball}" fill="#BBC0CE"/>`;
-    seated.forEach(s => {
-      if (t.sculls) g += oar(xs[s], true) + oar(xs[s], false);
-      else g += oar(xs[s], s % 2 === 0);   // stroke side up: the crew faces the stern
-    });
-    order.forEach((s, i) => {
-      const mine = s === opts.mine, cx = xs[s];
-      const mark = s === 0 ? 'C' : s === 1 ? 'B' : s === t.seats ? 'S' : s;
-      const fill = mine ? '#91B8FF' : '#1B1C21', stroke = mine ? '#91B8FF' : '#F7F8FC', txt = mine ? '#0B1A35' : '#F7F8FC';
-      g += s === 0
-        ? `<rect x="${cx - B.cox / 2}" y="${y - B.cox / 2}" width="${B.cox}" height="${B.cox}" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`
-        : `<circle cx="${cx}" cy="${y}" r="${B.seat}" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`;
-      g += `<text class="rp-bm" x="${cx}" y="${y}" fill="${txt}">${mark}</text>`;
-      const role = s === 0 ? 'Cox' : s === t.seats ? 'Stroke' : s === 1 ? 'Bow' : '';
-      g += `<g class="bn-in" style="--d:${(.15 + i * .1).toFixed(2)}s"><text class="rp-bn ${mine ? 'mine' : ''}" x="${cx}" y="${B.nameY}">${names[s] || ''}</text>${role ? `<text class="rp-br" x="${cx}" y="${B.nameY + 16}">${role}</text>` : ''}</g>`;
-    });
-    return g + '</svg>';
-  };
-  RPUI.crew = { 0: 'Freya', 8: 'Sam', 7: 'Marcus', 6: 'Joe', 5: 'Tom', 4: 'Ella', 3: 'Ollie', 2: 'Nina', 1: 'Priya' };
-  const FOUR = { 0: 'Freya', 4: 'Sam', 3: 'Tom', 2: 'Joe', 1: 'Marcus' };
-  const ORANGE = { colour: '#C4622D', deck: '#7A4A2E' };
+  /* ---------- Boats: the race-graphic drawing (decision 113), made by web/scripts/website-boats.mjs ---------- */
+  RPUI.boat = (key) => `<div class="rp-water" data-boat="${key}">${window.RPBoats[key]}</div>`;
 
   RPUI.feedBoatCard = () => `<div class="rp-fc">
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="rp-kicker up num">Your boat · Sat 07:00</span><span class="rp-chip brand">${ico('water', 13)}4+</span></div>
     <h4>You’re in seat 2 in M1 four</h4><p>From Sarah Lin · stroke-rigged · meet at Boathouse</p>
-    <div class="rp-ends"><span>‹ STERN</span><span>BOW ›</span></div>
-    ${RPUI.boat(FOUR, Object.assign({ type: '4+', mine: 2 }, ORANGE))}</div>`;
+    ${RPUI.boat('fourMine')}</div>`;
 
   RPUI.challengeCard = (kicker, title, line, pct, done) => `<div class="rp-fc"><span class="rp-kicker num">${kicker}</span><h4>${title}</h4>
     <p class="num" style="color:var(--ink);font-weight:600">${line}</p><div class="rp-track"><i class="${done ? 'done' : ''}" style="width:${pct}%"></i></div></div>`;
@@ -205,7 +151,7 @@
       <div class="rp-nav"><span class="back">${ico('chevronLeft', 20)}</span><b>Review session</b><span>Post</span></div>
       <div class="rp-section" style="margin-top:0">Splits</div>
       <div class="rp-group">${seg1('Warmup', ['3,000m', '12:41.0', '2:06.8', '20'])}${seg1('Main', ['2,000m', '7:04.1', '1:46.0', '34'], 'low')}${seg1('Cooldown', ['2,000m', '9:14.7', '2:18.7', '18'])}</div>
-      <div class="rp-detect"><b>This looks like a 2k test.</b><p>Post it as a 2k test and add it to the leaderboard?</p>
+      <div class="rp-detect"><b>This looks like a 2k test.</b><p>Call it a 2k test? It goes on the 2k leaderboard either way.</p>
         <div class="btns"><span class="rp-btn">No</span><span class="rp-btn primary">Yes</span></div></div>
       <div class="rp-group">
         <div class="rp-row"><span>Include on leaderboards</span><span class="rp-switch"></span></div>
@@ -325,29 +271,45 @@
     <div class="rp-title-row"><div class="rp-title">Boats</div><span class="rp-av">SL</span></div>
     ${seg(['Sessions', 'Saved boats'], 0)}
     <div class="rp-section">Today · 2 boats · 7 rowers</div>
-    <div class="rp-group rp-boatcard"><div class="h"><b>M1 four</b><span class="rp-chip ok">Sent</span></div><div class="m">4+ · stroke-rigged</div>${RPUI.boat(FOUR, Object.assign({ type: '4+' }, ORANGE))}</div>
-    <div class="rp-group rp-boatcard"><div class="h"><b>Double</b><span class="rp-chip">Not sent</span></div><div class="m">2x · sculls</div>${RPUI.boat({ 2: 'Priya', 1: 'Nina' }, { type: '2x', colour: '#2C5F8A', deck: '#20405C' })}</div>
+    <div class="rp-group rp-boatcard"><div class="h"><b>M1 four</b><span class="rp-chip ok">Sent</span></div><div class="m">4+ · stroke-rigged</div>${RPUI.boat('four')}</div>
+    <div class="rp-group rp-boatcard"><div class="h"><b>Double</b><span class="rp-chip">Not sent</span></div><div class="m">2x · sculls</div>${RPUI.boat('double')}</div>
     <div class="rp-section">Not in a boat yet</div>
     <div class="rp-group">${row('Ollie', 'Usually bow side')}</div>
   </div>${coachTabs('boat')}`;
 
+  // The month with one week open into chips (decisions 115 and 122). weeks: rows of days; chips: { day: [[time, icon, mark]] }.
+  const DOTS = { 2: 'p', 3: 'p', 4: 'pp', 5: 'p', 7: 'p', 8: 'p', 16: 'p', 17: 'p', 18: 'pp', 19: 'r', 22: 'p', 23: 'p' };
+  const month = (chips, key) => {
+    const day = (n, mute) => `<div class="d num ${mute ? 'mute' : ''}">${n}<span class="dots">${mute ? '' : [...(DOTS[n] || '')].map(c => `<i class="${c === 'r' ? 'r' : ''}"></i>`).join('')}</span></div>`;
+    const open = [7, 8, 9, 10, 11, 12, 13].map(n => `<div class="od num ${n === 9 ? 'today' : ''}"><b>${n}</b>${(chips[n] || []).map(([t, i, m, tone]) =>
+      `<span class="oc ${tone || ''}">${t}<em>${ico(i, 13)}${m}</em></span>`).join('') || '<small>Rest</small>'}</div>`).join('');
+    const span = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    return `<div class="rp-group rp-cal"><div class="rp-cal-top"><span>December</span><span class="rp-cal-nav">${ico('chevronLeft', 15)}${ico('chevronRight', 15)}</span></div>
+      <div class="rp-cal-grid">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(h => `<div class="h">${h}</div>`).join('')}${day(30, 1)}${span(1, 6).map(n => day(n)).join('')}</div>
+      <div class="rp-week">${open}</div>
+      <div class="rp-cal-grid">${span(14, 27).map(n => day(n)).join('')}</div>${key || ''}</div>`;
+  };
+  const yes = ico('check', 12), no = ico('close', 11), ask = '<u></u>';
+
+  screens.rowerCal = () => `${statusBar()}<div class="rp-body">
+    <div class="rp-title">Calendar</div>
+    <div class="rp-group rp-wk"><div class="t" style="font-size:16px;margin:0">Say which sessions you can make</div><div class="m num">6 of 8 answered for this week and next</div><div class="rp-track"><i style="width:75%"></i></div></div>
+    ${month({ 7: [['06:30', 'water', yes, 'yes']], 8: [['18:00', 'stopwatch', no, 'no']], 9: [['06:30', 'water', yes, 'yes'], ['18:00', 'people', ask]], 10: [['06:30', 'water', yes, 'yes']], 11: [['18:00', 'stopwatch', yes, 'yes']], 12: [['09:00', 'flag', yes, 'race']] })}
+    <div class="rp-section">Today · Wed 9 Dec</div>
+    <div class="rp-group"><div class="rp-wk"><div class="t" style="font-size:16px">Gym circuit</div><div class="m num">18:00–19:00 · Boathouse gym</div></div>
+      <div style="display:flex;gap:8px;padding:0 14px 12px"><span class="rp-btn primary" style="flex:1">Available</span><span class="rp-btn" style="flex:1">Can’t</span></div></div>
+  </div>${tabs('calendar')}`;
+
   screens.coachCal = () => {
-    const days = [];
-    const dots = { 2: 'p', 4: 'pp', 6: 'p', 9: 'pr', 11: 'p', 13: 'p', 16: 'pp', 18: 'p', 21: 'r', 23: 'p', 25: 'pp', 27: 'p', 30: 'p' };
-    [26, 27, 28, 29, 30, 31].forEach(n => days.push(`<div class="d mute num">${n}</div>`));
-    for (let d = 1; d <= 30; d++) {
-      const k = dots[d] || '';
-      days.push(`<div class="d num ${d === 11 ? 'today' : ''}">${d}<span class="dots">${[...k].map(c => `<i class="${c === 'r' ? 'r' : ''}"></i>`).join('')}</span></div>`);
-    }
-    for (let n = 1; n <= 6; n++) days.push(`<div class="d mute num">${n}</div>`);
+    const n = (c) => `${yes}${c}`;
     return `${statusBar()}<div class="rp-body">
       <div class="rp-title-row"><div class="rp-title">Calendar</div><span class="rp-av">SL</span></div>
-      <div class="rp-group rp-cal"><div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px"><span>November</span><span style="color:var(--brand);font-size:13px">Who’s available</span></div>
-        <div class="rp-cal-grid">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(h => `<div class="h">${h}</div>`).join('')}${days.join('')}</div></div>
-      <div class="rp-group"><div class="rp-wk"><div class="t" style="font-size:16px">Morning outing</div><div class="m num">Today · 06:30–08:30 · Boathouse</div>
+      ${month({ 7: [['06:30', 'water', n(15), 'yes']], 8: [['18:00', 'stopwatch', n(11), 'yes']], 9: [['06:30', 'water', n(14), 'yes'], ['18:00', 'people', n(9), 'yes']], 10: [['06:30', 'water', n(16), 'yes']], 11: [['18:00', 'stopwatch', n(8), 'yes']], 12: [['09:00', 'flag', n(26), 'race']] })}
+      <div class="rp-section">Today · Wed 9 Dec</div>
+      <div class="rp-group"><div class="rp-wk"><div class="t" style="font-size:16px">Morning outing</div><div class="m num">06:30–08:30 · Boathouse</div>
         <div class="rp-counts num"><div><b style="color:var(--success)">14</b><span>Present</span></div><div><b>2</b><span>Excused</span></div><div><b style="color:var(--error)">1</b><span>Absent</span></div></div></div>
         ${linkRow('check', 'Take register')}</div>
-      <div class="rp-group">${row('Announcements', '1 on rowers’ Feeds')}${row('Head of the River', '28 Nov · 16 can race')}</div>
+      <div class="rp-group">${row('Winter Head', '12 Dec · 26 can race')}</div>
     </div>${coachTabs('calendar')}`;
   };
 

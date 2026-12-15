@@ -1,0 +1,67 @@
+/* Made by web/scripts/website-boats.mjs (npm run website:boats). Don't edit by hand. */
+:root {
+  --accent-brand: #91b8ff;
+  --font-sans: var(--sys);
+  --boat-water: #0d2a45;
+  --boat-grid: rgba(255, 255, 255, 0.05);
+  --boat-buoy: rgba(255, 255, 255, 0.45);
+  --boat-buoy-marker: #f0b429;
+  --boat-wake: rgba(255, 255, 255, 0.22);
+  --boat-puddle: rgba(255, 255, 255, 0.12);
+  --boat-shell: #e3e7ee;
+  --boat-sheen: #f7f9fc;
+  --boat-hull-edge: rgba(0, 0, 0, 0.55);
+  --boat-cockpit: rgba(4, 14, 26, 0.42);
+  --boat-rigger: #aeb6c3;
+  --boat-oar: #d7dce4;
+  --boat-blade: #f7f8fc;
+  --boat-blade-edge: rgba(0, 0, 0, 0.6);
+  --boat-kit: #7f8ea5;
+  --boat-cap: #f3f5f8;
+  --boat-legs: #262d3a;
+  --boat-tag: rgba(3, 10, 20, 0.82);
+  --boat-tag-block: #f7f8fc;
+  --boat-tag-block-ink: #09090b;
+  --boat-tag-ink: #f7f8fc;
+  --boat-leader: rgba(255, 255, 255, 0.24);
+  --boat-ink-on-brand: #09090b;
+  --boat-panel-radius: 14px;
+  --boat-seat-hover: rgba(255, 255, 255, 0.14);
+  --boat-strip-bar: 3px;
+}
+.rb-svg { display: block; }
+.rb-water { fill: var(--boat-water); }
+.rb-grid { stroke: var(--boat-grid); }
+.rb-buoy { fill: var(--boat-buoy); }
+.rb-buoy-mark { fill: var(--boat-buoy-marker); }
+.rb-wake { stroke: var(--boat-wake); }
+.rb-puddle { fill: var(--boat-puddle); }
+.rb-shell { fill: var(--boat-shell); }
+.rb-sheen { fill: var(--boat-sheen); }
+.rb-hull-edge { stroke: var(--boat-hull-edge); }
+.rb-cockpit { fill: var(--boat-cockpit); }
+.rb-rigger-line { stroke: var(--boat-rigger); }
+.rb-rigger-fill { fill: var(--boat-rigger); }
+.rb-oar { stroke: var(--boat-oar); }
+.rb-blade { fill: var(--boat-blade); }
+.rb-blade-edge { stroke: var(--boat-blade-edge); }
+.rb-kit-fill { fill: var(--boat-kit); }
+.rb-kit-stroke { stroke: var(--boat-kit); }
+.rb-mine-fill { fill: var(--accent-brand); }
+.rb-mine-stroke { stroke: var(--accent-brand); }
+.rb-cap { fill: var(--boat-cap); stroke: var(--boat-hull-edge); }
+.rb-figure-edge { stroke: var(--boat-hull-edge); }
+.rb-legs { stroke: var(--boat-legs); }
+.rb-ring-mine { stroke: var(--accent-brand); }
+.rb-ring-seat { stroke: var(--boat-tag-ink); }
+.rb-leader { stroke: var(--boat-leader); }
+.rb-tag { fill: var(--boat-tag); }
+.rb-tag-mine { fill: var(--accent-brand); }
+.rb-tag-block { fill: var(--boat-tag-block); }
+.rb-tag-mark,
+.rb-tag-name { font-family: var(--font-sans); font-weight: 800; font-variant-numeric: tabular-nums; }
+.rb-tag-mark { fill: var(--boat-tag-block-ink); }
+.rb-tag-name { fill: var(--boat-tag-ink); }
+.rb-tag-name-mine { fill: var(--boat-ink-on-brand); }
+.rb-tag-time { fill: var(--boat-tag-ink); font-family: var(--font-sans); font-weight: 500; font-variant-numeric: tabular-nums; }
+.rb-tag-press { cursor: pointer; }

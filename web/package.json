@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build && vite build -c vite.coach.config.ts",
     "build:site": "rm -rf dist && tsc -b && vite build --mode ${WEB_MODE:-staging} && vite build -c vite.coach.config.ts --mode ${WEB_MODE:-staging} && cp -R ../marketing/website/. dist/ && cp _redirects dist/_redirects",
     "preview": "vite preview",
+    "website:boats": "node scripts/website-boats.mjs",
     "test": "TZ=Europe/London vitest run"
   },
   "dependencies": {
