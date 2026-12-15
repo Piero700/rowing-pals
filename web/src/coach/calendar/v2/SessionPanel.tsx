@@ -14,7 +14,7 @@ import { weekName } from "../../needs/needsYouRules";
 import { remindAllLink } from "../../needs/remind";
 import { links } from "../calendarLinks";
 import { EventAnswers, EventStats } from "../EventAnswers";
-import { boatsLine, squadText, waterIn } from "../calendarModel";
+import { boatsLine, squadText, waterIn, workoutsIn } from "../calendarModel";
 import type { MonthData } from "../calendarTypes";
 import { whosComing, type ComingRow } from "./whosComing";
 
@@ -133,16 +133,26 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
     const canRegister = !p.cancelled && dayText(p.startsAt) <= dayText(today);
     const plan = summary(p);
     const boats = waterIn(data, p);
+    const ergs = workoutsIn(data, p);
+    // An erg session that asks is edited as the erg session it is.
+    const own = ergs.find((w) => w.practiceId === p.id);
     return (
       <div className="session-panel">
         <h2 tabIndex={-1} className="sp-title">{p.title ?? "Session"}</h2>
         <p className="sp-time num">{dayLabel(p.startsAt)} · {time(p.startsAt)}–{time(p.endsAt)}</p>
-        <Props rows={[["Place", p.place], ["Squad", squadText(data, p)], ["Plan", plan], ["Status", p.cancelled ? "Cancelled" : null]]} />
+        <Props rows={[["Place", p.place], ["Meet at", boats[0]?.meetAt ?? null], ["Squad", squadText(data, p)], ["Plan", plan ?? boats[0]?.plan ?? null], ["Status", p.cancelled ? "Cancelled" : null]]} />
         <div className="sp-actions">
-          <Link className="cal-head-button" to={links.editPractice(p.id, p.startsAt)}>Edit</Link>
+          <Link className="cal-head-button" to={own ? links.editWorkout(own.id) : links.editPractice(p.id, p.startsAt)}>Edit</Link>
+          {boats[0] && !p.cancelled && <Link className="cal-head-button" to={links.waterSession(boats[0].id)}>Crew boats</Link>}
           {canRegister && <Link className="cal-head-button" to={links.register(p.id)}>Take the register</Link>}
         </div>
         {!p.cancelled && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this session.</p> : <Columns rows={rows} members={members} week={p.startsAt < today ? null : weekName(weekStart(p.startsAt, data.weekStartsOn), today, data.weekStartsOn)} />)}
+        {ergs.map((w) => (
+          <Link key={w.id} className="sp-boats" to={links.workout(w.id)}>
+            <span className="sp-boats-title">Erg session</span>
+            <span className="sp-boats-detail num">{w.title}</span>
+          </Link>
+        ))}
         {boats.map((s) => (
           <Link key={s.id} className="sp-boats" to={links.waterSession(s.id)}>
             <span className="sp-boats-title">Boats</span>

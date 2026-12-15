@@ -315,7 +315,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
       <div className="bt-head-row">
         <h1>Boats</h1>
         <Breadcrumb context={openTitle} />
-        <Link className="cal-pill-button d-primary" to="/boats/new"><CalIcon name="plus" />New outing</Link>
+        <Link className="cal-pill-button d-primary" to={links.newOuting(now ?? new Date())}><CalIcon name="plus" />New outing</Link>
       </div>
       {/* On a narrow window an open session or boat takes over the page, so the list's tabs go with the list. */}
       {(wide || detail === null) && <div className="bt-toolbar">{tabs}</div>}

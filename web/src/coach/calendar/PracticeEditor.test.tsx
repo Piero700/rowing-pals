@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { at, practice } from "../rules/testFixtures";
+import { at, practice, water } from "../rules/testFixtures";
 import { CoachShell } from "../shell/CoachShell";
 import { PracticeEditor } from "./PracticeEditor";
 
@@ -18,7 +18,7 @@ vi.mock("../shared/useUnsavedGuard", async (importActual) => {
 
 const svc = vi.hoisted(() => ({
   loadSquads: vi.fn(), loadMembers: vi.fn(), loadPractice: vi.fn(), lastInSeries: vi.fn(),
-  savePracticeWithPlan: vi.fn(), setPracticePlan: vi.fn(), cancelPractice: vi.fn(), loadMonth: vi.fn(), loadNextWeek: vi.fn(),
+  savePracticeWithPlan: vi.fn(), saveOuting: vi.fn(), saveOutingSeries: vi.fn(), watersOf: vi.fn(), setPracticePlan: vi.fn(), cancelPractice: vi.fn(), loadMonth: vi.fn(), loadNextWeek: vi.fn(),
 }));
 vi.mock("./calendarService", async (importActual) => ({ ...(await importActual<typeof import("./calendarService")>()), ...svc }));
 import { PlanNotSavedError } from "./calendarService";
@@ -51,6 +51,8 @@ beforeEach(() => {
   svc.loadMembers.mockResolvedValue(members);
   svc.lastInSeries.mockResolvedValue(null);
   svc.savePracticeWithPlan.mockResolvedValue("p-new");
+  svc.saveOuting.mockResolvedValue("p-new");
+  svc.watersOf.mockResolvedValue([]);
   withWidth(1400);
   svc.loadMonth.mockResolvedValue({
     weekStartsOn: "monday", from: at(2026, 11, 30), to: at(2027, 1, 4), practices: [], practiceAudiences: {}, responses: {},
@@ -176,6 +178,126 @@ describe("a weights or mixed gym session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("second")).toBeInTheDocument();
     expect(screen.getByText("The session is saved but its plan isn’t. Try again.")).toBeInTheDocument();
+  });
+});
+
+describe("a gym session’s Weights and Circuits", () => {
+  const kind = (name: string) => screen.getByRole("radio", { name });
+
+  it("theChoiceChangesThePlanAndAnUntouchedTitle", async () => {
+    await open("/calendar/practice/new?day=2026-12-14&kind=weights");
+    expect(kind("Weights")).toBeChecked();
+    fireEvent.click(kind("Circuits"));
+    expect(field("What").value).toBe("Circuits");
+    expect(screen.getByRole("button", { name: "Add erg piece" })).toBeInTheDocument();
+    fireEvent.change(field("What"), { target: { value: "Core night" } });
+    fireEvent.click(kind("Weights"));
+    expect(field("What").value).toBe("Core night");
+    expect(screen.queryByRole("button", { name: "Add erg piece" })).not.toBeInTheDocument();
+  });
+
+  it("aPlanWithErgPiecesStaysCircuitsUntilTheyAreOut", async () => {
+    svc.loadPractice.mockResolvedValue(practice(at(2026, 12, 14, 18), {
+      id: "p-1", title: "Circuits", kind: "mixed", plan: [{ type: "erg", measure: "distance", value: 500, rate: null, note: null }],
+    }));
+    await open("/calendar/practice/p-1");
+    expect(kind("Weights")).toBeDisabled();
+    expect(screen.getByText("Take the erg pieces out of the plan to make it Weights.")).toBeInTheDocument();
+  });
+});
+
+describe("an outing", () => {
+  const outing = (o = {}) => practice(at(2026, 12, 14, 18), { id: "p-1", title: "Steady", activity: "water", ...o });
+  const boats = (o = {}) => water(at(2026, 12, 14, 18), { practiceId: "p-1", title: "Steady", meetAt: "Boat bay", plan: "3 × 2km", ...o });
+  const heading = () => screen.getByRole("heading", { level: 1 });
+
+  it("aNewOneHasWhereToMeetAndThePlanAndRepeats", async () => {
+    await open("/calendar/practice/new?day=2026-12-14&kind=outing");
+    expect(heading()).toHaveTextContent("New outing");
+    expect(screen.queryByRole("button", { name: "Erg" })).not.toBeInTheDocument();
+    fireEvent.change(field("What"), { target: { value: "Steady" } });
+    fireEvent.change(field("Meet at"), { target: { value: "Boat bay, 06:15" } });
+    fireEvent.change(field("The plan"), { target: { value: "3 × 2km" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Every week" }));
+    fireEvent.click(screen.getByRole("button", { name: "Senior men" }));
+    save();
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-14"));
+    const [, id, rest, draft, extra] = svc.saveOuting.mock.calls[0];
+    expect([id, rest]).toEqual([null, false]);
+    expect(draft).toMatchObject({ title: "Steady", squadIds: ["s-1"], repeatUntil: at(2027, 2, 8) });
+    expect(extra).toEqual({ meetAt: "Boat bay, 06:15", plan: "3 × 2km" });
+    expect(svc.savePracticeWithPlan).not.toHaveBeenCalled();
+  });
+
+  it("savingANewOneOpensItInTheWeek", async () => {
+    const router = await open("/calendar/practice/new?day=2026-12-14&kind=outing");
+    save();
+    await waitFor(() => expect(router.state.location.search).toBe("?session=p-new"));
+  });
+
+  it("editingOneOpensWithItsMeetingPlaceAndPlan", async () => {
+    svc.loadPractice.mockResolvedValue(outing());
+    svc.watersOf.mockResolvedValue([boats()]);
+    await open("/calendar/practice/p-1");
+    expect(heading()).toHaveTextContent("Edit outing");
+    expect(field("Meet at").value).toBe("Boat bay");
+    fireEvent.change(field("The plan"), { target: { value: "4 × 1km" } });
+    save();
+    await waitFor(() => expect(svc.saveOuting).toHaveBeenCalled());
+    expect(svc.saveOuting.mock.calls[0][1]).toBe("p-1");
+    expect(svc.saveOuting.mock.calls[0][4]).toEqual({ meetAt: "Boat bay", plan: "4 × 1km" });
+  });
+
+  it("movingTheRestOfASeriesLeavesEachWeeksPlanAlone", async () => {
+    svc.loadPractice.mockResolvedValue(outing({ series: true, seriesId: "s" }));
+    svc.lastInSeries.mockResolvedValue(practice(at(2027, 1, 25, 18)));
+    svc.watersOf.mockResolvedValue([boats()]);
+    await open("/calendar/practice/p-1");
+    fireEvent.change(field("Starts"), { target: { value: "17:00" } });
+    save();
+    expect(screen.getByText("Each session in the series keeps its own day.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "This and the rest of the series" }));
+    await waitFor(() => expect(svc.savePracticeWithPlan).toHaveBeenCalled());
+    expect(svc.saveOuting).not.toHaveBeenCalled();
+  });
+
+  it("aNewPlanForTheRestSaysItReplacesTheirsAndWritesOnlyThat", async () => {
+    svc.loadPractice.mockResolvedValue(outing({ seriesId: "s" }));
+    svc.lastInSeries.mockResolvedValue(practice(at(2027, 1, 25, 18)));
+    svc.watersOf.mockResolvedValue([boats()]);
+    await open("/calendar/practice/p-1");
+    fireEvent.change(field("The plan"), { target: { value: "4 × 1km" } });
+    save();
+    expect(screen.getByText("Each one keeps its own day. The rest of the series gets this plan in place of its own.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "This and the rest of the series" }));
+    await waitFor(() => expect(svc.saveOutingSeries).toHaveBeenCalled());
+    expect(svc.saveOutingSeries.mock.calls[0][4]).toEqual({ plan: "4 × 1km" });
+    expect(svc.saveOuting).not.toHaveBeenCalled();
+  });
+
+  it("renamingAnOutingWithNoBoatsYetKeepsItAnOuting", async () => {
+    svc.loadPractice.mockResolvedValue(outing({ title: "Water" }));
+    await open("/calendar/practice/p-1");
+    fireEvent.change(field("What"), { target: { value: "Sunday row" } });
+    save();
+    await waitFor(() => expect(svc.saveOuting).toHaveBeenCalled());
+    expect(svc.savePracticeWithPlan).not.toHaveBeenCalled();
+  });
+
+  it("anOrdinarySessionWhoseBoatsHaveTheirOwnNameEditsAsBefore", async () => {
+    svc.loadPractice.mockResolvedValue(outing({ title: "Water" }));
+    svc.watersOf.mockResolvedValue([boats({ title: "3 × 2km at rate 28" })]);
+    await open("/calendar/practice/p-1");
+    expect(heading()).toHaveTextContent("Edit session");
+    expect(screen.queryByLabelText("Meet at")).not.toBeInTheDocument();
+  });
+
+  it("cancellingSaysItsBoatsGoToo", async () => {
+    svc.loadPractice.mockResolvedValue(outing());
+    svc.watersOf.mockResolvedValue([boats()]);
+    await open("/calendar/practice/p-1");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel this session" }));
+    expect(screen.getByText(/The boats planned for it go too\. Saved boats stay\./)).toBeInTheDocument();
   });
 });
 
@@ -314,7 +436,7 @@ describe("the shell", () => {
   it("opensTheEditorsAtTheAddressesTheCalendarLinksTo", async () => {
     svc.loadPractice.mockResolvedValue(practice(at(2026, 12, 14, 18), { id: "p-1", title: "Water" }));
     for (const [path, heading] of [
-      ["/calendar/practice/new?day=2026-12-14&kind=mixed", "New mixed gym session"],
+      ["/calendar/practice/new?day=2026-12-14&kind=mixed", "New gym session"],
       ["/calendar/practice/p-1", "Edit session"],
     ]) {
       const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }], { initialEntries: [path] });

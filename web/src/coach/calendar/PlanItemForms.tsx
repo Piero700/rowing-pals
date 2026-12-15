@@ -27,12 +27,12 @@ export function Stepper({
 
 /** A row of choices where one is on (the iPhone's PillSegmentedControl). */
 export function Segments<T extends string>({
-  label, options, value, onChange,
-}: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  label, options, value, onChange, disabled = [],
+}: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; disabled?: readonly T[] }) {
   return (
     <div className="pe-segments" role="radiogroup" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} className="pe-segment"
+        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} className="pe-segment" disabled={disabled.includes(o.value)}
           onClick={() => onChange(o.value)}>{o.label}</button>
       ))}
     </div>

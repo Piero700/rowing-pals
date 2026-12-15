@@ -311,6 +311,29 @@ await test("save_outing makes the pair; editing keeps it together", async () => 
   eq([after.length, after[0].id, after[0].title, after[0].starts_at.toISOString(), after[0].ends_at.toISOString()],
     [1, ws[0].id, "Long steady", at(11), at(11, 9)]);
 });
+// What the web does for "This and the rest of the series" (saveOutingSeries): a week without boats gets a water session first.
+await test("renaming and moving a series of outings keeps each week's plan, and none stops being an outing", async () => {
+  const p = await saveOuting(null, { title: "Water", start: at(10), end: at(10, 8), until: day(24) });
+  const series = (await practice(p)).series_id;
+  const weeks = () => sql("select * from practices where series_id = $1 order by starts_at", [series]);
+  const boats = () => sql("select ws.* from water_sessions ws join practices pr on pr.id = ws.practice_id where pr.series_id = $1 order by ws.starts_at", [series]);
+  const [, second, third] = await weeks();
+  await sql("update water_sessions set plan = 'Its own' where practice_id = $1", [second.id]);
+  await sql("delete from water_sessions where practice_id = $1", [third.id]);
+  const write = (id, w, practiceId, title) => call(COACH, "save_water_session($1,$2,$3::timestamptz,$4::timestamptz,$5,$6,$7,$8)",
+    [id, title, w.starts_at.toISOString(), w.ends_at.toISOString(), w.meet_at ?? null, w.plan ?? null, practiceId, null]);
+  const old = (await boats()).map((w) => w.id);
+  await write(null, third, third.id, "Long row");
+  await call(COACH, "update_practice($1,$2,$3,$4,$5::timestamptz,$6::timestamptz,$7::uuid[],$8,$9)",
+    [p, true, "Long row", "Boathouse", at(10, 9), at(10, 11), [], true, "Europe/London"]);
+  const told = await alerts("practice_changed");
+  for (const w of (await boats()).filter((x) => old.includes(x.id))) await write(w.id, w, w.practice_id, "Long row");
+  eq(await alerts("practice_changed"), told, "one alert for the whole change");
+  eq((await weeks()).map((w) => [w.activity, w.title]), Array(3).fill(["water", "Long row"]));
+  eq((await boats()).map((w) => [w.title, w.plan]), [["Long row", "Steady"], ["Long row", "Its own"], ["Long row", null]]);
+  const starts = (await weeks()).map((w) => w.starts_at.toISOString());
+  eq((await boats()).map((w) => w.starts_at.toISOString()), starts, "boats move with their week");
+});
 await test("a weekly outing makes a water session each week, and the rest can be changed together", async () => {
   const p = await saveOuting(null, { start: at(10), end: at(10, 8), until: day(24) });
   const series = (await practice(p)).series_id;

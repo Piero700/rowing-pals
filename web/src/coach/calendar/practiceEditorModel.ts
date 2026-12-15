@@ -1,7 +1,7 @@
 // Port of Features/Calendar/PracticeEditorViewModel.swift (the fields, defaults, validation and the draft it saves)
 // and of the two plan-item editors' rules (PlanExerciseEditor, PlanErgPieceEditor; decisions 39, 68, 116).
 import { addDays, dayText, defaultEnd, earliestEnd, latestEnd } from "../rules/calendarRules";
-import type { ExerciseLoad, PlanErgPiece, PlanExercise, PlanItem, Practice, PracticeKind } from "../rules/calendarTypes";
+import type { ExerciseLoad, PlanErgPiece, PlanExercise, PlanItem, Practice, PracticeKind, WaterSession } from "../rules/calendarTypes";
 import { kindHasPlan } from "../rules/calendarTypes";
 import type { PracticeDraft, Squad } from "./calendarTypes";
 import { startOfDay } from "../rules/dates";
@@ -10,6 +10,12 @@ import { startOfDay } from "../rules/dates";
 export interface PlanEntry {
   id: string;
   item: PlanItem;
+}
+
+/** What an outing has besides a session's own details. */
+export interface OutingFields {
+  meetAt: string;
+  plan: string;
 }
 
 export interface EditorState {
@@ -28,6 +34,8 @@ export interface EditorState {
   kind: PracticeKind;
   plan: PlanEntry[];
   rounds: number;
+  /** Set for an outing (decision 130): where to meet and the plan for the water. */
+  outing: OutingFields | null;
 }
 
 /** Quick picks for what an ordinary practice is. Weights and Circuits have their own options (decision 116). */
@@ -37,8 +45,58 @@ export const titles = ["Water", "Erg", "Land training"];
 export const KIND_WORDS: Record<PracticeKind, { defaultTitle: string; newTitle: string; editTitle: string }> = {
   practice: { defaultTitle: "Session", newTitle: "New session", editTitle: "Edit session" },
   weights: { defaultTitle: "Weights", newTitle: "New gym session", editTitle: "Edit gym session" },
-  mixed: { defaultTitle: "Circuits", newTitle: "New mixed gym session", editTitle: "Edit mixed gym session" },
+  mixed: { defaultTitle: "Circuits", newTitle: "New gym session", editTitle: "Edit gym session" },
 };
+
+const OUTING_WORDS = { defaultTitle: "Outing", newTitle: "New outing", editTitle: "Edit outing" };
+
+export const wordsFor = (s: Pick<EditorState, "kind" | "outing">) => (s.outing ? OUTING_WORDS : KIND_WORDS[s.kind]);
+
+/** A gym session's two kinds. */
+export const GYM_KINDS: { value: PracticeKind; label: string }[] = [
+  { value: "weights", label: "Weights" }, { value: "mixed", label: "Circuits" },
+];
+
+/** Weights or Circuits: a title the coach hasn't changed follows the choice. */
+export function withKind(s: EditorState, kind: PracticeKind): EditorState {
+  return { ...s, kind, title: s.title === KIND_WORDS[s.kind].defaultTitle ? KIND_WORDS[kind].defaultTitle : s.title };
+}
+
+/** The outing part of a saved session, or null when it opens as a plain one. Boats with a title of their own, or two lots
+ * of boats, were linked to an ordinary session: saving that as an outing would overwrite them. */
+export function outingOf(practice: Practice, waters: readonly WaterSession[]): OutingFields | null {
+  if (practice.kind !== "practice" || practice.activity !== "water" || practice.cancelled || waters.length > 1) return null;
+  const [water] = waters;
+  if (!water) return { meetAt: "", plan: "" };
+  return water.title.trim() === (practice.title ?? "").trim() ? { meetAt: water.meetAt ?? "", plan: water.plan ?? "" } : null;
+}
+
+/** What of an outing's own words the coach changed: its name, where to meet, the plan. */
+export interface OutingChanges {
+  title?: string;
+  meetAt?: string;
+  plan?: string;
+}
+
+/** The outing's words that changed, or null when none did and only the session needs saving. For the rest of a series only
+ * these are written, so each week keeps what wasn't touched. */
+export function outingChanges(now: EditorState, before: EditorState): OutingChanges | null {
+  if (!now.outing) return null;
+  const out: OutingChanges = {};
+  if (now.title.trim() !== before.title.trim()) out.title = now.title;
+  if (now.outing.meetAt !== (before.outing?.meetAt ?? "")) out.meetAt = now.outing.meetAt;
+  if (now.outing.plan !== (before.outing?.plan ?? "")) out.plan = now.outing.plan;
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** What saving for the rest of a series does to the other weeks. */
+export function seriesNote(changes: OutingChanges | null): string {
+  if (!changes) return "Each session in the series keeps its own day.";
+  const words = [changes.title !== undefined && "name", changes.meetAt !== undefined && "meeting place", changes.plan !== undefined && "plan"]
+    .filter((w): w is string => w !== false);
+  const list = words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+  return `Each one keeps its own day. The rest of the series gets this ${list} in place of its own.`;
+}
 
 export const ROUNDS_RANGE = { min: 1, max: 20 };
 
@@ -65,7 +123,7 @@ let entryCounter = 0;
 export const newEntry = (item: PlanItem): PlanEntry => ({ id: `plan-${++entryCounter}`, item });
 
 /** A new practice on `day`: 06:30 to 08:30, no repeat (until 8 weeks later when it is turned on), the club, reminders on. */
-export function newState(day: Date, kind: PracticeKind = "practice"): EditorState {
+export function newState(day: Date, kind: PracticeKind = "practice", isOuting = false): EditorState {
   const first = startOfDay(day);
   const start = atTime(first, "06:30");
   return {
@@ -81,11 +139,12 @@ export function newState(day: Date, kind: PracticeKind = "practice"): EditorStat
     kind,
     plan: [],
     rounds: 1,
+    outing: isOuting ? { meetAt: "", plan: "" } : null,
   };
 }
 
 /** An existing practice as the editor shows it; `lastOfSeries` gives a series' Until. */
-export function stateFrom(practice: Practice, lastOfSeries: Practice | null): EditorState {
+export function stateFrom(practice: Practice, lastOfSeries: Practice | null, waters: readonly WaterSession[] = []): EditorState {
   const day = startOfDay(practice.startsAt);
   return {
     title: practice.title ?? "",
@@ -100,6 +159,7 @@ export function stateFrom(practice: Practice, lastOfSeries: Practice | null): Ed
     kind: practice.kind,
     plan: practice.plan.map(newEntry),
     rounds: practice.rounds,
+    outing: outingOf(practice, waters),
   };
 }
 

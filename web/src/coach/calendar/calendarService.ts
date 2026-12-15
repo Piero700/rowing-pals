@@ -259,7 +259,7 @@ export function decodeWorkout(r: Json): CoachWorkout {
   return {
     id: str(r, "id"), clubId: str(r, "club_id"), practiceId: optStr(r.practice_id), createdBy: optStr(r.created_by), title: str(r, "title"),
     workoutDate: str(r, "workout_date"), startTime: optStr(r.start_time), description: optStr(r.description),
-    zone: optStr(r.zone), testKey: optStr(r.test_key), pieces: decodePieces(r.pieces), audience: decodeAudience(r.audience),
+    zone: optStr(r.zone), timeZone: optStr(r.time_zone), testKey: optStr(r.test_key), pieces: decodePieces(r.pieces), audience: decodeAudience(r.audience),
     squadIds: ids("squad_id"), rowerIds: ids("user_id"),
   };
 }
@@ -472,6 +472,63 @@ export async function updatePractice(client: SupabaseClient, id: string, restOfS
   await call(client, "update_practice", {
     p_practice: id, p_rest_of_series: restOfSeries, ...practiceParams(d), p_remind: d.remind, p_time_zone: browserZone(),
   });
+}
+
+/** Makes or saves an outing and its water session together (`save_outing`, decision 130); returns the session's id. */
+export async function saveOuting(
+  client: SupabaseClient, id: string | null, restOfSeries: boolean, d: PracticeDraft, outing: { meetAt: string; plan: string },
+): Promise<string> {
+  return (await call(client, "save_outing", {
+    p_practice: id, p_rest_of_series: restOfSeries, ...practiceParams(d), p_meet_at: trimmed(outing.meetAt), p_plan: trimmed(outing.plan),
+    p_repeat_until: d.repeatUntil ? dayText(d.repeatUntil) : null, p_remind: d.remind, p_time_zone: browserZone(),
+  })) as string;
+}
+
+/** Saves an outing and the rest of its series, writing only the words that changed, so each week keeps its own plan and
+ * meeting place. Boats a coach gave a name of their own are left alone. */
+export async function saveOutingSeries(
+  client: SupabaseClient, id: string, d: PracticeDraft, oldTitle: string, changes: { title?: string; meetAt?: string; plan?: string },
+): Promise<void> {
+  const draft = { ...d, title: d.title.trim() === "" ? "Outing" : d.title };
+  const first = await loadPractice(client, id);
+  const later = await paged<Json>((from, to) =>
+    client.from("practices").select("*, practice_squads(squad_id)").eq("series_id", first.seriesId).eq("cancelled", false)
+      .gte("starts_at", iso(first.startsAt)).order("starts_at").order("id").range(from, to) as never);
+  const weeks = later.map(decodePractice);
+  const planned = async () =>
+    (await pagedIn(client, "water_sessions", "*", "practice_id", weeks.map((w) => w.id), ["starts_at", "id"])).map(decodeWater).filter((w) => w.eventId === null);
+  const write = (session: string | null, practice: string, at: { startsAt: Date; endsAt: Date }, words: { title: string; meetAt: string | null; plan: string | null }) =>
+    call(client, "save_water_session", {
+      p_session: session, p_title: words.title, p_starts_at: iso(at.startsAt), p_ends_at: iso(at.endsAt), p_meet_at: trimmed(words.meetAt ?? ""),
+      p_plan: trimmed(words.plan ?? ""), p_practice: practice, p_event: null,
+    });
+
+  // Every week needs its water session before the name changes: without one, a session renamed from "Water" stops being an outing.
+  const before = await planned();
+  for (const week of weeks) {
+    if (before.some((w) => w.practiceId === week.id)) continue;
+    await write(null, week.id, week, { title: draft.title, meetAt: changes.meetAt ?? null, plan: changes.plan ?? null });
+  }
+  await updatePractice(client, id, true, draft);
+  // Read again: saving the sessions moved their water sessions with them.
+  const same = (title: string) => title.trim() === oldTitle.trim();
+  const ids = new Set(before.filter((w) => same(w.title)).map((w) => w.id));
+  for (const w of await planned()) {
+    if (!ids.has(w.id) || !w.practiceId) continue;
+    await write(w.id, w.practiceId, w, { title: draft.title, meetAt: changes.meetAt ?? w.meetAt ?? null, plan: changes.plan ?? w.plan ?? null });
+  }
+}
+
+/** The water sessions planned for a session, without a race's. */
+export async function watersOf(client: SupabaseClient, practiceId: string): Promise<WaterSession[]> {
+  const rows = await pagedIn(client, "water_sessions", "*", "practice_id", [practiceId], ["starts_at", "id"]);
+  return rows.map(decodeWater).filter((w) => w.eventId === null);
+}
+
+/** How many rowers have answered a session. */
+export async function answerCount(client: SupabaseClient, practiceId: string): Promise<number> {
+  const rows = await pagedIn(client, "attendance_responses", "practice_id, user_id, answer", "practice_id", [practiceId], ["practice_id", "user_id"]);
+  return rows.filter((r) => r.answer === "going" || r.answer === "cant").length;
 }
 
 export async function cancelPractice(client: SupabaseClient, id: string, restOfSeries: boolean): Promise<void> {

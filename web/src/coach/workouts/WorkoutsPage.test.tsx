@@ -10,7 +10,7 @@ vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) })
 const cal = vi.hoisted(() => ({ loadSquads: vi.fn(), loadMembers: vi.fn() }));
 vi.mock("../calendar/calendarService", async (importActual) => ({ ...(await importActual<typeof import("../calendar/calendarService")>()), ...cal }));
 const svc = vi.hoisted(() => ({
-  clubWorkouts: vi.fn(), workoutAudiences: vi.fn(), linkedSessions: vi.fn(), deleteWorkout: vi.fn(), loadWorkout: vi.fn(), createWorkout: vi.fn(), updateWorkout: vi.fn(),
+  clubWorkouts: vi.fn(), workoutAudiences: vi.fn(), linkedSessions: vi.fn(), deleteWorkout: vi.fn(), loadWorkout: vi.fn(), saveErgSession: vi.fn(),
 }));
 vi.mock("./workoutService", async (importActual) => ({ ...(await importActual<typeof import("./workoutService")>()), ...svc }));
 
@@ -51,8 +51,7 @@ beforeEach(() => {
   svc.workoutAudiences.mockResolvedValue(new Map(workouts.map((w) => [w.id, new Set(["m1", "m2"])])));
   svc.linkedSessions.mockResolvedValue([]);
   svc.deleteWorkout.mockResolvedValue(undefined);
-  svc.updateWorkout.mockResolvedValue(undefined);
-  svc.createWorkout.mockResolvedValue("w-new");
+  svc.saveErgSession.mockResolvedValue("w-1");
   svc.loadWorkout.mockImplementation(async (_c: unknown, id: string) => workouts.find((w) => w.id === id));
 });
 
@@ -174,9 +173,8 @@ describe("the Erg sessions page", () => {
     expect(screen.getByLabelText("Zone")).toHaveValue("UT1");
     expect(screen.getByLabelText("Date")).toHaveValue("2026-12-18");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(svc.updateWorkout).toHaveBeenCalledTimes(1));
-    expect(svc.updateWorkout.mock.calls[0][1]).toBe("w-1");
-    expect(svc.createWorkout).not.toHaveBeenCalled();
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalledTimes(1));
+    expect(svc.saveErgSession.mock.calls[0][1]).toBe("w-1");
     workouts.pop();
   });
 

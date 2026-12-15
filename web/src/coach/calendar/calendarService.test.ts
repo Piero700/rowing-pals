@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { vi } from "vitest";
 import {
   PlanNotSavedError, cancelPractice, loadClubPractices, loadMarksFor, loadTerms, loadWeekStart, createPractice, deleteEvent, deleteTerm, lastInSeries, loadMembers, loadAvailabilityWeek, loadMonth, loadPractice, loadSquads, loadNextWeek, saveEvent,
-  savePracticeWithPlan, saveTerm, setMarks, setPracticePlan, setWeekStart, updatePractice,
+  savePracticeWithPlan, saveTerm, setMarks, setPracticePlan, setWeekStart, saveOutingSeries, updatePractice,
 } from "./calendarService";
 import type { PracticeDraft } from "./calendarTypes";
 
@@ -449,7 +449,7 @@ describe("erg sessions, squads and next week", () => {
   it("monthReadsLandSessionsForTheDaysShown", async () => {
     const f = fake({ clubs: [{ week_starts_on: "monday" }], coach_workouts: [workoutRow] });
     const month = await loadMonth(f.client, "c-1", new Date(2026, 11, 1));
-    expect(month.workouts).toEqual([{ id: "k-1", clubId: "c-1", practiceId: null, createdBy: null, description: null, rowerIds: [], title: "Steady 6k", workoutDate: "2026-12-02", startTime: "06:30:00", zone: "UT2", testKey: null, pieces: [], audience: "club", squadIds: [] }]);
+    expect(month.workouts).toEqual([{ id: "k-1", clubId: "c-1", practiceId: null, createdBy: null, description: null, rowerIds: [], title: "Steady 6k", workoutDate: "2026-12-02", startTime: "06:30:00", zone: "UT2", timeZone: null, testKey: null, pieces: [], audience: "club", squadIds: [] }]);
   });
 
   it("monthReadsAWorkoutsPiecesAudienceAndSquads", async () => {
@@ -584,5 +584,40 @@ describe("attendance reads", () => {
     expect(await loadWeekStart(fake({ clubs: [] }).client, "c-1")).toBe("monday");
     const err = await loadWeekStart(fake({ clubs: () => ({ data: null, error: db("permission denied") }) }).client, "c-1").catch((e) => e);
     expect(err.message).toBe("permission denied");
+  });
+});
+
+describe("saving the rest of a series of outings", () => {
+  const week = (i: number): Row => ({
+    id: `p-${i}`, club_id: "c", starts_at: `2026-10-${13 + i * 7}T06:30:00+00:00`, ends_at: `2026-10-${13 + i * 7}T08:00:00+00:00`, title: "Water",
+    place: null, remind: true, cancelled: false, series_id: "s", kind: "practice", activity: "water", rounds: 1, plan: [], practice_squads: [],
+  });
+  const boats = (i: number, o: Row = {}): Row => ({
+    id: `ws-${i}`, club_id: "c", practice_id: `p-${i}`, event_id: null, title: "Water", starts_at: week(i).starts_at, ends_at: week(i).ends_at,
+    meet_at: `Door ${i}`, plan: `Plan ${i}`, ...o,
+  });
+  const run = async (waters: Row[], changes: { title?: string; meetAt?: string; plan?: string }) => {
+    const f = fake({ practices: [week(1), week(2)], water_sessions: waters });
+    await saveOutingSeries(f.client, "p-1", draft({ title: changes.title ?? "Water" }), "Water", changes);
+    return f.rpc.mock.calls as Array<[string, Row]>;
+  };
+
+  it("aNewNameLeavesEveryWeeksMeetingPlaceAndPlan", async () => {
+    const calls = await run([boats(1), boats(2)], { title: "Steady" });
+    expect(calls.map((c) => c[0])).toEqual(["update_practice", "save_water_session", "save_water_session"]);
+    expect(calls[0][1]).toMatchObject({ p_practice: "p-1", p_rest_of_series: true, p_title: "Steady" });
+    expect(calls[2][1]).toMatchObject({ p_session: "ws-2", p_practice: "p-2", p_title: "Steady", p_meet_at: "Door 2", p_plan: "Plan 2" });
+  });
+  it("aNewPlanLeavesEveryWeeksMeetingPlace", async () => {
+    const calls = await run([boats(1), boats(2)], { plan: "4 × 1km" });
+    expect(calls[2][1]).toMatchObject({ p_meet_at: "Door 2", p_plan: "4 × 1km" });
+  });
+  it("aWeekWithNoneYetGetsOneBeforeTheNameChanges", async () => {
+    const calls = await run([boats(1)], { title: "Steady" });
+    expect(calls.map((c) => [c[0], c[1].p_session])).toEqual([["save_water_session", null], ["update_practice", undefined], ["save_water_session", "ws-1"]]);
+  });
+  it("boatsWithANameOfTheirOwnAreLeftAlone", async () => {
+    const calls = await run([boats(1), boats(2, { title: "Novice eights" })], { title: "Steady" });
+    expect(calls.filter((c) => c[0] === "save_water_session").map((c) => c[1].p_session)).toEqual(["ws-1"]);
   });
 });

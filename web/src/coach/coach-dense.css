@@ -865,6 +865,13 @@
   font-weight: 500;
 }
 
+.coach-v2 .cal-page-v2 .cal-menu-label {
+  margin: 0;
+  padding: var(--d-gap-2) var(--d-gap-2) var(--d-gap-1);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
 .coach-v2 .cal-page-v2 .cal-menu-item {
   gap: var(--d-gap-2);
   min-height: var(--d-row);
@@ -1393,6 +1400,11 @@
   content: "";
   position: absolute;
   inset: calc(-1 * var(--d-track-inset)) 0;
+}
+
+.coach-v2 .pe-segment:disabled {
+  cursor: default;
+  opacity: var(--d-disabled);
 }
 
 .coach-v2 :is(.att-page, .reg-page, .cal-sub-page, .bt-page, .d-sub-page, .club-page-v2) .pe-segment[aria-checked="true"],

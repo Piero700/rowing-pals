@@ -28,7 +28,7 @@ let boatsOf: Record<string, ReturnType<typeof boat>[]> = {};
 
 function Where() {
   const l = useLocation();
-  return <><div data-testid="where">{l.pathname + l.search}</div><Link to="/boats/new?day=2026-12-20">Another on the 20th</Link></>;
+  return <><div data-testid="where">{l.pathname + l.search}</div><Link to="/boats/new?day=2026-12-20">Another on the 20th</Link><Link to="/boats/new">Another outing</Link></>;
 }
 function open(path = "/boats") {
   const router = createMemoryRouter([{ path: "/boats/*", element: <><BoatsPage clubId="c-1" now={NOW} /><Where /></> }], { initialEntries: [path] });
@@ -156,7 +156,7 @@ describe("Boats", () => {
     svc.sessionsFrom.mockResolvedValue([]);
     open();
     expect(await screen.findByText(/^No outings coming up\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "New outing" })).toHaveAttribute("href", "/boats/new");
+    expect(screen.getByRole("link", { name: "New outing" })).toHaveAttribute("href", expect.stringMatching(/^\/calendar\/practice\/new\?day=.*&kind=outing$/));
   });
 });
 
@@ -255,7 +255,7 @@ describe("a second new session after the first", () => {
 
   it("newWaterSessionAfterOneMadeIsAFreshForm", async () => {
     await makeFirst("/boats/new");
-    await expectFreshForm(screen.getByRole("link", { name: "New outing" }));
+    await expectFreshForm(screen.getByRole("link", { name: "Another outing" }));
   });
 
   it("sameAddressWithADayIsAFreshFormToo", async () => {
@@ -346,7 +346,7 @@ describe("the dense layout", () => {
     const primaries = container.querySelectorAll(".d-primary");
     expect(primaries).toHaveLength(1);
     expect(primaries[0]).toHaveAccessibleName("New outing");
-    expect(primaries[0]).toHaveAttribute("href", "/boats/new");
+    expect(primaries[0]).toHaveAttribute("href", expect.stringMatching(/^\/calendar\/practice\/new\?day=.*&kind=outing$/));
     expect(primaries[0].closest(".bt-head-row")).not.toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));
     expect(screen.getByRole("link", { name: "New saved boat" })).not.toHaveClass("d-primary");

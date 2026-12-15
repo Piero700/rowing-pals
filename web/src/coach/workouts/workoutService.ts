@@ -2,7 +2,7 @@
 // with its parameter names; a database error is thrown as an Error carrying the database's own message. Reads reuse the
 // calendar's workout decoder and the roster's linked-session decoder, so no screen reads the same table two ways.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { audiences, call, decodeWorkout, paged, pagedIn, str, toError, type Json } from "../calendar/calendarService";
+import { audiences, browserZone, call, decodeWorkout, paged, pagedIn, str, toError, type Json } from "../calendar/calendarService";
 import { dayText } from "../rules/calendarRules";
 import type { CoachWorkout, WorkoutAudience, WorkoutPiece } from "../rules/calendarTypes";
 import { linkedColumns, linkedSegment, type LinkedSession } from "../rowers/rowersService";
@@ -37,7 +37,7 @@ export function encodePiece(piece: WorkoutPiece): Json {
   return out;
 }
 
-/** What `create_workout` and `update_workout` take. Every key is sent, so an empty choice is null, never missing. */
+/** The erg session itself, as `save_erg_session` takes it. Every key is sent, so an empty choice is null, never missing. */
 function params(draft: WorkoutDraft): Json {
   if (draft.startTime !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.startTime)) {
     throw new Error(`The start time must be written HH:mm, not "${draft.startTime}".`);
@@ -57,15 +57,22 @@ function params(draft: WorkoutDraft): Json {
   };
 }
 
-/** Sets the workout (`create_workout`); returns its id. Rowers it is for are alerted. */
-export async function createWorkout(client: SupabaseClient, draft: WorkoutDraft): Promise<string> {
-  return (await call(client, "create_workout", params(draft))) as string;
+/** Whether a session asks rowers if they can come, and what the session needs when it does (decision 130). */
+export interface AskDraft {
+  ask: boolean;
+  minutes: number;
+  place: string;
+  remind: boolean;
 }
 
-/** Saves changes to a workout already set (`update_workout`, docs/migrations/2026-11-05-edit-workout.sql). It sends what
- *  create sends plus `p_workout`, and never goes through `create_workout`, so rowers aren't alerted again. */
-export async function updateWorkout(client: SupabaseClient, workoutId: string, draft: WorkoutDraft): Promise<void> {
-  await call(client, "update_workout", { p_workout: workoutId, ...params(draft) });
+/** Sets an erg session, or saves changes to one (`save_erg_session`); returns its id. A new one alerts nobody. One that
+ * asks gets a session rowers answer; turning that off takes the answers with it. An edit keeps the zone it was set in. */
+export async function saveErgSession(client: SupabaseClient, id: string | null, draft: WorkoutDraft, ask: AskDraft, timeZone: string | null = null): Promise<string> {
+  const place = ask.place.trim();
+  return (await call(client, "save_erg_session", {
+    p_workout: id, ...params(draft), p_ask: ask.ask, p_minutes: ask.minutes, p_place: place === "" ? null : place,
+    p_remind: ask.remind, p_time_zone: timeZone ?? browserZone(),
+  })) as string;
 }
 
 export async function deleteWorkout(client: SupabaseClient, workoutId: string): Promise<void> {

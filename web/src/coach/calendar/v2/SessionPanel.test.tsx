@@ -73,6 +73,23 @@ describe("SessionPanel", () => {
     expect(screen.getByText(/Sun 6 Dec · /)).not.toHaveTextContent("Boathouse");
   });
 
+  it("anOutingShowsWhereToMeetAndItsPlanAndCanBeCrewed", () => {
+    const p = practice(at(2026, 12, 6, 9), { id: "p-1", title: "Steady", activity: "water" });
+    const w = water(at(2026, 12, 6, 9), { id: "ws-1", practiceId: "p-1", meetAt: "Boat bay, 08:45", plan: "3 × 2km" });
+    show(month({ practices: [p], waterSessions: [w] }), p.id, []);
+    expect(screen.getByText("Boat bay, 08:45")).toBeInTheDocument();
+    expect(screen.getByText("3 × 2km")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Crew boats" })).toHaveAttribute("href", "/boats/session/ws-1");
+  });
+
+  it("anErgSessionThatAsksOpensItsResultsAndIsEditedAsAnErgSession", () => {
+    const p = practice(at(2026, 12, 6, 9), { id: "p-1", title: "Steady", activity: "erg" });
+    const w = { ...workout("09:00", "2026-12-06"), id: "w-1", practiceId: "p-1" };
+    show(month({ practices: [p], workouts: [w] }), p.id, []);
+    expect(screen.getByRole("link", { name: /^Erg session/ })).toHaveAttribute("href", "/workouts/w-1");
+    expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/workouts/w-1/edit");
+  });
+
   it("aCancelledPracticeSaysSoInItsStatusRow", () => {
     const p = practice(at(2026, 12, 6, 9), { cancelled: true });
     show(month({ practices: [p] }), p.id, []);

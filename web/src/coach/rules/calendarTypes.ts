@@ -96,6 +96,8 @@ export interface CoachWorkout {
   workoutDate: string;
   /** "HH:mm" or "HH:mm:ss". */
   startTime: string | null;
+  /** The zone its day and time are in. */
+  timeZone?: string | null;
   /** The coach's notes for rowers. */
   description?: string | null;
   /** The target zone ("UT2" … "AN"), when it was read. */

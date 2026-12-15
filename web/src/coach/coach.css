@@ -656,6 +656,13 @@
   font-weight: var(--weight-title);
 }
 
+/* Session and Event, over their items. */
+.cal-menu-label {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-faint);
+  font-size: var(--font-footnote);
+}
+
 .cal-menu-item {
   display: flex;
   align-items: center;
