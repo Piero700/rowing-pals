@@ -74,7 +74,7 @@ const boatDraft = (o: Partial<BoatDraft> = {}): BoatDraft => ({
 describe("boat writes", () => {
   it("colourSentUppercase", async () => {
     const f = fake({}, { save_session_boat: { data: "b-1", error: null }, save_saved_boat: { data: "sb-1", error: null } });
-    await saveSessionBoat(f.client, null, "ws-1", boatDraft(), true);
+    await saveSessionBoat(f.client, null, "ws-1", boatDraft(), "crew");
     await saveSavedBoat(f.client, null, boatDraft({ colour: " #0090ff " }));
     expect(f.rpc.mock.calls[0][1]).toMatchObject({ p_colour: "#E5484D" });
     expect(f.rpc.mock.calls[1][1]).toMatchObject({ p_colour: "#0090FF" });
@@ -88,7 +88,7 @@ describe("boat writes", () => {
 
   it("seatsAsJson", async () => {
     const f = fake({}, { save_session_boat: { data: "b-1", error: null } });
-    const id = await saveSessionBoat(f.client, null, "ws-1", boatDraft(), false);
+    const id = await saveSessionBoat(f.client, null, "ws-1", boatDraft(), "boat");
     expect(id).toBe("b-1");
     expect(f.rpc).toHaveBeenCalledWith("save_session_boat", {
       p_boat: null, p_session: "ws-1", p_name: "M1 four", p_type: "4-", p_rigging: "stroke", p_sides: null,
@@ -105,9 +105,21 @@ describe("boat writes", () => {
     });
   });
 
+  it("aSavedCrewsBoatKeepsItsLinkAndSavesWithoutItBeforeTheUpdateIsRun", async () => {
+    const f = fake({}, { save_linked_boat: { data: "b-1", error: null } });
+    expect(await saveSessionBoat(f.client, "b-1", "ws-1", boatDraft(), "linked")).toBe("b-1");
+    expect(f.rpc).toHaveBeenCalledTimes(1);
+    expect(f.rpc.mock.calls[0][1]).not.toHaveProperty("p_keep_saved");
+    const old = fake({}, { save_linked_boat: { data: null, error: { code: "PGRST202", message: "x" } }, save_session_boat: { data: "b-1", error: null } });
+    expect(await saveSessionBoat(old.client, "b-1", "ws-1", boatDraft(), "linked")).toBe("b-1");
+    expect(old.rpc.mock.calls[1]).toEqual(["save_session_boat", expect.objectContaining({ p_keep_saved: false })]);
+    const clash = fake({}, { save_linked_boat: { data: null, error: { code: "P0001", message: "Ben is already in M1 four." } } });
+    await expect(saveSessionBoat(clash.client, "b-1", "ws-1", boatDraft(), "linked")).rejects.toThrow("Ben is already in M1 four.");
+  });
+
   it("serverErrorPassedThrough", async () => {
     const f = fake({}, { save_session_boat: { data: null, error: { message: "Ben is already in M1 four." } } });
-    const err = await saveSessionBoat(f.client, null, "ws-1", boatDraft(), false).catch((e) => e);
+    const err = await saveSessionBoat(f.client, null, "ws-1", boatDraft(), "boat").catch((e) => e);
     expect(err).toBeInstanceOf(Error);
     expect(err.message).toBe("Ben is already in M1 four.");
   });

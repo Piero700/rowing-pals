@@ -24,6 +24,7 @@ import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { BOAT, RACE } from "../tokens";
 import { ColourPicker } from "./ColourPicker";
 import { CrewPicker } from "./CrewPicker";
+import { announce } from "../shared/announce";
 import { PUBLISH_LABELS } from "./waterSessionModel";
 import { SavedCrews } from "./SavedCrews";
 import type { SavedBoatRecord } from "./boatService";
@@ -86,7 +87,8 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, insid
     if (!c.finished) return;
     onFinished?.();
     if (c.added !== null && mode.kind === "session") navigate(boatLink ? boatLink(c.added) : links.sessionBoat(mode.sessionId, c.added), { replace: true });
-    else navigate(back);
+    // In place of this page, so the browser's Back doesn't open a deleted boat.
+    else navigate(back, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c.finished]);
   // On its session's page the boat comes up to the top, so the rowers are in sight under it.
@@ -94,6 +96,14 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, insid
   useEffect(() => {
     if (inside && c.loaded) page.current?.scrollIntoView?.({ block: "start" });
   }, [inside, c.loaded]);
+
+  // Choosing a rower moves on to the next empty seat: said aloud, as the picker keeps the focus.
+  const said = useRef<string | null>(null);
+  useEffect(() => {
+    if (!c.loaded || c.pickerTitle === said.current) return;
+    if (said.current !== null && c.pickerTitle !== null) announce(`${c.pickerTitle}.`);
+    said.current = c.pickerTitle;
+  }, [c.loaded, c.pickerTitle]);
 
   const drag = useSeatDrag({ canDrag: (seat) => c.crew.seats.has(seat), onSwap: c.swap });
 

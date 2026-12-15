@@ -291,7 +291,7 @@ describe("saving", () => {
     await waitFor(() => expect(svc.saveSessionBoat).toHaveBeenCalledTimes(1));
     const [client, id, sessionId, draft, keep] = svc.saveSessionBoat.mock.calls[0];
     expect(client).toEqual({ tag: "client" });
-    expect([id, sessionId, keep]).toEqual([null, "ws-1", false]);
+    expect([id, sessionId, keep]).toEqual([null, "ws-1", "boat"]);
     expect(draft).toEqual({ name: "M1 four", setup: { type: "4-", rigging: "stroke", sides: null }, seats: [{ seat: 1, userId: "m0" }], colour: null });
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-1"));
   });
@@ -302,7 +302,7 @@ describe("saving", () => {
     fireEvent.change(screen.getByLabelText("Boat name"), { target: { value: "M1" } });
     fireEvent.click(screen.getByRole("button", { name: "Save as crew" }));
     await waitFor(() => expect(svc.saveSessionBoat).toHaveBeenCalledTimes(1));
-    expect(svc.saveSessionBoat.mock.calls[0][4]).toBe(true);
+    expect(svc.saveSessionBoat.mock.calls[0][4]).toBe("crew");
   });
 
   it("aSavedCrewsBoatSaysSoAndCanUpdateIt", async () => {
@@ -311,6 +311,8 @@ describe("saving", () => {
     expect(screen.getByRole("button", { name: "Saved as a crew ✓" })).toBeDisabled();
     fireEvent.click(row("Ben"));
     expect(screen.getByRole("button", { name: "Update saved crew" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Save boat" }));
+    await waitFor(() => expect(svc.saveSessionBoat.mock.calls[0][4]).toBe("linked"));
   });
 
   it("useAddsTheSavedCrewAndOpensItsBoat", async () => {

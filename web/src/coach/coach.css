@@ -2145,6 +2145,8 @@
   border: 0;
   border-radius: 50%;
   cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .rb-seat:hover { background: var(--boat-seat-hover); }
@@ -2737,11 +2739,6 @@
 }
 
 /* Dragging a seat: the rower follows the pointer, the seat it will swap with is marked. */
-
-.rb-seat {
-  -webkit-touch-callout: none;
-  user-select: none;
-}
 
 .rb-seat-filled {
   cursor: grab;

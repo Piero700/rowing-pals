@@ -258,7 +258,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
     };
     try {
       const m = modeRef.current;
-      if (m.kind === "session") await saveSessionBoat(db(), m.boatId, m.sessionId, draft, asCrew);
+      if (m.kind === "session") await saveSessionBoat(db(), m.boatId, m.sessionId, draft, asCrew ? "crew" : fromCrew ? "linked" : "boat");
       else await saveSavedBoat(db(), m.id, draft);
       setBaseline(snapshot(form, crew));
       setFinished(true);
@@ -268,7 +268,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
     } finally {
       setSaving(false);
     }
-  }, [db, form, crew, issue, saving, spareName]);
+  }, [db, form, crew, issue, saving, spareName, fromCrew]);
 
   /** Adds a saved crew to the session as this new boat. */
   const addCrew = useCallback(async (saved: SavedBoatRecord) => {

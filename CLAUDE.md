@@ -199,8 +199,12 @@ open from Rowers, the Notebook from Sessions & results. The page is `calendar/v2
 migration. **Part 4, the session page, is on `main`:** `/session/:practiceId` (`session/SessionPage.tsx`) with Who's coming, Boats,
 Register, Results and Notes as `?tab=`; `/session/erg/:workoutId` for an erg session that doesn't ask. The register, boats and results
 pages are these tabs, old addresses redirect, and a race has its boats on its own page. An erg session's note is its notepad's Notes; any other's is
-`session_notes`. Typing @ copies a paragraph to that rower's notes (`session/mentions.ts`). No migration. Parts 5 to 7 and Phase 3 not started.
-Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, 3, 4 and 5 not yet
+`session_notes`. Typing @ copies a paragraph to that rower's notes (`session/mentions.ts`). No migration. **Part 5, Crewing, is on `main`:** seats are buttons
+on the hull and names are tags; the list has everyone invited (Available, No answer, Can't, Already in a boat); a boat opens in its outing or race
+(`?outing=&boat=`, `CrewBoatPage` with `inside`; never mounted together with `WaterSessionPage`, as only one leave guard works); Save as crew and Use;
+Not published / Published / Changed since published from `session_boats.last_sent_at` (`docs/migrations/2026-12-15-boat-changed.sql`, **not yet run
+on staging by the user**; without it a changed boat says Not published). Parts 6 and 7 and Phase 3 not started.
+Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, 3, 4, 5 and 6 not yet
 run by the user). Database tests: `docs/migrations/tests/`. Earlier:
 
 **On `main` (2026-12-15): the web review, Phase 1** (decision 129), for the coach web app and `/go`: the app's icons, one set

@@ -9,6 +9,7 @@ Decision 130 in `docs/design/v2-decisions.md`. Phase 2 comes in seven parts; eac
 | 3 | This week: the coach website's new home | 20 |
 | 4 | The Add menu and its forms | 20 |
 | 5 | One page per session | 25 |
+| 6 | Crewing | 25 |
 
 ## 1. The database update
 
@@ -381,3 +382,89 @@ Things I decided that you didn't ask for in words. Tell me any you want changed.
 **Known limit:** an erg session's note is the same text as **Notes** on its notepad. The website checks for another coach's words before it saves there,
 except when you sign out with the notepad open and something still unsaved. The iPhone app doesn't check: it saves the whole notepad. A coach typing in an iPhone notepad that was opened earlier can still write over a newer note. Outings' and gym
 sessions' notes are not affected.
+
+## 6. Crewing
+
+You need a coach signed in at https://rowingpals.com/coach/ and an outing still to come that some rowers have answered, some haven't and one can't make.
+
+### 6.1 Run the database update
+
+It lets the website say **Changed since published**, and lets a saved crew's boat stay joined to that crew when you change it. Until you run it, a boat that
+has changed says **Not published**, and saving it separates it from its saved crew; everything else here works.
+
+1. Open the Terminal app, paste this and press **Return**. It copies the update; nothing is shown.
+
+   ```bash
+   pbcopy < "/Users/piero/Documents/Rowing app/Rowing Pals/.claude/worktrees/wonderful-knuth-680278/docs/migrations/2026-12-15-boat-changed.sql"
+   ```
+
+2. Open https://supabase.com/dashboard and click the **staging** project (reference `gdcgqesjzmbctyafdutn`).
+3. In the left column click **SQL Editor**, then **New query** (top left).
+4. Click in the empty box, press **Cmd + V**, then click **Run** (bottom right). If it warns about a destructive operation, click **Run this query**: the only
+   thing it removes is its own older copy.
+   - [ ] It says **Success. No rows returned**.
+
+### 6.2 Crew an eight
+
+1. On **This week** open the outing, click **Boats**, then **Add boat**.
+   - [ ] You go straight to a boat on blue water, with **Bow** chosen. Its type suits how many are available.
+2. Click **8+**.
+   - [ ] There is a ring on every empty seat and a tag joined to each. The rows of seat buttons under the water are gone.
+3. Click nine names in the list, one after the other.
+   - [ ] Each goes in the chosen seat and the next empty seat is chosen for you.
+4. Click **Save boat**, then **Publish**.
+   - [ ] From **Add boat** to published took 14 clicks or fewer.
+   - [ ] The button said how many, such as **Publish 1 crew to 9 rowers**, and the boat now says **Published**.
+
+### 6.3 Who you can choose
+
+1. Open a boat and click a seat.
+   - [ ] The list has **Available**, **No answer**, **Can't** (closed) and **Already in a boat**, with how many are in each.
+2. Click someone under **No answer**.
+   - [ ] They are seated with a **?** on their seat.
+3. Open **Can't**.
+   - [ ] Each rower has their reason and can't be clicked.
+4. Tick **Hide can't**, then change **Sort by** to **2k**, **Name** and **Side**.
+   - [ ] **Can't** goes, and the order changes each time.
+5. Hold a rower's seat on the boat for a moment, then drag it onto another seat.
+   - [ ] The two swap.
+6. Do 5 again on an iPad with a finger, then swipe along an eight on a narrow screen.
+   - [ ] Holding drags; swiping scrolls the boat sideways.
+
+### 6.4 Changed since published
+
+1. Open a published boat, swap two rowers and click **Save boat**.
+   - [ ] It says **Changed since published**, here and on **Boats** in the side bar.
+2. Click **Publish**.
+   - [ ] It says **Published** again.
+
+### 6.5 Saved crews
+
+1. Open a boat, type a name under **Boat name** and click **Save as crew**.
+2. Click **Boats** in the side bar, then **Saved crews**.
+   - [ ] The crew is there.
+3. Open a different outing, then **Boats** and **Add boat**. Under **Saved crews**, click **Use** beside it.
+   - [ ] Before you click, its line says if someone can't come or is in another boat.
+   - [ ] The boat opens with the crew in it.
+
+### 6.6 Boats in the side bar, and a race
+
+1. Click **Boats**, then a boat.
+   - [ ] It opens in its own outing. **‹ Boats** goes back to that outing's boats.
+2. Open a race in the week and add a boat to it.
+   - [ ] Crewing takes the whole page, and **‹ Boats** goes back to the race.
+3. Change a crew, then click **‹ Boats** without saving.
+   - [ ] It asks before you lose it.
+
+### 6.7 Keep or drop
+
+Things I decided that you didn't ask for in words. Tell me any you want changed.
+
+- [ ] **Add boat** goes straight to a new boat. The window that asked "saved or new?" is gone; saved crews are beside the new boat instead.
+- [ ] A boat saved with no name is called **Boat 1**, **Boat 2** and so on. Keeping it as a crew needs a name.
+- [ ] **Save boat** never changes the saved crew the boat came from. **Update saved crew** does.
+- [ ] "Saved boats" is now **Saved crews** on the website. The iPhone still says Saved boats.
+- [ ] A name's tag can be clicked as well as the seat, and shows the rower's predicted 2k.
+- [ ] A line under the boat says who is off their usual side.
+- [ ] Opening a boat scrolls the page down to it, so the list of rowers is in view.
+- [ ] **Boats** opens on the list of outings. It used to open today's first boat beside it.

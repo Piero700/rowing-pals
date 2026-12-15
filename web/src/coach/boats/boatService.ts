@@ -244,9 +244,12 @@ export async function sendWaterSession(client: SupabaseClient, id: string): Prom
 /** A crew as the database takes it: `[{"seat": 1, "user": "<uuid>"}]`. */
 const seatParams = (seats: BoatSeat[]): Array<{ seat: number; user: string }> => seats.map((s) => ({ seat: s.seat, user: s.userId }));
 
-/** Saves a boat in a session; a sent boat that changes goes back to Not sent. Returns its id. */
-export async function saveSessionBoat(client: SupabaseClient, id: string | null, session: string, draft: BoatDraft, keepSaved: boolean): Promise<string> {
-  return (await call(client, "save_session_boat", {
+/** What saving a boat does about saved crews: `boat` is the boat alone, `linked` a saved crew's boat, which stays linked
+ * while the crew stays as it was, and `crew` keeps the boat as a saved crew or updates the one it came from. */
+export type BoatSave = "boat" | "linked" | "crew";
+
+export async function saveSessionBoat(client: SupabaseClient, id: string | null, session: string, draft: BoatDraft, as: BoatSave): Promise<string> {
+  const params = {
     p_boat: id,
     p_session: session,
     p_name: draft.name.trim(),
@@ -254,9 +257,15 @@ export async function saveSessionBoat(client: SupabaseClient, id: string | null,
     p_rigging: draft.setup.rigging,
     p_sides: draft.setup.sides,
     p_seats: seatParams(draft.seats),
-    p_keep_saved: keepSaved,
     p_colour: normalisedColour(draft.colour),
-  })) as string;
+  };
+  if (as === "linked") {
+    const { data, error } = await client.rpc("save_linked_boat", params);
+    if (!error) return data as string;
+    // Not there until 2026-12-15-boat-changed.sql has been run: the boat is saved, without its link.
+    if (error.code !== "PGRST202" && error.code !== "42883") throw toError(error);
+  }
+  return (await call(client, "save_session_boat", { ...params, p_keep_saved: as === "crew" })) as string;
 }
 
 export async function deleteSessionBoat(client: SupabaseClient, id: string): Promise<void> {

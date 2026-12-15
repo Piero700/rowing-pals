@@ -759,5 +759,19 @@ await test("a boat remembers it was published when its crew changes, and only th
   eq(await state(), [true, true], "published again");
 });
 
+await test("saving a saved crew's boat keeps the link and leaves the crew alone", async () => {
+  const id = await saveWater(null, "Linked", at(6), at(6, 8));
+  const crew = JSON.stringify([{ seat: 1, user: JACK }]), other = JSON.stringify([{ seat: 1, user: TOM }]);
+  const b = await call(COACH, "save_session_boat(null, $1::uuid, 'Double', '2x', 'stroke', null, $2::jsonb, true, null)", [id, crew]);
+  const saved = (await one("select saved_boat_id s from session_boats where id = $1", [b])).s;
+  const save = (who) => call(who, "save_linked_boat($1::uuid, $2::uuid, 'Double', '2x', 'stroke', null, $3::jsonb, null)", [b, id, other]);
+  eq(await save(COACH), b);
+  eq((await one("select saved_boat_id s from session_boats where id = $1", [b])).s, saved, "still linked");
+  eq((await sql("select user_id u from session_boat_seats where boat_id = $1", [b])).map((r) => r.u), [TOM], "the boat changed");
+  eq((await sql("select user_id u from saved_boat_seats where saved_boat_id = $1", [saved])).map((r) => r.u), [JACK], "the crew didn't");
+  await refused(/coaches/, () => save(TOM));
+  await refused(/coaches/, () => save(OTHER_COACH));
+});
+
 console.log(failed === 0 ? "\nAll passed." : `\n${failed} failed.`);
 process.exit(failed === 0 ? 0 : 1);
