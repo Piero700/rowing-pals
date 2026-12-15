@@ -3,7 +3,7 @@
 // side with first names under the seats, scrolling when longer than the card (decision 88), in the coach's colour for it.
 // The tile opens the boat; its red Delete button (the app's swipe) sits beside it and asks first.
 import { Link } from "react-router-dom";
-import { firstName, riggingLine } from "../rules/boatRules";
+import { boatTitle, firstName, riggingLine } from "../rules/boatRules";
 import { label } from "../rules/boatType";
 import type { BoatSeat, BoatSetup } from "../rules/boatType";
 import { RaceBoat } from "./drawing/RaceBoat";
@@ -31,7 +31,8 @@ export function usesText(count: number): string {
   return count === 1 ? "Used once" : `Used ${count} times`;
 }
 
-export function BoatTile({ name, setup, seats, names, footer, colour, to, selected = false, onDelete, disabled = false }: BoatTileProps) {
+export function BoatTile({ name: given, setup, seats, names, footer, colour, to, selected = false, onDelete, disabled = false }: BoatTileProps) {
+  const name = boatTitle(given, setup.type);
   const bySeat = new Map(seats.map((s) => [s.seat, firstName(names.get(s.userId))]));
   return (
     <div className={`bt-tile${selected ? " bt-tile-selected" : ""}`}>

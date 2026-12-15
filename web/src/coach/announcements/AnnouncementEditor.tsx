@@ -221,7 +221,7 @@ export function AnnouncementEditor(
                 onChange={(e) => change({ sendsAlert: e.target.checked })} />
             </GroupedRow>
           </GroupedCard>
-          <p className="form-notice">{`Rowers also get “New announcement: ${state.heading === "" ? "…" : state.heading}”. Every rower in your club sees it on their Feed.`}</p>
+          <p className="form-notice">{`Rowers also get “New announcement: ${state.heading === "" ? "…" : state.heading}”. It shows on the Feed in the iPhone app, for the whole club.`}</p>
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import { announce } from "../shared/announce";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -73,6 +74,7 @@ export function RegisterPage({ client }: { client?: SupabaseClient }) {
       if (Object.keys(changes).length > 0) await setMarks(client ?? getSupabase(), practice.id, changes);
       setSaved(marks);
       setUntouched(marks);
+      announce("Register saved.");
       setDone(true);
     } catch (e) {
       setError(`Couldn’t save the register. ${message(e)}`.trim());

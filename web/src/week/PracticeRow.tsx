@@ -7,12 +7,15 @@ type Item = Extract<WeekItem, { kind: "practice" }>;
 
 export function PracticeRow({
   item,
+  started,
   error,
   busy,
   onAnswer,
   onCheckIn,
 }: {
   item: Item;
+  /** The database takes no answer once it has started. */
+  started: boolean;
   error: string | null;
   busy: boolean;
   onAnswer: (answer: PracticeAnswer | null, reason?: string) => void;
@@ -49,7 +52,7 @@ export function PracticeRow({
               className={`week-pill${item.answer === "going" ? " week-pill-on" : ""}`}
               type="button"
               aria-pressed={item.answer === "going"}
-              disabled={busy}
+              disabled={busy || started}
               onClick={() => onAnswer(item.answer === "going" ? null : "going")}
             >
               Available
@@ -58,7 +61,7 @@ export function PracticeRow({
               className={`week-pill${item.answer === "cant" ? " week-pill-off" : ""}`}
               type="button"
               aria-pressed={item.answer === "cant"}
-              disabled={busy}
+              disabled={busy || started}
               onClick={() => (item.answer === "cant" ? onAnswer(null) : setAskingReason(true))}
             >
               Can’t
@@ -73,7 +76,8 @@ export function PracticeRow({
               )
             )}
           </div>
-          {askingReason && (
+          {started && <p className="week-sub week-closed">This session has started: your answer can’t change now.</p>}
+          {askingReason && !started && (
             <ReasonSheet
               title={`Can’t make ${title}`}
               initial={item.answer === "cant" ? (item.reason ?? "") : ""}

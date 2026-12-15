@@ -8,6 +8,7 @@ export function App() {
       <Routes>
         {AuthRoutes()}
         <Route path="/" element={<Home />} />
+        <Route path="/account" element={<Home />} />
         <Route path="*" element={<Navigate to="/sign-in" replace />} />
       </Routes>
     </BrowserRouter>

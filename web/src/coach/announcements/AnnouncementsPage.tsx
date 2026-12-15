@@ -78,7 +78,7 @@ export function AnnouncementsPage({ clubId, client, now: fixedNow }: { clubId: s
         <>
           <p className="form-notice num">{liveCount} on rowers’ Feeds</p>
           {rows.length === 0 ? (
-            <p className="form-notice">No announcements yet. Post one and every rower sees it on their Feed.</p>
+            <p className="form-notice">No announcements yet. Post one and it shows on the Feed in the iPhone app.</p>
           ) : (
             <div className="cal-cards">
               {rows.map((a) => (

@@ -1,3 +1,10 @@
+/** The answer never reached the database: no connection, rather than a refusal. */
+export function isOffline(error: unknown): boolean {
+  const e = error as { code?: string; message?: string; name?: string } | null;
+  if (e?.code) return false;
+  return e?.name === "TypeError" || /failed to fetch|load failed|network/i.test(e?.message ?? "");
+}
+
 /**
  * Plain words for a failed answer or check-in. The week functions raise their own plain sentences
  * (Postgres code P0001, for example "Check-in opens 30 minutes before the start."), which are shown as they are.
@@ -6,7 +13,7 @@
 export function saveErrorMessage(error: unknown): string {
   const e = error as { code?: string; message?: string; name?: string } | null;
   if (e?.code === "P0001" && e.message?.trim()) return e.message.trim();
-  if (e?.name === "TypeError" || /failed to fetch|network/i.test(e?.message ?? "")) {
+  if (isOffline(error)) {
     return "Couldn’t reach Rowing Pals. Check your connection and try again.";
   }
   return "Couldn’t save that. Try again.";

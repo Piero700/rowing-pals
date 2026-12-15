@@ -335,7 +335,45 @@
 
 .go button:focus-visible,
 .go a:focus-visible,
-.go .week-sheet-input:focus-visible {
+.go input:focus-visible,
+.go textarea:focus-visible,
+.go select:focus-visible {
   outline: var(--g-ring) solid var(--d-brand);
   outline-offset: calc(-1 * var(--g-ring));
+}
+
+/* ---- The club's name after "Your week": it gives way to the links, and ends in an ellipsis ---- */
+.go .go-club {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--d-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Why an answer is closed ---- */
+.go .week-closed {
+  margin: var(--d-gap-1) 0 var(--d-gap-2);
+}
+
+.go .week-pill:disabled {
+  cursor: default;
+}
+
+/* ---- While loading: the days' places ---- */
+.go .go-skeleton {
+  height: calc(3 * var(--g-row));
+  margin-bottom: var(--d-gap-4);
+  border-radius: var(--g-radius);
+  background: var(--d-card);
+}
+
+.go .go-visually-hidden {
+  position: absolute;
+  width: var(--g-hair);
+  height: var(--g-hair);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -22,6 +22,8 @@ import { NotebookPage } from "../notepad/NotebookPage";
 import { NotebookRowerPage } from "../notepad/NotebookRowerPage";
 import { NotepadPage } from "../notepad/NotepadPage";
 import { ProfilePage } from "../profile/ProfilePage";
+import { Announcer } from "../shared/announce";
+import { usePageTitle } from "./pageTitle";
 import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
 
@@ -49,6 +51,7 @@ function NotebookRowerRoute({ clubId }: { clubId: string }) {
 /** The signed-in coach's frame: side bar on the left, the chosen screen in the main area. */
 export function CoachShell({ name, clubName = null, clubId = null, onClubChanged, onSignedOut }: { name: string; clubName?: string | null; clubId?: string | null; onClubChanged?: () => void; onSignedOut?: () => void }) {
   const wide = useWide();
+  usePageTitle();
   return (
     <NeedsYouProvider clubId={clubId}>
     <div className="coach-shell coach-v2">
@@ -86,6 +89,7 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <Announcer />
     </div>
     </NeedsYouProvider>
   );

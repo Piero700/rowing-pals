@@ -5,9 +5,16 @@ import { PracticeRow } from "./PracticeRow";
 import { WaterRow } from "./WaterRow";
 import { WorkoutRow } from "./WorkoutRow";
 
+/** The day after its last, as the database has it. */
+function isOver(lastDay: string, now: Date): boolean {
+  const [y, m, d] = lastDay.split("-").map(Number);
+  return now >= new Date(y, m - 1, d + 1);
+}
+
 export function DayCard({
   heading,
   items,
+  now,
   errors,
   busyId,
   onPractice,
@@ -16,6 +23,7 @@ export function DayCard({
 }: {
   heading: string;
   items: WeekItem[];
+  now: Date;
   errors: Record<string, string>;
   busyId: string | null;
   onPractice: (id: string, answer: PracticeAnswer | null, reason?: string) => void;
@@ -34,13 +42,14 @@ export function DayCard({
             <PracticeRow
               key={id}
               item={item}
+              started={item.practice.startsAt <= now}
               error={errors[id] ?? null}
               busy={busyId === id}
               onAnswer={(a, r) => onPractice(id, a, r)}
               onCheckIn={() => onCheckIn(id)}
             />
           ) : (
-            <EventRow key={id} item={item} error={errors[id] ?? null} busy={busyId === id} onAnswer={(a, r) => onEvent(id, a, r)} />
+            <EventRow key={id} item={item} over={isOver(item.event.lastDay, now)} error={errors[id] ?? null} busy={busyId === id} onAnswer={(a, r) => onEvent(id, a, r)} />
           );
         })}
       </GroupedCard>

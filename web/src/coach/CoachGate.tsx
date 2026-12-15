@@ -11,6 +11,7 @@ import { coachGate } from "./gate/coachGate";
 import { CreateClubScreen } from "./club/CreateClubScreen";
 import { NotCoachScreen } from "./gate/NotCoachScreen";
 import { CoachShell } from "./shell/CoachShell";
+import { ShellSkeleton } from "./shell/ShellSkeleton";
 
 type Loaded = Awaited<ReturnType<typeof loadSetupState>>;
 
@@ -50,7 +51,7 @@ export function CoachGate() {
       </main>
     );
   }
-  if (!state) return <main className="form-page" aria-busy="true" />;
+  if (!state) return <ShellSkeleton />;
 
   switch (coachGate(state)) {
     case "signIn":

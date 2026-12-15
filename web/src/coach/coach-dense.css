@@ -55,6 +55,8 @@
   --d-when: 112px;
   --d-photo: 56px;
   --d-disabled: 0.4;
+  --d-ring: 2px;
+  --d-skeleton: 120px;
 
   /* the shared names, redefined to the dense values */
   --font-sans: var(--d-font);
@@ -141,11 +143,6 @@
 .coach-v2 .coach-nav.active {
   background: var(--d-hover);
   color: var(--d-ink);
-}
-
-.coach-v2 .coach-nav:focus-visible {
-  outline: var(--d-hair) solid var(--d-ink);
-  outline-offset: calc(-1 * var(--d-hair));
 }
 
 .coach-v2 .coach-nav-icon {
@@ -272,11 +269,6 @@
   color: var(--d-ink);
 }
 
-.coach-v2 .coach-menu-toggle:focus-visible {
-  outline: var(--d-hair) solid var(--d-ink);
-  outline-offset: calc(-1 * var(--d-hair));
-}
-
 .coach-v2 .coach-menu-toggle .coach-nav-icon {
   width: var(--d-icon);
   height: var(--d-icon);
@@ -374,17 +366,6 @@
   color: var(--d-ink);
 }
 
-.coach-v2 .cal-head-button:focus-visible,
-.coach-v2 .d-primary:focus-visible,
-.coach-v2 :is(.cmp-button, .cmp-pill, .cmp-name, .cmp-improved, .cmp-add-test, .rp-add-score, .rp-test, .rp-note, .pe-explain-toggle, .pe-explain-piece, .cmp-tick):focus-visible,
-.coach-v2 :is(.cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) :is(.cal-text-button, .cal-pill-button, .cal-icon-button, .wa-session, .cal-menu-item, .sp-boats, .pe-back, .pe-save, .pe-text-button, .pe-chip, .pe-segment, .reg-save):focus-visible,
-.coach-v2 .bt-page :is(.cal-pill-button, .coach-back, .bt-link, .bt-card-head, .bt-delete, .bt-button, .bt-add-row, .form-button, .pe-back, .pe-text-button, .pe-chip, .pe-segment, .cb-row, .cb-swatch-button, .cb-any-input, .cb-flip, .rb-seat, .rb-strip-scroll):focus-visible,
-.coach-v2 .coach-split-narrow > .coach-back:focus-visible,
-.coach-v2 :is(.wk-page, .an-page, .np-page, .club-page-v2, .pf-page, .d-sub-page) :is(.cal-pill-button, .cal-text-button, .wk-card-link, .wk-notepad, .wk-notebook, .bt-delete, .rs-row-head, .rs-chip-link, .rs-reps-row, .cal-card-link, .pe-back, .pe-save, .pe-text-button, .pe-plan-open, .pe-add, .pe-chip, .pe-segment, .nb-arrow, .nb-name, .np-scroll, .club-index-link, .cm-card-button, .cm-row, .ch-card, .ch-person-link, .ch-squad-button, .ee-row, .grouped-button):focus-visible {
-  outline: var(--d-hair) solid var(--d-ink);
-  outline-offset: var(--d-hair);
-}
-
 .coach-v2 .d-primary,
 .coach-v2 .d-primary:hover {
   min-height: var(--d-btn);
@@ -455,11 +436,6 @@
   box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
   color: var(--d-ink);
   font-weight: 500;
-}
-
-.coach-v2 :is(.cal-segment-button, .cmp-seg, .rp-tab):focus-visible {
-  outline: var(--d-hair) solid var(--d-ink);
-  outline-offset: var(--d-hair);
 }
 
 /* ---- Filter chips: "Coach: All" dashed while unset, solid with a clear button once set ---- */
@@ -533,13 +509,6 @@
 .coach-v2 .cf-chip:hover,
 .coach-v2 .cf-chip-clear:hover {
   color: var(--d-ink);
-}
-
-.coach-v2 .cf-chip-button:focus-visible,
-.coach-v2 .cf-chip-clear:focus-visible,
-.coach-v2 .cf-menu-item:focus-visible {
-  outline: var(--d-hair) solid var(--d-ink);
-  outline-offset: calc(-1 * var(--d-hair));
 }
 
 .coach-v2 .cf-menu {
@@ -765,15 +734,6 @@
   border: 0;
   background: var(--d-hover);
   box-shadow: inset 0 0 0 var(--d-hair) var(--d-brand);
-}
-
-.coach-v2 .ny-total:focus-visible,
-.coach-v2 .ny-chip:focus-visible,
-.coach-v2 .ny-line-text:focus-visible,
-.coach-v2 .ny-fix:focus-visible,
-.coach-v2 .ny-tick:focus-visible {
-  outline: var(--d-hair) solid var(--d-ink);
-  outline-offset: var(--d-hair);
 }
 
 .coach-v2 .ny-total-label {
@@ -1150,11 +1110,6 @@
 
 .coach-v2 .ov-num:hover {
   text-decoration: underline;
-}
-
-.coach-v2 .ov-num:focus-visible {
-  outline: var(--d-hair) solid var(--d-ink);
-  outline-offset: var(--d-hair);
 }
 
 .coach-v2 .ov-empty {
@@ -1907,12 +1862,6 @@
   color: var(--d-ink);
 }
 
-.coach-v2 .cmp-sort:focus-visible {
-  outline: var(--d-hair) solid var(--d-ink);
-  outline-offset: calc(-1 * var(--d-hair));
-}
-
-.coach-v2 .cmp-table :is(.cmp-name, .cmp-improved, .cmp-add-test, .cmp-tick):focus-visible,
 .coach-v2 .cmp-table .cmp-tick-label:focus-within {
   outline-offset: calc(-1 * var(--d-hair));
 }
@@ -3593,3 +3542,105 @@
   margin-top: var(--d-gap-2);
 }
 
+
+/* ---- While loading: the cards' places ---- */
+.coach-v2 .d-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-gap-3);
+}
+
+.coach-v2 .d-skeleton {
+  height: var(--d-skeleton);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+/* ---- A heading's ⓘ ---- */
+.coach-v2 .d-info-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--d-gap-1);
+}
+
+.coach-v2 .d-info-head .form-notice {
+  flex: 1 0 100%;
+}
+
+.coach-v2 .d-info {
+  min-width: var(--d-hit);
+  min-height: var(--d-hit);
+  padding: 0;
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font: inherit;
+  cursor: pointer;
+}
+
+.coach-v2 .d-info:hover {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+/* ---- Set up your club ---- */
+.coach-v2 .ny-setup {
+  margin-bottom: var(--d-gap-3);
+  padding: var(--d-gap-3);
+}
+
+.coach-v2 .ny-setup-row {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-3);
+  min-height: var(--d-row);
+}
+
+.coach-v2 .ny-setup-name {
+  flex: 0 0 var(--d-when);
+  font-weight: 500;
+}
+
+.coach-v2 .ny-setup-now {
+  flex: 1;
+  min-width: 0;
+  color: var(--d-sec);
+}
+
+.coach-v2 .bt-page .bt-unseated {
+  margin-top: var(--d-gap-2);
+}
+
+/* ---- Keyboard focus: one ring for everything that can be reached with Tab ---- */
+.coach-v2 :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: var(--d-ring) solid var(--d-brand);
+  outline-offset: calc(-1 * var(--d-ring));
+}
+
+/* ---- Room for the side panel on a big screen (decision 125) ---- */
+@media (min-width: 1440px) {
+  .coach-v2 {
+    --d-detail: 440px;
+  }
+}
+
+/* ---- A finger instead of a mouse (an iPad): every control at least 44 px, rows with it ---- */
+@media (pointer: coarse) {
+  .coach-v2 {
+    --d-hit: 44px;
+    --d-btn: 44px;
+    --d-chip: 44px;
+    --d-row: 44px;
+    --d-side-row: 44px;
+    --d-prop-row: 44px;
+    --d-side-narrow: 56px;
+    --d-toolbar: 52px;
+    --d-header: 52px;
+  }
+
+  .coach-v2 :is(.pe-segment, .cal-segment-button, .cmp-seg, .rp-tab, .cb-types .pe-chip, .ct-kind .cal-pill-button) {
+    min-height: var(--d-btn);
+  }
+}

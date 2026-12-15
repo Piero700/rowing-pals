@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { getSupabase } from "../lib/supabase";
 import { BirthDateScreen } from "./BirthDateScreen";
 import { JoinClubScreen } from "./JoinClubScreen";
@@ -10,6 +10,7 @@ import { loadSetupState, SIGNED_OUT } from "./setupService";
 import { UsernameScreen } from "./UsernameScreen";
 import { WaitingScreen } from "./WaitingScreen";
 import { WeekScreen } from "../week/WeekScreen";
+import { WeekSkeleton } from "../week/WeekSkeleton";
 
 type Loaded = Awaited<ReturnType<typeof loadSetupState>>;
 
@@ -17,7 +18,12 @@ type Loaded = Awaited<ReturnType<typeof loadSetupState>>;
 export function Home() {
   const [state, setState] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
-  const [showAccount, setShowAccount] = useState(false);
+  // Account has its own address, so the browser's Back comes back to the week.
+  const showAccount = useLocation().pathname === "/account";
+  const navigate = useNavigate();
+  useEffect(() => {
+    document.title = showAccount ? "Account · Rowing Pals" : "Rowing Pals";
+  }, [showAccount]);
 
   // The saved session is dead: sign out locally and go to sign in.
   const sessionExpired = useCallback(async () => {
@@ -55,7 +61,12 @@ export function Home() {
       </main>
     );
   }
-  if (!state) return <main className="form-page" aria-busy="true" />;
+  if (!state) return (
+    <main className="form-page" aria-busy="true">
+      <div className="go-header" />
+      <WeekSkeleton />
+    </main>
+  );
 
   switch (nextStep(state)) {
     case "signIn":
@@ -72,15 +83,15 @@ export function Home() {
       return showAccount ? (
         <AccountScreen
           username={state.username}
-          onBack={() => setShowAccount(false)}
+          onBack={() => navigate("/")}
           onLeftClub={() => {
-            setShowAccount(false);
+            navigate("/", { replace: true });
             void load();
           }}
           onSignedOut={() => setState((s) => (s ? { ...s, signedIn: false } : s))}
         />
       ) : (
-        <WeekScreen isCoach={state.isCoach} onAccount={() => setShowAccount(true)} onSessionExpired={onWeekSessionExpired} />
+        <WeekScreen isCoach={state.isCoach} clubName={state.clubName} onAccount={() => navigate("/account")} onSessionExpired={onWeekSessionExpired} />
       );
   }
 }

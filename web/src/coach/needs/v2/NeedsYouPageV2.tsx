@@ -20,6 +20,7 @@ import { filterLines, resolveFilter, squadsInView } from "../../shared/coachFilt
 import { useCoachFilter } from "../../shared/useCoachFilter";
 import { useCoachingTeam, type CoachingTeam } from "../../shared/useCoachingTeam";
 import { LoadError } from "../../shared/LoadError";
+import { SetUpClubCard } from "./SetUpClubCard";
 
 /** Who a follow-up is assigned to, in words. Someone who isn't a coach now is still named, and said to be. */
 function assignedText(a: FollowUpAssignment, team: CoachingTeam): string {
@@ -179,6 +180,9 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
         error={team.error} onRetry={team.reload}
       />
 
+      {clubId && team.ready && team.error === null && team.canManage && (
+        <SetUpClubCard clubId={clubId} hasSquads={team.squads.length > 0} client={client} />
+      )}
       {error && (
         <LoadError what="This week" detail={error.replace(/^Couldn’t load This week\.\s*/, "")} onRetry={() => refresh(true)} />
       )}

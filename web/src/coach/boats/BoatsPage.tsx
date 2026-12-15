@@ -1,6 +1,5 @@
 // Port of CoachBoatsView and CoachBoatsViewModel (decisions 67, 70): the coach's Boats. Sessions: today's and upcoming
-// water sessions, each with its boats on their side and whether they've been sent, then who's going to the next one but
-// isn't in a boat yet. Saved boats: the crews the club puts out again and again. On a laptop the list is on the left and
+// water sessions, each with its boats on their side and whether they've been sent, and who can come but isn't in a boat yet. Saved boats: the crews the club puts out again and again. On a laptop the list is on the left and
 // the open session or boat on the right (the Duo's layout, decision 118); on a narrow window the open one takes over.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +10,7 @@ import { loadMembers } from "../calendar/calendarService";
 import { links } from "../calendar/calendarLinks";
 import { CalIcon } from "../calendar/CalIcons";
 import { SeriesChoice } from "../calendar/SeriesChoice";
-import { dayLabel, parseDay } from "../rules/calendarRules";
+import { parseDay } from "../rules/calendarRules";
 import type { ClubMember, WaterSession } from "../rules/calendarTypes";
 import { SplitView } from "../shell/SplitView";
 import { useWide } from "../shell/useWide";
@@ -21,7 +20,8 @@ import {
   availabilityOf, boatsOfSessions, deleteSavedBoat, deleteSessionBoat, savedBoats as readSavedBoats, sessionsFrom,
 } from "./boatService";
 import type { SavedBoatRecord, SessionBoat } from "./boatService";
-import { sessionsSummary, splitSessions, unseatedFor, weekdayName, whenOf } from "./boatsModel";
+import { sessionsSummary, splitSessions, unseatedFor, whenOf } from "./boatsModel";
+import { boatTitle } from "../rules/boatRules";
 import { CrewBoatPage } from "./CrewBoatPage";
 import { WaterSessionPage } from "./WaterSessionPage";
 
@@ -33,7 +33,8 @@ interface Loaded {
   boats: Map<string, SessionBoat[]>;
   saved: SavedBoatRecord[];
   names: Map<string, string>;
-  unseated: { session: WaterSession; people: ClubMember[] } | null;
+  /** Who can come to each session but is in no boat yet, by session id; a session with nobody has no entry. */
+  unseated: Map<string, ClubMember[]>;
 }
 
 type Open =
@@ -95,11 +96,12 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
         const boatList = await boatsOfSessions(supabase, sessions.map((s) => s.id));
         const boats = new Map<string, SessionBoat[]>();
         for (const b of boatList) boats.set(b.sessionId, [...(boats.get(b.sessionId) ?? []), b]);
-        const availability = sessions[0] ? await availabilityOf(supabase, sessions[0]) : null;
+        // Extra to the boats: a session whose answers can't be read just says nothing about them.
+        const availability = await Promise.all(sessions.map((s) => availabilityOf(supabase, s).catch(() => null)));
         if (!current) return;
         setData({
           sessions, boats, saved, names: new Map(members.map((m) => [m.id, m.displayName])),
-          unseated: unseatedFor(sessions[0], availability, boats, members),
+          unseated: new Map(sessions.map((s, i) => [s.id, unseatedFor(s, availability[i], boats, members)] as const).filter(([, people]) => people.length > 0)),
         });
         setError(null);
       } catch (e) {
@@ -159,6 +161,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
 
   function sessionCard(session: WaterSession) {
     const boats = data?.boats.get(session.id) ?? [];
+    const unseated = data?.unseated.get(session.id) ?? [];
     return (
       <div className={`bt-card${open.kind === "session" && open.id === session.id ? " bt-card-open" : ""}`} key={session.id}>
         <Link className="bt-card-head" to={links.waterSession(session.id)}>
@@ -179,11 +182,19 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
                 names={data!.names} footer={{ kind: "sent", sent: boat.sentAt !== null }} colour={boat.colour}
                 to={links.sessionBoat(session.id, boat.id)} selected={openBoatId === boat.id}
                 onDelete={() => setAsking({
-                  title: `Delete ${boat.name}?`,
+                  title: `Delete ${boatTitle(boat.name, boat.boatType)}?`,
                   message: "It comes out of the session, and off the Feed of everyone in it.",
                   remove: () => removeSessionBoat(boat),
                 })} />
             ))}
+          </div>
+        )}
+        {unseated.length > 0 && (
+          <div className="bt-unseated">
+            <h3 className="bt-card-sub num">{`Available, not in a boat yet · ${unseated.length}`}</h3>
+            <div className="pe-chips bt-chips">
+              {unseated.map((p) => <span key={p.id} className="bt-person">{p.displayName}</span>)}
+            </div>
           </div>
         )}
       </div>
@@ -207,20 +218,6 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
           {upcoming.map(sessionCard)}
         </>
       )}
-      {data?.unseated && (
-        <>
-          <div className="bt-section">
-            <h2 className="pe-heading">Not in a boat yet</h2>
-            <span className="bt-summary num">{dayLabel(data.unseated.session.startsAt)}</span>
-          </div>
-          <div className="bt-card">
-            <div className="pe-chips bt-chips">
-              {data.unseated.people.map((p) => <span key={p.id} className="bt-person">{p.displayName}</span>)}
-            </div>
-            <p className="bt-card-sub">Going on {weekdayName(data.unseated.session.startsAt)} but not seated in a boat.</p>
-          </div>
-        </>
-      )}
     </>
   );
 
@@ -237,7 +234,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
                 names={data.names} footer={{ kind: "uses", count: boat.uses }} colour={boat.colour}
                 to={links.savedBoat(boat.id)} selected={openSavedId === boat.id}
                 onDelete={() => setAsking({
-                  title: `Delete ${boat.name}?`,
+                  title: `Delete ${boatTitle(boat.name, boat.boatType)}?`,
                   message: "It comes out of Saved boats; sessions keep their boats.",
                   remove: () => removeSavedBoat(boat.id),
                 })} />

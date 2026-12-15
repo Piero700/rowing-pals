@@ -5,9 +5,10 @@ import { WeekScreen } from "./WeekScreen";
 
 vi.mock("../lib/supabase", () => ({ getSupabase: () => ({}) }));
 const load = vi.fn();
+const respond = vi.fn();
 vi.mock("./weekService", () => ({
   load: (...args: unknown[]) => load(...args),
-  respond: vi.fn(),
+  respond: (...args: unknown[]) => respond(...args),
   respondEvent: vi.fn(),
   checkIn: vi.fn(),
 }));
@@ -75,4 +76,38 @@ test("a rower does not see the Coach tools link", async () => {
   render(<WeekScreen isCoach={false} />);
   await screen.findByText("A session");
   expect(screen.queryByRole("link", { name: "Coach tools" })).not.toBeInTheDocument();
+});
+
+test("an answer given offline stays on screen and is sent when back online", async () => {
+  load.mockResolvedValue(week("A session"));
+  respond.mockReset().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValue(undefined);
+  render(<WeekScreen isCoach={false} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Available" }));
+  expect(await screen.findByText(/^You’re offline\./)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Available" })).toHaveAttribute("aria-pressed", "true");
+  await act(async () => void window.dispatchEvent(new Event("online")));
+  expect(respond).toHaveBeenCalledTimes(2);
+  expect(respond.mock.calls[1].slice(1, 3)).toEqual(["A session", "going"]);
+  expect(screen.queryByText(/^You’re offline\./)).not.toBeInTheDocument();
+});
+
+test("an answer the database refuses is not kept", async () => {
+  load.mockResolvedValue(week("A session"));
+  respond.mockReset().mockRejectedValue({ code: "P0001", message: "That practice isn't for you." });
+  render(<WeekScreen isCoach={false} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Available" }));
+  expect(await screen.findByText("That practice isn't for you.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Available" })).toHaveAttribute("aria-pressed", "false");
+  await act(async () => void window.dispatchEvent(new Event("online")));
+  expect(respond).toHaveBeenCalledTimes(1);
+});
+
+test("a session that has started takes no answer and says why", async () => {
+  const start = new Date(Date.now() - 60_000);
+  const data = week("A session");
+  load.mockResolvedValue({ ...data, from: new Date(start.getFullYear(), start.getMonth(), start.getDate()), practices: [{ ...data.practices[0], startsAt: start, endsAt: new Date(Date.now() + 3600000) }] });
+  render(<WeekScreen isCoach={false} />);
+  expect(await screen.findByRole("button", { name: "Available" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Can’t" })).toBeDisabled();
+  expect(screen.getByText("This session has started: your answer can’t change now.")).toBeInTheDocument();
 });

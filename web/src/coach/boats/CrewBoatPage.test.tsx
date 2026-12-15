@@ -274,7 +274,7 @@ describe("saving", () => {
     svc.savedBoatById.mockResolvedValue(savedBoat("s1", ["m0", "m1"], { name: "Novice four", colour: "#e5484d" }));
     await open({ mode: { kind: "saved", id: "s1" } });
     expect(screen.queryByLabelText("Keep in Saved boats")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Saved boat" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Saved boat · Novice four" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Boat name"), { target: { value: "Novice four B" } });
     fireEvent.click(screen.getByRole("button", { name: "Save boat" }));
     await waitFor(() => expect(svc.saveSavedBoat).toHaveBeenCalledTimes(1));
@@ -428,11 +428,20 @@ describe("the specialist-word hints", () => {
     expect(screen.getByRole("heading", { name: "Rigging" }).parentElement).toContainElement(screen.getByText(RIGGING));
   });
 
-  it("hintsHideOnceSevenDaysOfUseAreRecorded", async () => {
+  it("hintsCloseToTheirButtonOnceSevenDaysOfUseAreRecorded", async () => {
     localStorage.setItem("rp.coach.hintDays", JSON.stringify(["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05", "2026-01-06", "2026-01-07"]));
     await openVersion();
-    expect(screen.queryByText(RIGGING)).toBeNull();
-    expect(screen.queryByText(TYPE)).toBeNull();
+    expect(screen.getByText(RIGGING)).not.toBeVisible();
+    expect(screen.getByText(TYPE)).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "About rigging" }));
+    expect(screen.getByText(RIGGING)).toBeVisible();
+  });
+
+  it("aBoatWithNoNameYetSaysSo", async () => {
+    await openVersion();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Untitled /);
+    fireEvent.change(screen.getByLabelText("Boat name"), { target: { value: "M1 four" } });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("M1 four");
   });
 });
 
@@ -458,8 +467,8 @@ describe("the dense layout", () => {
   it("eachHintSitsRightAboveItsButtons", async () => {
     await openVersion();
     const typeHint = screen.getByText("Boat type: how many rowers, whether it has a cox, and sculling or sweep.");
-    expect(typeHint.nextElementSibling).toBe(screen.getByRole("group", { name: "Boat type" }));
+    expect(typeHint.parentElement!.nextElementSibling).toBe(screen.getByRole("group", { name: "Boat type" }));
     const riggingHint = screen.getByText("Rigging: how the boat is set up for each seat (stroke side or bow side).");
-    expect(riggingHint.nextElementSibling).toBe(screen.getByRole("radiogroup", { name: "Rigging" }));
+    expect(riggingHint.parentElement!.nextElementSibling).toBe(screen.getByRole("radiogroup", { name: "Rigging" }));
   });
 });

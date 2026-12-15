@@ -27,16 +27,13 @@ describe("the rower page", () => {
     expect(screen.getByRole("heading", { name: "Account" }).parentElement).toHaveClass("go-header");
   });
 
-  it("yourWeekNamesTheWeekInItsHeaderAndKeepsItsLinks", async () => {
-    render(<WeekScreen isCoach onAccount={() => {}} />);
+  it("yourWeekNamesTheClubInItsHeaderAndKeepsItsLinks", async () => {
+    render(<WeekScreen isCoach clubName="Riverside BC" onAccount={() => {}} />);
     await act(async () => {});
     const header = document.querySelector(".go-header") as HTMLElement;
-    expect(header).toHaveTextContent("Your week/ This week");
+    expect(header).toHaveTextContent("Your weekRiverside BC");
     expect(header).toContainElement(screen.getByRole("link", { name: "Coach tools" }));
     expect(header).toContainElement(screen.getByRole("button", { name: "Account" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Next week" }));
-    await act(async () => {});
-    expect(header).toHaveTextContent("/ Next week");
   });
 });
 

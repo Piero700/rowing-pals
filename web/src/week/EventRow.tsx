@@ -12,11 +12,14 @@ const short = (day: string) => {
 
 export function EventRow({
   item,
+  over,
   error,
   busy,
   onAnswer,
 }: {
   item: Item;
+  /** Its last day has passed, so the database takes no answer. */
+  over: boolean;
   error: string | null;
   busy: boolean;
   onAnswer: (answer: EventAnswer | null, reason?: string) => void;
@@ -43,7 +46,7 @@ export function EventRow({
               className={`week-pill${item.answer === "yes" ? " week-pill-on" : ""}`}
               type="button"
               aria-pressed={item.answer === "yes"}
-              disabled={busy}
+              disabled={busy || over}
               onClick={() => onAnswer(item.answer === "yes" ? null : "yes")}
             >
               Yes
@@ -52,13 +55,14 @@ export function EventRow({
               className={`week-pill${item.answer === "no" ? " week-pill-off" : ""}`}
               type="button"
               aria-pressed={item.answer === "no"}
-              disabled={busy}
+              disabled={busy || over}
               onClick={() => (item.answer === "no" ? onAnswer(null) : setAskingReason(true))}
             >
               No
             </button>
           </div>
-          {askingReason && (
+          {over && <p className="week-sub week-closed">This event is over.</p>}
+          {askingReason && !over && (
             <ReasonSheet
               title={`Can’t race ${event.name}`}
               initial={item.answer === "no" ? (item.reason ?? "") : ""}

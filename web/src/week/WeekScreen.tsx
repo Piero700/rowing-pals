@@ -3,7 +3,9 @@ import { getSupabase } from "../lib/supabase";
 import { isSessionExpired } from "../setup/sessionExpired";
 import { buildWeek, type EventAnswer, type PracticeAnswer, type WeekData } from "./buildWeek";
 import { DayCard } from "./DayCard";
-import { saveErrorMessage } from "./saveErrorMessage";
+import { type Pending, WAITING, withPending } from "./pending";
+import { isOffline, saveErrorMessage } from "./saveErrorMessage";
+import { WeekSkeleton } from "./WeekSkeleton";
 import { checkIn, load, respond, respondEvent } from "./weekService";
 
 type Which = "this" | "next";
@@ -11,10 +13,12 @@ type Which = "this" | "next";
 /** Your week: Available / Can't for practices, Can you race? for races, check-in on the day. */
 export function WeekScreen({
   isCoach,
+  clubName = null,
   onAccount,
   onSessionExpired,
 }: {
   isCoach: boolean;
+  clubName?: string | null;
   onAccount?: () => void;
   /** The saved session is dead: Home signs out locally and goes to sign in. */
   onSessionExpired?: () => void;
@@ -23,6 +27,7 @@ export function WeekScreen({
   const [data, setData] = useState<WeekData | null>(null);
   const [failed, setFailed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState<Record<string, Pending>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
 
@@ -60,9 +65,15 @@ export function WeekScreen({
     return () => clearInterval(t);
   }, []);
 
-  const days = useMemo(() => (data ? buildWeek(data, now) : []), [data, now]);
+  const days = useMemo(() => (data ? buildWeek(withPending(data, pending), now) : []), [data, pending, now]);
 
-  const run = async (id: string, action: () => Promise<void>) => {
+  const drop = (id: string) =>
+    setPending((p) => {
+      const { [id]: _sent, ...rest } = p;
+      return rest;
+    });
+
+  const run = async (id: string, action: () => Promise<void>, keep?: Pending) => {
     setBusyId(id);
     setErrors((e) => {
       const { [id]: _drop, ...rest } = e;
@@ -70,29 +81,48 @@ export function WeekScreen({
     });
     try {
       await action();
+      drop(id);
       await refresh(which);
     } catch (err) {
       if (isSessionExpired(err) && onSessionExpired) {
         onSessionExpired();
         return;
       }
+      if (keep && isOffline(err)) {
+        setPending((p) => ({ ...p, [id]: keep }));
+        return;
+      }
+      drop(id);
       setErrors((e) => ({ ...e, [id]: saveErrorMessage(err) }));
     } finally {
       setBusyId(null);
     }
   };
 
-  const onPractice = (id: string, answer: PracticeAnswer | null, reason?: string) =>
-    run(id, () => respond(getSupabase(), id, answer, reason));
-  const onEvent = (id: string, answer: EventAnswer | null, reason?: string) =>
-    run(id, () => respondEvent(getSupabase(), id, answer, reason));
+  const send = (id: string, p: Pending) =>
+    run(id, () => (p.kind === "practice" ? respond(getSupabase(), id, p.answer, p.reason) : respondEvent(getSupabase(), id, p.answer, p.reason)), p);
+  const onPractice = (id: string, answer: PracticeAnswer | null, reason?: string) => send(id, { kind: "practice", answer, reason });
+  const onEvent = (id: string, answer: EventAnswer | null, reason?: string) => send(id, { kind: "event", answer, reason });
+
+  // Back online: send what was kept, one at a time. The listener is set once and reads the latest answers through the ref.
+  const resend = useRef<() => Promise<void>>(async () => {});
+  resend.current = async () => {
+    for (const [id, p] of Object.entries(pending)) await send(id, p);
+  };
+  useEffect(() => {
+    const back = () => void resend.current();
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  }, []);
+  const notes = { ...errors, ...Object.fromEntries(Object.keys(pending).map((id) => [id, WAITING])) };
+
   const onCheckIn = (id: string) => run(id, () => checkIn(getSupabase(), id));
 
   return (
     <main className="form-page">
       <header className="go-header">
         <h1>Your week</h1>
-        <span className="go-crumb">/ {which === "this" ? "This week" : "Next week"}</span>
+        {clubName && <span className="go-club">{clubName}</span>}
         <span className="go-header-grow" />
         {isCoach && (
           // A plain link, not a router link: /coach is a separate build of this site, so the browser loads it afresh.
@@ -126,7 +156,7 @@ export function WeekScreen({
           <button className="form-link" type="button" onClick={() => void refresh(which)}>Try again</button>
         </>
       ) : !data ? (
-        <div aria-busy="true" />
+        <div aria-busy="true"><WeekSkeleton /></div>
       ) : days.length === 0 ? (
         <p className="form-notice">Nothing scheduled.</p>
       ) : (
@@ -135,7 +165,8 @@ export function WeekScreen({
             key={d.day}
             heading={d.heading}
             items={d.items}
-            errors={errors}
+            now={now}
+            errors={notes}
             busyId={busyId}
             onPractice={onPractice}
             onCheckIn={onCheckIn}

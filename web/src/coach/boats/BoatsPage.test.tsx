@@ -86,24 +86,25 @@ describe("Boats", () => {
     expect(screen.getByText("2 boats · 9 rowers")).toBeInTheDocument();
   });
 
-  it("notInBoatYetNextSessionOnly", async () => {
+  it("notInBoatYetUnderEachSession", async () => {
     open();
     await screen.findByText("Morning row");
-    // The next session is today's: m0 and m1 are in M1 four, m8 and m9 said they can go and are not seated.
-    expect(screen.getByRole("heading", { name: "Not in a boat yet" })).toBeInTheDocument();
-    expect(screen.getByText("Ivy")).toBeInTheDocument();
-    expect(screen.getByText("Jon")).toBeInTheDocument();
-    expect(screen.queryByText("Ann", { selector: ".bt-person" })).not.toBeInTheDocument();
-    expect(screen.getByText("Going on Monday but not seated in a boat.")).toBeInTheDocument();
-    expect(svc.availabilityOf).toHaveBeenCalledTimes(1);
-    expect(svc.availabilityOf.mock.calls[0][1]).toBe(today);
+    // Today's session: m0 and m1 are in M1 four, m8 and m9 said they can go and are not seated.
+    const card = screen.getByText("Morning row").closest(".bt-card") as HTMLElement;
+    expect(within(card).getByRole("heading", { name: "Available, not in a boat yet · 2" })).toBeInTheDocument();
+    expect(within(card).getByText("Ivy")).toBeInTheDocument();
+    expect(within(card).getByText("Jon")).toBeInTheDocument();
+    expect(within(card).queryByText("Ann", { selector: ".bt-person" })).not.toBeInTheDocument();
+    // The later session, with no boats yet, has its own list.
+    expect(svc.availabilityOf).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByRole("heading", { name: /^Available, not in a boat yet/ })).toHaveLength(2);
   });
 
   it("noNotInBoatYetWithoutAvailability", async () => {
     svc.availabilityOf.mockResolvedValue(null);
     open();
     await screen.findByText("Morning row");
-    expect(screen.queryByText("Not in a boat yet")).not.toBeInTheDocument();
+    expect(screen.queryByText(/not in a boat yet/)).not.toBeInTheDocument();
   });
 
   it("deleteTileAsksFirst", async () => {

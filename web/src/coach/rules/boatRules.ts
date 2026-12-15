@@ -8,7 +8,7 @@ import type { RowingSide, WaterSession } from "./calendarTypes";
 import { ROWING_SIDE_LABELS } from "./calendarTypes";
 import type { BoatSeat, BoatSetup, BoatType, Rigging, SavedBoat } from "./boatType";
 import { firstName as firstOf } from "./names";
-import { boatSetup, isCoxed, isSculling, RIGGING_LABELS, rowers } from "./boatType";
+import { boatSetup, isCoxed, isSculling, label, RIGGING_LABELS, rowers } from "./boatType";
 
 const range = (from: number, to: number): number[] =>
   Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
@@ -57,6 +57,11 @@ export function flipping(seat: number, setup: BoatSetup): BoatSetup {
 }
 
 /** The line under a boat's name: "Stroke-rigged", "Custom", "Sculls". */
+/** A boat's name, or "Untitled 4−" before it has one. */
+export function boatTitle(name: string, type: BoatType): string {
+  return name.trim() === "" ? `Untitled ${label(type)}` : name;
+}
+
 export function riggingLine(setup: BoatSetup): string {
   return isSculling(setup.type) ? "Sculls" : RIGGING_LABELS[setup.rigging];
 }

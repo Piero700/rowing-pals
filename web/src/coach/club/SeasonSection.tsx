@@ -5,6 +5,7 @@ import { getSupabase } from "../../lib/supabase";
 import { deleteTerm, loadTerms, saveTerm, loadWeekStart, setWeekStart } from "../calendar/calendarService";
 import { addDays, dayText, parseDay } from "../rules/calendarRules";
 import type { WeekStart } from "../rules/calendarTypes";
+import { announce } from "../shared/announce";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 
 /** One term as the editor holds it: `termId` is null until it has been saved (TermsEditorView.Draft). */
@@ -168,6 +169,7 @@ export function SeasonSection({ clubId, clubName = null, client }: { clubId: str
         nowSaved = before ? nowSaved.map((s) => (s.key === draft.key ? done : s)) : [...nowSaved, done];
       }
       setNotice("Saved.");
+      announce("Saved.");
     } catch (e) {
       setError(`Couldn’t save the terms. ${message(e)}`.trim());
     } finally {
@@ -228,7 +230,7 @@ export function SeasonSection({ clubId, clubName = null, client }: { clubId: str
         </div>
       )}
       {problem && <p className="form-error" role="alert">{problem}</p>}
-      {notice && <p className="form-notice" role="status">{notice}</p>}
+      {notice && <p className="form-notice">{notice}</p>}
       <WeekStartCard clubId={clubId} clubName={clubName} client={client} />
     </div>
   );

@@ -15,10 +15,11 @@ import type { PredictionRunner } from "../predictions/usePredictions";
 import { seatName, seatTitle, side } from "../rules/boatRules";
 import { BOAT_TYPES, RIGGING_LABELS, isSculling, label, rowers } from "../rules/boatType";
 import type { Rigging } from "../rules/boatType";
+import { boatTitle } from "../rules/boatRules";
 import { fittedPointsPerMetre } from "../rules/crewRules";
 import { setupOf } from "../rules/crewPicker";
 import { useWide } from "../shell/useWide";
-import { BOAT_TYPE_HINT, Hint, RIGGING_HINT } from "../shared/Hint";
+import { BOAT_TYPE_HINT, InfoTip, RIGGING_HINT } from "../shared/InfoTip";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { BOAT, RACE } from "../tokens";
 import { ColourPicker } from "./ColourPicker";
@@ -149,7 +150,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
     <div className="pe-group">
       <GroupedCard>
         <GroupedRow label="Boat name">
-          <input className="grouped-input" aria-label="Boat name" placeholder="M1 four" value={c.form.name} onChange={(e) => c.setName(e.target.value)} />
+          <input className="grouped-input" aria-label="Boat name" placeholder="For example, M1 four" value={c.form.name} onChange={(e) => c.setName(e.target.value)} />
         </GroupedRow>
       </GroupedCard>
     </div>
@@ -157,8 +158,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
 
   const typeRow = (
     <div className="pe-group">
-      <h2 className="pe-heading">Boat type</h2>
-      <Hint text={BOAT_TYPE_HINT} />
+      <div className="d-info-head"><h2 className="pe-heading">Boat type</h2><InfoTip about="boat type" text={BOAT_TYPE_HINT} /></div>
       <div className="cb-types" role="group" aria-label="Boat type">
         {BOAT_TYPES.map((t) => (
           <button key={t} type="button" className="pe-chip num" aria-pressed={type === t} onClick={() => c.setType(t)}>{label(t)}</button>
@@ -169,8 +169,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
 
   const riggingRow = sweep ? (
     <div className="pe-group">
-      <h2 className="pe-heading">Rigging</h2>
-      <Hint text={RIGGING_HINT} />
+      <div className="d-info-head"><h2 className="pe-heading">Rigging</h2><InfoTip about="rigging" text={RIGGING_HINT} /></div>
       <div className="pe-segments cb-segments" role="radiogroup" aria-label="Rigging">
         {RIGGINGS.map((r) => (
           <button key={r} type="button" role="radio" aria-checked={crew.rigging === r} className="pe-segment" onClick={() => c.setRigging(r)}>
@@ -259,7 +258,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
   return (
     <section className="coach-page pe-page cb-page">
       <div className="pe-head">
-        <h1>{heading}</h1>
+        <h1>{c.isSessionBoat ? boatTitle(c.form.name, type) : `Saved boat · ${boatTitle(c.form.name, type)}`}</h1>
       </div>
       {mode.kind === "session" && <Link className="pe-back" to={links.waterSession(mode.sessionId)}>‹ Outing</Link>}
       {body}

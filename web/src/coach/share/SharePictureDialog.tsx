@@ -1,3 +1,4 @@
+import { announce } from "../shared/announce";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useDialog } from "../shared/useDialog";
 import type { ShareCardRow } from "../rules/shareCardRules";
@@ -47,7 +48,10 @@ export function SharePictureDialog({
     setNotice(null);
     try {
       await sharePicture(png, link, how, filename);
-      if (how === "copy") setNotice({ text: "Picture copied.", error: false });
+      if (how === "copy") {
+        setNotice({ text: "Picture copied.", error: false });
+        announce("Picture copied.");
+      }
     } catch (e) {
       // Closing the share sheet is a way out, not a failure.
       if (!(e instanceof DOMException && e.name === "AbortError")) {
@@ -82,7 +86,7 @@ export function SharePictureDialog({
             <p className="cal-note">Rowers answer at <a href={link} target="_blank" rel="noopener noreferrer">{link.replace(/^https?:\/\//, "")}</a></p>
           </>
         )}
-        {notice && <p className={notice.error ? "cal-error" : "cal-note"} role={notice.error ? "alert" : "status"}>{notice.text}</p>}
+        {notice && <p className={notice.error ? "cal-error" : "cal-note"} role={notice.error ? "alert" : undefined}>{notice.text}</p>}
       </div>
     </div>
   );

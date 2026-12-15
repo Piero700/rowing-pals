@@ -1,5 +1,5 @@
-// The Boats page's rules (CoachBoatsViewModel): today's and upcoming sessions, the "N boats · N rowers" lines, and who's
-// going to the next session but isn't in a boat yet.
+// The Boats page's rules (CoachBoatsViewModel): today's and upcoming sessions, the "N boats · N rowers" lines, and who
+// can come to a session but isn't in a boat yet.
 import { dayLabel, time } from "../rules/calendarRules";
 import type { ClubMember, WaterSession } from "../rules/calendarTypes";
 import type { SessionAvailability, SessionBoat } from "./boatService";
@@ -32,20 +32,14 @@ export function whenOf(session: Pick<WaterSession, "startsAt">): string {
   return `${dayLabel(session.startsAt)} · ${time(session.startsAt)}`;
 }
 
-/** "Saturday". */
-export function weekdayName(date: Date): string {
-  return new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(date);
-}
-
-/** The next session's rowers who said they can go but aren't in a boat; null when there is no one (or nothing to check against). */
+/** A session's rowers who said they can go but aren't in one of its boats. */
 export function unseatedFor(
-  next: WaterSession | undefined,
+  session: WaterSession,
   availability: SessionAvailability | null,
   boats: ReadonlyMap<string, SessionBoat[]>,
   members: readonly ClubMember[],
-): { session: WaterSession; people: ClubMember[] } | null {
-  if (!next || !availability) return null;
-  const seated = new Set((boats.get(next.id) ?? []).flatMap((b) => b.seats.map((s) => s.userId)));
-  const people = members.filter((m) => availability.available.has(m.id) && !seated.has(m.id));
-  return people.length === 0 ? null : { session: next, people };
+): ClubMember[] {
+  if (!availability) return [];
+  const seated = new Set((boats.get(session.id) ?? []).flatMap((b) => b.seats.map((s) => s.userId)));
+  return members.filter((m) => availability.available.has(m.id) && !seated.has(m.id));
 }
