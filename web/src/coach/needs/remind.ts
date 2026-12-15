@@ -30,7 +30,7 @@ export const remindEventLink = (firsts: string[], event: { name: string; isRace:
   return whatsApp(`Hi${names ? ` ${names}` : ""}, can you say ${ask} on ${event.day}? ${ANSWER_LINK}`);
 };
 
-/** Compare's Message them: WhatsApp with a greeting to the ticked rowers by first name, and the coach picks the chat. */
+/** Rowers' Message them: WhatsApp with a greeting to the ticked rowers by first name, and the coach picks the chat. */
 export const messageLink = (firsts: string[]): string => {
   const names = joinNames(firsts.filter(Boolean));
   return whatsApp(`Hi${names ? ` ${names}` : ""},`);

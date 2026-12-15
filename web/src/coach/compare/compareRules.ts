@@ -1,6 +1,5 @@
-// Compare's rules (spec §2.12, web only): the squad table's Improved, attendance, volume and last set workout, the
-// compare chart's four corners, and where an Improved came from. Pure: no DOM, no network. Days are the coach's LOCAL
-// calendar days throughout.
+// The Rowers page's rules (web only): the 2k trend and where it came from, attendance and erg metres over a period.
+// Pure: no DOM, no network. Days are the coach's LOCAL calendar days throughout.
 
 import type { SessionInput } from "../../paceEngine";
 import type { Prediction } from "../../paceEngine/prediction";
@@ -42,8 +41,8 @@ export function splitOf(prediction: Prediction | null): number | null {
   return total === null || total === undefined || !(total > 0) ? null : total / 4;
 }
 
-/** True when the rower has an erg session on or before `lastDay` among the loaded sessions (Compare loads from 90 days
- *  before its period's start, so that is its window). Compare's "No erg posts" and Needs doing's "No faster" both use this. */
+/** True when the rower has an erg session on or before `lastDay` among the loaded sessions (the page keeps to 90 days
+ *  before its period's start). The Rowers page's "No erg posts" and Needs doing's "No faster" both use this. */
 export function hasErgPosts(sessions: readonly { user_id: string; session_date: string }[], userId: string, lastDay: string): boolean {
   return sessions.some((s) => s.user_id === userId && s.session_date <= lastDay);
 }
@@ -72,15 +71,7 @@ export function changeText(change: number): string {
   return n < 0 ? `−${body} s` : n > 0 ? `+${body} s` : `${body} s`;
 }
 
-/** What the Improved cell says: "Cox" for a cox (a cox has no erg Improved), "No erg posts" when the rower has no erg
- *  history at all, a dash when they have posts but no change can be worked out, otherwise the change. Never blank. */
-export function improvedCell(row: { isCox: boolean; hasErgPosts: boolean; improved: number | null }): string {
-  if (row.isCox) return "Cox";
-  if (!row.hasErgPosts) return "No erg posts";
-  return row.improved === null ? "—" : changeText(row.improved);
-}
-
-// MARK: - Attendance, volume, last set workout
+// MARK: - Attendance and volume
 
 /** A rower's attendance over a period: the register marks of its started, uncancelled sessions (`attendanceOver`). */
 export function attendanceIn(
@@ -95,46 +86,6 @@ export function volumeIn(period: Period, dailyTotals: readonly DailyTotal[], use
   let metres = 0;
   for (const t of dailyTotals) if (t.user_id === userId && inPeriod(period, t.day)) metres += t.distance_m;
   return metres;
-}
-
-/** A rower's result on one set workout: their average split and the target, both in ms per 500 m. */
-export interface SetWorkoutResult {
-  workoutId: string;
-  title: string;
-  /** "YYYY-MM-DD". */
-  workoutDate: string;
-  averageSplitMs: number | null;
-  targetSplitMs: number | null;
-}
-
-/** The latest set workout in the period that has a result (ties on the day go to the later in the list); null with none. */
-export function lastSetWorkout(period: Period, results: readonly SetWorkoutResult[]): SetWorkoutResult | null {
-  let last: SetWorkoutResult | null = null;
-  for (const r of results) {
-    if (!inPeriod(period, r.workoutDate)) continue;
-    if (last === null || r.workoutDate >= last.workoutDate) last = r;
-  }
-  return last;
-}
-
-// MARK: - Compare chart
-
-export type Quadrant = "comingFaster" | "fasterMissing" | "comingNotFaster" | "push";
-
-export const QUADRANT_NAMES: Record<Quadrant, string> = {
-  comingFaster: "Attending, 2k coming down",
-  fasterMissing: "2k coming down, attendance low",
-  comingNotFaster: "Attending, 2k not coming down",
-  push: "Attendance low, 2k not coming down",
-};
-
-/** Attendance (0 to 1) splits at NEEDS.attendanceBelow, the line Needs doing's "coming less" uses (under it is missing);
- *  Improved splits at NEEDS.fasterBy, the line that makes it green (at it or below is faster). */
-export function quadrant(attendance: number, improvedBy: number): Quadrant {
-  const coming = attendance >= NEEDS.attendanceBelow;
-  const faster = tenths(improvedBy) <= NEEDS.fasterBy; // the value as shown, so the dot and the cell agree
-  if (coming) return faster ? "comingFaster" : "comingNotFaster";
-  return faster ? "fasterMissing" : "push";
 }
 
 // MARK: - Improved, opened

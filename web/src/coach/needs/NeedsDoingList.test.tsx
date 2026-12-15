@@ -51,7 +51,7 @@ describe("Needs doing", () => {
   test("theSquadNumbersOpenTheirPagesOnTheSameSquadAndWeeks", async () => {
     await open("/?squad=s1");
     expect(await screen.findByRole("link", { name: /^Attendance/ })).toHaveAttribute("href", "/calendar/attendance?span=weeks&squad=s1");
-    expect(screen.getByRole("link", { name: /^2k trend/ })).toHaveAttribute("href", "/compare?squad=s1");
+    expect(screen.getByRole("link", { name: /^2k trend/ })).toHaveAttribute("href", "/rowers?squad=s1");
   });
 
   test("aGroupOpensToItsNamesAndRemindsThemAll", async () => {

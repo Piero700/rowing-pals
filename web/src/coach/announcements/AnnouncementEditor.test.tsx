@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at } from "../rules/testFixtures";
 import { AnnouncementEditor } from "./AnnouncementEditor";
-import { loadMembers } from "../calendar/calendarService";
+import { loadMembers, loadSquads } from "../calendar/calendarService";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const guard = vi.hoisted(() => vi.fn());
@@ -13,12 +13,13 @@ vi.mock("../shared/useUnsavedGuard", async (importActual) => {
 });
 const svc = vi.hoisted(() => ({ loadAnnouncement: vi.fn(), loadAuthorNames: vi.fn(), postAnnouncement: vi.fn(), updateAnnouncement: vi.fn(), deleteAnnouncement: vi.fn() }));
 vi.mock("./announcementService", () => svc);
-vi.mock("../calendar/calendarService", () => ({ loadMembers: vi.fn() }));
+vi.mock("../calendar/calendarService", () => ({ loadMembers: vi.fn(), loadSquads: vi.fn() }));
+vi.mock("../club/clubService", () => ({ loadMyClubRole: vi.fn(async () => ({ id: "m0", role: "coach" })) }));
 
 const NOW = at(2026, 12, 14, 12, 0);
 const stored = {
   id: "a-1", clubId: "c-1", heading: "Kit order closes Friday", message: "Sizes to Sam.", expiresAt: at(2026, 12, 18, 18, 20),
-  createdBy: "u-1", createdAt: at(2026, 12, 11, 18, 20),
+  createdBy: "u-1", createdAt: at(2026, 12, 11, 18, 20), audience: "club", squads: [],
 };
 
 function open(announcementId: string | null, onDone = vi.fn()) {
@@ -32,6 +33,8 @@ const post = () => fireEvent.click(screen.getByRole("button", { name: /^(Post|Sa
 beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
   guard.mockReset();
+  vi.mocked(loadMembers).mockReset().mockResolvedValue([]);
+  vi.mocked(loadSquads).mockReset().mockResolvedValue([{ id: "q1", name: "Novices", memberIds: ["m0", "m1", "m2"] }, { id: "q2", name: "Seniors", memberIds: ["m2", "m3"] }]);
   svc.loadAnnouncement.mockResolvedValue(stored);
   svc.loadAuthorNames.mockResolvedValue({ "u-1": "Sarah Lin" });
   svc.postAnnouncement.mockResolvedValue("a-new");
@@ -142,7 +145,7 @@ describe("an existing announcement", () => {
     post();
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(svc.postAnnouncement).not.toHaveBeenCalled();
-    expect(svc.updateAnnouncement.mock.calls[0]).toEqual([expect.anything(), "a-1", { heading: "Kit order closes Saturday", message: "Sizes to Sam.", expiresAt: stored.expiresAt }]);
+    expect(svc.updateAnnouncement.mock.calls[0]).toEqual([expect.anything(), "a-1", { heading: "Kit order closes Saturday", message: "Sizes to Sam.", expiresAt: stored.expiresAt, squadIds: [] }]);
   });
 
   it("deleteAsks", async () => {
@@ -194,9 +197,52 @@ describe("who is notified", () => {
 
   it("newVersionSaysWhoGetsTheAlert", async () => {
     openIn();
-    expect(await screen.findByText("Notifies 27 rowers now")).toBeInTheDocument();
-    expect(screen.getByText("Notifies 27 rowers now").nextElementSibling).toBe(screen.getByRole("button", { name: "Post" }));
+    expect(await screen.findByText("Notifies 26 rowers (whole club) now")).toBeInTheDocument();
+    expect(screen.getByText("Notifies 26 rowers (whole club) now").nextElementSibling).toBe(screen.getByRole("button", { name: "Post" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Send an alert" }));
-    expect(screen.getByText("No one is notified")).toBeInTheDocument();
+    expect(screen.getByText("For 26 rowers (whole club) · no one is notified")).toBeInTheDocument();
+  });
+
+  it("squadsAreChosenCountedOnceAndSentAndNoneStopsThePost", async () => {
+    openIn();
+    fireEvent.change(field("Heading"), { target: { value: "Novice briefing" } });
+    fireEvent.click(await screen.findByRole("radio", { name: "Squads" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose at least one squad.");
+    expect(screen.getByRole("button", { name: "Post" })).toBeDisabled();
+    // The coach writing it (m0) rows with the Novices and isn't told; m2 is in both squads and is counted once.
+    fireEvent.click(await screen.findByRole("button", { name: "Novices" }));
+    expect(screen.getByText("Notifies 2 rowers (Novices) now")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Seniors" }));
+    expect(screen.getByText("Notifies 3 rowers (Novices, Seniors) now")).toBeInTheDocument();
+    post();
+    await waitFor(() => expect(svc.postAnnouncement).toHaveBeenCalled());
+    expect(svc.postAnnouncement.mock.calls[0][1].squadIds).toEqual(["q1", "q2"]);
+  });
+
+  it("goingBackToTheWholeClubSendsNoSquads", async () => {
+    openIn();
+    fireEvent.change(field("Heading"), { target: { value: "Kit" } });
+    fireEvent.click(await screen.findByRole("radio", { name: "Squads" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Novices" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Whole club" }));
+    post();
+    await waitFor(() => expect(svc.postAnnouncement).toHaveBeenCalled());
+    expect(svc.postAnnouncement.mock.calls[0][1].squadIds).toEqual([]);
+  });
+
+  it("squadsThatWontLoadSaySoAndTryAgain", async () => {
+    vi.mocked(loadSquads).mockRejectedValueOnce(new Error("offline"));
+    openIn();
+    fireEvent.click(await screen.findByRole("radio", { name: "Squads" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Novices" })).toBeInTheDocument();
+  });
+
+  it("anExistingOneOpensWithItsSquads", async () => {
+    svc.loadAnnouncement.mockResolvedValue({ ...stored, audience: "squads", squads: [{ id: "q2", name: "Seniors" }] });
+    open("a-1");
+    expect(await screen.findByRole("button", { name: "Seniors" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Novices" })).toHaveAttribute("aria-pressed", "false");
+    expect(guard).toHaveBeenLastCalledWith(false);
   });
 });

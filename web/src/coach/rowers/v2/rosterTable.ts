@@ -1,63 +1,89 @@
-// The Rowers table's rows and their order. Pure: no DOM, no network.
+// The Rowers table's rows, their order and what Export CSV writes. Pure: no DOM, no network.
 
-import type { RowingSide } from "../../rules/calendarTypes";
+import type { CompareRow } from "../../compare/compareModel";
 import type { Answers } from "../../needs/needsYouRules";
-import { ROWER_GROUPS, type RowerGroup } from "../../rules/rowerGroup";
+import { ROWING_SIDE_LABELS, type WorkoutAttendance } from "../../rules/calendarTypes";
+import { attendancePercent, durationMsText, roundHalfAway } from "../../rules/coachingRules";
+import { GROUP_NAMES, ROWER_GROUPS, type RowerGroup } from "../../rules/rowerGroup";
+import { missingText } from "../../shared/display";
+import { dayMonth } from "../dayMonth";
 
-export type RosterColumn = "name" | "group" | "side" | "predicted2k" | "change" | "attendance" | "ergKm" | "answered";
+export type RosterColumn = "name" | "side" | "twoK" | "line" | "trend" | "attended" | "ergKm" | "answered";
 
-export type RosterRow = {
-  id: string;
-  name: string;
-  group: RowerGroup;
-  side: RowingSide | null;
-  cox: boolean;
-  predicted2kMs: number | null;
-  changeSeconds: number | null;
-  attendance: { attended: number; set: number };
-  ergM: number;
-  hasErgPosts: boolean;
+export interface RosterRow extends CompareRow {
   /** How many of next week's sessions they answered; null when they weren't asked to any. */
   answered: Answers | null;
-};
-
-/** The column headings, with unit and period. */
-export const ROSTER_HEADINGS: Record<RosterColumn, string> = {
-  name: "Rower",
-  group: "Category",
-  side: "Side",
-  predicted2k: "Predicted 2k",
-  change: "2k trend · 4 wks (s/500m)",
-  attendance: "Attendance · 4 wks",
-  ergKm: "Erg km · 4 wks",
-  answered: "Answered next week",
-};
+}
 
 /** In the table's order. */
-export const ROSTER_COLUMNS: readonly RosterColumn[] = ["name", "group", "side", "predicted2k", "change", "attendance", "ergKm", "answered"];
+export const ROSTER_COLUMNS: readonly RosterColumn[] = ["name", "side", "twoK", "line", "trend", "attended", "ergKm", "answered"];
+
+/** A column's plain name, as the Columns menu lists it. */
+export const COLUMN_NAMES: Record<RosterColumn, string> = {
+  name: "Rower", side: "Side", twoK: "2k now", line: "2k · 8 wks", trend: "2k trend", attended: "Attended", ergKm: "Erg km", answered: "Answered",
+};
+
+/** A column's heading, with the period it covers. */
+export function headingOf(column: RosterColumn, period: string): string {
+  switch (column) {
+    case "trend":
+      return `2k trend · ${period} (s/500m)`;
+    case "attended":
+    case "ergKm":
+      return `${COLUMN_NAMES[column]} · ${period}`;
+    case "answered":
+      return "Answered · next week";
+    default:
+      return COLUMN_NAMES[column];
+  }
+}
+
+/** The 8-week line is a picture: everything else sorts. */
+export const sorts = (column: RosterColumn): boolean => column !== "line";
 
 /** The direction a column starts in: bigger is the interesting end for attendance and erg km. */
 export function firstDirection(column: RosterColumn): "asc" | "desc" {
-  return column === "attendance" || column === "ergKm" ? "desc" : "asc";
+  return column === "attended" || column === "ergKm" ? "desc" : "asc";
 }
+
+/** "4 of 5 · 80%", or that there were no sessions to attend. The table and a rower's page say it the same way. */
+export function attendedText(count: WorkoutAttendance): string {
+  const percent = attendancePercent(count);
+  return percent === null ? missingText("none", "sessions") : `${count.attended} of ${count.set} · ${percent}%`;
+}
+
+// MARK: - Category
+
+export type CategoryChoice = "all" | "cox" | RowerGroup;
+
+/** The categories there is somebody in, in order: the four groups, Coxes, then Not set. */
+export function categoryOptions(rows: readonly Pick<RosterRow, "group" | "isCox">[]): { id: CategoryChoice; name: string }[] {
+  const groups = ROWER_GROUPS.filter((g) => rows.some((r) => r.group === g)).map((g) => ({ id: g as CategoryChoice, name: GROUP_NAMES[g] }));
+  const coxes = rows.some((r) => r.isCox) ? [{ id: "cox" as const, name: "Coxes" }] : [];
+  return [{ id: "all", name: "All" }, ...groups.filter((g) => g.id !== "notSet"), ...coxes, ...groups.filter((g) => g.id === "notSet")];
+}
+
+export const inCategory = <T extends Pick<RosterRow, "group" | "isCox">>(rows: T[], choice: CategoryChoice): T[] =>
+  choice === "all" ? rows : rows.filter((r) => (choice === "cox" ? r.isCox : r.group === choice));
+
+// MARK: - Order
 
 /** What a row is ordered by in a column: a number or text, or null when the row has no value there (sorted last). */
 function keyOf(row: RosterRow, column: RosterColumn): number | string | null {
   switch (column) {
     case "name":
+    case "line":
       return row.name;
-    case "group":
-      return row.group === "notSet" ? null : ROWER_GROUPS.indexOf(row.group);
     case "side":
       return row.side;
-    case "predicted2k":
-      return row.predicted2kMs;
-    case "change":
-      return row.changeSeconds;
-    case "attendance":
+    case "twoK":
+      return row.twoKMs;
+    case "trend":
+      return row.improved;
+    case "attended":
       return row.attendance.set === 0 ? null : row.attendance.attended / row.attendance.set;
     case "ergKm":
-      return row.hasErgPosts ? row.ergM : null;
+      return row.hasErgPosts || row.volumeM > 0 ? row.volumeM : null;
     case "answered":
       return row.answered === null ? null : row.answered.answered / row.answered.of;
   }
@@ -66,7 +92,7 @@ function keyOf(row: RosterRow, column: RosterColumn): number | string | null {
 const byName = (a: RosterRow, b: RosterRow) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || a.id.localeCompare(b.id);
 
 /** A new list in order: a row with no value in the column goes last in either direction, ties by name. */
-export function sortRoster(rows: RosterRow[], by: RosterColumn, dir: "asc" | "desc"): RosterRow[] {
+export function sortRoster(rows: readonly RosterRow[], by: RosterColumn, dir: "asc" | "desc"): RosterRow[] {
   const sign = dir === "asc" ? 1 : -1;
   return [...rows].sort((a, b) => {
     const x = keyOf(a, by);
@@ -77,4 +103,57 @@ export function sortRoster(rows: RosterRow[], by: RosterColumn, dir: "asc" | "de
     const order = typeof x === "string" && typeof y === "string" ? x.localeCompare(y) : (x as number) - (y as number);
     return order === 0 ? byName(a, b) : sign * order;
   });
+}
+
+// MARK: - Export CSV
+
+const percent = (n: number, of: number) => roundHalfAway((n / of) * 100);
+
+/** A column's headings and a row's values: a figure and what it is out of get a column each, so a spreadsheet can count
+ *  them. A value that isn't there is left empty. */
+function csvColumn(column: RosterColumn, period: string, days: readonly Date[]): { heads: string[]; cells: (r: RosterRow) => (string | number)[] } {
+  switch (column) {
+    case "name":
+      return { heads: ["Rower", "Category"], cells: (r) => [r.name, GROUP_NAMES[r.group]] };
+    case "side":
+      return { heads: ["Side"], cells: (r) => [r.side === null ? "" : ROWING_SIDE_LABELS[r.side]] };
+    case "twoK":
+      return {
+        heads: ["2k now", "2k now ± (s)", "2k now is from"],
+        cells: (r) => (r.twoKMs === null ? ["", "", ""] : [durationMsText(r.twoKMs), r.twoKRange?.replace(/\D/g, "") ?? "", r.twoKIsTest ? "Test" : "Prediction"]),
+      };
+    case "line":
+      return {
+        heads: days.map((d) => `2k ${dayMonth(d)}`),
+        cells: (r) => days.map((d) => {
+          const at = r.line.find((p) => p.day.getTime() === d.getTime());
+          return at ? durationMsText(Math.round(at.seconds) * 1000) : "";
+        }),
+      };
+    case "trend":
+      return { heads: [headingOf(column, period)], cells: (r) => [r.improved ?? ""] };
+    case "attended":
+      return {
+        heads: [headingOf(column, period), `Out of · ${period}`, `Attended % · ${period}`],
+        cells: ({ attendance: a }) => (a.set === 0 ? ["", "", ""] : [a.attended, a.set, percent(a.attended, a.set)]),
+      };
+    case "ergKm":
+      return { heads: [headingOf(column, period)], cells: (r) => [r.hasErgPosts || r.volumeM > 0 ? (r.volumeM / 1000).toFixed(1) : ""] };
+    case "answered":
+      return { heads: [headingOf(column, period), "Asked · next week"], cells: ({ answered: a }) => (a === null ? ["", ""] : [a.answered, a.of]) };
+  }
+}
+
+/** One value as a CSV holds it. Text a spreadsheet would run as a formula ("=…", "+…") is marked as text. */
+function csvCell(value: string | number): string {
+  const text = typeof value === "number" ? String(value) : /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** What the table shows, as a CSV: its columns, its rows, in its order. `days` are the 8-week line's. */
+export function rosterCsv(rows: readonly RosterRow[], columns: readonly RosterColumn[], period: string, days: readonly Date[]): string {
+  const parts = columns.map((c) => csvColumn(c, period, days));
+  const lines = [parts.flatMap((p) => p.heads), ...rows.map((r) => parts.flatMap((p) => p.cells(r)))];
+  // The mark at the start tells Excel the file is UTF-8, so names and "±" read right.
+  return `﻿${lines.map((l) => l.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }

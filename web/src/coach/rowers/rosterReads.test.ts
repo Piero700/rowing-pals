@@ -4,93 +4,48 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AttendanceMark, Practice } from "../rules/calendarTypes";
 import { practice } from "../rules/testFixtures";
 
-const audiences = vi.fn();
-const pagedIn = vi.fn();
 const loadClubPractices = vi.fn();
 const loadMarksFor = vi.fn();
 const loadTerms = vi.fn();
 vi.mock("../calendar/calendarService", async (original) => ({
   ...(await original<typeof import("../calendar/calendarService")>()),
-  audiences: (...a: unknown[]) => audiences(...a),
-  pagedIn: (...a: unknown[]) => pagedIn(...a),
   loadClubPractices: (...a: unknown[]) => loadClubPractices(...a),
   loadMarksFor: (...a: unknown[]) => loadMarksFor(...a),
   loadTerms: (...a: unknown[]) => loadTerms(...a),
 }));
 
-import { attendanceReads, clubTests, termMarks } from "./rowersService";
+import { attendanceReads, clubTests } from "./rowersService";
 
 /** Wednesday 7 Oct 2026, 14:00. */
 const now = new Date(2026, 9, 7, 14);
 
-function workoutsClient(rows: unknown[], error: unknown = null) {
-  const calls: string[] = [];
-  const q: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "gte", "lte", "order"]) q[m] = (...a: unknown[]) => { calls.push(`${m}(${a.join(",")})`); return q; };
-  q.range = (from: number, to: number) => Promise.resolve({ data: error ? null : rows.slice(from, to + 1), error });
-  return { client: { from: (t: string) => { calls.push(`from(${t})`); return q; } } as unknown as SupabaseClient, calls };
-}
-
 const mark = (p: Practice, userId: string, m: AttendanceMark["mark"]): AttendanceMark => ({ practiceId: p.id, userId, mark: m, setBy: null, setAt: now });
 
 beforeEach(() => {
-  [audiences, pagedIn, loadClubPractices, loadMarksFor, loadTerms].forEach((f) => f.mockReset());
-  audiences.mockResolvedValue({});
-  pagedIn.mockResolvedValue([]);
+  [loadClubPractices, loadMarksFor, loadTerms].forEach((f) => f.mockReset());
   loadClubPractices.mockResolvedValue([]);
   loadMarksFor.mockResolvedValue([]);
   loadTerms.mockResolvedValue([]);
 });
 
 describe("attendanceReads", () => {
-  it("withResultsReadsEachLinkedSessionsPiecesWithAMissingSplitWorkedOut", async () => {
-    const { client, calls } = workoutsClient([{ id: "w1", workout_date: "2026-10-01", title: "3 × 2k", pieces: [{ kind: "distance", value: 2000, reps: 3 }] }]);
-    audiences.mockResolvedValue({ w1: new Set(["ann"]) });
-    pagedIn.mockResolvedValue([{ id: "s1", user_id: "ann", workout_id: "w1", session_date: "2026-10-01",
-      segments: [{ position: 0, label: "main", distance_m: 2000, time_ms: 410_000, split_ms: null, rate: 27, rep_distance_m: null }] }]);
-    const reads = await attendanceReads(client, "c-1", new Date(2026, 8, 10), new Date(2026, 9, 7), "2026-10-07", now, true);
-    expect(reads.workouts).toEqual([{ id: "w1", workoutDate: "2026-10-01", title: "3 × 2k",
-      pieces: [{ kind: "distance", value: 2000, reps: 3, restMs: null, rateMin: null, rateMax: null, splitMs: null }] }]);
-    expect(reads.linked).toEqual([{ userId: "ann", workoutId: "w1", segments: [{ sessionDate: "2026-10-01", position: 0, label: "main",
-      distanceM: 2000, timeMs: 410_000, splitMs: 102_500, rate: 27, repDistanceM: null }] }]);
-    expect(reads.posted.get("w1")).toEqual(new Set(["ann"]));
-    expect(pagedIn.mock.calls[0][2]).toContain("segments(");
-    expect(calls).toContain("gte(workout_date,2026-09-10)");
-  });
-
-  it("withoutResultsReadsOnlyWhoPosted", async () => {
-    const { client } = workoutsClient([{ id: "w1", workout_date: "2026-10-01" }]);
-    pagedIn.mockResolvedValue([{ user_id: "ann", workout_id: "w1" }]);
-    const reads = await attendanceReads(client, "c-1", new Date(2026, 8, 10), now, "2026-10-07", now);
-    expect(pagedIn.mock.calls[0][2]).toBe("user_id, workout_id");
-    expect(reads.linked).toEqual([]);
-  });
-});
-
-describe("termMarks", () => {
-  const term = { id: "t1", name: "Michaelmas", startsOn: "2026-10-01", endsOn: "2026-12-12" };
   const client = {} as SupabaseClient;
+  const from = new Date(2026, 8, 10);
 
-  it("readsThisTermsMarksOfOneRowerOldestPracticeFirst", async () => {
-    loadTerms.mockResolvedValue([term]);
-    const first = practice(new Date(2026, 9, 2, 7), { id: "p1" });
-    const second = practice(new Date(2026, 9, 5, 7), { id: "p2" });
-    loadClubPractices.mockResolvedValue([second, first]);
-    loadMarksFor.mockResolvedValue([mark(second, "ann", "absent"), mark(first, "ann", "present"), mark(first, "ben", "late")]);
-    expect(await termMarks(client, "c-1", "ann", now)).toEqual({ marks: ["present", "absent"], span: "this term" });
-    expect(loadClubPractices).toHaveBeenCalledWith(client, "c-1", new Date(2026, 9, 1), now);
+  it("readsTheRegistersOfTheSessionsThatHaveStarted", async () => {
+    const done = practice(new Date(2026, 9, 2, 7), { id: "p1" });
+    const off = practice(new Date(2026, 9, 3, 7), { id: "p2", cancelled: true });
+    loadClubPractices.mockResolvedValue([done, off]);
+    loadMarksFor.mockResolvedValue([mark(done, "ann", "present")]);
+    const reads = await attendanceReads(client, "c-1", from, now, now);
+    expect(reads.practices.map((p) => p.id)).toEqual(["p1"]);
+    expect(loadMarksFor).toHaveBeenCalledWith(client, ["p1"]);
+    expect(reads.marks).toHaveLength(1);
   });
 
-  it("withoutATermHoldingTodayItIsTheLastEightWeeks", async () => {
-    loadTerms.mockResolvedValue([{ ...term, startsOn: "2026-01-05", endsOn: "2026-03-20" }]);
-    expect((await termMarks(client, "c-1", "ann", now)).span).toBe("last 8 weeks");
-    expect(loadClubPractices).toHaveBeenCalledWith(client, "c-1", new Date(2026, 9, 7 - 56), now);
-  });
-
-  it("marksThatCantBeReadAreNone", async () => {
-    loadTerms.mockRejectedValue(new Error("no terms table"));
-    loadClubPractices.mockRejectedValue(new Error("boom"));
-    expect(await termMarks(client, "c-1", "ann", now)).toEqual({ marks: [], span: "last 8 weeks" });
+  it("aFailedReadThrowsSoNobodyShowsWithNoSessions", async () => {
+    loadClubPractices.mockRejectedValue(new Error("practices: boom"));
+    await expect(attendanceReads(client, "c-1", from, now, now)).rejects.toThrow("practices: boom");
   });
 });
 

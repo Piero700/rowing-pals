@@ -14,6 +14,8 @@ describe("VolumeBars", () => {
     expect(bars[7]).toHaveClass("rc-volume-bar-now");
     expect(bars[1]).not.toHaveClass("rc-volume-bar-now");
     expect(screen.getByRole("img", { name: "Week of 17 August: 0 metres" })).toBeInTheDocument();
+    // Round km up the side: nothing, half and the top.
+    expect(document.querySelector(".rc-volume-scale")).toHaveTextContent("40 km200");
     // The first week's date under the left, "This week" under the right.
     expect(document.querySelector(".rc-volume-axis")).toHaveTextContent("17 AugThis week");
   });

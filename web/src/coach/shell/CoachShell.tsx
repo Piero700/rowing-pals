@@ -1,18 +1,18 @@
 import { useState, type ReactNode } from "react";
-import { Navigate, Route, Routes, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { AnnouncementsPage } from "../announcements/AnnouncementsPage";
 import { AttendancePage } from "../calendar/AttendancePage";
 import { WeekPage } from "../calendar/v2/WeekPage";
 import { EventEditor } from "../calendar/EventEditor";
 import { EventPage } from "../calendar/EventPage";
 import { links } from "../calendar/calendarLinks";
+import { withFilterQuery } from "../shared/coachFilter";
 import { PracticeEditor } from "../calendar/PracticeEditor";
 import { ShareWeekPage } from "../share/ShareWeekPage";
 import { WhosAvailablePage } from "../calendar/WhosAvailablePage";
 import { BoatsPage } from "../boats/BoatsPage";
 import { ChallengesPage } from "../challenges/ChallengesPage";
 import { ClubPageV2 } from "../club/v2/ClubPageV2";
-import { ComparePage } from "../compare/ComparePage";
 import { WorkoutsPage } from "../workouts/WorkoutsPage";
 import { RowersPageV2 } from "../rowers/v2/RowersPageV2";
 import { NeedsYouProvider } from "../needs/NeedsYouContext";
@@ -70,6 +70,15 @@ function RegisterAddress() {
   return <Navigate to={links.register(useParams().id ?? "")} replace />;
 }
 
+/** Compare is part of Rowers (decision 130): its old address keeps the rower ticked and the squad, and its pieces are in
+ *  Sessions & results. */
+function CompareAddress() {
+  const params = new URLSearchParams(useLocation().search);
+  const rower = params.get("with");
+  if (rower && params.get("pieces") === "1") return <Navigate to={links.rowerResults(rower)} replace />;
+  return <Navigate to={withFilterQuery(rower ? links.compareWith(rower) : links.rowers, params.toString())} replace />;
+}
+
 /** The signed-in coach's frame: side bar on the left, the chosen screen in the main area. */
 export function CoachShell({ name, clubName = null, clubId = null, onClubChanged, onSignedOut }: { name: string; clubName?: string | null; clubId?: string | null; onClubChanged?: () => void; onSignedOut?: () => void }) {
   const wide = useWide();
@@ -97,7 +106,7 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
               <Route path="/boats/*" element={<BoatsPage clubId={clubId} />} />
               <Route path="/workouts/*" element={<WorkoutsPage clubId={clubId} />} />
               <Route path="/rowers/*" element={<RowersPageV2 clubId={clubId} clubName={clubName} />} />
-              <Route path="/compare" element={<ComparePage clubId={clubId} />} />
+              <Route path="/compare" element={<CompareAddress />} />
               <Route path="/announcements/*" element={<AnnouncementsPage clubId={clubId} />} />
               <Route path="/notepad" element={<NotepadAddress />} />
               <Route path="/notepad/notebook" element={<NotepadAddress />} />

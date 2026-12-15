@@ -273,7 +273,7 @@ export function boatLines(data: NeedsWeekData, today: Date): NeedLine[] {
 // MARK: - Progress lines
 
 /** The days progress is judged between: four weeks ago (the EARLIEST, so `loadRosterData` reads from it) and today. These are
- * Compare's own "4 weeks" period ends, so Needs doing and Compare work out the same change. */
+ * Rowers' "4 weeks" period ends, so Needs doing and Rowers work out the same change. */
 export function progressDays(today: Date): Date[] {
   const period = lastWeeks(NEEDS.weeks, today);
   return [period.from, period.to];
@@ -290,7 +290,7 @@ export interface ProgressInput {
 
 const predictionOn = (p: SquadPredictions, id: string, day: Date) => p.get(id)?.get(isoDay(day)) ?? null;
 
-/** Every non-cox rower's change in predicted 2k split over four weeks (Compare's Improved: null unless both ends can be
+/** Every non-cox rower's change in predicted 2k split over four weeks (Rowers' 2k trend: null unless both ends can be
  * shown), the rower's profile with it. */
 function changes(input: ProgressInput, today: Date) {
   const [from, to] = progressDays(today);

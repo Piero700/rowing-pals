@@ -80,7 +80,7 @@ export function whenText(workout: Pick<CoachWorkout, "workoutDate" | "startTime"
   return workout.startTime ? `${dayLabel(day)} · ${workout.startTime.slice(0, 5)}` : dayLabel(day);
 }
 
-// MARK: - Done, partly, not yet (WorkoutRules.rowedReps / status; Compare's Pieces reads the reps)
+// MARK: - Done, partly, not yet (WorkoutRules.rowedReps / status)
 
 /** One piece of a linked session, as read back from `segments` (WorkoutRules.LinkedSegment). */
 export interface LinkedSegment {

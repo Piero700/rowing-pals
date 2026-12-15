@@ -42,13 +42,11 @@ export const links = {
   pbHistory: (id: string, test: string) => `/rowers/${id}/pb/${encodeURIComponent(test)}`,
   /** One of a rower's posts. */
   post: (id: string, sessionId: string) => `/rowers/${id}/post/${sessionId}`,
-  /** Compare with this rower ticked (Compare). */
-  compareWith: (id: string) => `/compare?with=${id}`,
-  /** Compare with this rower ticked and the page scrolled to Pieces (Needs doing's See pieces). */
-  comparePieces: (id: string) => `/compare?with=${id}&pieces=1`,
+  /** The Rowers table with this rower ticked and the chart in view. */
+  compareWith: (id: string) => `/rowers?with=${id}`,
   /** A rower's test score form. */
   newTestScore: (id: string) => `/rowers/${id}/test/new`,
-  /** A new water session with these rowers at the top of the crewing picker (Compare → Crew a boat with these). */
+  /** A new water session with these rowers at the top of the crewing picker (Rowers → Crew a boat). */
   crewWith: (ids: string[]) => `/boats/new?with=${ids.join(",")}`,
   boats: "/boats",
   /** An outing by its boats' own id: opens the session or race it belongs to. */
@@ -60,7 +58,7 @@ export const links = {
     `/session/${practiceId}?tab=boats&${boatQuery(outingId, boatId, withIds)}`,
   boatInRace: (eventId: string, outingId: string, boatId: string | null, withIds: string[] = []) =>
     `/calendar/event/${eventId}?${boatQuery(outingId, boatId, withIds)}#boats`,
-  /** A boat by its outing's own id, which opens on the page the outing belongs to; no boat (`null`) is a new one. `with` puts those rowers at the top of the picker (Compare). */
+  /** A boat by its outing's own id, which opens on the page the outing belongs to; no boat (`null`) is a new one. `with` puts those rowers at the top of the picker (Rowers). */
   sessionBoat: (sessionId: string, boatId: string | null, withIds: string[] = []) =>
     `/boats/session/${sessionId}/boat/${boatId ?? "new"}${withIds.length > 0 ? `?with=${withIds.join(",")}` : ""}`,
   /** A saved boat; no id is a new one. */

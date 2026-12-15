@@ -1,65 +1,114 @@
+import { Fragment, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { links } from "../../calendar/calendarLinks";
-import { changeText } from "../../compare/compareRules";
-import { durationMsText } from "../../rules/coachingRules";
+import { changeText, improvedTone } from "../../compare/compareRules";
+import { attendancePercent } from "../../rules/coachingRules";
 import { ROWING_SIDE_LABELS } from "../../rules/calendarTypes";
-import { GROUP_NAMES } from "../../rules/rowerGroup";
+import { GROUP_NAMES, type RowerGroup } from "../../rules/rowerGroup";
 import { useFilterPath } from "../../shared/useCoachFilter";
-import { kmText, missingText, partsText } from "../../shared/display";
-import { ROSTER_COLUMNS, ROSTER_HEADINGS, type RosterColumn, type RosterRow } from "./rosterTable";
+import { kmText, missingText } from "../../shared/display";
+import { NEEDS } from "../../tokens";
+import { attendedText, headingOf, sorts, type RosterColumn, type RosterRow } from "./rosterTable";
+import { Sparkline } from "./Sparkline";
 
 export type RosterSortState = { by: RosterColumn; dir: "asc" | "desc" };
 
-const sideText = (side: RosterRow["side"]) => (side === null ? missingText("na") : ROWING_SIDE_LABELS[side]);
+const GROUP_TAGS: Record<RowerGroup, string | null> = { seniorMen: "SM", seniorWomen: "SW", noviceMen: "NM", noviceWomen: "NW", notSet: null };
 
-/** Why a non-cox rower has no predicted 2k or change: no erg posts yet, or posts but nothing to show. */
-const unknown = (row: RosterRow) => (row.hasErgPosts ? missingText("notRecorded") : missingText("none", "erg posts"));
+export interface RosterTableProps {
+  rows: readonly RosterRow[];
+  columns: readonly RosterColumn[];
+  sort: RosterSortState;
+  onSort: (column: RosterColumn) => void;
+  selectedId: string | null;
+  ticked: ReadonlySet<string>;
+  onTick: (id: string) => void;
+  /** How headings name the period: "4 wks". */
+  periodName: string;
+  /** Predictions are still being worked out: their cells say "…". */
+  pending: boolean;
+  /** They couldn't be worked out: their cells say "Not loaded", never that nothing was recorded. */
+  failed: boolean;
+  /** The rower whose 2k trend is open, and what it opens to. */
+  openTrend: string | null;
+  onTrend: (id: string) => void;
+  breakdown: (row: RosterRow) => ReactNode;
+  attendanceLoaded: boolean;
+  answersLoaded: boolean;
+}
 
-/** A cell that says something in words ("No erg posts yet", "Senior women") may wrap; figures stay on one line. */
-const WORDS = /\p{L}{3,}\s+\p{L}/u;
+const faint = (text: string) => <span className="cmp-faint">{text}</span>;
 
-/** What each column's cell says for a row. */
-function cellText(row: RosterRow, column: RosterColumn, answersLoaded: boolean): string {
+/** Why a rower who isn't a cox has no figure from their erg: no posts yet, or posts but nothing to show. */
+const unknown = (row: RosterRow) => faint(row.hasErgPosts ? missingText("notRecorded") : missingText("none", "erg posts"));
+
+function cell(r: RosterRow, column: RosterColumn, p: RosterTableProps, keep: (path: string) => string): ReactNode {
   switch (column) {
     case "name":
-      return row.name;
-    case "group":
-      return GROUP_NAMES[row.group];
+      return r.name;
     case "side":
-      return sideText(row.side);
-    case "predicted2k":
-      return row.cox ? missingText("na") : row.predicted2kMs !== null ? durationMsText(row.predicted2kMs) : unknown(row);
-    case "change":
-      return row.cox ? missingText("na") : row.changeSeconds !== null ? changeText(row.changeSeconds) : unknown(row);
-    case "attendance":
-      return partsText(row.attendance.attended, row.attendance.set);
+      return r.side === null ? faint(missingText("na")) : ROWING_SIDE_LABELS[r.side];
+    case "twoK":
+      if (r.isCox) return faint(missingText("na"));
+      if (p.pending) return <span aria-busy="true">…</span>;
+      if (p.failed) return faint(missingText("notLoaded"));
+      if (r.twoKText !== null) {
+        return <>{r.twoKText}{r.twoKRange && <span className="rt-range"> {r.twoKRange}</span>}{r.twoKIsTest && <span className="cmp-tag">Test</span>}</>;
+      }
+      return r.hasErgPosts ? unknown(r) : <Link className="cmp-add-test" to={keep(links.newTestScore(r.id))}>Add a test score</Link>;
+    case "line":
+      return r.isCox ? faint(missingText("na")) : p.pending ? <span aria-busy="true">…</span> : p.failed ? faint(missingText("notLoaded")) : <Sparkline points={r.line} />;
+    case "trend": {
+      if (r.isCox) return faint(missingText("na"));
+      if (p.pending) return <span aria-busy="true">…</span>;
+      if (p.failed) return faint(missingText("notLoaded"));
+      if (r.improved === null) return unknown(r);
+      const text = changeText(r.improved);
+      return (
+        <button type="button" className={`cmp-improved num cmp-tone-${improvedTone(r.improved)}`} aria-expanded={p.openTrend === r.id}
+          aria-controls={`cmp-breakdown-${r.id}`} aria-label={`${r.name}’s 2k trend, ${text}: show where it came from`} onClick={() => p.onTrend(r.id)}>
+          {text}
+        </button>
+      );
+    }
+    case "attended": {
+      if (!p.attendanceLoaded) return faint(missingText("notLoaded"));
+      const percent = attendancePercent(r.attendance);
+      if (percent === null) return faint(attendedText(r.attendance));
+      return <span className={percent < NEEDS.attendanceBelow * 100 ? "cmp-att cmp-att-low" : "cmp-att"}>{attendedText(r.attendance)}</span>;
+    }
     case "ergKm":
-      return row.hasErgPosts ? kmText(row.ergM) : missingText("none", "erg posts");
+      return r.hasErgPosts || r.volumeM > 0 ? kmText(r.volumeM) : faint(missingText("none", "erg posts"));
     case "answered":
-      return !answersLoaded ? missingText("notLoaded") : row.answered === null ? missingText("na") : `${row.answered.answered} of ${row.answered.of}`;
+      return !p.answersLoaded ? faint(missingText("notLoaded")) : r.answered === null ? faint(missingText("na")) : `${r.answered.answered} of ${r.answered.of}`;
   }
 }
 
-/** The Rowers table: a sortable heading is a button; a row's name opens that rower in the panel. */
-export function RosterTable(
-  { rows, sort, onSort, selectedId, answersLoaded = true }: { rows: readonly RosterRow[]; sort: RosterSortState; onSort: (column: RosterColumn) => void; selectedId: string | null; answersLoaded?: boolean },
-) {
+/** The Rowers table (decision 130): a tick to compare or crew with, a heading that sorts and stays in view, and a row
+ *  that opens its rower in the panel. Clicking a 2k trend opens where it came from. */
+export function RosterTable(props: RosterTableProps) {
+  const { rows, columns, sort, onSort, selectedId, ticked, onTick, periodName, openTrend, breakdown } = props;
   const navigate = useNavigate();
   const keep = useFilterPath();
   return (
-    <div className="cmp-card cmp-table-scroll">
+    <div className="cmp-card cmp-table-scroll rt-scroll">
       <table className="cmp-table rt-table">
         <thead>
           <tr>
-            {ROSTER_COLUMNS.map((c) => {
+            <th scope="col" className="cmp-tick-cell"><span className="coach-visually-hidden">Compare</span></th>
+            {columns.map((c) => {
               const on = sort.by === c;
+              const [title, when] = headingOf(c, periodName).split(" · ");
+              const heading = (
+                <>
+                  {title}<span aria-hidden="true">{on ? (sort.dir === "asc" ? " ↑" : " ↓") : ""}</span>
+                  {when && <><span className="coach-visually-hidden"> · </span><span className="rt-when">{when}</span></>}
+                </>
+              );
               return (
-                <th key={c} scope="col" className={c === "name" ? `cmp-th cmp-th-name rt-col-${c}` : `cmp-th rt-col-${c}`}
+                <th key={c} scope="col" className={c === "name" ? "cmp-th cmp-th-name rt-col-name" : `cmp-th rt-col-${c}`}
                   aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
-                  <button type="button" className="cmp-sort" onClick={() => onSort(c)}>
-                    {ROSTER_HEADINGS[c]}
-                    <span aria-hidden="true">{on ? (sort.dir === "asc" ? " ↑" : " ↓") : ""}</span>
-                  </button>
+                  {sorts(c) ? <button type="button" className="cmp-sort" onClick={() => onSort(c)}>{heading}</button> : <span className="rt-heading">{heading}</span>}
                 </th>
               );
             })}
@@ -68,18 +117,28 @@ export function RosterTable(
         <tbody>
           {rows.map((r) => {
             const selected = r.id === selectedId;
+            const on = ticked.has(r.id);
+            const tag = GROUP_TAGS[r.group];
             return (
-              <tr key={r.id} className={selected ? "cmp-row rt-row rt-row-selected" : "cmp-row rt-row"} aria-current={selected ? "true" : undefined}
-                onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) navigate(keep(links.rower(r.id))); }}>
-                <th scope="row" className="cmp-name-cell rt-col-name">
-                  <Link className="cmp-name" to={keep(links.rower(r.id))} title={r.name}>{r.name}</Link>
-                  {r.cox && <span className="cmp-tag">Cox</span>}
-                </th>
-                {ROSTER_COLUMNS.slice(1).map((c) => {
-                  const text = cellText(r, c, answersLoaded);
-                  return <td key={c} title={text} className={WORDS.test(text) ? `cmp-td num rt-words rt-col-${c}` : `cmp-td num rt-col-${c}`}>{text}</td>;
-                })}
-              </tr>
+              <Fragment key={r.id}>
+                <tr className={`cmp-row rt-row${selected ? " rt-row-selected" : ""}${on ? " cmp-row-ticked" : ""}`} aria-current={selected ? "true" : undefined}
+                  onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button, input, label")) navigate(keep(links.rower(r.id))); }}>
+                  <td className="cmp-tick-cell">
+                    <label className="cmp-tick-label">
+                      <input type="checkbox" className="cmp-tick" checked={on} onChange={() => onTick(r.id)} aria-label={`Compare ${r.name}`} />
+                    </label>
+                  </td>
+                  <th scope="row" className="cmp-name-cell rt-col-name">
+                    <Link className="cmp-name" to={keep(links.rower(r.id))} title={r.name}>{r.name}</Link>
+                    {tag && <abbr className="rt-group" title={GROUP_NAMES[r.group]}>{tag}</abbr>}
+                    {r.isCox && <span className="cmp-tag rt-cox">Cox</span>}
+                  </th>
+                  {columns.filter((c) => c !== "name").map((c) => <td key={c} className={`cmp-td num rt-col-${c}`}>{cell(r, c, props, keep)}</td>)}
+                </tr>
+                {openTrend === r.id && r.improved !== null && !props.pending && (
+                  <tr className="cmp-breakdown-row"><td colSpan={columns.length + 1}>{breakdown(r)}</td></tr>
+                )}
+              </Fragment>
             );
           })}
         </tbody>

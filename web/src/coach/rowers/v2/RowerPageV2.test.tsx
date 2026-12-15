@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { makeRower } from "../makeRower";
 import { ASOF, ann, ben, prediction, predictions, rosterData } from "../rowersFixtures";
@@ -10,18 +10,18 @@ const athleteDetails = vi.fn();
 const rowerPosts = vi.fn();
 const rowerTests = vi.fn();
 const clubTests = vi.fn();
-const termMarks = vi.fn();
 const coachEnteredBests = vi.fn();
 vi.mock("../rowersService", () => ({
   athleteDetails: (...a: unknown[]) => athleteDetails(...a),
   rowerPosts: (...a: unknown[]) => rowerPosts(...a),
   rowerTests: (...a: unknown[]) => rowerTests(...a),
   clubTests: (...a: unknown[]) => clubTests(...a),
-  termMarks: (...a: unknown[]) => termMarks(...a),
   coachEnteredBests: (...a: unknown[]) => coachEnteredBests(...a),
   coachDeleteDeclaredBest: async () => undefined,
 }));
 const typed = vi.fn();
+const notes = vi.hoisted(() => ({ loadNotesAbout: vi.fn(), addRowerNote: vi.fn(), updateRowerNote: vi.fn(), deleteRowerNote: vi.fn() }));
+vi.mock("../../session/sessionService", () => notes);
 vi.mock("../enteredTests", async (actual) => ({ ...(await actual<object>()), enteredTests: (...a: unknown[]) => typed(...a) }));
 vi.mock("../../workouts/useSessionList", () => ({
   useSessionList: () => ({ data: { today: "2026-10-07", ergs: [], gyms: [], rowers: [], squads: [] }, error: null, retry: () => {} }),
@@ -34,27 +34,28 @@ function Where() {
   return <p data-testid="where">{l.pathname}</p>;
 }
 
-function open(path: string, p = high()) {
+const team = { ready: true, myId: "u-me", canManage: false, people: new Map([["u-me", "Me Coach"], ["u-sam", "Sam Hart"]]) };
+
+function show(path: string, element: JSX.Element) {
+  const router = createMemoryRouter([{ path: "/rowers/*", element: <><Where />{element}</> }, { path: "*", element: <Where /> }], { initialEntries: [path] });
+  return render(<RouterProvider router={router} />);
+}
+
+function open(path: string, p = high(), who = team) {
   const data = rosterData();
   const card = makeRower(data, predictions({ [ann]: p, [ben]: null }), ann, ASOF, "monday");
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Where />
-      <Routes>
-        <Route path="/rowers/*" element={<RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  return show(path, <RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" team={who} attended={{ period: "4 wks", count: { attended: 3, set: 4 } as never }} />);
 }
 
 beforeEach(() => {
+  for (const f of Object.values(notes)) f.mockReset().mockResolvedValue(undefined);
+  notes.loadNotesAbout.mockResolvedValue([]);
   athleteDetails.mockReset().mockResolvedValue({ [ann]: { birthDate: new Date(2004, 5, 1), weightKg: 74 } });
   rowerPosts.mockReset().mockResolvedValue([{ sessionId: "p1", photoUrl: null }]);
   rowerTests.mockReset().mockResolvedValue([]);
   typed.mockReset().mockResolvedValue([]);
   clubTests.mockReset().mockResolvedValue([]);
   coachEnteredBests.mockReset().mockResolvedValue([]);
-  termMarks.mockReset().mockResolvedValue({ marks: ["present", "late", "absent", "present"], span: "this term" });
 });
 afterEach(() => {
   cleanup();
@@ -113,7 +114,7 @@ describe("RowerPageV2", () => {
 
   test("overviewShowsTheAttendanceAndWhatThePredictionIsMadeFrom", async () => {
     open("/rowers/ann");
-    expect(await screen.findByText("75% · 3 of 4")).toBeInTheDocument();
+    expect(await screen.findByText("3 of 4 · 75%")).toBeInTheDocument();
     expect(screen.getByText("From 2 pieces, 29 Sep–6 Oct · High confidence")).toBeInTheDocument();
     expect(screen.queryByText("Weekly volume · 8 weeks")).toBeNull();
   });
@@ -138,11 +139,7 @@ describe("RowerPageV2", () => {
     data.sessions = [];
     data.declaredBests = [{ id: "d1", user_id: ann, distance_m: 2000, time_ms: 425_000, set_on: "2026-10-01" }];
     const card = makeRower(data, predictions({ [ann]: high(), [ben]: null }), ann, ASOF, "monday");
-    render(
-      <MemoryRouter initialEntries={["/rowers/ann"]}>
-        <Routes><Route path="/rowers/*" element={<RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" />} /></Routes>
-      </MemoryRouter>,
-    );
+    show("/rowers/ann", <RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" team={team} attended={null} />);
     fireEvent.click(await screen.findByRole("button", { name: /From 1 piece, 1 Oct/ }));
     const list = screen.getByRole("list", { name: "Pieces behind the prediction" });
     expect(within(list).getByRole("link")).toHaveAttribute("href", "/rowers/ann/tests");
@@ -151,6 +148,58 @@ describe("RowerPageV2", () => {
   test("notesLinksToTheirLineInSessionsAndResults", async () => {
     open("/rowers/ann/notes");
     expect(await screen.findByRole("link", { name: "Open in Sessions & results" })).toHaveAttribute("href", "/workouts?rower=ann");
+  });
+
+  const note = (id: string, authorId: string, text: string, createdAt: Date, practiceId: string | null = null) =>
+    ({ id, rowerId: ann, authorId, text, createdAt, source: { practiceId, workoutId: null } });
+
+  test("notesShowNewestFirstWithWhoWroteThemAndOnlyYourOwnCanBeChanged", async () => {
+    notes.loadNotesAbout.mockResolvedValue([
+      note("n2", "u-me", "Rushing the slide", new Date(2026, 9, 6, 9)), note("n1", "u-sam", "Good catch", new Date(2026, 9, 1, 9), "pr-1"),
+    ]);
+    open("/rowers/ann/notes");
+    expect(await screen.findByText("Rushing the slide")).toBeInTheDocument();
+    const items = [...document.querySelectorAll(".ss-note-item")].map((li) => li.textContent);
+    expect(items[0]).toMatch(/^You · Tue 6 Oct.*Rushing the slideEditDelete$/);
+    expect(items[1]).toMatch(/^Sam Hart · Thu 1 Oct.*From a sessionGood catch$/);
+    expect(screen.getByRole("link", { name: "From a session" }).getAttribute("href")).toContain("/session/pr-1");
+  });
+
+  test("aNoteIsSavedAndTheListReadAgain", async () => {
+    open("/rowers/ann/notes");
+    const box = await screen.findByLabelText("Add a note");
+    expect(screen.getByRole("button", { name: "Save note" })).toBeDisabled();
+    fireEvent.change(box, { target: { value: "Sit taller" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+    await waitFor(() => expect(box).toHaveValue(""));
+    expect(notes.addRowerNote).toHaveBeenCalledWith(expect.anything(), ann, "Sit taller", { practiceId: null, workoutId: null });
+    expect(notes.loadNotesAbout).toHaveBeenCalledTimes(2);
+  });
+
+  test("aNoteThatWontSaveKeepsItsWords", async () => {
+    notes.addRowerNote.mockRejectedValue(new Error("offline"));
+    open("/rowers/ann/notes");
+    const box = await screen.findByLabelText("Add a note");
+    fireEvent.change(box, { target: { value: "Sit taller" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+    expect(await screen.findByText("Couldn’t save the note. offline")).toBeInTheDocument();
+    expect(box).toHaveValue("Sit taller");
+  });
+
+  test("aCoachSeesNoNotesAboutThemself", async () => {
+    notes.loadNotesAbout.mockResolvedValue([note("n1", "u-sam", "Good catch", new Date(2026, 9, 1, 9))]);
+    open("/rowers/ann/notes", high(), { ...team, myId: ann });
+    expect(await screen.findByText("Only other coaches can read notes about you.")).toBeInTheDocument();
+    expect(await screen.findByText("No scores yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Good catch")).toBeNull();
+    expect(screen.queryByLabelText("Add a note")).toBeNull();
+  });
+
+  test("notesThatWontLoadSaySoAndTryAgain", async () => {
+    notes.loadNotesAbout.mockRejectedValueOnce(new Error("offline")).mockResolvedValue([note("n1", "u-sam", "Good catch", new Date(2026, 9, 1, 9))]);
+    open("/rowers/ann/notes");
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Good catch")).toBeInTheDocument();
   });
 
   test("aSlowerTypedTimeIsTheirLatestTestWithoutThePBMark", async () => {

@@ -20,7 +20,7 @@ function rowsOf({ rowers, attendance, ergMetres, trend }: SquadTotals, status: P
     },
     { name: "Erg km", to: "/rowers", value: ergMetres === null ? missing(status) : kmText(ergMetres), detail: everyone },
     {
-      name: "2k trend", to: "/compare", value: trend === null ? missing(status) : trend.counted === 0 ? "—" : `${trend.faster} of ${trend.counted} faster`,
+      name: "2k trend", to: "/rowers", value: trend === null ? missing(status) : trend.counted === 0 ? "—" : `${trend.faster} of ${trend.counted} faster`,
       detail: trend === null ? (status === "loading" ? "Working out predictions…" : "Couldn’t be worked out") : `Covers ${trend.counted} of ${everyone}`,
     },
   ];

@@ -3,11 +3,9 @@ import { makeSessionInput } from "../../paceEngine";
 import type { Prediction } from "../../paceEngine/prediction";
 import type { AttendanceMark } from "../rules/calendarTypes";
 import { at, practice } from "../rules/testFixtures";
-import { NEEDS } from "../tokens";
 import { attendanceOver } from "../rules/coachingRules";
 import {
-  QUADRANT_NAMES, attendanceIn, changeText, improved, improvedBreakdown, improvedCell, improvedTone, lastSetWorkout,
-  lastWeeks, quadrant, volumeIn, type Period,
+  attendanceIn, changeText, improved, improvedBreakdown, improvedTone, lastWeeks, volumeIn, type Period,
 } from "./compareRules";
 
 /** A prediction whose 2k split is `split` s/500m. */
@@ -42,11 +40,9 @@ describe("2k trend", () => {
     expect(improved(pred(105.0), pred(105.25))).toBe(0.3);
   });
 
-  it("quadrantAndShownCellAgreeAtMinusPointThree", () => {
-    expect(quadrant(0.9, -0.25)).toBe("comingFaster");
-    expect(changeText(-0.25)).toBe("\u22120.3 s");
-    expect(quadrant(0.9, -0.24)).toBe("comingNotFaster");
-    expect(changeText(-0.24)).toBe("\u22120.2 s");
+  it("theColourAndTheShownCellAgreeAtMinusPointThree", () => {
+    expect([improvedTone(-0.25), changeText(-0.25)]).toEqual(["faster", "\u22120.3 s"]);
+    expect([improvedTone(-0.24), changeText(-0.24)]).toEqual(["notFaster", "\u22120.2 s"]);
   });
 
   it("aPredictionForAnotherDistanceIsNotAnImproved", () => {
@@ -59,37 +55,6 @@ describe("2k trend", () => {
     expect(improvedTone(-0.2)).toBe("notFaster");
     expect(improvedTone(0.4)).toBe("notFaster");
     expect(changeText(0.4)).toBe("+0.4 s");
-  });
-
-  it("coxRowsSayCox", () => {
-    expect(improvedCell({ isCox: true, hasErgPosts: false, improved: null })).toBe("Cox");
-    expect(improvedCell({ isCox: true, hasErgPosts: true, improved: -1 })).toBe("Cox");
-  });
-
-  it("noErgPostsNeverBlank", () => {
-    expect(improvedCell({ isCox: false, hasErgPosts: false, improved: null })).toBe("No erg posts");
-    expect(improvedCell({ isCox: false, hasErgPosts: true, improved: null })).toBe("—");
-    expect(improvedCell({ isCox: false, hasErgPosts: true, improved: -0.8 })).toBe("−0.8 s");
-  });
-});
-
-describe("quadrants", () => {
-  it("quadrantNames", () => {
-    expect(quadrant(0.9, -0.5)).toBe("comingFaster");
-    expect(quadrant(0.4, -0.5)).toBe("fasterMissing");
-    expect(quadrant(0.9, 0.2)).toBe("comingNotFaster");
-    expect(quadrant(0.4, 0.2)).toBe("push");
-    expect(QUADRANT_NAMES).toEqual({
-      comingFaster: "Attending, 2k coming down",
-      fasterMissing: "2k coming down, attendance low",
-      comingNotFaster: "Attending, 2k not coming down",
-      push: "Attendance low, 2k not coming down",
-    });
-  });
-
-  it("quadrantSplitsAtTheSameLinesAsNeedsYou", () => {
-    expect(quadrant(NEEDS.attendanceBelow, NEEDS.fasterBy)).toBe("comingFaster");
-    expect(quadrant(NEEDS.attendanceBelow - 0.01, NEEDS.fasterBy + 0.1)).toBe("push");
   });
 });
 
@@ -140,7 +105,7 @@ describe("breakdown", () => {
   });
 });
 
-describe("attendance, volume, last set erg session", () => {
+describe("attendance and volume", () => {
   const mark = (practiceId: string, userId: string, m: AttendanceMark["mark"]): AttendanceMark =>
     ({ practiceId, userId, mark: m, setBy: null, setAt: at(2026, 12, 14) });
 
@@ -192,13 +157,6 @@ describe("attendance, volume, last set erg session", () => {
     ];
     expect(volumeIn(period, totals, "a")).toBe(10000);
     expect(volumeIn(period, totals, "nobody")).toBe(0);
-  });
-
-  it("lastSetWorkoutIsTheLatestInThePeriod", () => {
-    const r = (id: string, workoutDate: string) => ({ workoutId: id, title: id, workoutDate, averageSplitMs: 110_000, targetSplitMs: 112_000 });
-    expect(lastSetWorkout(period, [r("a", "2026-11-20"), r("c", "2026-12-20"), r("b", "2026-12-10")])?.workoutId).toBe("b");
-    expect(lastSetWorkout(period, [r("c", "2026-12-20")])).toBeNull();
-    expect(lastSetWorkout(period, [])).toBeNull();
   });
 
   it("lastWeeksIsTwentyEightLocalDaysIncludingToday", () => {

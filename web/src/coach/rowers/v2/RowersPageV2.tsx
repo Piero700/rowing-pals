@@ -1,20 +1,25 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../../lib/supabase";
 import { loadNextWeek, loadWeekStart } from "../../calendar/calendarService";
 import { links } from "../../calendar/calendarLinks";
-import { compareRows, predictionOn, weeksPeriod } from "../../compare/compareModel";
+import type { NextWeekData } from "../../calendar/calendarTypes";
+import { compareRows, freeSlot, lineDays, overTime, predictionDays, weeklyDays } from "../../compare/compareModel";
+import type { Period } from "../../compare/compareRules";
 import { loadCompare, type CompareData } from "../../compare/compareService";
+import { OverTimeChart } from "../../compare/OverTimeChart";
 import { answersOf } from "../../needs/needsYouRules";
-import { isShowable } from "../../predictions/predictionHistory";
+import type { SquadPredictions } from "../../predictions/computePredictions";
+import { isoDay } from "../../predictions/predictionHistory";
 import { type PredictionRunner, usePredictions } from "../../predictions/usePredictions";
 import type { WeekStart } from "../../rules/calendarRules";
-import type { NextWeekData } from "../../calendar/calendarTypes";
 import { startOfDay } from "../../rules/dates";
 import { Breadcrumb } from "../../shared/Breadcrumb";
-import { CoachFilterBar } from "../../shared/CoachFilterBar";
+import { CoachFilterBar, FilterChip } from "../../shared/CoachFilterBar";
 import { filterRowers, resolveFilter, squadsInView } from "../../shared/coachFilter";
+import { downloadText } from "../../shared/downloadText";
+import { LoadError } from "../../shared/LoadError";
 import { useCoachFilter, useFilterPath } from "../../shared/useCoachFilter";
 import { useCoachingTeam } from "../../shared/useCoachingTeam";
 import { ListPanel } from "../../shell/ListPanel";
@@ -22,21 +27,33 @@ import { AddTestScoreDialog } from "../AddTestScoreDialog";
 import { makeRower } from "../makeRower";
 import { PBHistoryPage } from "../PBHistoryPage";
 import { PostPage } from "../PostPage";
-import { RowerPageV2 } from "./RowerPageV2";
-import { firstDirection, sortRoster, type RosterColumn, type RosterRow } from "./rosterTable";
+import { ColumnsMenu } from "./ColumnsMenu";
+import { ComparePanel } from "./ComparePanel";
+import { readHidden, saveHidden } from "./rosterColumns";
+import { ROSTER_COLUMNS, categoryOptions, firstDirection, inCategory, rosterCsv, sortRoster, type RosterColumn, type RosterRow } from "./rosterTable";
 import { RosterTable, type RosterSortState } from "./RosterTableView";
-import { LoadError } from "../../shared/LoadError";
+import { RosterToolbar } from "./RosterToolbar";
+import { RowerPageV2 } from "./RowerPageV2";
+import { TrendBreakdown } from "./TrendBreakdown";
+import { useRosterPeriod } from "./useRosterPeriod";
 
 interface Loaded {
+  /** The period it was read for. */
+  key: string;
+  period: Period;
+  /** How headings name it: "4 wks". */
+  name: string;
   compare: CompareData;
   startsOn: WeekStart;
   nextWeek: NextWeekData | null;
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
+const NO_PREDICTIONS: SquadPredictions = new Map();
 
-/** The coach's Rowers (decision 125): every rowing member as a sortable table, and the chosen rower's
- * page in the panel beside it (or over it on a narrow window). The columns are Compare's four-week figures. */
+/** The coach's Rowers (decision 130, with Compare in it): every rowing member as a sortable table over a chosen period, a
+ * chart of predicted 2k for the rowers ticked, and the chosen rower's page in the panel beside it (or over it on a
+ * narrow window). */
 export function RowersPageV2(
   { clubId, client, now, runner }: { clubId: string; clubName?: string | null; client?: SupabaseClient; now?: Date; runner?: PredictionRunner },
 ) {
@@ -44,11 +61,11 @@ export function RowersPageV2(
   const keep = useFilterPath();
   // /rowers/<id>, /rowers/<id>/pb/<test> or /rowers/<id>/post/<session>
   const [openId, subPage, subId] = ((useParams()["*"] ?? "").split("/").map((part) => decodeURIComponent(part)) as (string | undefined)[]);
+  const [params, setParams] = useSearchParams();
+  const withId = params.get("with");
   const [asOf, setAsOf] = useState(() => now ?? new Date());
-  const asOfRef = useRef(asOf);
-  asOfRef.current = asOf;
-  const period = useMemo(() => weeksPeriod(startOfDay(asOf)), [asOf]);
-  const days = useMemo(() => [period.from, period.to], [period]);
+  const today = startOfDay(asOf);
+  const period = useRosterPeriod(clubId, client, today);
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,21 +73,33 @@ export function RowersPageV2(
   const team = useCoachingTeam(clubId, client);
   const [coachFilter, setCoachFilter] = useCoachFilter();
   const [sort, setSort] = useState<RosterSortState>({ by: "name", dir: "asc" });
+  const [hidden, setHidden] = useState(readHidden);
+  const [openTrend, setOpenTrend] = useState<string | null>(null);
+  // Each ticked rower and their line's colour, which stays theirs as others come and go.
+  const [ticked, setTicked] = useState<ReadonlyMap<string, number>>(new Map());
 
   useEffect(() => {
-    let current = true;
-    setLoaded(null);
+    if (withId) setTicked((t) => (t.has(withId) ? t : new Map(t).set(withId, freeSlot(t.values()))));
+  }, [withId]);
+
+  const read = (p: Period) => loadCompare(client ?? getSupabase(), clubId, p, asOf, predictionDays(p, today)[0]);
+
+  // Only the latest read applies. What was loaded before stays until it arrives, for the rower's page in the panel.
+  useEffect(() => {
+    const p = period.period;
     setError(null);
+    if (p === null) return;
+    let current = true;
     (async () => {
       try {
         const supabase = client ?? getSupabase();
         const startsOn = await loadWeekStart(supabase, clubId);
         const [compare, nextWeek] = await Promise.all([
-          loadCompare(supabase, clubId, period, asOf),
-          // Who has answered is extra: if it can't be read, the column says it wasn't asked.
+          read(p),
+          // Who has answered is extra: if it can't be read, the column says so.
           loadNextWeek(supabase, clubId, startsOn, asOf).catch(() => null),
         ]);
-        if (current) setLoaded({ compare, startsOn, nextWeek });
+        if (current) setLoaded({ key: period.key, period: p, name: period.name, compare, startsOn, nextWeek });
       } catch (e) {
         if (current) setError(message(e));
       }
@@ -78,39 +107,38 @@ export function RowersPageV2(
     return () => {
       current = false;
     };
-  }, [client, clubId, asOf, period, tries]);
+  }, [client, clubId, asOf, period.key, tries]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A saved test score: the roster is read again, which works the predictions out again with it.
+  const loadedRef = useRef(loaded);
+  loadedRef.current = loaded;
   async function refreshAfterScore() {
+    const before = loadedRef.current;
+    if (!before) return;
     try {
-      const compare = await loadCompare(client ?? getSupabase(), clubId, period, asOfRef.current);
-      setLoaded((prev) => (prev ? { ...prev, compare } : prev));
+      const compare = await read(before.period);
+      // A period picked meanwhile has its own read.
+      setLoaded((now) => (now && now.key === before.key ? { ...now, compare } : now));
     } catch {
       setTries((n) => n + 1);
     }
   }
 
-  const data = loaded?.compare.data ?? null;
-  const { predictions, error: predictionError, settledFor } = usePredictions(data, days, runner);
-  const holding = loaded !== null && settledFor !== loaded.compare.data;
+  const days = useMemo(() => (loaded ? predictionDays(loaded.period, startOfDay(asOf)) : []), [loaded, asOf]);
+  const { predictions: worked, error: predictionError, settledFor } = usePredictions(loaded?.compare.data ?? null, days, runner);
+  const settled = loaded !== null && settledFor === loaded.compare.data;
+  const predictions = settled && predictionError === null ? worked : NO_PREDICTIONS;
+  // The rower's page keeps what it last had while a new period is read, so a note being typed there is never lost.
+  const shownRef = useRef<{ loaded: Loaded; predictions: SquadPredictions } | null>(null);
+  if (settled) shownRef.current = { loaded, predictions };
+  const shown = shownRef.current;
 
-  const allRows = useMemo<(RosterRow & { squadIds: string[] })[]>(() => {
-    if (!loaded || holding) return [];
-    const { compare, nextWeek } = loaded;
-    const sides = new Map(compare.members.map((m) => [m.id, m.side]));
-    const answers = nextWeek ? answersOf(nextWeek) : null;
-    return compareRows({ ...compare, predictions, settled: true, period, now: asOf }).map((r) => {
-      const end = predictionOn(predictions, r.id, period.to);
-      const total = end !== null && isShowable(end) && typeof end.predictedTotalTimeSeconds === "number" ? end.predictedTotalTimeSeconds : null;
-      return {
-        id: r.id, name: r.name, group: r.group, side: sides.get(r.id) ?? null, cox: r.isCox, squadIds: r.squadIds,
-        predicted2kMs: r.isCox || !r.hasErgPosts || total === null ? null : Math.round(total * 1000),
-        changeSeconds: r.isCox ? null : r.improved,
-        attendance: r.attendance, ergM: r.volumeM, hasErgPosts: r.hasErgPosts,
-        answered: answers?.get(r.id) ?? null,
-      };
-    });
-  }, [loaded, holding, predictions, period, asOf]);
+  const fresh = loaded !== null && loaded.key === period.key ? loaded : null;
+  const allRows = useMemo<RosterRow[]>(() => {
+    if (!loaded) return [];
+    const answers = loaded.nextWeek ? answersOf(loaded.nextWeek) : null;
+    return compareRows({ ...loaded.compare, predictions, period: loaded.period, now: asOf }).map((r) => ({ ...r, answered: answers?.get(r.id) ?? null }));
+  }, [loaded, predictions, asOf]);
 
   const squads = loaded?.compare.data.squads ?? [];
   // A coach or squad that's gone from the address drops back to everyone.
@@ -119,39 +147,96 @@ export function RowersPageV2(
     [coachFilter, team.coaches, squads, team.ready, team.myId],
   );
   const view = useMemo(() => squadsInView(effective, team.squadCoaches, team.myId), [effective, team.squadCoaches, team.myId]);
-  const rows = useMemo(() => sortRoster(filterRowers(allRows, view), sort.by, sort.dir), [allRows, view, sort]);
+  const categories = useMemo(() => categoryOptions(allRows), [allRows]);
+  const category = categories.find((c) => c.id === params.get("group"))?.id ?? "all";
+  const rows = useMemo(() => sortRoster(inCategory(filterRowers(allRows, view), category), sort.by, sort.dir), [allRows, view, category, sort]);
 
+  const columns = ROSTER_COLUMNS.filter((c) => !hidden.has(c));
   const onSort = (column: RosterColumn) =>
     setSort((s) => (s.by === column ? { by: column, dir: s.dir === "asc" ? "desc" : "asc" } : { by: column, dir: firstDirection(column) }));
+  const pickCategory = (id: string) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    if (id === "all") next.delete("group");
+    else next.set("group", id);
+    return next;
+  });
+  const onTick = (id: string) => setTicked((t) => {
+    const next = new Map(t);
+    if (!next.delete(id)) next.set(id, freeSlot(t.values()));
+    return next;
+  });
+
+  // The chart: the ticked rowers, or with nobody ticked the open rower, or the first in the table with a line to draw.
+  const tickedRows = allRows.filter((r) => ticked.has(r.id));
+  const chartDays = useMemo(() => (fresh ? weeklyDays(fresh.period.from, fresh.period.to) : []), [fresh]);
+  const lines = useMemo(() => {
+    if (!fresh) return [];
+    const line = (r: RosterRow, slot: number) => overTime(r, slot, predictions, chartDays, fresh.compare.data.twoKs);
+    if (tickedRows.length > 0) return tickedRows.map((r) => line(r, ticked.get(r.id) ?? 0));
+    const one = rows.find((r) => r.id === openId) ?? rows.find((r) => line(r, 0).points.length > 1);
+    return one ? [line(one, 0)] : [];
+  }, [fresh, predictions, chartDays, rows, ticked, openId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Compare this rower: once the chart is drawn, it is brought into view.
+  const scrolledFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!withId) scrolledFor.current = null;
+    if (!withId || !fresh || !settled || scrolledFor.current === withId) return;
+    scrolledFor.current = withId;
+    const chart = document.getElementById("rowers-chart");
+    chart?.scrollIntoView?.({ block: "nearest" });
+    chart?.focus({ preventScroll: true });
+  }, [withId, fresh, settled]);
+
+  const exportCsv = () =>
+    downloadText(`rowers-${isoDay(asOf)}.csv`, rosterCsv(rows, columns, period.name, lineDays(asOf)), "text/csv;charset=utf-8");
 
   // The open rower's name, for the header's breadcrumb.
-  const openName = openId && loaded && !holding ? loaded.compare.data.profiles.find((p) => p.id === openId)?.display_name ?? null : null;
+  const openName = openId && shown ? shown.loaded.compare.data.profiles.find((p) => p.id === openId)?.display_name ?? null : null;
   const list = (
     <div className="rr-list">
       <div className="cal-head">
         <h1>Rowers</h1>
         <Breadcrumb context={openName} />
         <Link className="cal-head-button" to={links.attendance}>Attendance</Link>
-        <Link className="cal-head-button" to="/compare">Compare</Link>
         <Link className="cal-head-button" to="/club#squads">Squads</Link>
       </div>
+      <RosterToolbar period={period} today={today} actions={(
+        <>
+          <ColumnsMenu hidden={hidden} onChange={(next) => { setHidden(next); saveHidden(next); }} />
+          <button type="button" className="cal-head-button" disabled={!fresh || !settled || predictionError !== null || fresh.compare.readsError !== null || rows.length === 0} onClick={exportCsv}>Export CSV</button>
+        </>
+      )}>
+        <CoachFilterBar
+          filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={squads.map((x) => ({ id: x.id, name: x.name }))}
+          squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready && loaded !== null} error={team.error} onRetry={team.reload}
+        />
+        <FilterChip label="Category" value={category} options={categories} onPick={pickCategory} />
+      </RosterToolbar>
       {error !== null && (
         <LoadError what="your rowers" detail={error} onRetry={() => { setAsOf(now ?? new Date()); setTries(tries + 1); }} />
       )}
-      {!loaded && error === null && <p className="cal-note" aria-busy="true">Loading…</p>}
-      {holding && <p className="cal-note" aria-busy="true">Working out predictions…</p>}
-      {loaded && !holding && (
+      {((period.period !== null && !fresh && error === null) || period.termsLoading) && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {fresh && (
         <>
-          <CoachFilterBar
-            filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={squads.map((x) => ({ id: x.id, name: x.name }))}
-            squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
-        error={team.error} onRetry={team.reload}
-          />
+          {fresh.compare.readsError && <p className="cal-error" role="alert">{`Attendance couldn’t be loaded. ${fresh.compare.readsError}`}</p>}
           {predictionError && <p className="cal-error" role="alert">{`Predictions couldn’t be worked out. ${predictionError}`}</p>}
+          {!settled && <p className="cal-note" aria-busy="true">Working out predictions…</p>}
           {rows.length === 0 ? (
-            <p className="cal-note">{view === null ? "Nobody who rows is in your club yet." : "Nobody is in these squads yet."}</p>
+            <p className="cal-note">{allRows.length === 0 ? "Nobody who rows is in your club yet." : "Nobody matches these filters."}</p>
           ) : (
-            <RosterTable rows={rows} sort={sort} onSort={onSort} selectedId={openId || null} answersLoaded={loaded.nextWeek !== null} />
+            <RosterTable
+              rows={rows} columns={columns} sort={sort} onSort={onSort} selectedId={openId || null} ticked={new Set(ticked.keys())} onTick={onTick}
+              periodName={period.name} pending={!settled} failed={predictionError !== null} openTrend={openTrend} onTrend={(id) => setOpenTrend(openTrend === id ? null : id)}
+              breakdown={(r) => <TrendBreakdown row={r} period={fresh.period} predictions={predictions} data={fresh.compare.data} />}
+              attendanceLoaded={fresh.compare.readsError === null} answersLoaded={fresh.nextWeek !== null}
+            />
+          )}
+          {allRows.length > 0 && (
+            <div className="rt-chart-row">
+              {predictionError === null && <OverTimeChart lines={lines} days={chartDays} pending={!settled} />}
+              <ComparePanel ticked={tickedRows} onClear={() => setTicked(new Map())} />
+            </div>
           )}
           <p className="cal-note rc-centre">Predictions and flags are worked out from rowers’ erg posts.</p>
         </>
@@ -160,9 +245,11 @@ export function RowersPageV2(
   );
 
   let panel = null;
-  if (openId && loaded && !holding) {
-    const selected = loaded.compare.data.profiles.some((p) => p.id === openId)
-      ? makeRower(loaded.compare.data, predictions, openId, asOf, loaded.startsOn)
+  if (openId && shown) {
+    const { compare, startsOn } = shown.loaded;
+    const openRow = allRows.find((r) => r.id === openId);
+    const selected = compare.data.profiles.some((p) => p.id === openId)
+      ? makeRower(compare.data, shown.predictions, openId, asOf, startsOn)
       : null;
     panel = selected ? (
       subPage === "pb" && subId ? (
@@ -172,8 +259,9 @@ export function RowersPageV2(
       ) : (
         <>
           <RowerPageV2
-            key={selected.id} rower={selected} data={loaded.compare.data} startsOn={loaded.startsOn} asOf={asOf} clubId={clubId} client={client}
-            onScoresChanged={refreshAfterScore} runner={runner}
+            key={selected.id} rower={selected} data={compare.data} startsOn={startsOn} asOf={asOf} clubId={clubId} client={client}
+            onScoresChanged={refreshAfterScore} team={team}
+            attended={openRow && loaded?.compare.readsError === null ? { period: loaded.name, count: openRow.attendance } : null}
           />
           {subPage === "test" && subId === "new" && (
             <AddTestScoreDialog

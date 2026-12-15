@@ -20,14 +20,23 @@ beforeEach(() => {
   loadMembers.mockReset().mockResolvedValue([]);
   loadTerms.mockReset().mockResolvedValue([]);
   loadRosterData.mockReset().mockResolvedValue(rosterData());
-  attendanceReads.mockReset().mockResolvedValue({ workouts: [], audiences: new Map(), posted: new Map(), practices: [], marks: [], linked: [] });
+  attendanceReads.mockReset().mockResolvedValue({ practices: [], marks: [] });
 });
 
 describe("compareService", () => {
   it("readsTheRosterFromThePeriodsFirstDayAndAttendanceUpToNow", async () => {
     await loadCompare(client, "c-1", period, now);
     expect(loadRosterData).toHaveBeenCalledWith(client, "c-1", period.from);
-    expect(attendanceReads).toHaveBeenCalledWith(client, "c-1", period.from, now, "2026-10-07", now, true);
+    expect(attendanceReads).toHaveBeenCalledWith(client, "c-1", period.from, now, now);
+  });
+
+  it("theRosterReachesBackToTheEarliestPredictionButAttendanceKeepsToThePeriod", async () => {
+    const earliest = new Date(2026, 7, 12);
+    await loadCompare(client, "c-1", period, now, earliest);
+    expect(loadRosterData).toHaveBeenCalledWith(client, "c-1", earliest);
+    expect(attendanceReads).toHaveBeenCalledWith(client, "c-1", period.from, now, now);
+    await loadCompare(client, "c-1", period, now, new Date(2026, 8, 20));
+    expect(loadRosterData).toHaveBeenLastCalledWith(client, "c-1", period.from);
   });
 
   it("aFailedMembersReadFailsTheLoadSoNoCoxShowsAsARower", async () => {
@@ -36,10 +45,10 @@ describe("compareService", () => {
   });
 
   it("aFailedAttendanceReadIsCarriedNotHidden", async () => {
-    attendanceReads.mockRejectedValue(new Error("coach_workouts: boom"));
+    attendanceReads.mockRejectedValue(new Error("practice_attendance: boom"));
     const result = await loadCompare(client, "c-1", period, now);
-    expect(result.readsError).toBe("coach_workouts: boom");
-    expect(result.reads.workouts).toEqual([]);
+    expect(result.readsError).toBe("practice_attendance: boom");
+    expect(result.reads.marks).toEqual([]);
   });
 
   it("aFailedTermsReadRejectsWithTheDatabasesMessage", async () => {

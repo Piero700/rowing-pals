@@ -3,13 +3,15 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import type { PredictionRunner } from "../../predictions/usePredictions";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { SquadPredictions } from "../../predictions/computePredictions";
+import { downloadText } from "../../shared/downloadText";
 import { ASOF, ann, ben, prediction, rosterData } from "../rowersFixtures";
 import { RowersPageV2 } from "./RowersPageV2";
 
+vi.mock("../../shared/downloadText", () => ({ downloadText: vi.fn() }));
 vi.mock("../../shell/useWide", () => ({ useWide: () => true }));
 vi.mock("../../../lib/supabase", () => ({ getSupabase: () => ({}) }));
 const loadCompare = vi.fn();
-vi.mock("../../compare/compareService", () => ({ loadCompare: (...a: unknown[]) => loadCompare(...a) }));
+vi.mock("../../compare/compareService", () => ({ loadCompare: (...a: unknown[]) => loadCompare(...a), compareTerms: async () => [] }));
 const loadRosterData = vi.fn();
 vi.mock("../../predictions/rosterData", () => ({ loadRosterData: (...a: unknown[]) => loadRosterData(...a) }));
 const loadWeekStart = vi.fn();
@@ -26,7 +28,7 @@ vi.mock("./RowerPageV2", () => ({ RowerPageV2: ({ rower }: { rower: { displayNam
 
 // Ann: predicted 7:01 now, 7:05 four weeks ago (−1.0 s/500m); Ben is the cox.
 const shown = (seconds: number) => ({ ...prediction(seconds), confidenceScore: "High" }) as ReturnType<typeof prediction>;
-const answers: SquadPredictions = new Map([[ann, new Map([["2026-09-10", shown(425)], ["2026-10-07", shown(421)]])]]);
+const answers: SquadPredictions = new Map([[ann, new Map([["2026-09-10", shown(425)], ["2026-09-23", shown(423)], ["2026-10-07", shown(421)]])]]);
 const runner = async () => answers;
 
 function Where() {
@@ -47,11 +49,8 @@ function open(
     ],
     // Five registers in the period; Ann was there for four.
     reads: {
-      workouts: [1, 2, 3, 4, 5].map((n) => ({ id: `w${n}`, workoutDate: `2026-09-1${n}`, title: `Piece ${n}`, pieces: [] })),
-      audiences: new Map([1, 2, 3, 4, 5].map((n) => [`w${n}`, new Set([ann])])),
-      posted: new Map([1, 2, 3, 4].map((n) => [`w${n}`, new Set([ann])])),
       practices: [1, 2, 3, 4, 5].map((n) => ({ id: `r${n}`, cancelled: false, startsAt: new Date(2026, 8, 10 + n, 7) })),
-      marks: [1, 2, 3, 4, 5].map((n) => ({ practiceId: `r${n}`, userId: ann, mark: n === 5 ? "absent" : "present", setBy: null, setAt: new Date(2026, 8, 20) })), linked: [],
+      marks: [1, 2, 3, 4, 5].map((n) => ({ practiceId: `r${n}`, userId: ann, mark: n === 5 ? "absent" : "present", setBy: null, setAt: new Date(2026, 8, 20) })),
     },
   });
   loadRosterData.mockResolvedValue(data);
@@ -70,7 +69,7 @@ function open(
   );
 }
 
-const rowNames = () => screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("link")[0].textContent);
+const rowNames = () => within(screen.getAllByRole("table")[0]).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("link")[0].textContent);
 
 beforeEach(() => {
   for (const fn of Object.values(team)) fn.mockReset();
@@ -89,34 +88,110 @@ afterEach(() => {
 });
 
 describe("RowersPageV2", () => {
-  test("thePageShowsTheEightHeadings", async () => {
+  const settle = () => waitFor(() => expect(screen.queryByText("Working out predictions…")).toBeNull());
+  const cellsOf = (name: string) => within(screen.getByRole("link", { name }).closest("tr") as HTMLElement).getAllByRole("cell").slice(1).map((c) => c.textContent);
+
+  test("everyHeadingThatCoversAPeriodSaysWhich", async () => {
     open();
-    await screen.findByRole("table");
-    const headings = screen.getAllByRole("columnheader").map((h) => h.textContent?.replace(/[↑↓]/g, "").trim());
+    await screen.findByRole("link", { name: "Ann Archer" });
+    const headings = within(screen.getAllByRole("table")[0]).getAllByRole("columnheader").map((h) => h.textContent?.replace(/[↑↓]/g, "").trim());
     expect(headings).toEqual([
-      "Rower", "Category", "Side", "Predicted 2k", "2k trend · 4 wks (s/500m)", "Attendance · 4 wks", "Erg km · 4 wks", "Answered next week",
+      "Compare", "Rower", "Side", "2k now", "2k · 8 wks", "2k trend · 4 wks (s/500m)", "Attended · 4 wks", "Erg km · 4 wks", "Answered · next week",
     ]);
     expect(screen.getByRole("link", { name: "Squads" })).toHaveAttribute("href", "/club#squads");
   });
 
   test("cellsShowTheNumbersAndTheDashesForACox", async () => {
     open();
-    const annRow = (await screen.findByRole("link", { name: "Ann Archer" })).closest("tr") as HTMLElement;
-    const cells = within(annRow).getAllByRole("cell").map((c) => c.textContent);
-    expect(cells).toEqual(["Novice women", "Stroke side", "7:01.0", "−1.0 s", "80% · 4 of 5", "52 km", "1 of 1"]);
-    const benRow = screen.getByRole("link", { name: "Ben Brook" }).closest("tr") as HTMLElement;
-    const benCells = within(benRow).getAllByRole("cell").map((c) => c.textContent);
-    expect(benCells).toEqual(["Senior men", "Cox", "—", "—", "No sessions yet", "No erg posts yet", "—"]);
+    await screen.findByRole("link", { name: "Ann Archer" });
+    await settle();
+    const ann1 = cellsOf("Ann Archer");
+    expect(ann1[0]).toBe("Stroke side");
+    expect(ann1[1]).toMatch(/^7:01 ±\d+s$/);
+    expect(ann1.slice(2)).toEqual(["From 7:03 to 7:01", "−1.0 s", "4 of 5 · 80%", "52 km", "1 of 1"]);
+    expect(cellsOf("Ben Brook")).toEqual(["Cox", "—", "—", "—", "No sessions yet", "5 km", "—"]);
+    expect(screen.getByTitle("Novice women")).toHaveTextContent("NW");
   });
 
-  test("wordsInACellMayWrapButFiguresStayOnOneLine", async () => {
+  test("theTableShowsStraightAwayWhilePredictionsAreWorkedOut", async () => {
+    open("/rowers", { runnerOverride: () => new Promise(() => {}) });
+    await screen.findByRole("link", { name: "Ann Archer" });
+    expect(cellsOf("Ann Archer").slice(1, 4)).toEqual(["…", "…", "…"]);
+    expect(cellsOf("Ann Archer")[4]).toBe("4 of 5 · 80%");
+    expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled();
+  });
+
+  test("predictionsThatFailSayNotLoadedNeverThatNothingWasRecorded", async () => {
+    open("/rowers", { runnerOverride: async () => { throw new Error("stopped"); } });
+    expect(await screen.findByText("Predictions couldn’t be worked out. stopped")).toBeInTheDocument();
+    expect(cellsOf("Ann Archer").slice(1, 4)).toEqual(["Not loaded", "Not loaded", "Not loaded"]);
+    expect(screen.queryByText(/Nobody here has a predicted 2k/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled();
+  });
+
+  test("tickingARowerOffersToCrewAndMessageThem", async () => {
     open();
-    const annRow = (await screen.findByRole("link", { name: "Ann Archer" })).closest("tr") as HTMLElement;
-    const wraps = within(annRow).getAllByRole("cell").map((c) => c.classList.contains("rt-words"));
-    expect(wraps).toEqual([true, true, false, false, false, false, false]);
-    const benRow = screen.getByRole("link", { name: "Ben Brook" }).closest("tr") as HTMLElement;
-    const benWraps = within(benRow).getAllByRole("cell").map((c) => c.classList.contains("rt-words"));
-    expect(benWraps).toEqual([true, false, false, false, true, true, false]);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Compare Ann Archer" }));
+    expect(screen.getByTestId("where").textContent).toBe("/rowers");
+    const panel = within(screen.getByRole("region", { name: "Compare rowers" }));
+    expect(panel.getByRole("link", { name: "Crew a boat with 1 ticked" }).getAttribute("href")).toContain("ann");
+    expect(panel.getByRole("link", { name: "Message them" })).toBeInTheDocument();
+    fireEvent.click(panel.getByRole("button", { name: "Clear" }));
+    expect(screen.getByRole("checkbox", { name: "Compare Ann Archer" })).not.toBeChecked();
+  });
+
+  test("anAddressWithARowerToCompareTicksThem", async () => {
+    open("/rowers?with=ann");
+    expect(await screen.findByRole("checkbox", { name: "Compare Ann Archer" })).toBeChecked();
+  });
+
+  test("withNobodyTickedTheChartDrawsTheFirstRowerWithALine", async () => {
+    open();
+    await screen.findByRole("link", { name: "Ann Archer" });
+    expect(await screen.findByRole("heading", { name: "Predicted 2k · Ann Archer · faster is up" })).toBeInTheDocument();
+    expect(screen.getByTestId("line-end-ann")).toHaveTextContent("Ann 7:01");
+  });
+
+  test("theTrendOpensToWhereItCameFrom", async () => {
+    open();
+    const trend = await screen.findByRole("button", { name: /Ann Archer’s 2k trend/ });
+    fireEvent.click(trend);
+    expect(screen.getByText(/Where Ann’s 2k trend came from/)).toBeInTheDocument();
+    expect(screen.getByTestId("where").textContent).toBe("/rowers");
+  });
+
+  test("aHiddenColumnIsLeftOutOfTheTableAndTheCsvAndRemembered", async () => {
+    open();
+    await screen.findByRole("link", { name: "Ann Archer" });
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Erg km" }));
+    expect(screen.queryByRole("columnheader", { name: /Erg km/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    const [name, text] = vi.mocked(downloadText).mock.calls[0];
+    expect(name).toBe("rowers-2026-10-07.csv");
+    expect(text).toContain("Ann Archer");
+    expect(text).not.toContain("Erg km");
+    cleanup();
+    open();
+    await screen.findByRole("link", { name: "Ann Archer" });
+    expect(screen.queryByRole("columnheader", { name: /Erg km/ })).toBeNull();
+  });
+
+  test("theCategoryFilterPicksCoxesOut", async () => {
+    open();
+    await screen.findByRole("link", { name: "Ann Archer" });
+    fireEvent.click(screen.getByRole("button", { name: /^Category: / }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Coxes" }));
+    await waitFor(() => expect(rowNames()).toEqual(["Ben Brook"]));
+    expect(screen.getByTestId("where")).toHaveTextContent("group=cox");
+  });
+
+  test("thisTermWithNoTermSaysWhereToAddOne", async () => {
+    open();
+    await screen.findByRole("link", { name: "Ann Archer" });
+    fireEvent.click(screen.getByRole("button", { name: "This term" }));
+    expect(await screen.findByRole("link", { name: "Club → Season" })).toBeInTheDocument();
   });
 
   test("clickingARowOpensThatRowerInThePanelAndMarksIt", async () => {
@@ -131,24 +206,24 @@ describe("RowersPageV2", () => {
 
   test("clickingAHeadingSortsAndClickingItAgainFlipsIt", async () => {
     open();
-    await screen.findByRole("table");
-    const th = (name: string) => screen.getByRole("columnheader", { name: new RegExp(name) });
+    await screen.findByRole("link", { name: "Ben Brook" });
+    const th = (name: string) => within(screen.getAllByRole("table")[0]).getByRole("columnheader", { name: new RegExp(name) });
     // It opens by name, A to Z; the other headings carry no aria-sort.
     expect(th("Rower")).toHaveAttribute("aria-sort", "ascending");
-    expect(th("Category")).not.toHaveAttribute("aria-sort");
+    expect(th("Side")).not.toHaveAttribute("aria-sort");
     expect(rowNames()).toEqual(["Ann Archer", "Ben Brook"]);
     fireEvent.click(within(th("Rower")).getByRole("button"));
     expect(th("Rower")).toHaveAttribute("aria-sort", "descending");
     expect(rowNames()).toEqual(["Ben Brook", "Ann Archer"]);
-    // Attendance starts with the biggest.
-    fireEvent.click(within(th("Attendance")).getByRole("button"));
-    expect(th("Attendance")).toHaveAttribute("aria-sort", "descending");
+    // Attended starts with the biggest.
+    fireEvent.click(within(th("Attended")).getByRole("button"));
+    expect(th("Attended")).toHaveAttribute("aria-sort", "descending");
     expect(th("Rower")).not.toHaveAttribute("aria-sort");
   });
 
   test("theSquadFilterNarrowsTheTable", async () => {
     open();
-    await screen.findByRole("table");
+    await screen.findByRole("link", { name: "Ben Brook" });
     fireEvent.click(screen.getByRole("button", { name: /^Squad: / }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Seniors" }));
     await waitFor(() => expect(rowNames()).toEqual(["Ben Brook"]));
@@ -156,7 +231,7 @@ describe("RowersPageV2", () => {
 
   test("theSquadFilterIsInTheAddressAndKeepsOtherParams", async () => {
     open("/rowers?foo=1");
-    await screen.findByRole("table");
+    await screen.findByRole("link", { name: "Ben Brook" });
     fireEvent.click(screen.getByRole("button", { name: /^Squad: / }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Novices" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/rowers?foo=1&squad=q1");
@@ -165,7 +240,7 @@ describe("RowersPageV2", () => {
 
   test("aPickedSquadSurvivesOpeningARowerFromTheTable", async () => {
     open("/rowers?squad=q1");
-    await screen.findByRole("table");
+    await screen.findByRole("link", { name: "Ann Archer" });
     await waitFor(() => expect(rowNames()).toEqual(["Ann Archer"]));
     fireEvent.click(screen.getByRole("link", { name: "Ann Archer" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/rowers/ann?squad=q1");
@@ -175,23 +250,23 @@ describe("RowersPageV2", () => {
 
   test("anAddressWithASquadOpensFilteredAndASquadThatIsGoneReadsAsAll", async () => {
     open("/rowers?squad=q2");
-    await screen.findByRole("table");
+    await screen.findByRole("link", { name: "Ben Brook" });
     await waitFor(() => expect(rowNames()).toEqual(["Ben Brook"]));
     cleanup();
     open("/rowers?squad=gone");
-    await screen.findByRole("table");
+    await screen.findByRole("link", { name: "Ben Brook" });
     expect(rowNames()).toHaveLength(2);
   });
 
   test("coachMeNarrowsToMySquadsAndWithNoLinksShowsEveryoneAndThePrompt", async () => {
     team.loadSquadCoaches.mockResolvedValue(new Map([["q1", ["u-sam"]], ["q2", ["u-me"]]]));
     open("/rowers?coach=me");
-    await screen.findByRole("table");
+    await screen.findByRole("link", { name: "Ben Brook" });
     await waitFor(() => expect(rowNames()).toEqual(["Ben Brook"]));
     cleanup();
     team.loadSquadCoaches.mockResolvedValue(new Map());
     open("/rowers?coach=me");
-    await screen.findByRole("table");
+    await screen.findByRole("link", { name: "Ben Brook" });
     expect(await screen.findByRole("link", { name: "Club → Squads" })).toHaveAttribute("href", "/club#squads");
     expect(rowNames()).toHaveLength(2);
   });
@@ -199,7 +274,7 @@ describe("RowersPageV2", () => {
   test("aNamedCoachNarrowsToThatCoachsSquads", async () => {
     team.loadSquadCoaches.mockResolvedValue(new Map([["q1", ["u-sam"]], ["q2", ["u-me"]]]));
     open("/rowers");
-    await screen.findByRole("table");
+    await screen.findByRole("link", { name: "Ben Brook" });
     fireEvent.click(screen.getByRole("button", { name: /^Coach: / }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "Sam" }));
     await waitFor(() => expect(rowNames()).toEqual(["Ann Archer"]));
@@ -210,31 +285,30 @@ describe("RowersPageV2", () => {
     expect(await screen.findByText("Rower page for Ann Archer")).toBeInTheDocument();
   });
 
-  const cellsOf = (name: string) => within(screen.getByRole("link", { name }).closest("tr") as HTMLElement).getAllByRole("cell").map((c) => c.textContent);
-
-  test("aNonCoxWithNoErgPostsSaysNoErgPostsInPredictedAndChange", async () => {
+  test("aNonCoxWithNoErgPostsIsOfferedATestScore", async () => {
     open("/rowers", { benSide: "bow" });
-    await screen.findByRole("table");
-    const cells = cellsOf("Ben Brook");
-    expect(cells.slice(2, 4)).toEqual(["No erg posts yet", "No erg posts yet"]);
+    await screen.findByRole("link", { name: "Ben Brook" });
+    await settle();
+    expect(cellsOf("Ben Brook").slice(1, 4)).toEqual(["Add a test score", "—", "No erg posts yet"]);
   });
 
-  test("aRowerWithPostsButNoPredictionSaysNotRecorded", async () => {
+  test("withNoPredictionTheirLastTestShowsMarkedAsOne", async () => {
     open("/rowers", { runnerOverride: async () => new Map() });
-    await screen.findByRole("table");
-    expect(cellsOf("Ann Archer").slice(2, 4)).toEqual(["Not recorded", "Not recorded"]);
+    await screen.findByRole("link", { name: "Ben Brook" });
+    await settle();
+    expect(cellsOf("Ann Archer").slice(1, 4)).toEqual(["7:05.2Test", "—", "Not recorded"]);
   });
 
   test("whenNextWeekCannotBeReadTheAnsweredCellsSayNotLoaded", async () => {
     open("/rowers", { nextWeekFails: true });
-    await screen.findByRole("table");
+    await screen.findByRole("link", { name: "Ben Brook" });
     expect(cellsOf("Ann Archer")[6]).toBe("Not loaded");
     expect(cellsOf("Ben Brook")[6]).toBe("Not loaded");
   });
 
   test("clickingAnywhereOnARowOpensThatRower", async () => {
     open();
-    const cell = within((await screen.findByRole("link", { name: "Ben Brook" })).closest("tr") as HTMLElement).getAllByRole("cell")[0];
+    const cell = within((await screen.findByRole("link", { name: "Ben Brook" })).closest("tr") as HTMLElement).getAllByRole("cell")[1];
     fireEvent.click(cell);
     expect(screen.getByTestId("where").textContent).toBe("/rowers/ben");
   });
@@ -246,34 +320,18 @@ describe("RowersPageV2", () => {
 
   test("pageHasOnePrimaryAction", async () => {
     open();
-    await screen.findByRole("table");
-    // Rowers has no main action: the header's Squads link and everything else is quiet.
+    await screen.findByRole("link", { name: "Ben Brook" });
+    // With nobody ticked Rowers has no main action: the header's Squads link and everything else is quiet.
     expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
     expect(screen.getByRole("link", { name: "Squads" })).toHaveClass("cal-head-button");
     expect(document.querySelectorAll(".cal-head")).toHaveLength(1);
   });
 
-  test("everySortableHeadingIsAButtonAndTheSortIsAnnounced", async () => {
+  test("everyHeadingButTheLineSortsAndOnlyOneSaysSo", async () => {
     open();
-    await screen.findByRole("table");
-    const headers = screen.getAllByRole("columnheader");
-    for (const th of headers) expect(within(th).getByRole("button")).toBeInTheDocument();
-    expect(headers[0]).toHaveAttribute("aria-sort", "ascending");
-    fireEvent.click(within(headers[0]).getByRole("button"));
-    expect(screen.getAllByRole("columnheader")[0]).toHaveAttribute("aria-sort", "descending");
-    expect(screen.getAllByRole("columnheader").filter((h) => h.hasAttribute("aria-sort"))).toHaveLength(1);
-  });
-
-  test("everyColumnHasAClassSoNarrowListsCanDropTheLowestValueOnesAndCellsCarryTheirFullText", async () => {
-    open();
-    await screen.findByRole("table");
-    const classes = screen.getAllByRole("columnheader").map((h) => [...h.classList].find((c) => c.startsWith("rt-col-")));
-    expect(classes).toEqual(["rt-col-name", "rt-col-group", "rt-col-side", "rt-col-predicted2k", "rt-col-change", "rt-col-attendance", "rt-col-ergKm", "rt-col-answered"]);
-    const row = within(screen.getByRole("link", { name: "Ann Archer" }).closest("tr") as HTMLElement);
-    expect(row.getByRole("link", { name: "Ann Archer" })).toHaveAttribute("title", "Ann Archer");
-    for (const td of row.getAllByRole("cell")) {
-      expect(td).toHaveAttribute("title", td.textContent ?? "");
-      expect([...td.classList].some((c) => c.startsWith("rt-col-"))).toBe(true);
-    }
+    await screen.findByRole("link", { name: "Ben Brook" });
+    const headers = within(screen.getAllByRole("table")[0]).getAllByRole("columnheader").slice(1);
+    expect(headers.map((th) => within(th).queryByRole("button") !== null)).toEqual([true, true, true, false, true, true, true, true]);
+    expect(headers.filter((h) => h.hasAttribute("aria-sort"))).toHaveLength(1);
   });
 });

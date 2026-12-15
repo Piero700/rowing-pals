@@ -121,15 +121,30 @@ export interface RowerNote {
 
 export type NoteSource = { practiceId: string | null; workoutId: string | null };
 
+const rowerNote = (r: Json): RowerNote => ({
+  id: str(r, "id"), rowerId: str(r, "rower_id"), authorId: optStr(r.author_id), text: str(r, "text"), createdAt: new Date(str(r, "created_at")),
+});
+
+/** A note on its rower's page: also which session it was written from, if any. */
+export interface NoteAbout extends RowerNote {
+  source: NoteSource;
+}
+
+/** Every coach's notes about one rower, newest first. A coach asking about themself gets none: the database keeps them back. */
+export async function loadNotesAbout(client: SupabaseClient, rowerId: string): Promise<NoteAbout[]> {
+  const rows = await paged<Json>((a, b) =>
+    client.from("rower_notes").select("id, rower_id, author_id, text, created_at, practice_id, workout_id").eq("rower_id", rowerId)
+      .order("created_at", { ascending: false }).order("id").range(a, b) as never);
+  return rows.map((r) => ({ ...rowerNote(r), source: { practiceId: optStr(r.practice_id), workoutId: optStr(r.workout_id) } }));
+}
+
 /** The notes about rowers written from this session, oldest first. Coaches never get ones about themselves. */
 export async function loadRowerNotes(client: SupabaseClient, source: NoteSource): Promise<RowerNote[]> {
   const wheres = [source.practiceId && `practice_id.eq.${source.practiceId}`, source.workoutId && `workout_id.eq.${source.workoutId}`].filter(Boolean).join(",");
   if (wheres === "") return [];
   const rows = await paged<Json>((a, b) =>
     client.from("rower_notes").select("id, rower_id, author_id, text, created_at").or(wheres).order("created_at").order("id").range(a, b) as never);
-  return rows.map((r) => ({
-    id: str(r, "id"), rowerId: str(r, "rower_id"), authorId: optStr(r.author_id), text: str(r, "text"), createdAt: new Date(str(r, "created_at")),
-  }));
+  return rows.map(rowerNote);
 }
 
 export async function addRowerNote(client: SupabaseClient, rowerId: string, text: string, source: NoteSource): Promise<void> {

@@ -4,7 +4,7 @@ import { at } from "./testFixtures";
 
 const date = (d: number, h = 12, m = 0) => at(2026, 10, d, h, m);
 const announcement = (posted: Date, expires: Date): Announcement => ({
-  id: `a-${posted.getTime()}`, clubId: "c-1", heading: "Kit order closes Friday", message: null, expiresAt: expires, createdBy: null, createdAt: posted,
+  id: `a-${posted.getTime()}`, clubId: "c-1", heading: "Kit order closes Friday", message: null, expiresAt: expires, createdBy: null, createdAt: posted, audience: "club", squads: [],
 });
 
 describe("AnnouncementRulesTests", () => {
@@ -62,6 +62,9 @@ describe("the editor’s rules", () => {
     expect(isLive(ended, now)).toBe(false);
     expect(listLine(ended, "Sarah Lin", now)).toBe("Sarah Lin · ended Mon 12 Oct");
     expect(listLine(announcement(date(16), date(23, 18, 20)), null, now)).toBe("posted Fri 16 Oct · until Fri 23 Oct, 18:20");
+    const novices = { ...ended, audience: "squads" as const, squads: [{ id: "q1", name: "Novices" }, { id: "q2", name: "Seniors" }] };
+    expect(listLine(novices, "Sarah Lin", now)).toBe("Sarah Lin · for Novices, Seniors · ended Mon 12 Oct");
+    expect(listLine({ ...novices, squads: [] }, null, now)).toBe("for squads no longer in your club · ended Mon 12 Oct");
     expect(momentText(date(18, 18, 20))).toBe("Sun 18 Oct, 18:20");
   });
 

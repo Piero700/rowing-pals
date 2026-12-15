@@ -28,7 +28,7 @@ const team = vi.hoisted(() => ({
 vi.mock("../../club/clubService", () => ({ loadMyClubRole: team.loadMyClubRole, loadClubMembers: team.loadClubMembers, loadSquads: team.loadSquads }));
 vi.mock("../../club/coachingTeamService", () => ({ loadSquadCoaches: team.loadSquadCoaches, loadFollowUps: team.loadFollowUps }));
 vi.mock("../../announcements/announcementService", () => ({
-  loadAnnouncements: async () => [{ id: "a1", clubId: "c-1", heading: "Kit day", message: null, expiresAt: new Date(2027, 0, 1), createdBy: "u-1", createdAt: new Date(2026, 11, 1) }],
+  loadAnnouncements: async () => [{ id: "a1", clubId: "c-1", audience: "club", squads: [], heading: "Kit day", message: null, expiresAt: new Date(2027, 0, 1), createdBy: "u-1", createdAt: new Date(2026, 11, 1) }],
   loadAuthorNames: async () => ({ "u-1": "Sarah Lin" }),
 }));
 vi.mock("../../club/challengeService", () => ({ loadChallenges: async () => [] }));

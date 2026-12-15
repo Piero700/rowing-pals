@@ -58,6 +58,15 @@
   --d-swatch: 18px;
   --d-when: 112px;
   --d-photo: 56px;
+  --rt-height: 70vh; /* the Rowers table before it scrolls in its own box, and the panel beside its chart */
+  --rt-side: 220px;
+  /* a chart's lines, in the order they are given out; picked apart for colour-blind eyes on this card */
+  --line-1: #338ced;
+  --line-2: #e76624;
+  --line-3: #00a888;
+  --line-4: #d28e05;
+  --line-5: #e24d8b;
+  --line-6: #0aac23;
   --d-disabled: 0.4;
   --d-ring: 2px;
   --d-skeleton: 120px;
@@ -86,6 +95,17 @@
   font-family: var(--d-font);
   font-size: var(--d-text);
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-color-scheme: light) {
+  .coach-v2 {
+    --line-1: #257de0;
+    --line-2: #f47230;
+    --line-3: #00b894;
+    --line-4: #f2a600;
+    --line-5: #ee7fac;
+    --line-6: #008a17;
+  }
 }
 
 /* Hint text in an empty box: the browser's own grey is too dim in the dark. */
@@ -562,7 +582,7 @@
   gap: var(--d-gap-2);
 }
 
-/* A field's label (Compare's Squad, From, To) is small text, 12 px. */
+/* A field's label (From, To) is small text, 12 px. */
 .coach-v2 .cmp-field-label {
   color: var(--d-sec);
   font-size: var(--d-text-small);
@@ -1553,11 +1573,10 @@
   height: var(--d-hit);
 }
 
-/* ==== Rowers and Compare (Task 7) ==== */
+/* ==== Rowers, with Compare in it (decision 130) ==== */
 
 /* ---- The table: sentence-case 12 px headings, 32 px rows, names at 500, figures at 400 ---- */
-.coach-v2 .cmp-th,
-.coach-v2 .cmp-pieces-table .cmp-th {
+.coach-v2 .cmp-th {
   color: var(--d-sec);
   font-size: var(--d-text-small);
   font-weight: 500;
@@ -1567,10 +1586,6 @@
 
 .coach-v2 .cmp-th {
   padding: 0;
-}
-
-.coach-v2 .cmp-pieces-table .cmp-th {
-  padding: 0 var(--d-gap-2);
 }
 
 .coach-v2 .cmp-sort {
@@ -1605,12 +1620,7 @@
   line-height: var(--d-row);
 }
 
-.coach-v2 .cmp-dot {
-  width: var(--d-gap-2);
-  height: var(--d-gap-2);
-}
-
-.coach-v2 :is(.cmp-tag, .cmp-part) {
+.coach-v2 .cmp-tag {
   font-size: var(--d-text-tiny);
   font-weight: 500;
 }
@@ -1655,11 +1665,53 @@
   font-size: var(--d-text);
 }
 
-/* A cell never wraps, so every row stays 32 px. A name ends in an ellipsis (its cell carries the full text as a title);
-   the figures are never cut: when the list is narrow, the lowest-value columns (Answered, Side, then Group) go. */
-.coach-v2 .rt-table .cmp-td,
-.coach-v2 .rt-table .cmp-td.rt-words {
+/* A cell never wraps, so every row stays 32 px, and no column is dropped: when the list is narrow the table scrolls
+   sideways with the tick and the name held still. Downwards it scrolls in its own box, so the headings stay in view. */
+.coach-v2 .rr-list {
+  container-type: inline-size;
+}
+
+.coach-v2 .rt-scroll {
+  max-height: var(--rt-height);
+  overflow: auto;
+}
+
+.coach-v2 .rt-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.coach-v2 .rt-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--d-card);
   white-space: nowrap;
+}
+
+.coach-v2 .rt-table :is(.cmp-tick-cell, .rt-col-name) {
+  position: sticky;
+  z-index: 1;
+  background: inherit;
+}
+
+.coach-v2 .rt-table thead :is(.cmp-tick-cell, .rt-col-name) {
+  z-index: 3;
+  background: var(--d-card);
+}
+
+.coach-v2 .rt-table .cmp-tick-cell {
+  left: 0;
+  min-width: var(--d-row);
+}
+
+.coach-v2 .rt-table .rt-col-name {
+  left: var(--d-row);
+}
+
+.coach-v2 .rt-heading {
+  display: block;
+  padding: 0 var(--d-gap-2);
 }
 
 .coach-v2 .rt-table .cmp-name {
@@ -1671,26 +1723,341 @@
   vertical-align: middle;
 }
 
-.coach-v2 .rr-list {
-  container-type: inline-size;
+/* A heading's period goes under its name, which keeps every column as narrow as its figures. */
+.coach-v2 .rt-table .cmp-sort {
+  height: auto;
+  padding: var(--d-gap-1) var(--d-gap-2);
 }
 
-/* Container widths can't be variables: 860 px is the list width at which all eight columns fit; 740 px the one at which seven do. */
-@container (max-width: 860px) {
-  .coach-v2 .rt-table .rt-col-answered,
-  .coach-v2 .rt-table .rt-col-side {
-    display: none;
-  }
+.coach-v2 .rt-when {
+  display: block;
+  color: var(--d-faint);
+  font-weight: 400;
 }
 
-@container (max-width: 740px) {
-  .coach-v2 .rt-table .rt-col-group {
-    display: none;
-  }
+/* The shaded low figures stay in line with the plain ones. */
+.coach-v2 .rt-table .cmp-att {
+  margin-right: calc(-1 * var(--d-gap-2));
+}
+
+.coach-v2 .rr-list .cal-head h1 {
+  margin-right: auto;
+}
+
+.coach-v2 .rt-group {
+  margin-left: var(--d-gap-2);
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.coach-v2 .rt-range {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .rt-col-side {
+  text-align: left;
+}
+
+.coach-v2 .rt-spark {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.coach-v2 .rt-spark svg {
+  fill: none;
+  stroke: var(--d-sec);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.coach-v2 .rt-spark circle {
+  fill: var(--d-brand);
+  stroke: none;
 }
 
 .coach-v2 .rt-row {
+  background: var(--d-card);
   cursor: pointer;
+}
+
+.coach-v2 .rt-row.cmp-row-ticked {
+  background: var(--d-hover);
+}
+
+/* ---- The toolbar: filters and the period, with Columns and Export CSV at the far end ---- */
+.coach-v2 .rt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-toolbar);
+}
+
+.coach-v2 .rt-toolbar .cf-bar {
+  margin: 0;
+}
+
+.coach-v2 .rt-actions {
+  display: flex;
+  gap: var(--d-gap-1);
+  margin-left: auto;
+}
+
+.coach-v2 .rt-columns .cf-menu {
+  right: 0;
+  left: auto;
+  z-index: var(--d-z-menu);
+  max-height: none;
+}
+
+.coach-v2 .rt-check {
+  flex: none;
+  width: var(--d-gap-4);
+}
+
+/* ---- The chart of predicted 2k, and what to do with the rowers ticked beside it ---- */
+.coach-v2 .rt-chart-row {
+  display: grid;
+  gap: var(--d-gap-2);
+  align-items: start;
+}
+
+/* Container widths can't be variables: 860 px is the list width with room for the panel beside the chart. */
+@container (min-width: 860px) {
+  .coach-v2 .rt-chart-row {
+    grid-template-columns: minmax(0, 1fr) var(--rt-side);
+  }
+}
+
+.coach-v2 .rt-chart-row > * {
+  min-width: 0;
+}
+
+.coach-v2 .rt-compare p {
+  margin: 0 0 var(--d-gap-2);
+}
+
+.coach-v2 .ot-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--d-gap-1) var(--d-gap-3);
+  margin-bottom: var(--d-gap-1);
+}
+
+.coach-v2 :is(.ot-key, .ot-legend li, .ot-readout span) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 .ot-key {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .ot-key-mark {
+  width: var(--d-gap-3);
+  height: var(--d-gap-3);
+  fill: var(--d-faint);
+}
+
+.coach-v2 .ot-plot {
+  position: relative;
+  border-radius: var(--d-radius-btn);
+  touch-action: pan-y;
+}
+
+.coach-v2 .ot-plot > svg {
+  display: block;
+  max-width: 100%;
+}
+
+.coach-v2 .ot-grid {
+  stroke: var(--d-sep);
+}
+
+.coach-v2 .ot-at {
+  stroke: var(--d-faint);
+}
+
+.coach-v2 .ot-axis {
+  fill: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-v2 :is(.ot-line, .ot-swatch line) {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.coach-v2 .ot-dot {
+  fill: currentColor;
+}
+
+.coach-v2 .ot-test {
+  fill: currentColor;
+  stroke: var(--d-card);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+
+.coach-v2 .ot-name {
+  fill: var(--d-ink);
+  font-size: var(--d-text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-v2 .ot-swatch {
+  flex: none;
+  width: var(--d-swatch);
+  height: var(--d-gap-2);
+}
+
+.coach-v2 .ot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--d-gap-1) var(--d-gap-3);
+  margin: var(--d-gap-1) 0;
+  padding: 0;
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.coach-v2 .ot-readout {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-gap-1);
+  padding: var(--d-gap-2);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-card);
+  font-size: var(--d-text-small);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.coach-v2 .ot-line-1 { color: var(--line-1); }
+
+.coach-v2 .ot-line-2 { color: var(--line-2); }
+
+.coach-v2 .ot-line-3 { color: var(--line-3); }
+
+.coach-v2 .ot-line-4 { color: var(--line-4); }
+
+.coach-v2 .ot-line-5 { color: var(--line-5); }
+
+.coach-v2 .ot-line-6 { color: var(--line-6); }
+
+/* ---- A rower's notes ---- */
+.coach-v2 .rn-add {
+  margin-bottom: var(--d-gap-3);
+}
+
+.coach-v2 .rn-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--d-gap-2);
+}
+
+.coach-v2 .rn-foot .cal-note {
+  margin: 0;
+}
+
+.coach-v2 .rn-foot .cal-head-button {
+  flex: none;
+}
+
+.coach-v2 .rn-score {
+  border-bottom: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .rp-notes > li:last-child {
+  border-bottom: 0;
+}
+
+.coach-v2 .rp-notes .ss-note-item p {
+  margin: 0;
+}
+
+.coach-v2 .rn-add .pe-heading {
+  display: block;
+  margin: 0 0 var(--d-gap-1);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Edit and Delete line up with the note's words. */
+.coach-v2 .rp-notes .cal-text-button {
+  min-height: var(--d-btn);
+  margin-left: calc(-1 * var(--d-gap-2));
+  padding: 0 var(--d-gap-2);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .rp-notes .cal-text-button + .cal-text-button {
+  margin-left: 0;
+}
+
+.coach-v2 .rp-notes .ss-note-head .ss-link {
+  color: var(--d-brand);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .rp-notes .rp-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--d-gap-2);
+  color: var(--d-ink);
+  text-decoration: none;
+}
+
+.coach-v2 .rp-notes .rp-note > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coach-v2 .rp-notes .rp-note:hover > :first-child {
+  text-decoration: underline;
+}
+
+/* A phone: a shorter name, without its group and Cox tags (Side and the filter say both), leaves room for the figures. */
+@media (max-width: 700px) {
+  .coach-v2 .rr-list {
+    --d-name-max: 104px;
+    --cmp-name-min: 0;
+  }
+
+  .coach-v2 :is(.rt-group, .rt-cox) {
+    display: none;
+  }
+
+  .coach-v2 .rt-actions {
+    margin-left: 0;
+  }
+
+  .coach-v2 .rt-columns .cf-menu {
+    right: auto;
+    left: 0;
+  }
 }
 
 /* ---- Rowers: header, filters, a note under the table ---- */
@@ -1879,44 +2246,7 @@
   font-size: var(--d-text-small);
 }
 
-/* ---- Compare: the title alone in the header; the period tabs and filters in the toolbar ---- */
-.coach-v2 .cmp-page {
-  gap: var(--d-gap-3);
-}
-
-.coach-v2 .cmp-head {
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--d-gap-2);
-  min-height: var(--d-header);
-  border-bottom: var(--d-hair) solid var(--d-sep);
-}
-
-.coach-v2 .cmp-head-text {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--d-gap-2);
-  min-width: 0;
-}
-
-.coach-v2 .cmp-head h1,
-.coach-v2 .coach-page.cmp-page .cmp-head h1 {
-  margin: 0;
-}
-
-.coach-v2 .cmp-subtitle {
-  color: var(--d-faint);
-  font-size: var(--d-text-small);
-}
-
-.coach-v2 .cmp-filters {
-  align-items: center;
-  gap: var(--d-gap-2);
-  min-height: var(--d-toolbar);
-}
-
+/* ---- Cards with a heading, and the buttons in them ---- */
 .coach-v2 .cmp-actions {
   gap: var(--d-gap-2);
   min-height: var(--d-btn);
@@ -1957,34 +2287,6 @@
   font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
-}
-
-.coach-v2 .cmp-choices-label,
-.coach-v2 .cmp-legend {
-  color: var(--d-faint);
-  font-size: var(--d-text-small);
-}
-
-.coach-v2 .cmp-pill {
-  min-height: var(--d-chip);
-  height: var(--d-chip);
-  padding: 0 var(--d-gap-2);
-  border-radius: var(--d-radius-btn);
-  background: var(--d-well);
-  color: var(--d-sec);
-  font-size: var(--d-text);
-  font-weight: 500;
-}
-
-.coach-v2 .cmp-pill[aria-pressed="true"] {
-  background: var(--d-raised);
-  box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
-  color: var(--d-ink);
-}
-
-.coach-v2 .cmp-pieces-title {
-  font-size: var(--d-text);
-  font-weight: 500;
 }
 
 /* ==== Boats and crewing (Task 8) ==== */
@@ -3346,7 +3648,6 @@
   margin-top: var(--d-gap-2);
 }
 
-
 /* ---- While loading: the cards' places ---- */
 .coach-v2 .d-skeletons {
   display: flex;
@@ -3989,7 +4290,7 @@
   margin: 0;
 }
 
-.coach-v2 .ss-page .np-textarea {
+.coach-v2 :is(.ss-page, .rp-column) .np-textarea {
   width: 100%;
   padding: var(--d-gap-2);
   border: var(--d-hair) solid var(--d-edge);
@@ -4178,7 +4479,7 @@
     --d-header: 52px;
   }
 
-  .coach-v2 :is(.pe-segment, .cal-segment-button, .cmp-seg, .rp-tab, .cb-types .pe-chip, .ct-kind .cal-pill-button) {
+  .coach-v2 :is(.pe-segment, .cal-segment-button, .cmp-seg, .cf-menu-item, .rp-tab, .cb-types .pe-chip, .ct-kind .cal-pill-button) {
     min-height: var(--d-btn) !important;
   }
 }

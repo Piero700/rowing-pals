@@ -24,7 +24,7 @@ export interface WaterSessionPageProps {
   /** Null for a new session. */
   sessionId: string | null;
   seed?: Seed;
-  /** Rowers to put at the top of crewing's picker (Compare's "Crew a boat with these"), kept when a new boat is made. */
+  /** Rowers to put at the top of crewing's picker (Rowers' "Crew a boat"), kept when a new boat is made. */
   withIds?: string[];
   onChanged?: () => void;
   onCreated?: (id: string) => void;

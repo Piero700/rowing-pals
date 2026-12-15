@@ -11,7 +11,7 @@ const svc = vi.hoisted(() => ({ loadAnnouncements: vi.fn(), loadAnnouncement: vi
 vi.mock("./announcementService", () => svc);
 
 const NOW = at(2026, 12, 14, 12, 0);
-const row = (id: string, heading: string, posted: Date, expires: Date) => ({ id, clubId: "c-1", heading, message: null, expiresAt: expires, createdBy: "u-1", createdAt: posted });
+const row = (id: string, heading: string, posted: Date, expires: Date) => ({ id, clubId: "c-1", heading, message: null, expiresAt: expires, createdBy: "u-1", createdAt: posted, audience: "club", squads: [] });
 const live = row("a-live", "Kit order closes Friday", at(2026, 12, 11, 18, 20), at(2026, 12, 18, 18, 20));
 const ended = row("a-old", "Erg room closed", at(2026, 12, 2, 9, 0), at(2026, 12, 5, 9, 0));
 

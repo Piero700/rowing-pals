@@ -1,11 +1,9 @@
-// Compare's reads, all of them reads that other pages already make: the roster and what predictions need
-// (`loadRosterData`, from the period's first day), the members (for who coxes), and the attendance reads the Rowers page
-// counts from, with each set workout's linked sessions for the set workout column and Pieces.
+// The Rowers page's reads: the roster and what predictions need (`loadRosterData`, from the earliest day one is asked
+// for), the members (for their side and who coxes), and the registers attendance is counted from.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadMembers, loadTerms } from "../calendar/calendarService";
 import { loadRosterData, type RosterData } from "../predictions/rosterData";
-import { isoDay } from "../predictions/predictionHistory";
 import { addDays } from "../rules/calendarRules";
 import type { ClubMember, ClubTerm } from "../rules/calendarTypes";
 import { attendanceReads, type AttendanceReads } from "../rowers/rowersService";
@@ -15,22 +13,23 @@ export interface CompareData {
   data: RosterData;
   members: ClubMember[];
   reads: AttendanceReads;
-  /** Why attendance and set workouts couldn't be read; null when they were. */
+  /** Why attendance couldn't be read; null when it was. */
   readsError: string | null;
 }
 
-const noReads = (): AttendanceReads => ({ workouts: [], audiences: new Map(), posted: new Map(), practices: [], marks: [], linked: [] });
+const noReads = (): AttendanceReads => ({ practices: [], marks: [] });
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Everything the page shows for `period`. The roster or the members failing fails the page (without the members a cox
- *  would show as a rower); attendance is extra and its failure is carried to the page. */
-export async function loadCompare(client: SupabaseClient, clubId: string, period: Period, now: Date): Promise<CompareData> {
+/** Everything the page shows for `period`, with predictions asked for from `earliest` on. The roster or the members
+ *  failing fails the page (without the members a cox would show as a rower); attendance is extra and its failure is
+ *  carried to the page. */
+export async function loadCompare(client: SupabaseClient, clubId: string, period: Period, now: Date, earliest: Date = period.from): Promise<CompareData> {
   const after = addDays(period.to, 1);
   const until = after < now ? after : now;
   const [data, members, reads] = await Promise.all([
-    loadRosterData(client, clubId, period.from),
+    loadRosterData(client, clubId, earliest < period.from ? earliest : period.from),
     loadMembers(client, clubId),
-    attendanceReads(client, clubId, period.from, until, isoDay(period.to), now, true)
+    attendanceReads(client, clubId, period.from, until, now)
       .then((r) => ({ r, error: null as string | null }))
       .catch((e: unknown) => ({ r: noReads(), error: message(e) })),
   ]);

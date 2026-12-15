@@ -259,7 +259,7 @@ export function problem(name: string, isCrew: boolean): string | null {
 }
 
 /**
- * Compare's "Crew a boat with these": those rowers who can be chosen come first, in the order given; everyone else
+ * Rowers' "Crew a boat": those rowers who can be chosen come first, in the order given; everyone else
  * keeps the picker's order. A rower already seated or blocked stays where the picker put them.
  */
 export function withFirst(list: readonly Candidate[], ids: readonly string[]): Candidate[] {

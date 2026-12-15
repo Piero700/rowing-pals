@@ -5,18 +5,17 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import { Link } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { links } from "../calendar/calendarLinks";
-import { SeriesChoice } from "../calendar/SeriesChoice";
 import { dayLabel, time } from "../rules/calendarRules";
 import { announce } from "../shared/announce";
 import { LoadError } from "../shared/LoadError";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { copiesFor, matching, mentionAt, withMention, type MentionCopy, type Person } from "./mentions";
+import { MAX_ROWER_NOTE, RowerNoteItem } from "./RowerNoteItem";
 import {
   addRowerNote, deleteRowerNote, loadRowerNotes, notepadNote, practiceNote, updateRowerNote, type NoteSource, type NoteVersion, type RowerNote,
 } from "./sessionService";
 
 const MAX_NOTE = 10_000;
-const MAX_ROWER_NOTE = 2_000;
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -180,11 +179,19 @@ export function NotesTab({ source, rowers, myId, canManage, people, client }: No
         {notes?.length === 0 && <p className="sp-none">None from this session yet.</p>}
         {notes && notes.length > 0 && (
           <ul className="ss-note-list">
-            {notes.map((n) => (
-              <RowerNoteItem key={n.id} note={n} draft={drafts[n.id] ?? null}
+            {notes.map((n) => {
+              const rower = people.get(n.rowerId) ?? rowers.find((r) => r.id === n.rowerId)?.name ?? "A rower";
+              const author = n.authorId === myId ? "You" : (n.authorId && people.get(n.authorId)) || "A coach";
+              return (
+              <RowerNoteItem key={n.id} note={n} rower={rower} draft={drafts[n.id] ?? null}
                 setDraft={(t) => setDrafts(({ [n.id]: _, ...rest }) => (t === null ? rest : { ...rest, [n.id]: t }))}
-                rower={people.get(n.rowerId) ?? rowers.find((r) => r.id === n.rowerId)?.name ?? "A rower"}
-                author={n.authorId === myId ? "You" : (n.authorId && people.get(n.authorId)) || "A coach"} mayChange={canManage || n.authorId === myId}
+                head={(
+                  <>
+                    <Link className="ss-link ss-note-rower" to={links.rower(n.rowerId)}>{rower}</Link>
+                    <span className="ss-quiet num">{author} · {dayLabel(n.createdAt)} {time(n.createdAt)}</span>
+                  </>
+                )}
+                mayChange={canManage || n.authorId === myId} deleteMessage="It can’t be brought back. The session note stays as it is."
                 onSave={async (t) => {
                   await updateRowerNote(db(), n.id, t);
                   await readNotes();
@@ -193,7 +200,8 @@ export function NotesTab({ source, rowers, myId, canManage, people, client }: No
                   await deleteRowerNote(db(), n.id);
                   await readNotes();
                 }} />
-            ))}
+              );
+            })}
           </ul>
         )}
       </section>
@@ -273,61 +281,5 @@ function NoteBox({ text, onChange, rowers, disabled, onChoose }: {
         </ul>
       )}
     </div>
-  );
-}
-
-function RowerNoteItem({ note, rower, author, mayChange, draft, setDraft, onSave, onDelete }: {
-  note: RowerNote; draft: string | null; setDraft: (text: string | null) => void; rower: string; author: string; mayChange: boolean; onSave: (text: string) => Promise<void>; onDelete: () => Promise<void>;
-}) {
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const run = async (work: () => Promise<void>, what: string) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await work();
-      setDraft(null);
-    } catch (e) {
-      setError(`Couldn’t ${what} the note. ${message(e)}`.trim());
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <li className="ss-note-item">
-      <div className="ss-note-head">
-        <Link className="ss-link ss-note-rower" to={links.rower(note.rowerId)}>{rower}</Link>
-        <span className="ss-quiet num">{author} · {dayLabel(note.createdAt)} {time(note.createdAt)}</span>
-      </div>
-      {draft === null ? <p className="ss-note-text">{note.text}</p> : (
-        <textarea className="np-textarea" aria-label={`Note about ${rower}`} rows={3} maxLength={MAX_ROWER_NOTE} value={draft} onChange={(e) => setDraft(e.target.value)} />
-      )}
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {mayChange && (
-        <div className="ss-note-actions">
-          {draft === null ? (
-            <>
-              <button type="button" className="cal-text-button" aria-label={`Edit the note about ${rower}`} onClick={() => setDraft(note.text)}>Edit</button>
-              <button type="button" className="cal-text-button ss-danger" aria-label={`Delete the note about ${rower}`} disabled={busy} onClick={() => setAsking(true)}>Delete</button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="cal-text-button" disabled={busy || draft.trim() === ""} onClick={() => void run(() => onSave(draft), "save")}>Save</button>
-              <button type="button" className="cal-text-button" disabled={busy} onClick={() => setDraft(null)}>Cancel</button>
-            </>
-          )}
-        </div>
-      )}
-      {asking && (
-        <SeriesChoice title={`Delete this note about ${rower}?`} message="It can’t be brought back. The session note stays as it is."
-          choices={[{ label: "Delete", destructive: true, onChoose: () => {
-            setAsking(false);
-            void run(onDelete, "delete");
-          } }]}
-          dismissLabel="Cancel" onDismiss={() => setAsking(false)} />
-      )}
-    </li>
   );
 }

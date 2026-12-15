@@ -31,8 +31,8 @@ describe("changeNotifySummary", () => {
 
 describe("announcementNotifySummary", () => {
   it("saysWhoGetsTheAlert", () => {
-    expect(announcementNotifySummary({ alert: true, rowers: 27 })).toBe("Notifies 27 rowers now");
-    expect(announcementNotifySummary({ alert: false, rowers: 27 })).toBe("No one is notified");
+    expect(announcementNotifySummary({ alert: true, rowers: 27, squadNames: [] })).toBe("Notifies 27 rowers (whole club) now");
+    expect(announcementNotifySummary({ alert: false, rowers: 1, squadNames: ["Novices", "Senior men"] })).toBe("For 1 rower (Novices, Senior men) · no one is notified");
   });
 });
 
@@ -52,7 +52,7 @@ describe("with nobody to tell", () => {
   it("neverSaysZeroRowers", () => {
     expect(practiceNotifySummary({ ...base, rowers: 0 })).toBe("No one is notified");
     expect(changeNotifySummary({ action: "change", practices: 7, rowers: 0, remind: true })).toBe("Changes 7 sessions · no one is notified");
-    expect(announcementNotifySummary({ alert: true, rowers: 0 })).toBe("No one is notified");
+    expect(announcementNotifySummary({ alert: true, rowers: 0, squadNames: [] })).toBe("No one is notified");
   });
   it("saysOnePracticeWhenTheSeriesEndsBeforeItStarts", () => {
     expect(practiceNotifySummary({ ...base, repeatUntil: new Date(2026, 11, 1) })).toContain("(1 session)");

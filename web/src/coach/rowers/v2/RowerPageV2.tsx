@@ -3,28 +3,24 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { getSupabase } from "../../../lib/supabase";
 import { links } from "../../calendar/calendarLinks";
-import { rowerLines } from "../../workouts/sessionList";
-import { useSessionList } from "../../workouts/useSessionList";
 import { historyFrom, isShowable } from "../../predictions/predictionHistory";
 import type { RosterData } from "../../predictions/rosterData";
-import type { PredictionRunner } from "../../predictions/usePredictions";
 import type { WeekStart } from "../../rules/calendarRules";
-import { totals } from "../../rules/calendarRules";
-import type { RegisterMark } from "../../rules/calendarTypes";
+import type { WorkoutAttendance } from "../../rules/calendarTypes";
 import * as Rules from "../../rules/coachingRules";
 import type { CoachRower } from "../../rules/coachingRules";
-import * as nb from "../../rules/notebookRules";
-import { splitTenthsText, whenText } from "../../rules/workoutRules";
-import { missingText, partsText } from "../../shared/display";
+import { missingText } from "../../shared/display";
 import { EnteredScores } from "../EnteredScores";
 import { VolumeBars } from "../charts/VolumeBars";
 import { ZoneMixBar } from "../charts/ZoneMixBar";
 import { rowerDetail } from "../rowerDetail";
 import { EffortCard, FlagCard, Identity, PostsGrid, Section, TestsCard, WeekStats } from "../RowerSections";
-import { athleteDetails, clubTests, coachEnteredBests, rowerPosts, rowerTests, termMarks, type AthleteDetail, type DeclaredBestRow, type PostTile } from "../rowersService";
+import { athleteDetails, clubTests, coachEnteredBests, rowerPosts, rowerTests, type AthleteDetail, type DeclaredBestRow, type PostTile } from "../rowersService";
 import { asResult, enteredTests } from "../enteredTests";
 import { catalogue, testLines, type TestLine } from "../testLines";
 import { PredictionExplainer } from "./PredictionExplainer";
+import { attendedText } from "./rosterTable";
+import { RowerNotes, type NotesTeam } from "./RowerNotes";
 import { LoadError } from "../../shared/LoadError";
 import { useFilterPath } from "../../shared/useCoachFilter";
 
@@ -41,7 +37,6 @@ interface Extras {
   details: AthleteDetail | null;
   tests: TestLine[];
   posts: PostTile[];
-  marks: RegisterMark[];
   entered: DeclaredBestRow[];
 }
 
@@ -60,11 +55,14 @@ function tabOf(pathname: string): RowerTab | null {
 /** One rower (decision 125): Overview, Training, Tests and Notes as links, so each has an address.
  *  The predicted 2k and the Improved card say what they are made from. Everything shown is today's section components. */
 export function RowerPageV2(
-  { rower, data, startsOn, asOf, clubId, client, onScoresChanged, runner }:
+  { rower, data, startsOn, asOf, clubId, client, onScoresChanged, team, attended }:
   {
     rower: CoachRower; data: RosterData; startsOn: WeekStart; asOf: Date; clubId: string; client?: SupabaseClient;
     onScoresChanged?: () => Promise<void>;
-    runner?: PredictionRunner;
+    /** Who the signed-in coach is, and the coaches' names, for the notes. */
+    team: NotesTeam;
+    /** Their attendance as the table counts it, and the period it covers; null when it couldn't be read. */
+    attended: { period: string; count: WorkoutAttendance } | null;
   },
 ) {
   const { pathname } = useLocation();
@@ -87,16 +85,15 @@ export function RowerPageV2(
     (async () => {
       try {
         const supabase = client ?? getSupabase();
-        const [details, posts, rows, club, marked, entered, typed] = await Promise.all([
+        const [details, posts, rows, club, entered, typed] = await Promise.all([
           athleteDetails(supabase, [rower.id]).catch((): Record<string, AthleteDetail> => ({})),
           rowerPosts(supabase, rower.id),
           rowerTests(supabase, rower.id),
           clubTests(supabase, clubId),
-          termMarks(supabase, clubId, rower.id, asOf),
           coachEnteredBests(supabase, rower.id),
           enteredTests(supabase, [rower.id]),
         ]);
-        if (current) setExtras({ details: details[rower.id] ?? null, tests: testLines([...rows, ...typed.map(asResult)], catalogue(club)), posts, marks: marked.marks, entered });
+        if (current) setExtras({ details: details[rower.id] ?? null, tests: testLines([...rows, ...typed.map(asResult)], catalogue(club)), posts, entered });
       } catch (e) {
         if (current) setError(message(e));
       }
@@ -111,7 +108,6 @@ export function RowerPageV2(
   const weightKg = extras?.details?.weightKg ?? null;
   const age = extras?.details?.birthDate ? Rules.age(extras.details.birthDate, asOf) : null;
   const shown = rower.prediction !== null && isShowable(rower.prediction) ? rower.prediction : null;
-  const attendance = extras ? totals(extras.marks) : null;
 
   return (
     <article className="rp-page rp-page-v2" aria-label={rower.displayName}>
@@ -132,11 +128,9 @@ export function RowerPageV2(
             <div className="rp-column">
               {rower.flags.map((flag) => <FlagCard key={flag.type} flag={flag} />)}
               <WeekStats rower={rower} />
-              {attendance && (
-                <p className="rc-meta rp-attendance">
-                  <span>Attendance this term</span> <span className="num">{partsText(attendance.attended, attendance.counted)}</span>
-                </p>
-              )}
+              <p className="rc-meta rp-attendance">
+                <span className="num">Attended{attended && ` · ${attended.period}`}</span> <span className="num">{attended ? attendedText(attended.count) : missingText("notLoaded")}</span>
+              </p>
             </div>
             <div className="rp-column">
               <Section title="Predicted 2k">
@@ -183,40 +177,7 @@ export function RowerPageV2(
         </div>
       )}
 
-      {tab === "notes" && <RowerNotes rowerId={rower.id} clubId={clubId} client={client} now={asOf} />}
+      {tab === "notes" && <RowerNotes key={rower.id} rowerId={rower.id} rowerName={rower.displayName} clubId={clubId} team={team} client={client} now={asOf} />}
     </article>
-  );
-}
-
-/** The rower's average on each erg session, newest first, with a link to all of it in Sessions & results. */
-function RowerNotes({ rowerId, clubId, client, now }: { rowerId: string; clubId: string; client?: SupabaseClient; now: Date }) {
-  const list = useSessionList(clubId, { client, now });
-  const lines = useMemo(() => rowerLines(list.data, rowerId), [list.data, rowerId]);
-  return (
-    <div className="rp-column">
-      <Section title="Erg sessions">
-        {list.error !== null && <LoadError what="their sessions" detail={list.error} onRetry={list.retry} />}
-        {!list.data && list.error === null && <p className="cal-note" aria-busy="true">Loading…</p>}
-        {list.data && (lines.length === 0
-          ? <p className="rp-card rc-empty">No erg sessions with results for this rower yet.</p>
-          : (
-            <ul className="rp-card rp-notes">
-              {lines.map((line) => {
-                const average = nb.rowAverage(line.row);
-                return (
-                  <li key={line.page.workout.id}>
-                    <Link className="rp-note" to={links.workout(line.page.workout.id)}>
-                      <span>{line.page.workout.title}</span>
-                      <span className="rc-meta num">{whenText(line.page.workout)}</span>
-                      <span className="num">{average === null ? missingText("na") : splitTenthsText(average)}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          ))}
-        <Link className="rp-add-score" to={links.rowerResults(rowerId)}>Open in Sessions &amp; results</Link>
-      </Section>
-    </div>
   );
 }

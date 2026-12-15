@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countText, kmText, missingText, partsText, periodText } from "./display";
+import { countText, kmText, missingText, periodText } from "./display";
 
 describe("display helpers", () => {
   it("countText picks the singular for one and the plural otherwise", () => {
@@ -12,15 +12,6 @@ describe("display helpers", () => {
     expect(kmText(42_500)).toBe("42.5 km");
     expect(kmText(0)).toBe("0 km");
     expect(kmText(60_000)).toBe("60 km");
-  });
-
-  it("partsText gives the rounded share, the counts and the start date", () => {
-    expect(partsText(9, 11, new Date(2026, 11, 1))).toBe("82% · 9 of 11 since 1 Dec");
-    expect(partsText(0, 5)).toBe("0% · 0 of 5");
-  });
-
-  it("partsText says no sessions yet rather than a percentage when nothing is counted", () => {
-    expect(partsText(0, 0)).toBe("No sessions yet");
   });
 
   it("missingText explains why a value is absent", () => {

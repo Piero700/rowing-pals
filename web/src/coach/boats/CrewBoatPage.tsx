@@ -39,7 +39,7 @@ export interface CrewBoatPageProps {
   clubId: string;
   client?: SupabaseClient;
   mode: CrewMode;
-  /** Rowers to put at the top of the picker (Compare's "Crew a boat with these"). */
+  /** Rowers to put at the top of the picker (Rowers' "Crew a boat"). */
   withIds?: readonly string[];
   now?: Date;
   runner?: PredictionRunner;

@@ -2907,6 +2907,24 @@
   background: var(--error);
 }
 
+/* The km scale stands left of the bars; the date line sits under them. */
+.rc-volume-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-1);
+}
+
+.rc-volume-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: var(--rc-volume-height);
+  color: var(--ink-secondary);
+  font-size: var(--font-footnote);
+  line-height: 1;
+  text-align: right;
+}
+
 .rc-volume {
   display: flex;
   align-items: flex-end;
@@ -2914,6 +2932,8 @@
   height: var(--rc-volume-height);
   margin: 0;
   padding: 0;
+  border-top: var(--hairline) solid var(--surface-line);
+  border-bottom: var(--hairline) solid var(--surface-line);
   list-style: none;
 }
 
@@ -2943,6 +2963,7 @@
 }
 
 .rc-volume-axis {
+  grid-column: 2;
   display: flex;
   justify-content: space-between;
   margin-top: var(--space-1);
@@ -4115,59 +4136,18 @@
   margin: var(--space-2) 0 0;
 }
 
-/* Compare (Task 3.6, the V3 board): the squad table, the compare chart, Over time and Pieces. */
+/* Tables, cards and buttons first made for Compare (decision 124), now Rowers, Attendance and a session's page. */
 
 :root {
   --cmp-name-min: 180px;
   --cmp-column-min: 96px;
   --cmp-table-min: 820px;
-  --cmp-dot: 10px;
   --cmp-tick: 20px;
   --cmp-pill-radius: 999px;
-  --cmp-ink-on-brand: #09090b;
-  --cmp-plot: rgba(255, 255, 255, 0.02);
   --cmp-weight: 600;
   --cmp-weight-heading: 700;
   --cmp-tracking: 0.02em;
-  --cmp-round: 50%;
-  --cmp-focus-line: 2px;
-  --cmp-head-min: 260px;
   --cmp-section-title-min: 200px;
-}
-
-@media (prefers-color-scheme: light) {
-:root {
-    --cmp-plot: rgba(0, 0, 0, 0.02);
-    --cmp-ink-on-brand: #ffffff;
-  }
-}
-
-.cmp-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.cmp-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2);
-}
-
-.cmp-head-text {
-  flex: 1;
-  min-width: var(--cmp-head-min);
-}
-
-.coach-page.cmp-page h1 {
-  margin-bottom: 0;
-}
-
-.cmp-subtitle {
-  margin: 0;
-  color: var(--ink-secondary);
-  font-size: var(--font-subhead);
 }
 
 .cmp-period {
@@ -4194,12 +4174,6 @@
 .cmp-seg[aria-pressed="true"] {
   background: var(--surface-line);
   color: var(--ink-primary);
-}
-
-.cmp-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 .cmp-field {
@@ -4255,13 +4229,6 @@
   text-align: left;
 }
 
-.cmp-pieces-table .cmp-th {
-  padding: 0 var(--space-2);
-  color: var(--ink-secondary);
-  font-size: var(--font-footnote);
-  font-weight: var(--cmp-weight-heading);
-}
-
 .cmp-sort {
   font-variant-numeric: tabular-nums;
   width: 100%;
@@ -4308,13 +4275,6 @@
   cursor: pointer;
 }
 
-.cmp-part {
-  margin-left: var(--space-1);
-  color: var(--accent-rank);
-  font-size: var(--font-footnote);
-  font-weight: var(--cmp-weight);
-}
-
 .cmp-tick {
   width: var(--cmp-tick);
   height: var(--cmp-tick);
@@ -4332,10 +4292,6 @@
   white-space: nowrap;
 }
 
-.cmp-pieces-table .cmp-name-cell {
-  padding-left: var(--space-2);
-}
-
 .cmp-name {
   display: inline-flex;
   align-items: center;
@@ -4343,25 +4299,6 @@
   color: var(--ink-primary);
   text-decoration: none;
 }
-
-.cmp-dot {
-  display: inline-block;
-  flex: none;
-  width: var(--cmp-dot);
-  height: var(--cmp-dot);
-  margin-right: var(--space-1);
-  border-radius: var(--cmp-round);
-  background: var(--ink-faint);
-  vertical-align: middle;
-}
-
-.cmp-dot.cmp-group-seniorMen { background: var(--group-senior-men); }
-
-.cmp-dot.cmp-group-seniorWomen { background: var(--group-senior-women); }
-
-.cmp-dot.cmp-group-noviceMen { background: var(--group-novice-men); }
-
-.cmp-dot.cmp-group-noviceWomen { background: var(--group-novice-women); }
 
 .cmp-td {
   min-height: var(--row-height);
@@ -4470,11 +4407,6 @@
   cursor: pointer;
 }
 
-.cmp-button-primary {
-  background: var(--accent-brand);
-  color: var(--cmp-ink-on-brand);
-}
-
 .cmp-section {
   padding: var(--space-2);
 }
@@ -4496,142 +4428,6 @@
   font-weight: var(--cmp-weight);
   letter-spacing: var(--cmp-tracking);
   text-transform: uppercase;
-}
-
-.cmp-choices {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.cmp-choices-label {
-  color: var(--ink-secondary);
-  font-size: var(--font-footnote);
-}
-
-.cmp-pill {
-  min-height: var(--row-height);
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--cmp-pill-radius);
-  background: var(--surface-raised);
-  color: var(--ink-primary);
-  font: inherit;
-  font-size: var(--font-footnote);
-  font-weight: var(--cmp-weight);
-  cursor: pointer;
-}
-
-.cmp-pill[aria-pressed="true"] {
-  background: var(--accent-brand);
-  color: var(--cmp-ink-on-brand);
-}
-
-.cmp-pill:disabled {
-  opacity: var(--cal-faint-opacity);
-  cursor: default;
-}
-
-.cmp-chart {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.cmp-plot { fill: var(--cmp-plot); }
-
-.cmp-axis-line { stroke: var(--surface-line); }
-
-.cmp-divider { stroke: var(--surface-line); }
-
-.cmp-corner {
-  fill: var(--ink-faint);
-  font-size: var(--font-footnote);
-}
-
-.cmp-corner-good { fill: var(--accent-success); }
-
-.cmp-corner-push { fill: var(--accent-rank); }
-
-.cmp-point { cursor: pointer; }
-
-.cmp-point:focus-visible,
-.cmp-line-point:focus-visible { outline: var(--cmp-focus-line) solid var(--accent-brand); }
-
-.cmp-hit { fill: transparent; }
-
-.cmp-dot-svg { fill: var(--ink-faint); }
-
-.cmp-dot-svg.cmp-group-seniorMen { fill: var(--group-senior-men); }
-
-.cmp-dot-svg.cmp-group-seniorWomen { fill: var(--group-senior-women); }
-
-.cmp-dot-svg.cmp-group-noviceMen { fill: var(--group-novice-men); }
-
-.cmp-dot-svg.cmp-group-noviceWomen { fill: var(--group-novice-women); }
-
-.cmp-ring {
-  fill: none;
-  stroke: var(--accent-brand);
-}
-
-.cmp-dot-name {
-  fill: var(--ink-faint);
-  font-size: var(--font-footnote);
-  font-weight: var(--cmp-weight);
-}
-
-.cmp-dot-name-on { fill: var(--ink-primary); }
-
-.cmp-line-group { color: var(--ink-faint); }
-
-.cmp-line-group.cmp-group-seniorMen { color: var(--group-senior-men); }
-
-.cmp-line-group.cmp-group-seniorWomen { color: var(--group-senior-women); }
-
-.cmp-line-group.cmp-group-noviceMen { color: var(--group-novice-men); }
-
-.cmp-line-group.cmp-group-noviceWomen { color: var(--group-novice-women); }
-
-.cmp-line {
-  fill: none;
-  stroke: currentColor;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.cmp-line-dot { fill: currentColor; }
-
-.cmp-line-name {
-  fill: var(--ink-primary);
-  font-size: var(--font-footnote);
-  font-weight: var(--cmp-weight);
-  font-variant-numeric: tabular-nums;
-}
-
-.cmp-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-  color: var(--ink-secondary);
-  font-size: var(--font-footnote);
-}
-
-.cmp-legend-item {
-  display: inline-flex;
-  align-items: center;
-}
-
-.cmp-pieces + .cmp-pieces {
-  margin-top: var(--space-2);
-}
-
-.cmp-pieces-title {
-  font-variant-numeric: tabular-nums;
-  margin: 0 0 var(--space-1);
-  font-size: var(--font-subhead);
 }
 
 /* Add a test score (coach web app 2.17) */
@@ -6053,11 +5849,6 @@
   white-space: nowrap;
 }
 
-/* Words in a cell ("No erg posts yet") wrap so the table fits a 1280 px window; figures stay on one line. */
-.coach-v2 .rt-table .cmp-td.rt-words {
-  white-space: normal;
-}
-
 /* Rower page tabs and the line saying what a prediction is made from */
 .coach-v2 .rp-tabs {
   display: flex;
@@ -6273,7 +6064,7 @@
   margin-inline: auto;
 }
 
-.coach-v2 :is(.cmp-page, .att-page, .av-page, .wk-page, .bt-page, .np-page, .reg-page) {
+.coach-v2 :is(.att-page, .av-page, .wk-page, .bt-page, .np-page, .reg-page) {
   width: 100%;
 }
 

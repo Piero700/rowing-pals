@@ -55,12 +55,14 @@ export function resolveFilter(f: CoachFilter, coachIds: readonly string[], squad
   };
 }
 
-/** `path` with the Coach and Squad filter of the current address's `search` carried over, so a link inside
- * a page keeps the picked filter. Other params of `search` (`session`, `day`) are not copied. */
+/** `path` with the Coach and Squad filter (and the Rowers page's category) of the current address's `search` carried
+ * over, so a link inside a page keeps the picked filter. Other params of `search` (`session`, `day`) are not copied. */
 export function withFilterQuery(path: string, search: string): string {
   const current = new URLSearchParams(search);
   const [bare, own = ""] = path.split("?");
   const next = filterToParams(new URLSearchParams(own), paramsToFilter(current));
+  const group = current.get("group");
+  if (group && !next.has("group")) next.set("group", group);
   const text = next.toString();
   return text === "" ? bare : `${bare}?${text}`;
 }

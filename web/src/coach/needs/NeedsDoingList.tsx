@@ -32,7 +32,7 @@ function GroupAction({ group, myId }: { group: NeedGroup; myId: string }) {
     case "comingLess":
       return <Link className="ny-fix" to={path(links.attendanceWeeks)}>See attendance</Link>;
     case "notFaster":
-      return <Link className="ny-fix" to={path("/compare")}>Compare</Link>;
+      return <Link className="ny-fix" to={path(links.rowers)}>Compare</Link>;
     default:
       return first.sessionId ? <Link className="ny-fix" to={links.waterSession(first.sessionId)}>Crew boats</Link> : null;
   }

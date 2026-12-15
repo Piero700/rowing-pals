@@ -172,65 +172,57 @@ export const PB_CHART = {
   axisLabelDrop: 20,
 } as const;
 
-/** Compare's chart (one dot per rower), drawn in these units and scaled to its card. Colours are classes in tokens.css. */
-export const COMPARE_CHART = {
-  width: 1200,
-  height: 400,
-  left: 56,
-  right: 1180,
-  top: 16,
-  bottom: 352,
-  /** A dot this close to the right edge has its name on its left, so the name isn't cut off. */
-  nameFlip: 120,
-  /** Dots stay inside this share of the plot from each edge (the board's 3-97%), clear of the corner names. */
-  band: 0.03,
-  /** Each axis runs this share past its highest and lowest value. */
-  domainPad: 0.08,
-  /** On screen, whatever the chart's size: every dot's tap target (px across) and the chart text (px). */
-  hitPx: 44,
-  fontPx: 13,
-  dot: 6,
-  dotTicked: 8,
-  ring: 2,
-  nameGap: 10,
-  cornerInset: 10,
-  labelOffset: 8,
-  axisLabelDrop: 34,
-  gridLine: 1,
-  gridDash: [4, 4],
-} as const;
-
-/** Compare's Over time chart: the ticked rowers' predicted 2k across the period, one line each, names at the line ends. */
+/** The Rowers page's chart of predicted 2k, drawn in screen pixels at whatever width it is given. Its colours are
+ *  `--line-1` to `--line-6` in coach-dense.css. */
 export const OVER_TIME_CHART = {
-  width: 1200,
-  height: 320,
-  left: 64,
-  /** Room right of the last day for the names at the ends of the lines. */
-  right: 1040,
-  top: 16,
-  bottom: 276,
-  line: 2.5,
-  dot: 4,
-  nameGap: 10,
+  /** The width drawn before the page has measured it. */
+  width: 900,
+  height: 260,
+  left: 44,
+  top: 12,
+  /** Below the plot, for the dates. */
+  foot: 26,
+  /** Right of the last point: with no names, and the least and most the names may take (a share of the width). */
+  right: 20,
+  nameMaxShare: 0.36,
+  /** About how wide a letter of a name is. */
+  letter: 6.6,
+  nameGap: 8,
   /** Names closer than this (vertically) are pushed apart so none sit on another. */
   nameSpacing: 16,
+  line: 2,
+  dot: 3.5,
+  /** A test's diamond, from its middle to a corner. */
+  diamond: 6,
   labelOffset: 8,
-  axisLabelDrop: 24,
-  gridLine: 1,
-  gridDash: [3, 5],
-  /** Horizontal grid lines. */
-  gridLines: 4,
-  /** The time axis runs this share past the fastest and slowest prediction, and at least this many seconds either side
-   *  when all are the same. */
-  pad: 0.1,
+  /** Narrower than this (a phone), the names go in the legend so the dates have room. */
+  namesFrom: 420,
+  dateDrop: 18,
+  /** Room each date needs along the foot. */
+  dateWidth: 54,
+  /** The seconds between gridlines: the smallest of these that keeps to `gridMax` lines. */
+  gridSteps: [1, 2, 5, 10, 15, 30, 60, 120, 300],
+  gridMax: 6,
+  /** All the same time: this many seconds are shown either side. */
   minSpanSeconds: 5,
-  /** On screen, whatever the chart's size: each point's tap target (px across) and the chart text (px). */
-  hitPx: 44,
-  fontPx: 13,
+  /** Lines named at their ends; with more, a legend names them. */
+  named: 6,
+  colours: 6,
+  /** A seventh line uses the first colour again, dashed; a thirteenth, dotted. */
+  dashes: ["", "7 4", "2 4"],
 } as const;
 
-/** Compare's predictions: one each this many days through the period (plus its last day). */
+/** The table's 8-week line, in px. */
+export const SPARKLINE = { width: 72, height: 20, pad: 3, line: 1.5, dot: 2, /** A change smaller than this many seconds over the line's height looks as small as it is. */ minSpanSeconds: 8 } as const;
+
+/** How many weeks back the table's line goes. */
+export const LINE_WEEKS = 8;
+
+/** A prediction is worked out this many days apart: a point a week. */
 export const PREDICTION_STEP_DAYS = 7;
+
+/** The weekly volume bars' km axis: the tops it may have, in km. */
+export const VOLUME_TOPS_KM = [1, 2, 4, 6, 10, 20, 30, 40, 60, 80, 100, 120, 160, 200, 300, 400] as const;
 
 /** Window widths (px) at which the list + panel frame changes; the stylesheet's media queries mirror them (decision 125). */
 export const PANEL_STACK_PX = 1200;

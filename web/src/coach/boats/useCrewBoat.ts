@@ -33,7 +33,7 @@ export interface UseCrewBoatArgs {
   clubId: string;
   client?: SupabaseClient;
   mode: CrewMode;
-  /** Rowers (Compare's "Crew a boat with these") to put at the top of the picker. */
+  /** Rowers (Rowers' "Crew a boat") to put at the top of the picker. */
   withIds?: readonly string[];
   /** Today, for a saved boat's predictions. */
   now?: Date;

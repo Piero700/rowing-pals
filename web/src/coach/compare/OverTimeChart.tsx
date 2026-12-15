@@ -1,104 +1,167 @@
-import { dayLabel } from "../rules/calendarRules";
+import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { dayMonth } from "../rowers/dayMonth";
+import { useWidth } from "../shared/useWidth";
 import { OVER_TIME_CHART as C } from "../tokens";
+import { clock, datedDays, spread, timeGrid } from "./chartScale";
 import type { OverTimeLine } from "./compareModel";
-import { useSvgScale } from "./useSvgScale";
 
-const dashed = (d: readonly number[]) => d.join(" ");
+/** A line's colour and dash: six colours, then the same six dashed, so no two lines ever look the same. */
+const colourOf = (slot: number) => `ot-line-${(slot % C.colours) + 1}`;
+const dashOf = (slot: number) => C.dashes[Math.floor(slot / C.colours) % C.dashes.length] || undefined;
 
-/** "7:05" from seconds. */
-const clock = (seconds: number): string => {
-  const whole = Math.round(seconds);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
-};
+const diamond = (x: number, y: number) => `M ${x} ${y - C.diamond} L ${x + C.diamond} ${y} L ${x} ${y + C.diamond} L ${x - C.diamond} ${y} Z`;
 
-/** The names at the lines' ends, nudged apart so none sits on another. */
-function nameRows(ends: { id: string; y: number }[], spacing: number): Map<string, number> {
-  const sorted = [...ends].sort((a, b) => a.y - b.y);
-  const placed = new Map<string, number>();
-  let last = -Infinity;
-  for (const e of sorted) {
-    const y = Math.max(e.y, last + spacing);
-    placed.set(e.id, y);
-    last = y;
-  }
-  return placed;
+/** Two rowers with one first name are told apart by their whole names. */
+const shortName = (l: OverTimeLine, all: readonly OverTimeLine[]) => (all.some((o) => o.id !== l.id && o.firstName === l.firstName) ? l.name : l.firstName);
+
+function Swatch({ slot }: { slot: number }) {
+  return (
+    <svg className={`ot-swatch ${colourOf(slot)}`} viewBox="0 0 18 8" aria-hidden="true">
+      <line x1={1} x2={17} y1={4} y2={4} strokeWidth={C.line} strokeDasharray={dashOf(slot)} />
+    </svg>
+  );
 }
 
 /**
- * Over time: the ticked rowers' predicted 2k across the period, one line each in their group's colour, with each
- * rower's name at the end of their line (never a legend by colour alone). Faster is higher. Every point is named and
- * reachable from the keyboard.
+ * Predicted 2k over the period (decision 130): a line for each rower given, named in the title when there is one. Times go
+ * up the side with the fastest at the top, dates along the foot, a point a week, and a diamond for each 2k test read from a
+ * photo. Up to six lines are named at their ends with the latest time; more than that, or a phone, get a legend. Pointing at a week, or
+ * the arrow keys, says everybody's time; a screen reader gets the same numbers as a table.
  */
 export function OverTimeChart({ lines, days, pending = false }: { lines: readonly OverTimeLine[]; days: readonly Date[]; pending?: boolean }) {
-  const { ref, scale } = useSvgScale(C.width);
-  const font = { fontSize: C.fontPx * scale };
-  const drawn = lines.filter((l) => l.points.length > 0);
+  const title = useId();
+  const { ref, width } = useWidth<HTMLDivElement>(C.width);
+  const [at, setAt] = useState<number | null>(null);
+  const drawn = lines.filter((l) => l.points.length > 0 || l.tests.length > 0);
   const missing = lines.filter((l) => l.points.length === 0);
-  const all = drawn.flatMap((l) => l.points.map((p) => p.seconds));
-  let low = Math.min(...all);
-  let high = Math.max(...all);
-  if (!(high > low)) { low -= C.minSpanSeconds; high += C.minSpanSeconds; }
-  const pad = (high - low) * C.pad;
-  low -= pad;
-  high += pad;
-  const first = days[0]?.getTime() ?? 0;
-  const last = days[days.length - 1]?.getTime() ?? 0;
-  const x = (t: number) => (last > first ? C.left + ((C.right - C.left) * (t - first)) / (last - first) : (C.left + C.right) / 2);
-  // Faster (fewer seconds) is higher.
-  const y = (s: number) => C.top + ((C.bottom - C.top) * (s - low)) / (high - low);
-  const grid = Array.from({ length: C.gridLines + 1 }, (_, i) => low + ((high - low) * i) / C.gridLines);
-  // Two rowers with one first name are told apart by their whole names.
-  const label = (l: OverTimeLine) => (drawn.filter((o) => o.firstName === l.firstName).length > 1 ? l.name : l.firstName);
-  const ends = nameRows(drawn.map((l) => ({ id: l.id, y: y(l.points[l.points.length - 1].seconds) })), C.nameSpacing * scale);
+
+  const head = (
+    <div className="ot-head">
+      <h2 className="cmp-section-title" id={title}>{`Predicted 2k${lines.length === 1 ? ` · ${lines[0].name}` : ""} · faster is up`}</h2>
+      {!pending && drawn.some((l) => l.tests.length > 0) && (
+        <span className="ot-key"><svg className="ot-key-mark" viewBox="0 0 12 12" aria-hidden="true"><path d={diamond(6, 6)} /></svg>2k test from a photo</span>
+      )}
+    </div>
+  );
+  if (pending || drawn.length === 0) {
+    return (
+      <section className="cmp-card cmp-section" id="rowers-chart" aria-labelledby={title} tabIndex={-1}>
+        {head}
+        <p className="cal-note" aria-busy={pending || undefined}>
+          {pending ? "Working out predictions…"
+            : lines.length === 0 ? "Nobody here has a predicted 2k in this period. Predictions come from rowers’ erg posts."
+              : `${lines.length === 1 ? `${lines[0].name} has no` : "None of these rowers has a"} predicted 2k in this period. Predictions come from erg posts.`}
+        </p>
+      </section>
+    );
+  }
+
+  const named = drawn.length <= C.named && width >= C.namesFrom;
+  const label = (l: OverTimeLine) => `${shortName(l, drawn)} ${clock((l.points[l.points.length - 1] ?? l.tests[l.tests.length - 1]).seconds)}`;
+  const nameWidth = named ? Math.min(Math.max(...drawn.map((l) => label(l).length)) * C.letter + C.nameGap, width * C.nameMaxShare) : 0;
+  const right = width - C.right - nameWidth;
+  const bottom = C.height - C.foot;
+  const first = days[0].getTime();
+  const last = days[days.length - 1].getTime();
+  const x = (day: Date) => (last > first ? C.left + ((right - C.left) * (day.getTime() - first)) / (last - first) : (C.left + right) / 2);
+  const grid = timeGrid(drawn.flatMap((l) => [...l.points, ...l.tests].map((p) => p.seconds)));
+  const y = (s: number) => C.top + ((bottom - C.top) * (s - grid[0])) / (grid[grid.length - 1] - grid[0]);
+  const dated = datedDays(days.length, right - C.left);
+  const ends = drawn.map((l) => {
+    const end = l.points[l.points.length - 1] ?? l.tests[l.tests.length - 1];
+    return { id: l.id, x: x(end.day), y: y(end.seconds) };
+  });
+  const rows = spread(ends, C.nameSpacing, C.top, bottom);
+  // A day the keyboard or pointer was on may be gone once the period changes.
+  const shown = at !== null && at < days.length ? at : null;
+
+  const nearest = (e: PointerEvent<HTMLElement>) => {
+    const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    let best = 0;
+    days.forEach((d, i) => { if (Math.abs(x(d) - px) < Math.abs(x(days[best]) - px)) best = i; });
+    setAt(best);
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (step !== 0) {
+      e.preventDefault();
+      setAt(Math.max(0, Math.min(days.length - 1, (shown ?? (step > 0 ? -1 : days.length)) + step)));
+    } else if (e.key === "Escape") setAt(null);
+  };
 
   return (
-    <section className="cmp-card cmp-section" aria-labelledby="cmp-over-time-title">
-      <div className="cmp-section-head">
-        <h2 className="cmp-section-title" id="cmp-over-time-title">Over time · predicted 2k</h2>
-      </div>
-      {pending ? (
-        <p className="cal-note" aria-busy="true">Working out predictions…</p>
-      ) : lines.length === 0 ? (
-        <p className="cal-note">Tick rowers in the table to see their predicted 2k across the period.</p>
-      ) : drawn.length === 0 ? (
-        <p className="cal-note">None of the ticked rowers has a prediction in this period.</p>
-      ) : (
-        <svg ref={ref} className="cmp-chart" viewBox={`0 0 ${C.width} ${C.height}`} role="group" aria-label="Predicted 2k over time">
+    <section className="cmp-card cmp-section" id="rowers-chart" aria-labelledby={title} tabIndex={-1}>
+      {head}
+      <div ref={ref} className="ot-plot" role="group" aria-label="Predicted 2k by week. Use the left and right arrow keys to read a week." tabIndex={0}
+        onPointerMove={nearest} onPointerDown={nearest} onPointerLeave={(e) => { if (e.pointerType === "mouse") setAt(null); }} onKeyDown={onKey} onBlur={() => setAt(null)}>
+        <svg width={width} height={C.height} viewBox={`0 0 ${width} ${C.height}`} aria-hidden="true">
           {grid.map((s) => (
             <g key={s}>
-              <line className="rc-grid" x1={C.left} x2={C.right} y1={y(s)} y2={y(s)} strokeWidth={C.gridLine} strokeDasharray={dashed(C.gridDash)} />
-              <text className="rc-axis rc-axis-y" style={font} x={C.left - C.labelOffset} y={y(s)} dominantBaseline="middle">{clock(s)}</text>
+              <line className="ot-grid" x1={C.left} x2={right} y1={y(s)} y2={y(s)} />
+              <text className="ot-axis" x={C.left - C.labelOffset} y={y(s)} textAnchor="end" dominantBaseline="middle">{clock(s)}</text>
             </g>
           ))}
-          {days.length > 0 && (
-            <>
-              <text className="rc-axis" style={font} x={C.left} y={C.bottom + C.axisLabelDrop}>{dayLabel(days[0])}</text>
-              <text className="rc-axis" style={font} x={C.right} y={C.bottom + C.axisLabelDrop} textAnchor="end">{dayLabel(days[days.length - 1])}</text>
-            </>
-          )}
-          {drawn.map((l) => {
-            const path = l.points.map((p, i) => `${i === 0 ? "M" : "L"} ${x(p.day.getTime())} ${y(p.seconds)}`).join(" ");
-            const end = l.points[l.points.length - 1];
-            return (
-              <g key={l.id} className={`cmp-line-group cmp-group-${l.group}`}>
-                <path className="cmp-line" d={path} strokeWidth={C.line} />
-                {l.points.map((p) => (
-                  <g key={p.day.getTime()} role="img" tabIndex={0} aria-label={`${l.name}, ${dayLabel(p.day)}, ${clock(p.seconds)}`} className="cmp-line-point">
-                    <circle className="cmp-hit" cx={x(p.day.getTime())} cy={y(p.seconds)} r={(C.hitPx / 2) * scale} />
-                    <circle className="cmp-line-dot" cx={x(p.day.getTime())} cy={y(p.seconds)} r={C.dot} />
-                  </g>
-                ))}
-                <text className="cmp-line-name" style={font} data-testid={`line-end-${l.id}`} x={x(end.day.getTime()) + C.nameGap} y={ends.get(l.id)} dominantBaseline="middle">
-                  {`${label(l)} ${clock(end.seconds)}`}
-                </text>
-              </g>
-            );
-          })}
+          {dated.map((i) => (
+            <text key={i} className="ot-axis" x={x(days[i])} y={bottom + C.dateDrop} textAnchor="middle">{dayMonth(days[i])}</text>
+          ))}
+          {shown !== null && <line className="ot-at" x1={x(days[shown])} x2={x(days[shown])} y1={C.top} y2={bottom} />}
+          {drawn.map((l) => (
+            <g key={l.id} className={colourOf(l.slot)} data-testid={`line-${l.id}`}>
+              <path className="ot-line" d={l.points.map((p, i) => `${i === 0 ? "M" : "L"} ${x(p.day)} ${y(p.seconds)}`).join(" ")}
+                strokeWidth={C.line} strokeDasharray={dashOf(l.slot)} />
+              {l.points.map((p) => <circle key={p.day.getTime()} className="ot-dot" cx={x(p.day)} cy={y(p.seconds)} r={C.dot} />)}
+              {l.tests.map((t, i) => <path key={i} className="ot-test" d={diamond(x(t.day), y(t.seconds))} />)}
+            </g>
+          ))}
+          {named && drawn.map((l, i) => (
+            <text key={l.id} className="ot-name" data-testid={`line-end-${l.id}`} x={ends[i].x + C.nameGap} y={rows.get(l.id)} dominantBaseline="middle">{label(l)}</text>
+          ))}
         </svg>
+        {shown !== null && <Readout day={days[shown]} since={shown > 0 ? days[shown - 1] : null} lines={drawn} left={x(days[shown]) < width / 2} x={x(days[shown])} width={width} />}
+      </div>
+      {!named && (
+        <ul className="ot-legend" aria-label="Lines">
+          {drawn.map((l) => <li key={l.id}><Swatch slot={l.slot} />{label(l)}</li>)}
+        </ul>
       )}
-      {!pending && missing.length > 0 && drawn.length > 0 && (
-        <p className="cal-note">{`No prediction in this period: ${missing.map((l) => l.name).join(", ")}.`}</p>
-      )}
+      <ChartTable lines={drawn} days={days} />
+      {missing.length > 0 && <p className="cal-note">{`No prediction in this period: ${missing.map((l) => l.name).join(", ")}.`}</p>}
     </section>
   );
 }
+
+/** One week's times, fastest first, and the tests set since the week before. */
+function Readout({ day, since, lines, left, x, width }: { day: Date; since: Date | null; lines: readonly OverTimeLine[]; left: boolean; x: number; width: number }) {
+  const times = lines.flatMap((l) => l.points.filter((p) => p.day.getTime() === day.getTime()).map((p) => ({ l, seconds: p.seconds }))).sort((a, b) => a.seconds - b.seconds);
+  const tests = lines.flatMap((l) => l.tests.filter((t) => t.day <= day && (since === null || t.day > since)).map((t) => ({ l, ...t })));
+  return (
+    <div className="ot-readout" role="status" style={left ? { left: x + C.nameGap } : { right: width - x + C.nameGap }}>
+      <strong className="num">{dayMonth(day)}</strong>
+      {times.length === 0 && <span>No predictions</span>}
+      {times.map(({ l, seconds }) => <span key={l.id}><Swatch slot={l.slot} />{shortName(l, lines)} <b className="num">{clock(seconds)}</b></span>)}
+      {tests.map((t) => <span key={`${t.l.id}${t.day.getTime()}`} className="num">{`${shortName(t.l, lines)}’s test, ${dayMonth(t.day)}: ${clock(t.seconds)}`}</span>)}
+    </div>
+  );
+}
+
+/** The chart's numbers for a screen reader. */
+function ChartTable({ lines, days }: { lines: readonly OverTimeLine[]; days: readonly Date[] }) {
+  return (
+    <div className="coach-visually-hidden">
+      <table>
+        <caption>Predicted 2k by week, with 2k tests</caption>
+        <thead><tr><th scope="col">Rower</th>{days.map((d) => <th key={d.getTime()} scope="col">{dayMonth(d)}</th>)}<th scope="col">2k tests</th></tr></thead>
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.id}>
+              <th scope="row">{l.name}</th>
+              {days.map((d) => <td key={d.getTime()}>{clockOr(l.points.find((p) => p.day.getTime() === d.getTime())?.seconds)}</td>)}
+              <td>{l.tests.length === 0 ? "None" : l.tests.map((t) => `${dayMonth(t.day)}: ${clock(t.seconds)}`).join(", ")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+const clockOr = (seconds: number | undefined) => (seconds === undefined ? "No prediction" : clock(seconds));

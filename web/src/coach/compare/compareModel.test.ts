@@ -1,80 +1,115 @@
 import { describe, expect, it } from "vitest";
-import type { WorkoutPiece } from "../rules/calendarTypes";
-import type { LinkedSegment } from "../rules/workoutRules";
-import { domain, localDayOf, predictionDays, sortRows, termPeriod, workoutResult, type CompareRow } from "./compareModel";
+import type { SquadPredictions } from "../predictions/computePredictions";
+import { ASOF, ann, ben, prediction, rosterData } from "../rowers/rowersFixtures";
+import type { ClubMember } from "../rules/calendarTypes";
+import { compareRows, datesPeriod, freeSlot, lineDays, localDayOf, overTime, periodName, predictionDays, termPeriod, weeklyDays, weeksPeriod } from "./compareModel";
 import { periodOf } from "./compareRules";
 
-const seg = (o: Partial<LinkedSegment> = {}): LinkedSegment => ({
-  sessionDate: "2026-10-01", position: 0, label: "main", distanceM: 2000, timeMs: 410_000, splitMs: 102_500, rate: 27, repDistanceM: null, ...o,
-});
-const piece = (o: Partial<WorkoutPiece> = {}): WorkoutPiece => ({ kind: "distance", value: 2000, reps: 1, restMs: null, rateMin: null, rateMax: null, splitMs: null, ...o });
+const today = new Date(2026, 9, 7);
+const texts = (days: Date[]) => days.map((d) => `${d.getDate()}/${d.getMonth() + 1}`);
+const shown = (seconds: number, range = 4.2) => ({ ...prediction(seconds, range), confidenceScore: "High" }) as ReturnType<typeof prediction>;
 
-describe("compareModel", () => {
-  it("predictionDaysAreTheStartEachWeekAndTheEnd", () => {
-    const days = predictionDays(periodOf(new Date(2026, 8, 10), new Date(2026, 9, 7)));
-    expect(days.map((d) => d.getDate())).toEqual([10, 17, 24, 1, 7]);
+describe("periods and days", () => {
+  it("theChartHasAPointAWeekBackFromTheLastDayAndKeepsThePeriodsStart", () => {
+    expect(texts(weeklyDays(new Date(2026, 8, 10), today))).toEqual(["10/9", "16/9", "23/9", "30/9", "7/10"]);
+    // A first day two days before the next point would sit on top of it.
+    expect(texts(weeklyDays(new Date(2026, 8, 21), today))).toEqual(["23/9", "30/9", "7/10"]);
     // Across the clocks changing (25 Oct), each is still a local midnight.
-    const autumn = predictionDays(periodOf(new Date(2026, 9, 20), new Date(2026, 10, 3)));
-    expect(autumn.map((d) => [d.getMonth(), d.getDate(), d.getHours()])).toEqual([[9, 20, 0], [9, 27, 0], [10, 3, 0]]);
-    // One day is one prediction.
-    expect(predictionDays(periodOf(new Date(2026, 9, 7), new Date(2026, 9, 7)))).toHaveLength(1);
+    expect(weeklyDays(new Date(2026, 9, 20), new Date(2026, 10, 3)).map((d) => [d.getMonth(), d.getDate(), d.getHours()])).toEqual([[9, 20, 0], [9, 27, 0], [10, 3, 0]]);
+    expect(weeklyDays(today, today)).toHaveLength(1);
+  });
+
+  it("theLineIsAlwaysTheEightWeeksToTodayWhateverThePeriod", () => {
+    expect(texts(lineDays(ASOF))).toEqual(["12/8", "19/8", "26/8", "2/9", "9/9", "16/9", "23/9", "30/9", "7/10"]);
+    const days = predictionDays(periodOf(new Date(2026, 3, 20), new Date(2026, 5, 12)), today);
+    expect(texts(days)[0]).toBe("20/4");
+    expect(texts(days)).toContain("12/6");
+    expect(texts(days)[days.length - 1]).toBe("7/10");
+    expect(new Set(texts(days)).size).toBe(days.length);
   });
 
   it("thisTermIsTheTermToTodayOrTheLastStartedTerm", () => {
-    const today = new Date(2026, 9, 7, 14);
     const autumn = { id: "a", name: "Michaelmas", startsOn: "2026-09-28", endsOn: "2026-12-12" };
     const summer = { id: "s", name: "Trinity", startsOn: "2026-04-20", endsOn: "2026-06-12" };
-    expect(termPeriod([summer, autumn], today)).toEqual({ from: new Date(2026, 8, 28), to: new Date(2026, 9, 7) });
-    // Between terms: the last one, to its end.
-    expect(termPeriod([summer], today)).toEqual({ from: new Date(2026, 3, 20), to: new Date(2026, 5, 12) });
-    expect(termPeriod([], today)).toBeNull();
+    expect(termPeriod([summer, autumn], ASOF)).toEqual({ from: new Date(2026, 8, 28), to: today });
+    expect(termPeriod([summer], ASOF)).toEqual({ from: new Date(2026, 3, 20), to: new Date(2026, 5, 12) });
+    expect(termPeriod([], ASOF)).toBeNull();
   });
 
-  it("missingValuesSortLastEitherWayAndTiesGoByName", () => {
-    const r = (name: string, twoKSeconds: number | null) => ({ id: name, name, twoKSeconds } as CompareRow);
-    const rows = [r("Cy", null), r("Bo", 400), r("Al", null), r("Di", 420), r("Ed", 400)];
-    expect(sortRows(rows, "twoK", true).map((x) => x.name)).toEqual(["Bo", "Ed", "Di", "Al", "Cy"]);
-    expect(sortRows(rows, "twoK", false).map((x) => x.name)).toEqual(["Di", "Bo", "Ed", "Al", "Cy"]);
+  it("aHeadingNamesItsPeriodAndNeverCallsAnEndedTermThisOne", () => {
+    expect(periodName("weeks", weeksPeriod(today), today)).toBe("4 wks");
+    expect(periodName("term", periodOf(new Date(2026, 8, 28), today), today)).toBe("this term");
+    expect(periodName("term", periodOf(new Date(2026, 3, 20), new Date(2026, 5, 12)), today)).toBe("20 Apr–12 Jun");
+    expect(periodName("dates", periodOf(today, today), today)).toBe("7 Oct");
   });
 
-  it("aWorkoutsResultIsTotalTimeOverTotalDistanceSoAPyramidIsWeighted", () => {
-    // 1,000m at 1:40 then 500m at 1:30: 100 s + 45 s over 1,500 m is 1:36.7, not the plain mean 1:35.
-    const pyramid = [piece({ value: 1000 }), piece({ value: 500 })];
-    const reps = [seg({ distanceM: 1000, timeMs: 200_000, splitMs: 100_000 }), seg({ position: 1, distanceM: 500, timeMs: 90_000, splitMs: 90_000 })];
-    expect(workoutResult({ pieces: pyramid }, reps)).toEqual({ ms: 96_667, rowed: 2, total: 2 });
-    // A time piece's metres come from its split: 20:00 at 2:00 is 5,000 m.
-    const timed = [piece({ kind: "time", value: 1_200_000 }), piece({ value: 5000 })];
-    const both = [seg({ distanceM: 5000, timeMs: 1_200_000, splitMs: 120_000 }), seg({ position: 1, distanceM: 5000, timeMs: 1_000_000, splitMs: 100_000 })];
-    expect(workoutResult({ pieces: timed }, both)?.ms).toBe(110_000);
+  it("yourDatesSayWhatIsWrongAndCountToToday", () => {
+    expect(datesPeriod("", "2026-10-01", today).problem).toBe("Choose a first and a last day.");
+    expect(datesPeriod("2026-10-08", "2026-10-09", today).problem).toBe("The first day can’t be after today.");
+    expect(datesPeriod("2026-10-02", "2026-10-01", today).problem).toBe("Choose a first day on or before the last.");
+    expect(datesPeriod("2026-10-01", "2026-11-01", today)).toEqual({ period: periodOf(new Date(2026, 9, 1), today), problem: null, clamped: true });
+  });
+});
+
+describe("compareRows", () => {
+  const reads = { practices: [], marks: [] };
+  const members = (benSide: ClubMember["side"]) => [
+    { id: ann, displayName: "Ann Archer", side: "stroke", gender: "F", category: "novice" }, { id: ben, displayName: "Ben Brook", side: benSide, gender: "M", category: "senior" },
+  ] as ClubMember[];
+  const predictions: SquadPredictions = new Map([[ann, new Map([["2026-09-10", shown(425)], ["2026-09-30", shown(423)], ["2026-10-07", shown(421)]])]]);
+  const rows = (o: { data?: Parameters<typeof rosterData>[0]; benSide?: ClubMember["side"]; predictions?: SquadPredictions; period?: ReturnType<typeof weeksPeriod> } = {}) =>
+    compareRows({ data: rosterData(o.data), members: members(o.benSide ?? "bow"), reads, predictions: o.predictions ?? predictions, period: o.period ?? weeksPeriod(today), now: ASOF });
+
+  it("theTwoKNowIsTodaysPredictionWithItsRangeEvenWhenThePeriodEndedEarlier", () => {
+    const past = { from: new Date(2026, 8, 10), to: new Date(2026, 8, 30) };
+    const [row] = rows({ period: past });
+    expect([row.twoKText, row.twoKRange, row.twoKIsTest]).toEqual(["7:01", "±4s", false]);
+    // The trend is the period's own: 7:05 to 7:03 is half a second a split.
+    expect(row.improved).toBe(-0.5);
+    expect(row.line.map((p) => p.seconds)).toEqual([423, 421]);
   });
 
-  it("someRepsRowedSaysHowManyOfHowMany", () => {
-    const reps = [seg({ splitMs: 102_000 }), seg({ position: 1, splitMs: 104_000 })];
-    expect(workoutResult({ pieces: [piece({ reps: 3 })] }, reps)).toEqual({ ms: 103_000, rowed: 2, total: 3 });
-    expect(workoutResult({ pieces: [piece({ reps: 3 })] }, [])).toBeNull();
-    // Without pieces: the main pieces' time over their metres.
-    const steady = [seg({ label: "warmup", distanceM: 2000, timeMs: 600_000 }), seg({ distanceM: 10_000, timeMs: 2_400_000 })];
-    expect(workoutResult({ pieces: [] }, steady)).toEqual({ ms: 120_000, rowed: 1, total: 1 });
+  it("withNoPredictionToShowItIsTheirLatestTestMarkedAsOne", () => {
+    const twoKs = [["2026-05-01", 430_000], ["2026-09-01", 425_200]].map(([set_at, time_ms]) =>
+      ({ user_id: ann, distance_key: "2k", distance_m: 2000, time_ms: time_ms as number, split_ms: 0, set_at: set_at as string }));
+    const [row] = rows({ data: { twoKs }, predictions: new Map() });
+    expect([row.twoKText, row.twoKRange, row.twoKIsTest]).toEqual(["7:05.2", null, true]);
   });
 
-  it("aPartResultSortsAfterEveryFullResult", () => {
-    const r = (name: string, setWorkoutMs: number | null, part: boolean) =>
-      ({ id: name, name, setWorkoutMs, setWorkoutPart: part ? { rowed: 2, total: 3 } : null } as CompareRow);
-    const rows = [r("Al", 99_000, true), r("Bo", 104_000, false), r("Cy", null, false), r("Di", 101_000, false)];
-    expect(sortRows(rows, "setWorkout", true).map((x) => x.name)).toEqual(["Di", "Bo", "Al", "Cy"]);
-    expect(sortRows(rows, "setWorkout", false).map((x) => x.name)).toEqual(["Bo", "Di", "Al", "Cy"]);
+  it("aCoxHasNoTwoKLineOrTrend", () => {
+    const withBen: SquadPredictions = new Map([[ben, new Map([["2026-09-10", shown(425)], ["2026-10-07", shown(421)]])]]);
+    const cox = rows({ benSide: "cox", predictions: withBen })[1];
+    expect([cox.twoKMs, cox.line, cox.improved]).toEqual([null, [], null]);
+  });
+
+  it("noErgPostsLooksNinetyDaysBeforeThePeriodAsNeedsDoingDoes", () => {
+    const post = (day: string) => ({ ...rosterData().sessions[0], user_id: ben, id: day, session_date: day });
+    expect(rows({ data: { sessions: [post("2026-06-12")] } })[1].hasErgPosts).toBe(true);
+    // Read for the 8-week line, but too old to count.
+    expect(rows({ data: { sessions: [post("2026-06-11")] } })[1].hasErgPosts).toBe(false);
+  });
+});
+
+describe("lines", () => {
+  it("aLineHasItsWeeksAndTheTestsSetInsideThem", () => {
+    const days = weeklyDays(new Date(2026, 8, 23), today);
+    const test = (user_id: string, set_at: string) => ({ user_id, distance_key: "2k", distance_m: 2000, time_ms: 424_000, split_ms: 0, set_at });
+    const line = overTime({ id: ann, name: "Ann Archer", firstName: "Ann" }, 2, new Map([[ann, new Map([["2026-09-30", shown(423)]])]]), days,
+      [test(ann, "2026-09-22"), test(ann, "2026-09-25"), test(ben, "2026-09-25")]);
+    expect(line.points).toEqual([{ day: new Date(2026, 8, 30), seconds: 423 }]);
+    expect(line.tests).toEqual([{ day: new Date(2026, 8, 25), seconds: 424 }]);
+    expect(line.slot).toBe(2);
+  });
+
+  it("aNewLineTakesTheFirstFreeColour", () => {
+    expect(freeSlot([])).toBe(0);
+    expect(freeSlot([0, 2])).toBe(1);
+    expect(freeSlot([0, 1, 2])).toBe(3);
   });
 
   it("aTestsDayIsTheLocalDay", () => {
     expect(localDayOf("2026-09-01")).toBe("2026-09-01");
     // 23:30 UTC on 30 Sep is 00:30 on 1 Oct in London (the tests run in Europe/London).
     expect(localDayOf("2026-09-30T23:30:00+00:00")).toBe("2026-10-01");
-  });
-
-  it("gettingFasterAlwaysShowsNoChangeAndTheGreenLine", () => {
-    const [lo, hi] = domain("improved", [1.2]);
-    expect(lo).toBeLessThan(0);
-    expect(hi).toBeGreaterThan(1.2);
-    expect(domain("attendance", [40, 90])).toEqual([0, 100]);
   });
 });

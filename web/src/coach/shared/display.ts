@@ -1,7 +1,6 @@
 // How the coach web app words numbers, counts, periods and missing values, so every screen says the same thing.
 // Numerals are shown with the `.num` class (tabular figures); the copy here is UK English.
 
-import { roundHalfAway } from "../rules/coachingRules";
 
 export { kmText } from "../../lib/format";
 
@@ -13,14 +12,6 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 /** "1 session", "0 sessions", "2 boats": the plural is `many`, or the singular plus "s". */
 export function countText(n: number, one: string, many: string = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
-}
-
-/** "82% · 9 of 11 since 1 Dec". With nothing to count, "No sessions yet": that is not 0%. */
-export function partsText(n: number, of: number, since?: Date): string {
-  if (of === 0) return "No sessions yet";
-  const percent = roundHalfAway((n / of) * 100);
-  const base = `${percent}% · ${n} of ${of}`;
-  return since ? `${base} since ${since.getDate()} ${MONTHS[since.getMonth()]}` : base;
 }
 
 /** The words for a missing value. `what` names the thing for "No erg posts yet". */

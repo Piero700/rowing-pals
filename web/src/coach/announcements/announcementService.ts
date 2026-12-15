@@ -4,8 +4,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { call, iso, optStr, str, toError, type Json } from "../calendar/calendarService";
 import type { Announcement } from "../rules/announcementRules";
 
+/** Everything about one, with the squads it's for. */
+const columns = "*, announcement_squads(squads(id, name))";
+
 function decode(row: Json): Announcement {
+  const squads = (Array.isArray(row.announcement_squads) ? (row.announcement_squads as Json[]) : [])
+    .flatMap((s) => (s.squads ? [s.squads as Json] : [])).map((s) => ({ id: str(s, "id"), name: str(s, "name") }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en-GB", { sensitivity: "base" }));
   return {
+    audience: row.audience === "squads" ? "squads" : "club", squads,
     id: str(row, "id"), clubId: str(row, "club_id"), heading: str(row, "heading"), message: optStr(row.message),
     expiresAt: new Date(str(row, "expires_at")), createdBy: optStr(row.created_by), createdAt: new Date(str(row, "created_at")),
   };
@@ -13,16 +20,16 @@ function decode(row: Json): Announcement {
 
 /** The club's announcements still on the Feed, or that came off it since `since`; newest first. */
 export async function loadAnnouncements(client: SupabaseClient, clubId: string, since: Date): Promise<Announcement[]> {
-  const { data, error } = await client.from("announcements").select("*").eq("club_id", clubId)
+  const { data, error } = await client.from("announcements").select(columns).eq("club_id", clubId)
     .gte("expires_at", iso(since)).order("created_at", { ascending: false });
   if (error) throw toError(error);
-  return ((data ?? []) as Json[]).map(decode);
+  return ((data ?? []) as unknown as Json[]).map(decode);
 }
 
 export async function loadAnnouncement(client: SupabaseClient, id: string): Promise<Announcement> {
-  const { data, error } = await client.from("announcements").select("*").eq("id", id).single();
+  const { data, error } = await client.from("announcements").select(columns).eq("id", id).single();
   if (error) throw toError(error);
-  return decode(data as Json);
+  return decode(data as unknown as Json);
 }
 
 /** Who wrote each one, by id; a name that can't be read is left out. */
@@ -38,14 +45,16 @@ export interface AnnouncementDraft {
   heading: string;
   message: string;
   expiresAt: Date;
+  /** The squads it's for; none is the whole club. */
+  squadIds: string[];
 }
 
 const trimmed = (text: string): string | null => (text.trim() === "" ? null : text.trim());
 
-/** Posts one; `alert` also tells every rower. Returns its id. */
+/** Posts one; `alert` also tells the rowers it's for. Returns its id. */
 export async function postAnnouncement(client: SupabaseClient, draft: AnnouncementDraft, alert: boolean): Promise<string> {
   const id = await call(client, "post_announcement", {
-    p_heading: draft.heading.trim(), p_message: trimmed(draft.message), p_expires_at: iso(draft.expiresAt), p_alert: alert,
+    p_heading: draft.heading.trim(), p_message: trimmed(draft.message), p_expires_at: iso(draft.expiresAt), p_alert: alert, p_squads: draft.squadIds,
   });
   return String(id);
 }
@@ -54,6 +63,7 @@ export async function postAnnouncement(client: SupabaseClient, draft: Announceme
 export async function updateAnnouncement(client: SupabaseClient, id: string, draft: AnnouncementDraft): Promise<void> {
   await call(client, "update_announcement", {
     p_announcement: id, p_heading: draft.heading.trim(), p_message: trimmed(draft.message), p_expires_at: iso(draft.expiresAt),
+    p_squads: draft.squadIds,
   });
 }
 

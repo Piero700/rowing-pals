@@ -13,7 +13,14 @@ export interface Announcement {
   expiresAt: Date;
   createdBy: string | null;
   createdAt: Date;
+  /** Who sees it: everyone in the club, or the rowers in `squads` (and the club's coaches). */
+  audience: "club" | "squads";
+  squads: { id: string; name: string }[];
 }
+
+/** "Novices, Senior men" for one with squads; null for the whole club. */
+export const squadsText = (a: Pick<Announcement, "audience" | "squads">): string | null =>
+  a.audience === "club" ? null : a.squads.length === 0 ? "squads no longer in your club" : a.squads.map((s) => s.name).join(", ");
 
 /** How long it stays on rowers' Feeds: 24 hours unless the coach chooses longer, or a day and time of their own. */
 export type AnnouncementDuration = "day" | "threeDays" | "week" | "custom";
@@ -87,7 +94,7 @@ export function postedLine(a: Announcement, authorName: string | null, now: Date
   return parts.join(" · ");
 }
 
-/** "Sarah Lin · posted Fri 16 Oct · until Fri 23 Oct, 18:20", or "… · ended Sat 10 Oct" (the list's line). */
+/** "Sarah Lin · for Novices · posted Fri 16 Oct · until Fri 23 Oct, 18:20", or "… · ended Sat 10 Oct" (the list's line). */
 export function listLine(a: Announcement, authorName: string | null, now: Date): string {
   const parts: string[] = [];
   if (authorName) parts.push(authorName);
@@ -97,6 +104,8 @@ export function listLine(a: Announcement, authorName: string | null, now: Date):
   } else {
     parts.push(`ended ${dayLabel(a.expiresAt)}`);
   }
+  const squads = squadsText(a);
+  if (squads) parts.splice(authorName ? 1 : 0, 0, `for ${squads}`);
   return parts.join(" · ");
 }
 

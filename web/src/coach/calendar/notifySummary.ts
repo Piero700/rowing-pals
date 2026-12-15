@@ -45,6 +45,9 @@ export function changeNotifySummary(c: { action: "change" | "cancel"; practices:
   return `${verb} ${countText(c.practices, "session")} · ${tail}`;
 }
 
-export function announcementNotifySummary(a: { alert: boolean; rowers: number }): string {
-  return a.alert && a.rowers > 0 ? `Notifies ${countText(a.rowers, "rower")} now` : NO_ONE;
+/** Who an announcement is for and whether it alerts them: "Notifies 12 rowers (Novices) now". */
+export function announcementNotifySummary(a: { alert: boolean; rowers: number; squadNames: string[] }): string {
+  if (a.rowers === 0) return NO_ONE;
+  const who = `${countText(a.rowers, "rower")} (${a.squadNames.length === 0 ? "whole club" : a.squadNames.join(", ")})`;
+  return a.alert ? `Notifies ${who} now` : `For ${who} · no one is notified`;
 }
