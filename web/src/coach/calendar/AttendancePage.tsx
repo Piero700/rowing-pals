@@ -94,7 +94,7 @@ export function AttendancePage({ clubId, client, now }: { clubId: string; client
   const wide = useWide();
   const [span, setSpan] = useState<Span>("term");
   const today = useMemo(() => startOfDay(now ?? new Date()), [now]);
-  const [customFrom, setCustomFrom] = useState(() => dayText(addDays(today, -28)));
+  const [customFrom, setCustomFrom] = useState(() => dayText(addDays(today, -27)));
   const [customTo, setCustomTo] = useState(() => dayText(today));
   const [base, setBase] = useState<Base | null>(null);
   const [marked, setMarked] = useState<Marked | null>(null);
@@ -167,7 +167,7 @@ export function AttendancePage({ clubId, client, now }: { clubId: string; client
             <span className="att-detail">Current term</span>
             <span className="att-name num">{base ? (currentTerm ? termText(currentTerm) : "No term set for today") : "…"}</span>
           </div>
-          <Link className="cal-pill-button" to="/club">Edit dates</Link>
+          <Link className="cal-pill-button" to="/club#season">Edit dates</Link>
         </div>
       </GroupedCard>
       <div className="pe-segments" role="radiogroup" aria-label="Period">

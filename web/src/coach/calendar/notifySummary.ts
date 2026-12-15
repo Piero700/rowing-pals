@@ -30,6 +30,13 @@ export function practiceNotifySummary(p: {
   return parts.join(" · ");
 }
 
+/** A new race or event: everyone it's for hears, whether or not they're asked. */
+export function eventNotifySummary(e: { rowers: number; squadNames: string[]; day: string }): string {
+  if (e.rowers === 0) return NO_ONE;
+  const who = e.squadNames.length === 0 ? "whole club" : e.squadNames.join(", ");
+  return `Notifies ${countText(e.rowers, "rower")} (${who}) · ${e.day}`;
+}
+
 export function changeNotifySummary(c: { action: "change" | "cancel"; practices: number; rowers: number; remind: boolean }): string {
   const verb = c.action === "change" ? "Changes" : "Cancels";
   const tail = c.remind && c.rowers > 0 ? `notifies ${countText(c.rowers, "rower")}` : "no one is notified";

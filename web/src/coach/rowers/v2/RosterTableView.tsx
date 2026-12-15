@@ -36,7 +36,7 @@ function cellText(row: RosterRow, column: RosterColumn, answersLoaded: boolean):
     case "ergKm":
       return row.hasErgPosts ? kmText(row.ergM) : missingText("none", "erg posts");
     case "answered":
-      return !answersLoaded ? missingText("notLoaded") : row.answered === null ? missingText("na") : row.answered ? "Yes" : "No";
+      return !answersLoaded ? missingText("notLoaded") : row.answered === null ? missingText("na") : `${row.answered.answered} of ${row.answered.of}`;
   }
 }
 

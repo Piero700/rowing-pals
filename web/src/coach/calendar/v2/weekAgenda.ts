@@ -3,6 +3,7 @@ import { addDays } from "../../rules/calendarRules";
 import type { ClubMember } from "../../rules/calendarTypes";
 import { startOfDay } from "../../rules/dates";
 import { rowerGroupOf, ROWER_GROUPS, type RowerGroup } from "../../rules/rowerGroup";
+import { icon } from "../../rules/rowerCalendarRules";
 import { workoutStart } from "../../rules/practiceFold";
 import { eventsOn, otherWorkoutsOn, practicesOn, waterIn, waterSessionsOn, countsFor, eventCountsFor } from "../calendarModel";
 import type { MonthData } from "../calendarTypes";
@@ -10,6 +11,8 @@ import type { MonthData } from "../calendarTypes";
 export interface AgendaSession {
   id: string;
   kind: "practice" | "land" | "water" | "event";
+  /** What it is, for its icon and name: as the iPhone's Calendar draws it. */
+  look: "session" | "gym" | "erg" | "outing" | "race" | "event";
   start: Date | null;
   title: string;
   coming: number;
@@ -27,6 +30,8 @@ export interface AgendaDay {
   isToday: boolean;
   sessions: AgendaSession[];
 }
+
+const PRACTICE_LOOK = { dumbbell: "gym", water: "outing", stopwatch: "session" } as const;
 
 const noGroups = (): Record<RowerGroup, number> => Object.fromEntries(ROWER_GROUPS.map((g) => [g, 0])) as Record<RowerGroup, number>;
 
@@ -51,7 +56,7 @@ export function sessionsOnDay(day: Date, data: MonthData, members: ClubMember[] 
     const audience = data.eventAudiences[e.id] ?? new Set<string>();
     const answered = e.asksAvailability ? (data.eventResponses[e.id] ?? []).filter((r) => r.canCome && audience.has(r.userId)).map((r) => r.userId) : [];
     return {
-      id: e.id, kind: "event", start: null, title: e.name, coming: c.available, cant: c.cant, noAnswer: c.noAnswer,
+      id: e.id, kind: "event", look: e.kind, start: null, title: e.name, coming: c.available, cant: c.cant, noAnswer: c.noAnswer,
       groups: groupsOf(answered), boats: [], cancelled: false, asksAvailability: e.asksAvailability,
     };
   });
@@ -62,18 +67,18 @@ export function sessionsOnDay(day: Date, data: MonthData, members: ClubMember[] 
     const audience = data.practiceAudiences[p.id] ?? new Set<string>();
     const going = p.cancelled ? [] : (data.responses[p.id] ?? []).filter((r) => r.answer === "going" && audience.has(r.userId)).map((r) => r.userId);
     timed.push({
-      id: p.id, kind: "practice", start: p.startsAt, title: p.title ?? "Session", coming: c.available, cant: c.cant,
+      id: p.id, kind: "practice", look: PRACTICE_LOOK[icon(p)], start: p.startsAt, title: p.title ?? "Session", coming: c.available, cant: c.cant,
       noAnswer: c.noAnswer, groups: groupsOf([...new Set(going)]), boats: names(waterIn(data, p).map((w) => w.id)), cancelled: p.cancelled, asksAvailability: true,
     });
   }
   for (const w of otherWorkoutsOn(data, day)) {
     timed.push({
-      id: w.id, kind: "land", start: workoutStart(w), title: w.title, coming: 0, cant: 0, noAnswer: 0, groups: noGroups(), boats: [], cancelled: false, asksAvailability: false,
+      id: w.id, kind: "land", look: "erg", start: workoutStart(w), title: w.title, coming: 0, cant: 0, noAnswer: 0, groups: noGroups(), boats: [], cancelled: false, asksAvailability: false,
     });
   }
   for (const w of waterSessionsOn(data, day)) {
     timed.push({
-      id: w.id, kind: "water", start: w.startsAt, title: w.title, coming: 0, cant: 0, noAnswer: 0, groups: noGroups(), boats: names([w.id]), cancelled: false, asksAvailability: false,
+      id: w.id, kind: "water", look: "outing", start: w.startsAt, title: w.title, coming: 0, cant: 0, noAnswer: 0, groups: noGroups(), boats: names([w.id]), cancelled: false, asksAvailability: false,
     });
   }
   // A land session with no set time sorts to the start of its day.

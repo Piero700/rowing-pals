@@ -6,7 +6,7 @@ import { loadNextWeek, loadWeekStart } from "../../calendar/calendarService";
 import { links } from "../../calendar/calendarLinks";
 import { compareRows, predictionOn, weeksPeriod } from "../../compare/compareModel";
 import { loadCompare, type CompareData } from "../../compare/compareService";
-import { nextWeekAnswers } from "../../needs/needsYouRules";
+import { answersOf } from "../../needs/needsYouRules";
 import { isShowable } from "../../predictions/predictionHistory";
 import { type PredictionRunner, usePredictions } from "../../predictions/usePredictions";
 import type { WeekStart } from "../../rules/calendarRules";
@@ -98,7 +98,7 @@ export function RowersPageV2(
     if (!loaded || holding) return [];
     const { compare, nextWeek } = loaded;
     const sides = new Map(compare.members.map((m) => [m.id, m.side]));
-    const answers = nextWeek ? nextWeekAnswers({ nextWeek }) : null;
+    const answers = nextWeek ? answersOf(nextWeek) : null;
     return compareRows({ ...compare, predictions, settled: true, period, now: asOf }).map((r) => {
       const end = predictionOn(predictions, r.id, period.to);
       const total = end !== null && isShowable(end) && typeof end.predictedTotalTimeSeconds === "number" ? end.predictedTotalTimeSeconds : null;
@@ -107,7 +107,7 @@ export function RowersPageV2(
         predicted2kMs: r.isCox || !r.hasErgPosts || total === null ? null : Math.round(total * 1000),
         changeSeconds: r.isCox ? null : r.improved,
         attendance: r.attendance, ergM: r.volumeM, hasErgPosts: r.hasErgPosts,
-        answered: answers && answers.audience.has(r.id) ? answers.answered.has(r.id) : null,
+        answered: answers?.get(r.id) ?? null,
       };
     });
   }, [loaded, holding, predictions, period, asOf]);

@@ -7,6 +7,9 @@ import type { AvailabilityWeekData } from "./calendarTypes";
 import { WhosAvailablePage } from "./WhosAvailablePage";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({}) }));
+const { loadSquads } = vi.hoisted(() => ({ loadSquads: vi.fn() }));
+vi.mock("../club/clubService", () => ({ loadMyClubRole: async () => ({ id: "me", role: "owner" }), loadClubMembers: async () => [], loadSquads }));
+vi.mock("../club/coachingTeamService", () => ({ loadSquadCoaches: async () => new Map(), loadFollowUps: async () => new Map() }));
 const loadAvailabilityWeek = vi.fn();
 const loadMembers = vi.fn();
 vi.mock("./calendarService", () => ({
@@ -46,11 +49,11 @@ function weekOf(practices: Practice[], o: Partial<AvailabilityWeekData> = {}): A
   };
 }
 
-async function open(week: AvailabilityWeekData = weekOf([monday, wednesday]), ready = "Senior men, 2 rowers") {
+async function open(week: AvailabilityWeekData = weekOf([monday, wednesday]), ready = "Senior men, 2 rowers", query = "") {
   loadAvailabilityWeek.mockResolvedValue(week);
   loadMembers.mockResolvedValue(members);
   render(
-    <MemoryRouter initialEntries={["/calendar/available"]}>
+    <MemoryRouter initialEntries={[`/calendar/available${query}`]}>
       <Routes><Route path="/calendar/available" element={<WhosAvailablePage clubId="c-1" now={NOW} />} /></Routes>
     </MemoryRouter>,
   );
@@ -58,6 +61,7 @@ async function open(week: AvailabilityWeekData = weekOf([monday, wednesday]), re
 }
 
 beforeEach(() => {
+  loadSquads.mockReset().mockResolvedValue([]);
   loadAvailabilityWeek.mockReset();
   loadMembers.mockReset();
   wide = true;
@@ -164,7 +168,7 @@ describe("the picked session", () => {
 describe("the page", () => {
   it("captionSaysWhoHasAnswered", async () => {
     await open();
-    expect(screen.getByText("Mon 7 Dec – Sun 13 Dec · 4 of 5 rowers have answered · All squads")).toBeInTheDocument();
+    expect(screen.getByText("Mon 7 Dec – Sun 13 Dec · 2 of 5 rowers have answered every session · Whole club")).toBeInTheDocument();
   });
 
   it("racesShowHowManyCanRace", async () => {
@@ -190,7 +194,19 @@ describe("the page", () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "This week" }));
     await waitFor(() => expect(loadAvailabilityWeek).toHaveBeenLastCalledWith(expect.anything(), "c-1", "this", NOW));
-    expect(screen.getByRole("button", { name: "This week" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("theWeekInTheAddressIsTheWeekShown", async () => {
+    await open(undefined, undefined, "?week=2026-12-09");
+    expect(loadAvailabilityWeek).toHaveBeenCalledWith(expect.anything(), "c-1", new Date(2026, 11, 9), NOW);
+    expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute("href", "/calendar/2026-12-07");
+  });
+
+  it("theSquadInTheAddressNarrowsThePeopleAndTheCaption", async () => {
+    loadSquads.mockResolvedValue([{ id: "s1", name: "First eight", memberIds: [tom.id] }]);
+    await open(undefined, "Senior men, 1 rower", "?squad=s1");
+    expect(await screen.findByText(/ of 1 rower.* · First eight$/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Novice men/ })).not.toBeInTheDocument();
   });
 
   it("aSlowerLoadForTheOtherWeekNeverOverwritesTheNewerOne", async () => {

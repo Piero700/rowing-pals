@@ -144,8 +144,12 @@ describe("SessionPanel", () => {
     const ev = { id: "e1", clubId: "c", kind: "race" as const, name: "Head", firstDay: "2026-12-06", lastDay: "2026-12-06", place: null, note: null, asksAvailability: true, squadIds: [] };
     const asks = month({ events: [ev], eventAudiences: { e1: new Set(["a", "b"]) }, eventResponses: { e1: [{ eventId: "e1", userId: "a", canCome: true, reason: null }] } });
     const { unmount } = show(asks, "e1", [m("a", "Ann"), m("b", "Bo")]);
-    expect(screen.getByText("Available")).toBeInTheDocument();
-    expect(screen.getByText("No answer")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Can race ?1$/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Can’t race ?0$/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^No answer yet ?1$/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Crew boats" })).toHaveAttribute("href", "/boats/new?event=e1");
+    expect(decodeURIComponent(screen.getByRole("link", { name: "Remind the 1" }).getAttribute("href") ?? ""))
+      .toContain("Hi Bo, can you say if you can race at Head on Sun 6 Dec? rowingpals.com/go");
     unmount();
     show(month({ events: [{ ...ev, asksAvailability: false }] }), "e1", [m("a", "Ann")]);
     expect(screen.queryByRole("heading", { name: "Senior men" })).not.toBeInTheDocument();

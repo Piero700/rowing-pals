@@ -11,7 +11,7 @@ import type { ResultRow } from "./pbHistory";
 import { dayText, parseDay, term } from "../rules/calendarRules";
 import type { AttendanceMark, Practice, RegisterMark, WorkoutAttendance, WorkoutPiece } from "../rules/calendarTypes";
 import type { LinkedSegment } from "../rules/workoutRules";
-import { attendanceOver, startedPractices } from "../rules/coachingRules";
+import { startedPractices } from "../rules/coachingRules";
 
 /** Signed monitor-photo links last an hour (the iPhone's `expiresIn: 3600`). */
 export const photoUrlSeconds = 3600;
@@ -132,7 +132,7 @@ export interface LinkedSession {
   segments: LinkedSegment[];
 }
 
-/** What attendance is counted from (`attendanceOver`'s input), and with `results` each workout's linked sessions. */
+/** The set erg sessions and the registers of some days, and with `results` each workout's linked sessions. */
 export interface AttendanceReads {
   workouts: SetWorkout[];
   audiences: Map<string, Set<string>>;
@@ -159,7 +159,7 @@ export function linkedSegment(sessionDate: string, s: Json): LinkedSegment {
 }
 
 /**
- * The reads behind attendance over `since` to `lastDay` ("YYYY-MM-DD", both included): the club's set workouts in it,
+ * The reads behind attendance and set erg sessions over `since` to `lastDay` ("YYYY-MM-DD", both included): the club's set workouts in it,
  * who each is for and who posted for it, and the register marks of the practices started from `from` up to `until`.
  * The Rowers page and Compare both count from these, so the two never disagree. A failed workout read throws;
  * practices and marks that can't be read are simply none, as on the iPhone.
@@ -203,19 +203,6 @@ export async function attendanceReads(
     practices = [];
   }
   return { workouts, audiences: new Map(Object.entries(audiences)), posted, practices, marks, linked };
-}
-
-/**
- * Each rower's attendance at the last eight weeks' set workouts and practices (CoachingViewModel.loadAttendance): a
- * workout counts once its day is over, or on its day once they've posted for it; each register mark counts as one more
- * set, Present and Late attended, Excused left out. A failed workout read throws (the page then shows the list
- * without attendance); practices and marks that can't be read are simply not counted, as on the iPhone.
- */
-export async function rosterAttendance(client: SupabaseClient, clubId: string, now: Date): Promise<Map<string, WorkoutAttendance>> {
-  const today = dayText(now);
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - attendanceDays);
-  const reads = await attendanceReads(client, clubId, start, now, today, now);
-  return attendanceOver({ ...reads, since: dayText(start), today, now });
 }
 
 /** This term's register marks for one rower, oldest practice first, and what to call the span (decision 39). Marks are

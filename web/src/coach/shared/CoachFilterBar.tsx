@@ -6,7 +6,7 @@ import type { Named } from "./useCoachingTeam";
 
 /** "Coach: All / Me / <names>" and "Squad: All / <names>" in a page's header (decision 125). When a coach is picked
  * and no squad has a coach yet, a line says where to set that up instead of leaving the filter doing nothing.
- * Each is a chip opening a small menu. */
+ * Each is a chip opening a small menu. A club with one coach has no Coach chip: there is nobody to choose between. */
 export function CoachFilterBar(
   { filter, onChange, coaches, squads, squadCoaches, myId, loaded, error, onRetry, notes = true }:
   {
@@ -23,7 +23,7 @@ export function CoachFilterBar(
   const squadOptions: Named[] = [{ id: "all", name: "All" }, ...squads];
   return (
     <div className="cf-bar">
-      <FilterChip label="Coach" value={coach} options={coachOptions} onPick={(id) => onChange({ ...filter, coach: id })} />
+      {(coaches.length > 1 || coach !== "all") && <FilterChip label="Coach" value={coach} options={coachOptions} onPick={(id) => onChange({ ...filter, coach: id })} />}
       <FilterChip label="Squad" value={squad} options={squadOptions} onPick={(id) => onChange({ ...filter, squad: id })} />
       {notes && <CoachFilterNotes filter={filter} coaches={coaches} squads={squads} squadCoaches={squadCoaches} myId={myId} loaded={loaded} error={error} onRetry={onRetry} />}
     </div>

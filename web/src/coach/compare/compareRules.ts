@@ -82,27 +82,12 @@ export function improvedCell(row: { isCox: boolean; hasErgPosts: boolean; improv
 
 // MARK: - Attendance, volume, last set workout
 
-/** A rower's attendance on Compare: counted exactly as on their own page (`attendanceOver`: started, uncancelled
- *  practices and the set workouts, Late attended, Excused left out), over the chosen period instead of eight weeks.
- *  The share is attended / set. */
+/** A rower's attendance over a period: the register marks of its started, uncancelled sessions (`attendanceOver`). */
 export function attendanceIn(
-  period: Period,
-  input: {
-    workouts: readonly Pick<CoachWorkout, "id" | "workoutDate">[];
-    audiences: ReadonlyMap<string, ReadonlySet<string>>;
-    posted: ReadonlyMap<string, ReadonlySet<string>>;
-    practices: readonly Pick<Practice, "id" | "startsAt" | "cancelled">[];
-    marks: readonly AttendanceMark[];
-  },
-  userId: string,
-  now: Date,
+  period: Period, input: { practices: readonly Pick<Practice, "id" | "startsAt" | "cancelled">[]; marks: readonly AttendanceMark[] }, userId: string, now: Date,
 ): WorkoutAttendance {
   const inside = input.practices.filter((p) => inPeriod(period, isoDay(p.startsAt)));
-  // `today` is the real today (a workout counts as missed only once its day is over); the period's end only trims.
-  const lastDay = isoDay(period.to);
-  const workouts = input.workouts.filter((w) => w.workoutDate <= lastDay);
-  const all = attendanceOver({ ...input, workouts, practices: inside, since: isoDay(period.from), today: isoDay(now), now });
-  return all.get(userId) ?? { attended: 0, set: 0 };
+  return attendanceOver({ practices: inside, marks: input.marks, now }).get(userId) ?? { attended: 0, set: 0 };
 }
 
 /** One rower's erg metres on the days in the period, from `daily_totals`. */

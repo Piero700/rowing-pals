@@ -27,9 +27,10 @@ export const filterRowers = <T extends { squadIds: readonly string[] }>(rows: T[
 export const filterPractices = <T extends { squadIds: readonly string[] }>(practices: T[], view: Set<string> | null): T[] =>
   view === null ? practices : practices.filter((p) => p.squadIds.length === 0 || touches(p.squadIds, view));
 
-/** Needs you lines: a boat line (no rower) is always kept; a rower's line goes by the rower's squads. */
-export const filterLines = <T extends { rowerId?: string }>(lines: T[], view: Set<string> | null, squadsOf: (rowerId: string) => readonly string[]): T[] =>
-  view === null ? lines : lines.filter((l) => l.rowerId === undefined || touches(squadsOf(l.rowerId), view));
+/** This week's lines: a rower's line goes by the rower's squads, a register by the session's; a boat line is always kept. */
+export const filterLines = <T extends { rowerId?: string; squadIds?: readonly string[] }>(lines: T[], view: Set<string> | null, squadsOf: (rowerId: string) => readonly string[]): T[] =>
+  view === null ? lines : lines.filter((l) =>
+    l.rowerId !== undefined ? touches(squadsOf(l.rowerId), view) : !l.squadIds || l.squadIds.length === 0 || touches(l.squadIds, view));
 
 /** The filter in an address: `?coach=me&squad=<id>`; a missing param is "all". */
 export const paramsToFilter = (params: URLSearchParams): CoachFilter => ({ coach: params.get("coach") || "all", squad: params.get("squad") || "all" });

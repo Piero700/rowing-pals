@@ -86,14 +86,14 @@ describe("a new race or event", () => {
   it("squadsOrWholeClub", async () => {
     await open("/calendar/event/new?day=2026-12-14");
     expect(screen.getByRole("button", { name: "Whole club" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("4 rowers in the club are told.")).toBeInTheDocument();
+    expect(screen.getByText("Notifies 4 rowers (whole club) · Mon 14 Dec")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Senior men" }));
     expect(screen.getByRole("button", { name: "Whole club" })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText("2 rowers in these squads are told.")).toBeInTheDocument();
+    expect(screen.getByText("Notifies 2 rowers (Senior men) · Mon 14 Dec")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Novice women" }));
-    expect(screen.getByText("3 rowers in these squads are told.")).toBeInTheDocument();
+    expect(screen.getByText("Notifies 3 rowers (Senior men, Novice women) · Mon 14 Dec")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Whole club" }));
-    expect(screen.getByText("4 rowers in the club are told.")).toBeInTheDocument();
+    expect(screen.getByText("Notifies 4 rowers (whole club) · Mon 14 Dec")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Senior men" }));
     fireEvent.change(field("Name"), { target: { value: "Club dinner" } });
     save();

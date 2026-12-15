@@ -1,29 +1,44 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { availableGroups, weekGroups } from "../rules/availabilityRules";
-import { counts as practiceCounts, dayLabel } from "../rules/calendarRules";
+import { answersOf } from "../needs/needsYouRules";
+import { addDays, counts as practiceCounts, dayLabel, dayText, parseDay, shortDay, weekStart } from "../rules/calendarRules";
 import type { ClubMember, Practice } from "../rules/calendarTypes";
 import type { RowerGroup } from "../rules/rowerGroup";
 import { useWide } from "../shell/useWide";
 import { Glance, Races, SessionSection } from "./AvailabilitySections";
-import { loadAvailabilityWeek, loadMembers } from "./calendarService";
+import { CoachFilterBar } from "../shared/CoachFilterBar";
+import { filterPractices, resolveFilter, squadsInView } from "../shared/coachFilter";
+import { useCoachFilter, useFilterPath } from "../shared/useCoachFilter";
+import { useCoachingTeam } from "../shared/useCoachingTeam";
+import { loadAvailabilityWeek, loadMembers, type AvailabilityWeek } from "./calendarService";
 import { links } from "./calendarLinks";
 import type { AvailabilityWeekData } from "./calendarTypes";
 import { GroupCard } from "./GroupCard";
 
-type Which = "this" | "next";
 type Loaded = { week: AvailabilityWeekData; members: ClubMember[] };
 
 const toMap = <T,>(record: Record<string, T>): Map<string, T> => new Map(Object.entries(record));
 
-/** Who's available (AvailabilityView; decision 123), from the Calendar's header: This week · Next week, the week's ticks
+/** Who's available (AvailabilityView; decision 123), from the Calendar's header: the week and squads you came from, the week's ticks
  * for each rower in four groups (open and close each), every session at a glance, the picked session's Available list
  * by group, and the races coming up. */
 export function WhosAvailablePage({ clubId, client, now }: { clubId: string; client?: SupabaseClient; now?: Date }) {
   const wide = useWide();
-  const [which, setWhich] = useState<Which>("next");
+  const [query, setQuery] = useSearchParams();
+  // The week is in the address, so the page opens on the one you came from: `this`, `next` or a day in it.
+  const asked = query.get("week");
+  const which: AvailabilityWeek = useMemo(() => (asked === "this" || asked === "next" ? asked : (asked && parseDay(asked)) || "next"), [asked]);
+  const setWhich = (week: "this" | "next") => {
+    const q = new URLSearchParams(query);
+    q.set("week", week);
+    setQuery(q, { replace: true });
+  };
+  const team = useCoachingTeam(clubId, client);
+  const [coachFilter, setCoachFilter] = useCoachFilter();
+  const keep = useFilterPath();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
@@ -52,20 +67,32 @@ export function WhosAvailablePage({ clubId, client, now }: { clubId: string; cli
     };
   }, [client, clubId, which, now, tries]);
 
-  const week = loaded?.week ?? null;
-  const members = loaded?.members ?? [];
+  const effective = useMemo(
+    () => resolveFilter(coachFilter, team.coaches.map((c) => c.id), team.squads.map((x) => x.id), team.ready, team.myId),
+    [coachFilter, team.coaches, team.squads, team.ready, team.myId],
+  );
+  const inView = useMemo(() => squadsInView(effective, team.squadCoaches, team.myId), [effective, team.squadCoaches, team.myId]);
+  const members = useMemo(() => {
+    const all = loaded?.members ?? [];
+    return inView === null ? all : all.filter((m) => team.squadsOf(m.id).some((id) => inView.has(id)));
+  }, [loaded, inView, team]);
+  const week = useMemo(() => {
+    if (!loaded || inView === null) return loaded?.week ?? null;
+    const ids = new Set(members.map((m) => m.id));
+    const only = (audiences: Record<string, Set<string>>) =>
+      Object.fromEntries(Object.entries(audiences).map(([id, people]) => [id, new Set([...people].filter((u) => ids.has(u)))]));
+    const w = loaded.week;
+    return {
+      ...w, practices: filterPractices(w.practices, inView), audiences: only(w.audiences),
+      events: filterPractices(w.events, inView), eventAudiences: only(w.eventAudiences),
+    };
+  }, [loaded, inView, members]);
   const model = useMemo(() => {
     if (!week) return null;
     const audiences = toMap(week.audiences);
     const responses = toMap(week.responses);
-    const everyone = new Set<string>();
-    const answered = new Set<string>();
-    for (const p of week.practices) {
-      for (const u of week.audiences[p.id] ?? []) everyone.add(u);
-      for (const r of week.responses[p.id] ?? []) if (r.answer !== null) answered.add(r.userId);
-    }
-    const answeredCount = [...everyone].filter((u) => answered.has(u)).length;
-    return { audiences, responses, everyone: everyone.size, answeredCount, groups: weekGroups(members, week.practices, audiences, responses) };
+    const answers = [...answersOf(week).values()];
+    return { audiences, responses, everyone: answers.length, answeredCount: answers.filter((a) => a.answered === a.of).length, groups: weekGroups(members, week.practices, audiences, responses) };
   }, [week, members]);
 
   const instant = (now ?? new Date()).getTime();
@@ -84,11 +111,18 @@ export function WhosAvailablePage({ clubId, client, now }: { clubId: string; cli
       groups={availableGroups(selected, members, model.audiences.get(selected.id) ?? new Set(), model.responses.get(selected.id) ?? [])} />
   );
 
+  const coachName = effective.coach === "me" ? "Your squads" : team.coaches.find((c) => c.id === effective.coach)?.name;
+  const who = inView === null ? "Whole club" : team.squads.find((x) => x.id === effective.squad)?.name ?? coachName ?? "Whole club";
+  // Pressed by the days on show, so a link to this week's Wednesday still reads This week.
+  const firstDay = week ? dayText(week.days[0]) : null;
+  const thisStart = week ? weekStart(now ?? new Date(), week.weekStartsOn) : null;
+  const isThis = thisStart ? firstDay === dayText(thisStart) : which === "this";
+  const isNext = thisStart ? firstDay === dayText(addDays(thisStart, 7)) : which === "next";
   let caption = "";
   if (week && model) {
     const range = `${dayLabel(week.days[0])} – ${dayLabel(week.days[6])}`;
     caption = week.practices.length === 0 ? range
-      : `${range} · ${model.answeredCount} of ${model.everyone} rower${model.everyone === 1 ? "" : "s"} have answered · All squads`;
+      : `${range} · ${model.answeredCount} of ${model.everyone} rower${model.everyone === 1 ? " has" : "s have"} answered every session · ${who}`;
   }
 
   return (
@@ -97,13 +131,18 @@ export function WhosAvailablePage({ clubId, client, now }: { clubId: string; cli
         <h1>Who’s available</h1>
         <div className="cal-head-actions">
           <Link className="cal-head-button" to={links.shareWeek}>Share week</Link>
-          <Link className="cal-head-button" to="/calendar">Calendar</Link>
+          <Link className="cal-head-button" to={keep(week ? links.day(week.days[0]) : "/calendar")}>Calendar</Link>
         </div>
       </div>
       <div className="av-weeks" role="group" aria-label="Week">
-        <button type="button" className="pe-chip" aria-pressed={which === "this"} onClick={() => setWhich("this")}>This week</button>
-        <button type="button" className="pe-chip" aria-pressed={which === "next"} onClick={() => setWhich("next")}>Next week</button>
+        <button type="button" className="pe-chip" aria-pressed={isThis} onClick={() => setWhich("this")}>This week</button>
+        <button type="button" className="pe-chip" aria-pressed={isNext} onClick={() => setWhich("next")}>Next week</button>
+        {week && !isThis && !isNext && <button type="button" className="pe-chip num" aria-pressed="true">Week of {shortDay(week.days[0])}</button>}
       </div>
+      <CoachFilterBar
+        filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={team.squads.map((x) => ({ id: x.id, name: x.name }))}
+        squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready} error={team.error} onRetry={team.reload}
+      />
       {caption && <p className="cal-note num">{caption}</p>}
       {error && (
         <div className="cal-error-row">

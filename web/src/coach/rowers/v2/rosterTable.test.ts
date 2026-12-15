@@ -4,7 +4,7 @@ import { ROSTER_HEADINGS, sortRoster, type RosterColumn, type RosterRow } from "
 function row(id: string, name: string, over: Partial<RosterRow> = {}): RosterRow {
   return {
     id, name, group: "seniorMen", side: "stroke", cox: false, predicted2kMs: 420_000, changeSeconds: -0.5,
-    attendance: { attended: 4, set: 5 }, ergM: 40_000, hasErgPosts: true, answered: true, ...over,
+    attendance: { attended: 4, set: 5 }, ergM: 40_000, hasErgPosts: true, answered: { answered: 2, of: 2 }, ...over,
   };
 }
 const ids = (rows: RosterRow[]) => rows.map((r) => r.id);
@@ -57,7 +57,7 @@ describe("sortRoster", () => {
   });
 
   test("answeredSortsNoBeforeYesAndNotAskedLast", () => {
-    const rows = [row("a", "Ann", { answered: null }), row("b", "Ben", { answered: true }), row("c", "Cal", { answered: false })];
+    const rows = [row("a", "Ann", { answered: null }), row("b", "Ben", { answered: { answered: 2, of: 2 } }), row("c", "Cal", { answered: { answered: 1, of: 3 } })];
     expect(ids(sortRoster(rows, "answered", "asc"))).toEqual(["c", "b", "a"]);
     expect(ids(sortRoster(rows, "answered", "desc"))).toEqual(["b", "c", "a"]);
   });

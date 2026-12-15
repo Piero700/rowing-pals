@@ -10,6 +10,8 @@ export const links = {
   editPractice: (id: string, day?: Date) => `/calendar/practice/${id}${day ? `?day=${dayText(day)}` : ""}`,
   register: (id: string) => `/calendar/register/${id}`,
   availability: "/calendar/available",
+  /** Who's available on the week holding `day`. */
+  availableWeek: (day: Date) => `/calendar/available?week=${dayText(day)}`,
   attendance: "/calendar/attendance",
   shareWeek: "/calendar/share",
   event: (id: string) => `/calendar/event/${id}`,

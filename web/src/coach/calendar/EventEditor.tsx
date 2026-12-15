@@ -4,15 +4,16 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
 import { getSupabase } from "../../lib/supabase";
-import { dayText, parseDay } from "../rules/calendarRules";
+import { dayText, eventDays, parseDay } from "../rules/calendarRules";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { deleteEvent, loadEvent, loadMembers, loadSquads, saveEvent } from "./calendarService";
 import { links } from "./calendarLinks";
 import type { Squad } from "./calendarTypes";
 import {
-  EVENT_KIND_LABELS, audienceCount, newEventState, problem, snapshot, stateFromEvent, titleFor, toDraft, toggleSquad, withMoreThanOneDay,
+  EVENT_KIND_LABELS, audienceCount, lastDayOf, newEventState, problem, snapshot, stateFromEvent, titleFor, toDraft, toggleSquad, withMoreThanOneDay,
   type EventKind, type EventState,
 } from "./eventEditorModel";
+import { eventNotifySummary } from "./notifySummary";
 import { SeriesChoice } from "./SeriesChoice";
 
 const KINDS: EventKind[] = ["race", "event"];
@@ -225,7 +226,10 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
         <p className="form-notice">Rowers answer in their Calendar. You see the answers on the {noun}.</p>
         {isNew && (
           <p className="form-notice num">
-            {count} rower{count === 1 ? "" : "s"} {state.squadIds.length === 0 ? "in the club" : "in these squads"} {count === 1 ? "is" : "are"} told.
+            {eventNotifySummary({
+              rowers: count, squadNames: squads.filter((s) => state.squadIds.includes(s.id)).map((s) => s.name),
+              day: eventDays({ firstDay: dayText(state.firstDay), lastDay: dayText(lastDayOf(state)) }),
+            })}
           </p>
         )}
       </div>

@@ -6,12 +6,13 @@ import { boatsOfSessions, type SessionBoat } from "../../boats/boatService";
 import { seatName } from "../../rules/boatRules";
 import { isCoxed } from "../../rules/boatType";
 import { dayLabel, dayText, eventDays, parseDay, time } from "../../rules/calendarRules";
-import type { ClubMember, PracticeResponse } from "../../rules/calendarTypes";
+import type { ClubMember } from "../../rules/calendarTypes";
 import { summary } from "../../rules/planRules";
 import { ROWER_GROUPS, GROUP_NAMES } from "../../rules/rowerGroup";
 import { workoutStart } from "../../rules/practiceFold";
 import { remindAllLink } from "../../needs/remind";
 import { links } from "../calendarLinks";
+import { EventAnswers, EventStats } from "../EventAnswers";
 import { boatsLine, squadText, waterIn } from "../calendarModel";
 import type { MonthData } from "../calendarTypes";
 import { whosComing, type ComingRow } from "./whosComing";
@@ -122,7 +123,7 @@ function Crews({ sessionIds, members, client }: { sessionIds: string[]; members:
 }
 
 /** The session picked on the new Calendar, beside the week: its time and plan, Edit, the register, and who is coming by
- * group (decision 125). Land and water sessions, and events that don't ask, show no groups. */
+ * group (decision 125). A race shows who can race and Crew boats (decision 129). Land and water sessions show no groups. */
 export function SessionPanel({ id, data, members, today, client }: { id: string; data: MonthData; members: ClubMember[]; today: Date; client?: SupabaseClient }) {
   const p = data.practices.find((x) => x.id === id);
   if (p) {
@@ -155,19 +156,18 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
   const e = data.events.find((x) => x.id === id);
   if (e) {
     const audience = data.eventAudiences[e.id] ?? new Set<string>();
-    const asFor: PracticeResponse[] = (data.eventResponses[e.id] ?? []).map((r) => ({
-      practiceId: e.id, userId: r.userId, answer: r.canCome ? "going" : "cant", reason: r.reason, checkedInAt: null,
-    }));
-    const rows = whosComing(audience, asFor, members);
+    const responses = data.eventResponses[e.id] ?? [];
     return (
       <div className="session-panel">
         <h2 className="sp-title">{e.name}</h2>
         <p className="sp-time num">{eventDays(e)}</p>
         <Props rows={[["Place", e.place], ["Note", e.note]]} />
         <div className="sp-actions">
+          {e.kind === "race" && <Link className="cal-head-button" to={links.crewBoats(e.id)}>Crew boats</Link>}
           <Link className="cal-head-button" to={links.editEvent(e.id)}>Edit</Link>
         </div>
-        {e.asksAvailability && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this event.</p> : <Columns rows={rows} members={members} />)}
+        {e.asksAvailability && <EventStats event={e} audience={audience} responses={responses} />}
+        <EventAnswers event={e} audience={audience} responses={responses} members={members} />
       </div>
     );
   }

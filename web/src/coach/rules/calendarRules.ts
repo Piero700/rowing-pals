@@ -96,6 +96,12 @@ export function monthGrid(month: Date, startsOn: WeekStart): Date[][] {
   return monthWeeks(month, startsOn);
 }
 
+const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "Mon", "Tue"… along the top of the month on the web, starting on the club's day. */
+export const weekdayNames = (startsOn: WeekStart): string[] =>
+  Array.from({ length: 7 }, (_, i) => WEEKDAY_SHORT[(firstWeekday(startsOn) + i) % 7]);
+
 /** The weekday letters along the top of the month, starting on the club's day. */
 export function weekdayInitials(startsOn: WeekStart): string[] {
   return Array.from({ length: 7 }, (_, i) => WEEKDAY_INITIALS[(firstWeekday(startsOn) + i) % 7]);

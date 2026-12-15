@@ -14,7 +14,7 @@ import { filterLines, filterPractices, squadsInView, type CoachFilter } from "..
 export type OverviewCards = {
   planned: { practices: number; withBoats: number; emptySeats: number };
   coming: { bySquad: { squadId: string | null; name: string; answered: number; of: number }[] };
-  records: { registersTaken: number; pastPractices: number; workoutsComplete: number; workouts: number };
+  records: { registersTaken: number; firstUntaken: string | null; pastPractices: number; workoutsComplete: number; workouts: number };
   attention: {
     bySquad: { squadId: string | null; name: string; count: number }[];
     byCoach: { coachId: string; name: string; assigned: number }[];
@@ -236,6 +236,8 @@ export function recordsCard(i: Pick<OverviewInput, "month" | "marks" | "workouts
   const complete = workouts.filter((w) => came(w).every((r) => hasResult(w, r)));
   return {
     registersTaken: past.filter((p) => marked.has(p.id)).length,
+    /** The earliest session with no register, to open from the count; null when every one is taken. */
+    firstUntaken: past.filter((p) => !marked.has(p.id)).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0]?.id ?? null,
     pastPractices: past.length,
     workoutsComplete: complete.length,
     workouts: workouts.length,

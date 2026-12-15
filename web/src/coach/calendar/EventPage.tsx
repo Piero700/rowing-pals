@@ -1,56 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { GroupedCard } from "../../components/GroupedCard";
 import { getSupabase } from "../../lib/supabase";
-import { eventCounts, eventDays, parseDay, type Counts } from "../rules/calendarRules";
-import { ROWING_SIDE_LABELS, type ClubMember } from "../rules/calendarTypes";
+import { eventDays, parseDay } from "../rules/calendarRules";
+import type { ClubMember, EventResponse } from "../rules/calendarTypes";
+import { EventAnswers, EventStats } from "./EventAnswers";
 import { loadEvent, loadEventAnswers, loadMembers, loadSquads } from "./calendarService";
 import { links } from "./calendarLinks";
 import type { CalendarEvent } from "./calendarTypes";
 
-/** How many of an answer list show before "and N more" (AnswerListCard.shownAtFirst). */
-const SHOWN_AT_FIRST = 8;
-
-interface Person {
-  member: ClubMember;
-  /** The side they row on, or their reason in quotes; null for neither. */
-  detail: string | null;
-}
-
 interface Loaded {
   event: CalendarEvent;
   squadText: string;
-  counts: Counts;
-  yes: Person[];
-  no: Person[];
-  none: Person[];
-}
-
-/** One answer's card (AnswerListCard): the title with how many, "Nobody." when empty, a row per person that opens the
- * rower, and "and N more" past eight. */
-function AnswerList({ title, people }: { title: string; people: Person[] }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? people : people.slice(0, SHOWN_AT_FIRST);
-  const hidden = people.length - shown.length;
-  return (
-    <section>
-      <h2 className="ev-list-head"><span>{title}</span><span className="num">{people.length}</span></h2>
-      {people.length === 0 ? (
-        <p className="form-notice">Nobody.</p>
-      ) : (
-        <GroupedCard>
-          {shown.map((p) => (
-            <Link key={p.member.id} className="ev-person" to={links.rower(p.member.id)}>
-              <span>{p.member.displayName}</span>
-              {p.detail && <span className="ev-person-detail">{p.detail}</span>}
-            </Link>
-          ))}
-          {hidden > 0 && <button type="button" className="ev-more num" onClick={() => setAll(true)}>and {hidden} more</button>}
-        </GroupedCard>
-      )}
-    </section>
-  );
+  members: ClubMember[];
+  audience: Set<string>;
+  responses: EventResponse[];
 }
 
 /** A race or event as its coach sees it (EventView; decision 68): the summary with how many can race, can't and haven't
@@ -74,24 +38,12 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
         const db = client ?? getSupabase();
         const event = await loadEvent(db, id);
         const [squads, members, answers] = await Promise.all([
-          event.squadIds.length === 0 ? Promise.resolve([]) : loadSquads(db, clubId), loadMembers(db, clubId), loadEventAnswers(db, id),
+          event.squadIds.length === 0 ? Promise.resolve([]) : loadSquads(db, clubId), loadMembers(db, clubId), loadEventAnswers(db, clubId, id),
         ]);
         if (!current) return;
         const names = squads.filter((s) => event.squadIds.includes(s.id)).map((s) => s.name);
         const squadText = event.squadIds.length === 0 ? "Whole club" : names.length === 0 ? "Squads" : names.join(", ");
-        const byUser = new Map<string, { canCome: boolean; reason: string | null }>();
-        for (const r of answers.responses) if (!byUser.has(r.userId)) byUser.set(r.userId, r);
-        const yes: Person[] = [];
-        const no: Person[] = [];
-        const none: Person[] = [];
-        for (const member of members) {
-          if (!answers.audience.has(member.id)) continue;
-          const r = byUser.get(member.id);
-          if (r === undefined) none.push({ member, detail: null });
-          else if (r.canCome) yes.push({ member, detail: member.side ? ROWING_SIDE_LABELS[member.side] : null });
-          else no.push({ member, detail: r.reason ? `“${r.reason}”` : null });
-        }
-        setData({ event, squadText, counts: eventCounts(answers.audience, answers.responses), yes, no, none });
+        setData({ event, squadText, members, ...answers });
         // Opened without ?day=: the Calendar beside the page moves to this event's month.
         if (!query.get("day")) setQuery({ day: event.firstDay }, { replace: true });
       } catch (e) {
@@ -130,25 +82,9 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
             <span className="cal-card-title">{event.name}</span>
             <span className="cal-card-sub num">{detail}</span>
             {event.note && <p>{event.note}</p>}
-            {event.asksAvailability && (
-              <div className="ev-stats">
-                <span className="ev-stat"><span className="ev-stat-value num">{data.counts.available}</span><span className="ev-stat-label">{isRace ? "can race" : "can come"}</span></span>
-                <span className="ev-stat"><span className="ev-stat-value num">{data.counts.cant}</span><span className="ev-stat-label">can’t</span></span>
-                <span className="ev-stat"><span className="ev-stat-value num">{data.counts.noAnswer}</span><span className="ev-stat-label">no answer</span></span>
-              </div>
-            )}
+            {event.asksAvailability && <EventStats event={event} audience={data.audience} responses={data.responses} />}
           </div>
-          {event.asksAvailability ? (
-            <>
-              <AnswerList title={isRace ? "Can race" : "Can come"} people={data.yes} />
-              <AnswerList title={isRace ? "Can’t race" : "Can’t come"} people={data.no} />
-              <AnswerList title="No answer yet" people={data.none} />
-            </>
-          ) : (
-            <p className="form-notice">
-              Rowers aren’t asked who can come to this one. Turn on “Ask who can {isRace ? "race" : "come"}” in Edit to ask them.
-            </p>
-          )}
+          <EventAnswers event={event} audience={data.audience} responses={data.responses} members={data.members} />
           <div className="ev-actions">
             {isRace && <Link className="ev-action" to={links.crewBoats(event.id)}>Crew boats for this race</Link>}
             <Link className="ev-action" to={links.editEvent(event.id, first ?? undefined)}>{isRace ? "Edit race" : "Edit event"}</Link>

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../../lib/supabase";
-import { addDays, dayText, monthTitle, parseDay, shortDay, time, weekStart } from "../../rules/calendarRules";
+import { addDays, dayText, monthTitle, parseDay, shortDay, weekStart } from "../../rules/calendarRules";
 import type { ClubMember } from "../../rules/calendarTypes";
 import { startOfDay } from "../../rules/dates";
 import { CoachFilterBar, CoachFilterNotes } from "../../shared/CoachFilterBar";
@@ -123,9 +123,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
     goTo(inMoved ? today : moved);
   };
 
-  const linesOn = (day: Date): string[] =>
-    shown ? sessionsOnDay(day, shown, members).filter((s) => !s.cancelled).map((s) =>
-      [s.start ? time(s.start) : null, s.title, s.asksAvailability ? `✓${s.coming}` : null].filter(Boolean).join(" ")) : [];
+  const sessionsOn = (day: Date) => (shown ? sessionsOnDay(day, shown, members).filter((s) => !s.cancelled) : []);
 
   // The panel shows the session picked in the address; an editor opened from the Calendar's address takes its place.
   // With none picked the next session shows on a window wide enough for a panel beside the week; a narrow one would
@@ -168,7 +166,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
       {!data && error === null && <p className="cal-note" aria-busy="true">Loading…</p>}
       {data && view === "week" && <WeekAgenda days={days} selectedId={pickedId} onPick={pick} />}
       {data && view === "month" && (
-        <MonthCard data={shown ?? data} month={month} selected={selected} today={today} onSelect={goTo} onMonth={showMonth} linesOn={linesOn} />
+        <MonthCard data={shown ?? data} month={month} selected={selected} today={today} onSelect={goTo} onMonth={showMonth} sessionsOn={sessionsOn} />
       )}
       <BelowMonth clubId={clubId} client={client} now={now} data={data} nextWeek={nextWeek} today={today} />
     </>
@@ -184,7 +182,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
             <CalIcon name="share" />
             Share week
           </Link>
-          <Link className="cal-head-button" to={links.availability}>
+          <Link className="cal-head-button" to={withFilterQuery(links.availableWeek(openWeek), query.toString())}>
             <CalIcon name="peopleCheck" />
             Who’s available
           </Link>

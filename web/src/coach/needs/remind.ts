@@ -20,6 +20,13 @@ export const remindAllLink = (firsts: string[]): string => {
   return whatsApp(`Hi${names ? ` ${names}` : ""}, can you say which sessions you can make next week? ${ANSWER_LINK}`);
 };
 
+/** A race's own reminder: "Hi Ben and Tom, can you say if you can race at Norwich Head on Sat 14 Nov? rowingpals.com/go". */
+export const remindEventLink = (firsts: string[], event: { name: string; isRace: boolean; day: string }): string => {
+  const names = joinNames(firsts.filter(Boolean));
+  const ask = event.isRace ? `if you can race at ${event.name}` : `if you can come to ${event.name}`;
+  return whatsApp(`Hi${names ? ` ${names}` : ""}, can you say ${ask} on ${event.day}? ${ANSWER_LINK}`);
+};
+
 /** Compare's Message them: WhatsApp with a greeting to the ticked rowers by first name, and the coach picks the chat. */
 export const messageLink = (firsts: string[]): string => {
   const names = joinNames(firsts.filter(Boolean));

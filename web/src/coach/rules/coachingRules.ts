@@ -339,24 +339,17 @@ export const startedPractices = <P extends { cancelled: boolean; startsAt: Date 
   practices.filter((p) => !p.cancelled && p.startsAt <= now);
 
 /**
- * One rower-by-rower count of attendance over `since`..`today` ("YYYY-MM-DD"), the single rule behind a rower's page
- * and Compare: set workouts as `attendance` counts them, plus each register mark of a started, uncancelled practice as
- * one more set (Present and Late attended, Excused left out). Only the window differs between callers.
+ * One rower-by-rower count of attendance: the register marks of the started, uncancelled sessions given, Present and Late
+ * attended, Excused left out. Posting a set erg session doesn't count: that is whether they did the session, which is a
+ * different question (decision 129). The caller picks the sessions, so only the window differs between pages.
  */
 export function attendanceOver(input: {
-  workouts: readonly Pick<CoachWorkout, "id" | "workoutDate">[];
-  audiences: ReadonlyMap<string, ReadonlySet<string>>;
-  posted: ReadonlyMap<string, ReadonlySet<string>>;
   practices: readonly { id: string; cancelled: boolean; startsAt: Date }[];
   marks: readonly Pick<AttendanceMark, "practiceId" | "userId" | "mark">[];
-  since: string;
-  today: string;
   now: Date;
 }): Map<string, WorkoutAttendance> {
-  const fromWorkouts = attendance(input.workouts, input.audiences, input.posted, input.since, input.today);
   const ids = new Set(startedPractices(input.practices, input.now).map((p) => p.id));
-  const total = addingPractices(input.marks.filter((m) => ids.has(m.practiceId)), Object.fromEntries(fromWorkouts));
-  return new Map(Object.entries(total));
+  return new Map(Object.entries(addingPractices(input.marks.filter((m) => ids.has(m.practiceId)), {})));
 }
 
 /** 0-100, rounded; null with nothing set yet. */

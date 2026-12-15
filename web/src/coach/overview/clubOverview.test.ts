@@ -103,7 +103,7 @@ describe("club overview", () => {
       workout("w3", "2026-12-01", ["r1"], { r1: { kind: "done" } }), // too old
     ];
     const { records } = clubOverview(input({ month, workouts, marks: [mark("q1", "r1"), mark("q5", "r1")] }), TODAY);
-    expect(records).toEqual({ registersTaken: 1, pastPractices: 2, workoutsComplete: 1, workouts: 2 });
+    expect(records).toEqual({ registersTaken: 1, firstUntaken: "q2", pastPractices: 2, workoutsComplete: 1, workouts: 2 });
   });
 
   test("aWorkoutNobodyCheckedInForIsLeftOutOfBothRecordsCounts", () => {
@@ -142,7 +142,7 @@ describe("club overview", () => {
     expect(cards).toEqual({
       planned: { practices: 0, withBoats: 0, emptySeats: 0 },
       coming: { bySquad: [] },
-      records: { registersTaken: 0, pastPractices: 0, workoutsComplete: 0, workouts: 0 },
+      records: { registersTaken: 0, firstUntaken: null, pastPractices: 0, workoutsComplete: 0, workouts: 0 },
       attention: { bySquad: [], byCoach: [], unassigned: 0, flaggedRowers: 0 },
     });
     expect(partsText(cards.records.registersTaken, cards.records.pastPractices)).toBe("No sessions yet");

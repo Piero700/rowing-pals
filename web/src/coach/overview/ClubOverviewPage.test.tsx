@@ -114,7 +114,7 @@ describe("Club overview page", () => {
     expect(coming.getByRole("link", { name: "Whole club: 33% · 1 of 3 answered" })).toBeInTheDocument();
 
     const records = card("Records up to date");
-    expect(await records.findByRole("link", { name: "Registers taken: 50% · 1 of 2" })).toHaveAttribute("href", "/calendar/attendance");
+    expect(await records.findByRole("link", { name: "Registers taken: 50% · 1 of 2" })).toHaveAttribute("href", "/calendar/register/q2");
     expect(records.getByText(/Last 7 days/)).toBeInTheDocument();
     expect(records.getByRole("link", { name: "Erg sessions complete: No sessions yet" })).toHaveAttribute("href", "/workouts");
     expect(records.getByText("No sessions yet")).toBeInTheDocument();
@@ -196,7 +196,7 @@ describe("Club overview page", () => {
     svc.loadMyClubRole.mockResolvedValue({ id: "me", role: "owner" });
     open();
     await card("Who needs attention").findByRole("link", { name: "2 rowers flagged" });
-    expect(screen.getByRole("button", { name: "Coach: All" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Coach: Me" })).not.toBeInTheDocument();
   });
 
   test("anAddressCoachWinsOverTheMeStartAndChoosingAllStaysAll", async () => {
@@ -204,7 +204,6 @@ describe("Club overview page", () => {
     svc.loadSquadCoaches.mockResolvedValue(new Map([["sb", ["me"]]]));
     open("/club-overview?coach=all");
     await card("Who needs attention").findByRole("link", { name: "2 rowers flagged" });
-    expect(screen.getByRole("button", { name: "Coach: All" })).toBeInTheDocument();
     cleanup();
 
     open();
@@ -212,7 +211,7 @@ describe("Club overview page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Coach: Me" }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "All" }));
     await card("Who needs attention").findByRole("link", { name: "2 rowers flagged" });
-    expect(screen.getByRole("button", { name: "Coach: All" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Coach: Me" })).not.toBeInTheDocument();
   });
 
   test("theSquadFilterNarrowsEveryCardAndTheNeedsYouLinksCarryIt", async () => {

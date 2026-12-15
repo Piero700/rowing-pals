@@ -172,50 +172,14 @@ describe("attendance, volume, last set erg session", () => {
     expect(attendanceIn(period, { ...none, practices: [later], marks: [mark(later.id, "a", "absent")] }, "a", early)).toEqual({ attended: 0, set: 0 });
   });
 
-  it("attendanceInIncludesSetWorkoutsAsTheRowersPageDoes", () => {
+  it("postingASetErgSessionIsNotAttendance", () => {
     const p = practice(at(2026, 12, 1, 6, 30));
     const input = {
-      workouts: [{ id: "w1", workoutDate: "2026-12-05" }, { id: "w2", workoutDate: "2026-12-06" }],
-      audiences: new Map([["w1", new Set(["a"])], ["w2", new Set(["a"])]]),
-      posted: new Map([["w1", new Set(["a"])]]),
-      practices: [p], marks: [mark(p.id, "a", "present")],
+      workouts: [{ id: "w1", workoutDate: "2026-12-05" }], posted: new Map([["w1", new Set(["a"])]]),
+      practices: [p], marks: [mark(p.id, "a", "absent")],
     };
-    expect(attendanceIn(period, input, "a", now)).toEqual({ attended: 2, set: 3 });
-  });
-
-  it("aPeriodEndingInTheFutureDoesNotCountAnUnpostedFutureWorkout", () => {
-    const future: Period = { from: at(2026, 12, 7), to: at(2026, 12, 20) };
-    const input = {
-      workouts: [{ id: "w1", workoutDate: "2026-12-10" }, { id: "w2", workoutDate: "2026-12-16" }],
-      audiences: new Map([["w1", new Set(["a"])], ["w2", new Set(["a"])]]), posted: new Map<string, Set<string>>(),
-      practices: [], marks: [],
-    };
-    expect(attendanceIn(future, input, "a", now)).toEqual({ attended: 0, set: 1 });
-  });
-
-  it("aPastPeriodCountsAnUnpostedWorkoutOnItsLastDayAsMissed", () => {
-    const input = {
-      workouts: [{ id: "w1", workoutDate: "2026-12-13" }, { id: "w2", workoutDate: "2026-12-14" }],
-      audiences: new Map([["w1", new Set(["a"])], ["w2", new Set(["a"])]]), posted: new Map<string, Set<string>>(),
-      practices: [], marks: [],
-    };
-    // Now is the 14th, so the 13th is over; the 14th is after the period and trimmed.
     expect(attendanceIn(period, input, "a", now)).toEqual({ attended: 0, set: 1 });
-    // And in a period that ended well before now.
-    expect(attendanceIn(period, input, "a", at(2027, 1, 20))).toEqual({ attended: 0, set: 1 });
-  });
-
-  it("samePercentageThroughTheRowerPageAndCompare", () => {
-    const p1 = practice(at(2026, 12, 1, 6, 30)), p2 = practice(at(2026, 12, 3, 6, 30));
-    const input = {
-      workouts: [{ id: "w1", workoutDate: "2026-12-05" }],
-      audiences: new Map([["w1", new Set(["a"])]]), posted: new Map<string, Set<string>>(),
-      practices: [p1, p2], marks: [mark(p1.id, "a", "present"), mark(p2.id, "a", "late")],
-    };
-    const page = attendanceOver({ ...input, since: "2026-11-16", today: "2026-12-13", now }).get("a")!;
-    const compare = attendanceIn(period, input, "a", now);
-    expect(compare).toEqual(page);
-    expect(compare.attended / compare.set).toBe(page.attended / page.set);
+    expect(attendanceOver({ ...input, now }).get("a")).toEqual({ attended: 0, set: 1 });
   });
 
   it("volumeInSumsTheRowersDaysInThePeriod", () => {

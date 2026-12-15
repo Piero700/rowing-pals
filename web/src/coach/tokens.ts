@@ -15,6 +15,9 @@ export const NEEDS = {
   noErgDays: 90,
   /** How far ahead a water session still needs a crew, in days (Phase 2). */
   boatDays: 7,
+  /** How far back a register nobody took is still asked for, in days, and how long after the session ends. */
+  registerDays: 7,
+  registerAfterMs: 2 * 60 * 60 * 1000,
   /** A practice next week turns amber when fewer than this share of its audience can come. */
   amberBelow: 0.5,
   /** The page asks for fresh data when it opens and the last load is older than this. */

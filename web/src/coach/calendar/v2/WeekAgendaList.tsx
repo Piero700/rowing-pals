@@ -3,8 +3,10 @@ import type { RowerGroup } from "../../rules/rowerGroup";
 import { CalIcon, type CalIconName } from "../CalIcons";
 import type { AgendaDay, AgendaSession } from "./weekAgenda";
 
-const KIND_ICON: Record<AgendaSession["kind"], CalIconName> = { practice: "calendar", land: "stopwatch", water: "water", event: "flag" };
-const KIND_NAME: Record<AgendaSession["kind"], string> = { practice: "Session", land: "Erg session", water: "Outing", event: "Event" };
+const LOOK: Record<AgendaSession["look"], { icon: CalIconName; name: string }> = {
+  session: { icon: "stopwatch", name: "Session" }, erg: { icon: "stopwatch", name: "Erg session" }, gym: { icon: "dumbbell", name: "Gym session" },
+  outing: { icon: "water", name: "Outing" }, race: { icon: "flag", name: "Race" }, event: { icon: "calendar", name: "Event" },
+};
 
 /** The four groups' pills; Not set shows only when someone is in it (decision 123). */
 const PILLS: { group: RowerGroup; label: string }[] = [
@@ -29,8 +31,8 @@ function Row({ session, selected, onPick }: { session: AgendaSession; selected: 
   return (
     <button type="button" className={cls} aria-pressed={selected} onClick={() => onPick(session.id)}>
       <span className="wa-time num">{session.start ? time(session.start) : ""}</span>
-      <CalIcon name={KIND_ICON[session.kind]} className="wa-kind-icon" />
-      <span className="wa-kind-name">{KIND_NAME[session.kind]}</span>
+      <CalIcon name={LOOK[session.look].icon} className="wa-kind-icon" />
+      <span className="wa-kind-name">{LOOK[session.look].name}</span>
       <span className="wa-title">
         {session.title}
         {session.cancelled && <span className="wa-cancelled"> · Cancelled</span>}

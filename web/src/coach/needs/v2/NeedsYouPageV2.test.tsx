@@ -78,25 +78,13 @@ describe("This week", () => {
     expect(screen.getByText("since 16 Nov")).toBeInTheDocument(); // Amy: no session, only a since
   });
 
-  test("theTickIsNamedByItsLabelAndDescribedByWhatItDoes", async () => {
+  test("aLineCannotBeHiddenAndOneCoachHasNobodyToAssignTo", async () => {
+    team.loadClubMembers.mockResolvedValue([{ id: "u-me", displayName: "Me Coach", isCoach: true }]);
     open();
     await screen.findByText("Ben Carter");
-    const tip = "Hides this line on this browser until tomorrow. It doesn’t fix it.";
-    const button = screen.getAllByRole("button", { name: "Hide until tomorrow" })[0];
-    expect(button).toHaveAccessibleDescription(tip);
-    expect(button).toHaveAttribute("title", tip);
-    expect(button).not.toHaveAttribute("aria-label");
-  });
-
-  test("hidingStillGoesThroughDismissals", async () => {
-    open();
-    await screen.findByText("Ben Carter");
-    fireEvent.click(screen.getAllByRole("button", { name: "Hide until tomorrow" })[0]);
-    expect(screen.queryByText("Ben Carter")).not.toBeInTheDocument();
-    expect(screen.getByText("Done today: 1")).toBeInTheDocument();
-    expect(localStorage.getItem("rowingpals.coach.needsYouDone")).toContain("notAnswered:ben");
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(screen.getByText("Ben Carter")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Hide/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Coach:/ })).not.toBeInTheDocument();
   });
 
   test("theFixStaysThePrimaryAction", async () => {

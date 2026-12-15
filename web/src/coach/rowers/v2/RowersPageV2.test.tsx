@@ -45,12 +45,13 @@ function open(
       { id: ann, displayName: "Ann Archer", side: "stroke", gender: "F", category: "novice" },
       { id: ben, displayName: "Ben Brook", side: o.benSide ?? "cox", gender: "M", category: "senior" },
     ],
-    // Five workouts set for Ann in the period; she posted for four.
+    // Five registers in the period; Ann was there for four.
     reads: {
       workouts: [1, 2, 3, 4, 5].map((n) => ({ id: `w${n}`, workoutDate: `2026-09-1${n}`, title: `Piece ${n}`, pieces: [] })),
       audiences: new Map([1, 2, 3, 4, 5].map((n) => [`w${n}`, new Set([ann])])),
       posted: new Map([1, 2, 3, 4].map((n) => [`w${n}`, new Set([ann])])),
-      practices: [], marks: [], linked: [],
+      practices: [1, 2, 3, 4, 5].map((n) => ({ id: `r${n}`, cancelled: false, startsAt: new Date(2026, 8, 10 + n, 7) })),
+      marks: [1, 2, 3, 4, 5].map((n) => ({ practiceId: `r${n}`, userId: ann, mark: n === 5 ? "absent" : "present", setBy: null, setAt: new Date(2026, 8, 20) })), linked: [],
     },
   });
   loadRosterData.mockResolvedValue(data);
@@ -102,7 +103,7 @@ describe("RowersPageV2", () => {
     open();
     const annRow = (await screen.findByRole("link", { name: "Ann Archer" })).closest("tr") as HTMLElement;
     const cells = within(annRow).getAllByRole("cell").map((c) => c.textContent);
-    expect(cells).toEqual(["Novice women", "Stroke side", "7:01.0", "−1.0 s", "80% · 4 of 5", "52 km", "Yes"]);
+    expect(cells).toEqual(["Novice women", "Stroke side", "7:01.0", "−1.0 s", "80% · 4 of 5", "52 km", "1 of 1"]);
     const benRow = screen.getByRole("link", { name: "Ben Brook" }).closest("tr") as HTMLElement;
     const benCells = within(benRow).getAllByRole("cell").map((c) => c.textContent);
     expect(benCells).toEqual(["Senior men", "Cox", "—", "—", "No sessions yet", "No erg posts yet", "—"]);

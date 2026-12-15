@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Prediction } from "../../paceEngine";
 import type { SquadPredictions } from "../predictions/computePredictions";
 import type { RosterData } from "../predictions/rosterData";
-import type { ClubMember, ClubTerm } from "../rules/calendarTypes";
+import type { AttendanceMark, ClubMember, ClubTerm } from "../rules/calendarTypes";
+import { practice } from "../rules/testFixtures";
 import { ASOF, ann, ben, prediction, rosterData } from "../rowers/rowersFixtures";
 import type { AttendanceReads } from "../rowers/rowersService";
 import { ComparePage } from "./ComparePage";
@@ -47,14 +48,18 @@ const members: ClubMember[] = [
   { id: dan, displayName: "Dan Dale", side: null, gender: "M", category: "novice" },
 ];
 
+/** One register in the period: Ann there, Ben not. */
+const register = practice(new Date(2026, 9, 1, 7), { id: "p1" });
+const mark = (userId: string, m: "present" | "absent"): AttendanceMark => ({ practiceId: "p1", userId, mark: m, setBy: null, setAt: register.startsAt });
+
 function reads(): AttendanceReads {
   const rep = (position: number) => ({ sessionDate: "2026-10-01", position, label: "main", distanceM: 2000, timeMs: 410_000, splitMs: 102_500, rate: 27, repDistanceM: null });
   return {
     workouts: [{ id: "w1", workoutDate: "2026-10-01", title: "3 × 2k", pieces: [{ kind: "distance", value: 2000, reps: 3, restMs: null, rateMin: null, rateMax: null, splitMs: null }] }],
     audiences: new Map([["w1", new Set([ann, ben])]]),
     posted: new Map([["w1", new Set([ann])]]),
-    practices: [],
-    marks: [],
+    practices: [register],
+    marks: [mark(ann, "present"), mark(ben, "absent")],
     linked: [{ userId: ann, workoutId: "w1", segments: [rep(0), rep(1), rep(2)] }],
   };
 }

@@ -157,7 +157,7 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
             <ul className="ov-rows">
               <li>
                 <span className="ov-name">Registers taken</span>
-                <Num to={links.attendance} label={`Registers taken: ${partsText(records.registersTaken, records.pastPractices)}`}>{partsText(records.registersTaken, records.pastPractices)}</Num>
+                <Num to={records.firstUntaken ? links.register(records.firstUntaken) : links.attendance} label={`Registers taken: ${partsText(records.registersTaken, records.pastPractices)}`}>{partsText(records.registersTaken, records.pastPractices)}</Num>
               </li>
               <li>
                 <span className="ov-name">Erg sessions complete</span>

@@ -2,11 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getSupabase } from "../../lib/supabase";
 import { NEEDS } from "../tokens";
-import { dismiss as storeDismiss, dismissedKeys, undo as storeUndo } from "./dismissals";
 import { defaultRunner, usePredictions, type PredictionRunner } from "../predictions/usePredictions";
 import type { RosterData } from "../predictions/rosterData";
 import {
-  boatLines, fasterTally, progressDays, progressLines, weekLines, type NeedLine, type NeedsWeekData, type ProgressStatus, type ProgressTotal,
+  boatLines, fasterTally, progressDays, progressLines, registerLines, weekLines, type NeedLine, type NeedsWeekData, type ProgressStatus, type ProgressTotal,
 } from "./needsYouRules";
 import { loadNeedsProgress, loadNeedsWeek } from "./needsYouService";
 import { startOfDay } from "../rules/dates";
@@ -18,23 +17,18 @@ export interface NeedsYou {
   today: Date;
   /** How the progress lines (no faster, no erg posts) stand, and a note when they are held or partly missing. */
   progress: ProgressTotal & { note: string | null };
-  /** Every line whose reason is true now, cleared or not. */
+  /** Every line whose reason is true now. */
   lines: NeedLine[];
-  /** The lines not cleared today: what is open (the side bar's count). Null until loaded. */
+  /** The same lines, null until loaded (the side bar's count). */
   open: NeedLine[] | null;
-  /** Lines cleared today, oldest first. */
-  done: NeedLine[];
-  clear: (line: NeedLine) => void;
   /** The Getting faster tally for only these rowers (the filtered totals). Null while predictions aren't there. */
   tallyFor: (rowerIds: ReadonlySet<string>) => { faster: number; counted: number } | null;
-  /** Brings back the line cleared last. */
-  undoLast: () => void;
   /** Loads again unless the data is fresh. `force` loads regardless (Try again). */
   refresh: (force?: boolean) => void;
 }
 
 const NONE: NeedsYou = {
-  data: null, error: null, today: new Date(), progress: { status: "loading", tally: null, note: null }, lines: [], open: null, done: [], clear: () => {}, undoLast: () => {}, refresh: () => {}, tallyFor: () => null,
+  data: null, error: null, today: new Date(), progress: { status: "loading", tally: null, note: null }, lines: [], open: null, refresh: () => {}, tallyFor: () => null,
 };
 
 const Ctx = createContext<NeedsYou>(NONE);
@@ -42,7 +36,7 @@ export const useNeedsYou = (): NeedsYou => useContext(Ctx);
 
 
 /** Loads Needs you's data once for the whole shell, so the side bar's count and the home page agree. Only the answer to
- * the latest request applies. Cleared lines are remembered per club and local day (`dismissals`). */
+ * the latest request applies. */
 export function NeedsYouProvider(
   { clubId, client, now, runner = defaultRunner, children }:
   { clubId: string | null; client?: SupabaseClient; now?: Date; runner?: PredictionRunner; children: ReactNode },
@@ -50,9 +44,6 @@ export function NeedsYouProvider(
   const [today, setToday] = useState(() => startOfDay(now ?? new Date()));
   const [data, setData] = useState<NeedsWeekData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // The keys cleared today are kept here; localStorage (`dismissals`) is a best-effort copy so a reload remembers them.
-  // With storage blocked or full, ✓ and Undo still work until the page closes.
-  const [cleared, setCleared] = useState<string[]>(() => dismissedKeys(today));
   // The progress lines' own read and prediction run: a failure of either never hides the week's lines.
   const [roster, setRoster] = useState<RosterData | null>(null);
   const [rosterError, setRosterError] = useState<string | null>(null);
@@ -118,7 +109,6 @@ export function NeedsYouProvider(
     setRoster(null);
     setHeld(null);
     setToday(day);
-    setCleared(dismissedKeys(day));
     return true;
   }, [now]);
 
@@ -162,30 +152,16 @@ export function NeedsYouProvider(
     return { status: "ready", tally: fasterTally({ roster: held.roster, members: data.members, predictions: held.predictions }, today), note };
   }, [data, held, rosterError, today]);
 
-  const keyOf = useCallback((line: NeedLine) => `${clubId}:${line.key}`, [clubId]);
   const lines = useMemo(() => {
     if (!data) return [];
     // Progress lines wait for the predictions; if the run failed, the line that needs none is still made.
     const input = held !== null && (progress.status === "ready" || progress.status === "noPredictions")
       ? progressLines({ roster: held.roster, members: data.members, predictions: progress.status === "ready" ? held.predictions : null }, today) : [];
-    return [...weekLines(data, today), ...input, ...boatLines(data, today)];
-  }, [data, held, progress.status, today]);
+    return [...weekLines(data, today), ...registerLines(data, now ?? new Date()), ...input, ...boatLines(data, today)];
+  }, [data, held, progress.status, today, now]);
   const value = useMemo<NeedsYou>(() => {
-    const isDone = (l: NeedLine) => cleared.includes(keyOf(l));
-    // A cleared key whose line is gone isn't counted; its line coming back tomorrow is handled by the day's reset.
-    const done = cleared.map((k) => lines.find((l) => keyOf(l) === k)).filter((l): l is NeedLine => !!l);
     return {
-      data, error, today, progress, lines, open: data ? lines.filter((l) => !isDone(l)) : null, done,
-      clear: (line) => {
-        storeDismiss(keyOf(line), today);
-        setCleared((keys) => (keys.includes(keyOf(line)) ? keys : [...keys, keyOf(line)]));
-      },
-      undoLast: () => {
-        const last = done[done.length - 1];
-        if (!last) return;
-        storeUndo(keyOf(last));
-        setCleared((keys) => keys.filter((k) => k !== keyOf(last)));
-      },
+      data, error, today, progress, lines, open: data ? lines : null,
       refresh,
       tallyFor: (ids) => {
         if (!data || held === null || progress.status !== "ready") return null;
@@ -195,7 +171,7 @@ export function NeedsYouProvider(
         }, today);
       },
     };
-  }, [cleared, data, error, held, keyOf, lines, progress, refresh, today]);
+  }, [data, error, held, lines, progress, refresh, today]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

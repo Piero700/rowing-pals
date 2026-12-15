@@ -59,7 +59,7 @@ describe("AttendancePage", () => {
     // This term: from the term's first day to today (the day after, exclusive).
     let [from, to] = lastRange();
     expect([from, to]).toEqual([at(2026, 10, 5), at(2026, 12, 10)]);
-    expect(screen.getByRole("link", { name: "Edit dates" })).toHaveAttribute("href", "/club");
+    expect(screen.getByRole("link", { name: "Edit dates" })).toHaveAttribute("href", "/club#season");
 
     fireEvent.click(screen.getByRole("radio", { name: "4 weeks" }));
     await waitFor(() => expect(lastRange()[0]).toEqual(at(2026, 11, 12)));
@@ -68,7 +68,7 @@ describe("AttendancePage", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
     // Starts four weeks back to today; the dates can be given either way round.
-    expect(screen.getByLabelText("From")).toHaveValue("2026-11-11");
+    expect(screen.getByLabelText("From")).toHaveValue("2026-11-12");
     expect(screen.getByLabelText("To")).toHaveValue("2026-12-09");
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-05" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-12-02" } });

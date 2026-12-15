@@ -1,6 +1,7 @@
 // The Rowers table's rows and their order. Pure: no DOM, no network.
 
 import type { RowingSide } from "../../rules/calendarTypes";
+import type { Answers } from "../../needs/needsYouRules";
 import { ROWER_GROUPS, type RowerGroup } from "../../rules/rowerGroup";
 
 export type RosterColumn = "name" | "group" | "side" | "predicted2k" | "change" | "attendance" | "ergKm" | "answered";
@@ -16,8 +17,8 @@ export type RosterRow = {
   attendance: { attended: number; set: number };
   ergM: number;
   hasErgPosts: boolean;
-  /** Whether they answered next week's practices; null when they weren't asked. */
-  answered: boolean | null;
+  /** How many of next week's sessions they answered; null when they weren't asked to any. */
+  answered: Answers | null;
 };
 
 /** The column headings, with unit and period. */
@@ -58,7 +59,7 @@ function keyOf(row: RosterRow, column: RosterColumn): number | string | null {
     case "ergKm":
       return row.hasErgPosts ? row.ergM : null;
     case "answered":
-      return row.answered === null ? null : row.answered ? 1 : 0;
+      return row.answered === null ? null : row.answered.answered / row.answered.of;
   }
 }
 

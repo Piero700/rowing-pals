@@ -110,7 +110,7 @@ describe("CalendarPageV2", () => {
     await open(m);
     fireEvent.click(screen.getByRole("button", { name: "Month" }));
     expect(screen.getByRole("heading", { name: "December 2026" })).toBeInTheDocument();
-    expect(screen.getByText("06:30 Water ✓1")).toBeInTheDocument();
+    expect(screen.getByTitle("06:30 Water, 1 available, 0 can’t, 0 no answer")).toHaveTextContent("✓1 ✕0 ?0");
     expect(screen.queryByRole("button", { name: "Previous week" })).not.toBeInTheDocument();
     expect(localStorage.getItem("rp.coach.calendarView")).toBe("month");
     cleanup();
@@ -159,9 +159,7 @@ describe("CalendarPageV2", () => {
     expect(social.querySelector(".wa-pills")).toBeNull();
     expect(within(head).getByText("✓1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Month" }));
-    expect(screen.getAllByText("Social").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Head ✓1").length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Social ✓/)).not.toBeInTheDocument();
+    expect(screen.getAllByTitle("Social Head, 1 available, 0 can’t, 0 no answer")[0]).toHaveTextContent("✓1 ✕0 ?0");
   });
 
   it("nextWeekMovesTheAddressByASevenDays", async () => {

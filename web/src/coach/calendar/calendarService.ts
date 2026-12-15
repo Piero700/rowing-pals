@@ -101,6 +101,34 @@ export async function audiences(client: SupabaseClient, fn: string, param: strin
   return out;
 }
 
+/** The club's coaches who are in no squad. A coach's account is a rower's too, so the database counts them in every
+ * whole-club session; here they are left out unless they're in a squad or have answered (decision 129). If it can't be
+ * read nobody is left out. */
+export async function coachesNotRowing(client: SupabaseClient, clubId: string): Promise<Set<string>> {
+  try {
+    const coaches = await paged<Json>((a, b) =>
+      client.from("profiles").select("id").eq("club_id", clubId).eq("is_coach", true).order("id").range(a, b) as unknown as Rows);
+    const ids = new Set(coaches.map((r) => str(r, "id")));
+    if (ids.size === 0) return ids;
+    for (const squad of await loadSquads(client, clubId)) for (const id of squad.memberIds) ids.delete(id);
+    return ids;
+  } catch (e) {
+    console.warn("The club’s coaches couldn’t be read:", e instanceof Error ? e.message : e);
+    return new Set();
+  }
+}
+
+/** `audiences` without those coaches, keeping any who answered. */
+export function rowersOnly(
+  audiences: Record<string, Set<string>>, coaches: ReadonlySet<string>, answers: Record<string, readonly { userId: string }[]>,
+): Record<string, Set<string>> {
+  if (coaches.size === 0) return audiences;
+  return Object.fromEntries(Object.entries(audiences).map(([id, people]) => {
+    const answered = new Set((answers[id] ?? []).map((r) => r.userId));
+    return [id, new Set([...people].filter((u) => !coaches.has(u) || answered.has(u)))];
+  }));
+}
+
 function decodePractice(r: Json): Practice {
   const squads = Array.isArray(r.practice_squads) ? (r.practice_squads as Json[]) : [];
   return {
@@ -292,24 +320,26 @@ export async function loadMonth(client: SupabaseClient, clubId: string, month: D
 
   const practiceIds = [...new Set(practices.map((p) => p.id))];
   const eventIds = events.map((e) => e.id);
-  const [practiceAudiences, answers, eventAudiences, eventAnswers] = await Promise.all([
+  const [coaches, practiceAudiences, answers, eventAudiences, eventAnswers] = await Promise.all([
+    coachesNotRowing(client, clubId),
     audiences(client, "practice_audiences", "p_practices", "practice_id", practiceIds),
     practiceIds.length === 0 ? [] : pagedIn(client, "attendance_responses", "practice_id, user_id, answer, reason, checked_in_at", "practice_id", practiceIds, ["practice_id", "user_id"]),
     audiences(client, "event_audiences", "p_events", "event_id", eventIds),
     eventIds.length === 0 ? [] : pagedIn(client, "event_responses", "event_id, user_id, answer, reason", "event_id", eventIds, ["event_id", "user_id"]),
   ]);
 
+  const responses = groupBy(answers.map(decodePracticeResponse), (r) => r.practiceId);
+  const eventResponses = groupBy(eventAnswers.map(decodeEventResponse), (r) => r.eventId);
   return {
-    weekStartsOn, from, to, practices, practiceAudiences,
-    responses: groupBy(answers.map(decodePracticeResponse), (r) => r.practiceId),
-    events, eventAudiences,
-    eventResponses: groupBy(eventAnswers.map(decodeEventResponse), (r) => r.eventId),
+    weekStartsOn, from, to, practices, practiceAudiences: rowersOnly(practiceAudiences, coaches, responses), responses,
+    events, eventAudiences: rowersOnly(eventAudiences, coaches, eventResponses), eventResponses,
     terms, workouts, squadNames, ...water,
   };
 }
 
 /** The practices starting in [from, to) with who each is for and who answered. */
-async function practicesWithAnswers(client: SupabaseClient, clubId: string, from: Date, to: Date): Promise<NextWeekData> {
+async function practicesWithAnswers(client: SupabaseClient, clubId: string, from: Date, to: Date, notRowing?: Promise<Set<string>>): Promise<NextWeekData> {
+  const reading = notRowing ?? coachesNotRowing(client, clubId);
   const practices = (await paged<Json>((a, b) =>
     client.from("practices").select("*, practice_squads(squad_id)").eq("club_id", clubId)
       .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString())
@@ -319,7 +349,8 @@ async function practicesWithAnswers(client: SupabaseClient, clubId: string, from
     audiences(client, "practice_audiences", "p_practices", "practice_id", ids),
     ids.length === 0 ? [] : pagedIn(client, "attendance_responses", "practice_id, user_id, answer, reason, checked_in_at", "practice_id", ids, ["practice_id", "user_id"]),
   ]);
-  return { practices, audiences: practiceAudiences, responses: groupBy(answers.map(decodePracticeResponse), (r) => r.practiceId) };
+  const responses = groupBy(answers.map(decodePracticeResponse), (r) => r.practiceId);
+  return { practices, audiences: rowersOnly(practiceAudiences, await reading, responses), responses };
 }
 
 /** Next week's practices with who each is for and who answered (the availability card on the Calendar). */
@@ -328,15 +359,19 @@ export async function loadNextWeek(client: SupabaseClient, clubId: string, weekS
   return practicesWithAnswers(client, clubId, from, addDays(from, 7));
 }
 
-/** Who's available's week (AvailabilityViewModel.load): this week's or next week's practices that aren't cancelled, with
+/** The week Who's available shows: this one, the next, or the one holding a day. */
+export type AvailabilityWeek = "this" | "next" | Date;
+
+/** Who's available's week (AvailabilityViewModel.load): the chosen week's practices that aren't cancelled, with
  * who each is for and who answered, and the races and events from today on that ask who can come, with the same. */
-export async function loadAvailabilityWeek(client: SupabaseClient, clubId: string, which: "this" | "next", now: Date = new Date()): Promise<AvailabilityWeekData> {
+export async function loadAvailabilityWeek(client: SupabaseClient, clubId: string, which: AvailabilityWeek, now: Date = new Date()): Promise<AvailabilityWeekData> {
   const weekStartsOn = await weekStartOf(client, clubId);
   const start = weekStart(now, weekStartsOn);
-  const first = which === "this" ? start : addDays(start, 7);
+  const first = which === "this" ? start : which === "next" ? addDays(start, 7) : weekStart(which, weekStartsOn);
+  const coaches = coachesNotRowing(client, clubId);
   const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
   const [week, allEvents] = await Promise.all([
-    practicesWithAnswers(client, clubId, first, addDays(first, 7)),
+    practicesWithAnswers(client, clubId, first, addDays(first, 7), coaches),
     paged<Json>((a, b) =>
       client.from("club_events").select("*, event_squads(squad_id)").eq("club_id", clubId)
         .gte("last_day", dayText(now)).order("first_day").order("id").range(a, b)).then((rows) => rows.map(decodeEvent)),
@@ -348,9 +383,10 @@ export async function loadAvailabilityWeek(client: SupabaseClient, clubId: strin
     audiences(client, "event_audiences", "p_events", "event_id", eventIds),
     eventIds.length === 0 ? [] : pagedIn(client, "event_responses", "event_id, user_id, answer, reason", "event_id", eventIds, ["event_id", "user_id"]),
   ]);
+  const eventResponses = groupBy(eventAnswers.map(decodeEventResponse), (r) => r.eventId);
   return {
-    weekStartsOn, days, practices, audiences: week.audiences, responses: week.responses, events, eventAudiences,
-    eventResponses: groupBy(eventAnswers.map(decodeEventResponse), (r) => r.eventId),
+    weekStartsOn, days, practices, audiences: week.audiences, responses: week.responses, events,
+    eventAudiences: rowersOnly(eventAudiences, await coaches, eventResponses), eventResponses,
   };
 }
 
@@ -625,12 +661,14 @@ export async function loadEvent(client: SupabaseClient, id: string): Promise<Cal
 }
 
 /** Who one race or event is for and what each said (CalendarService.audiences(ofEvents:) and eventResponses). */
-export async function loadEventAnswers(client: SupabaseClient, id: string): Promise<{ audience: Set<string>; responses: EventResponse[] }> {
-  const [audience, rows] = await Promise.all([
+export async function loadEventAnswers(client: SupabaseClient, clubId: string, id: string): Promise<{ audience: Set<string>; responses: EventResponse[] }> {
+  const [coaches, audience, rows] = await Promise.all([
+    coachesNotRowing(client, clubId),
     audiences(client, "event_audiences", "p_events", "event_id", [id]),
     pagedIn(client, "event_responses", "event_id, user_id, answer, reason", "event_id", [id], ["event_id", "user_id"]),
   ]);
-  return { audience: audience[id] ?? new Set(), responses: rows.map(decodeEventResponse) };
+  const responses = rows.map(decodeEventResponse);
+  return { audience: rowersOnly(audience, coaches, { [id]: responses })[id] ?? new Set(), responses };
 }
 
 export async function deleteEvent(client: SupabaseClient, id: string): Promise<void> {

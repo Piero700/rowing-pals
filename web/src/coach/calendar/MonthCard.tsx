@@ -1,9 +1,13 @@
-import { dayLabel, dayText, monthTitle, monthGrid, weekStart, weekdayInitials } from "../rules/calendarRules";
+import { dayLabel, dayText, monthTitle, monthGrid, time, weekStart, weekdayNames } from "../rules/calendarRules";
 import { visible } from "../rules/rowerCalendarRules";
 import type { RowerDayChipModel } from "../rules/calendarTypes";
 import { CalIcon, type CalIconName } from "./CalIcons";
 import { chipsOn, isAwayFromToday } from "./calendarModel";
 import type { MonthData } from "./calendarTypes";
+import type { AgendaSession } from "./v2/weekAgenda";
+
+/** Dots in a day before "+N". */
+const MAX_DOTS = 3;
 
 interface Props {
   data: MonthData;
@@ -13,8 +17,9 @@ interface Props {
   today: Date;
   onSelect: (day: Date) => void;
   onMonth: (by: number) => void;
-  /** The taller cells: when given, each cell lists these lines ("06:30 Water ✓13") in place of the dots and chips. */
-  linesOn?: (day: Date) => string[];
+  /** The web's month (decision 129): when given, every cell shows a dot for each session and the first one's answers, with the
+   * full times and titles in its tooltip, so nothing is ever cut short. */
+  sessionsOn?: (day: Date) => AgendaSession[];
 }
 
 const sameDay = (a: Date, b: Date) => dayText(a) === dayText(b);
@@ -57,7 +62,7 @@ function Chip({ chip, past }: { chip: RowerDayChipModel; past: boolean }) {
 
 /** The month with the chosen day's week opened (decision 122): the month and its arrows (Today when away from this week),
  * the weekday letters in the club's order, the weeks with one opened into chips, and the key. */
-export function MonthCard({ data, month, selected, today, onSelect, onMonth, linesOn }: Props) {
+export function MonthCard({ data, month, selected, today, onSelect, onMonth, sessionsOn }: Props) {
   const startsOn = data.weekStartsOn;
   const weeks = monthGrid(month, startsOn);
   const openWeek = weekStart(selected, startsOn);
@@ -78,7 +83,7 @@ export function MonthCard({ data, month, selected, today, onSelect, onMonth, lin
         </button>
       </div>
       <div className="cal-week cal-initials" aria-hidden="true">
-        {weekdayInitials(startsOn).map((letter, i) => <span key={i}>{letter}</span>)}
+        {weekdayNames(startsOn).map((name) => <span key={name}>{name}</span>)}
       </div>
       <div className="cal-weeks">
         {weeks.map((week) => {
@@ -86,7 +91,7 @@ export function MonthCard({ data, month, selected, today, onSelect, onMonth, lin
           return (
             <div key={dayText(week[0])} className={isOpen ? "cal-week cal-week-open" : "cal-week"} role="group" aria-label={isOpen ? "Open week" : undefined}>
               {week.map((day) => (
-                <DayCell key={dayText(day)} data={data} day={day} month={month} selected={selected} today={today} isOpen={isOpen} onSelect={onSelect} linesOn={linesOn} />
+                <DayCell key={dayText(day)} data={data} day={day} month={month} selected={selected} today={today} isOpen={isOpen} onSelect={onSelect} sessionsOn={sessionsOn} />
               ))}
             </div>
           );
@@ -104,8 +109,28 @@ export function MonthCard({ data, month, selected, today, onSelect, onMonth, lin
   );
 }
 
-function DayCell({ data, day, month, selected, today, isOpen, onSelect, linesOn }: {
-  data: MonthData; day: Date; month: Date; selected: Date; today: Date; isOpen: boolean; onSelect: (day: Date) => void; linesOn?: (day: Date) => string[];
+/** "06:30 Erg session, 13 available, 2 can't, 1 no answer": one session of the day in full, for the tooltip. */
+const sessionText = (s: AgendaSession): string =>
+  [[s.start ? time(s.start) : null, s.title].filter(Boolean).join(" "), s.asksAvailability ? `${s.coming} available, ${s.cant} can’t, ${s.noAnswer} no answer` : null]
+    .filter(Boolean).join(", ");
+
+/** Up to three dots, one per session, then the first asked session's answers. */
+function DayMarks({ sessions }: { sessions: AgendaSession[] }) {
+  if (sessions.length === 0) return null;
+  const asked = sessions.find((s) => s.asksAvailability);
+  return (
+    <span className="cal-lines">
+      <span className="cal-dots" aria-hidden="true">
+        {sessions.slice(0, MAX_DOTS).map((s) => <span key={s.id} className={s.look === "race" ? "cal-dot cal-dot-race" : "cal-dot"} />)}
+        {sessions.length > MAX_DOTS && <span className="cal-chip-note num">+{sessions.length - MAX_DOTS}</span>}
+      </span>
+      {asked && <span className="cal-line num">✓{asked.coming} ✕{asked.cant} ?{asked.noAnswer}</span>}
+    </span>
+  );
+}
+
+function DayCell({ data, day, month, selected, today, isOpen, onSelect, sessionsOn }: {
+  data: MonthData; day: Date; month: Date; selected: Date; today: Date; isOpen: boolean; onSelect: (day: Date) => void; sessionsOn?: (day: Date) => AgendaSession[];
 }) {
   const chips = chipsOn(data, day);
   const isToday = sameDay(day, today);
@@ -114,27 +139,26 @@ function DayCell({ data, day, month, selected, today, isOpen, onSelect, linesOn 
   const past = day < today;
   const { shown, overflow } = visible(chips);
   const cls = ["cal-day", isSelected ? "cal-day-selected" : "", isToday ? "cal-day-today" : "", inMonth ? "" : "cal-day-faint", past ? "cal-day-past" : ""].filter(Boolean).join(" ");
-  const count = chips.length;
+  const sessions = sessionsOn?.(day);
+  const count = sessions?.length ?? chips.length;
+  const detail = sessions?.map(sessionText).join("\n") || undefined;
   return (
     <button
       type="button"
       className={cls}
       aria-label={`${dayLabel(day)}${count > 0 ? `, ${count} ${count === 1 ? "session" : "sessions"}` : ""}`}
+      title={detail}
       aria-current={isSelected ? "date" : undefined}
       onClick={() => onSelect(day)}
     >
       <span className="cal-day-number num">{day.getDate()}</span>
-      {linesOn && (
-        <span className="cal-lines">
-          {linesOn(day).map((line, i) => <span key={i} className="cal-line num">{line}</span>)}
-        </span>
-      )}
-      {!linesOn && !isOpen && (
+      {sessions && <DayMarks sessions={sessions} />}
+      {!sessions && !isOpen && (
         <span className="cal-dots" aria-hidden="true">
           {shown.map((c, i) => <span key={i} className={c.kind.type === "race" ? "cal-dot cal-dot-race" : "cal-dot"} />)}
         </span>
       )}
-      {!linesOn && isOpen && (
+      {!sessions && isOpen && (
         <span className="cal-chips">
           {shown.map((c, i) => <Chip key={i} chip={c} past={past} />)}
           {overflow > 0 && <span className="cal-chip-note num">+{overflow}</span>}

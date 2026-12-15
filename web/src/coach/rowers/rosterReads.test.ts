@@ -18,7 +18,7 @@ vi.mock("../calendar/calendarService", async (original) => ({
   loadTerms: (...a: unknown[]) => loadTerms(...a),
 }));
 
-import { attendanceReads, clubTests, rosterAttendance, termMarks } from "./rowersService";
+import { attendanceReads, clubTests, termMarks } from "./rowersService";
 
 /** Wednesday 7 Oct 2026, 14:00. */
 const now = new Date(2026, 9, 7, 14);
@@ -40,45 +40,6 @@ beforeEach(() => {
   loadClubPractices.mockResolvedValue([]);
   loadMarksFor.mockResolvedValue([]);
   loadTerms.mockResolvedValue([]);
-});
-
-describe("rosterAttendance", () => {
-  it("countsWorkoutsOnceTheirDayIsOverAndPracticeMarksAsMoreSets", async () => {
-    const { client, calls } = workoutsClient([
-      { id: "w1", workout_date: "2026-10-01" }, // over: counts for everyone it was for
-      { id: "w2", workout_date: "2026-10-07" }, // today: only for who has posted
-    ]);
-    audiences.mockResolvedValue({ w1: new Set(["ann", "ben"]), w2: new Set(["ann", "ben"]) });
-    pagedIn.mockResolvedValue([{ user_id: "ann", workout_id: "w1" }, { user_id: "ann", workout_id: "w2" }]);
-    const past = practice(new Date(2026, 9, 3, 7), { id: "p1" });
-    const cancelled = practice(new Date(2026, 9, 4, 7), { id: "p2", cancelled: true });
-    const later = practice(new Date(2026, 9, 9, 7), { id: "p3" });
-    loadClubPractices.mockResolvedValue([past, cancelled, later]);
-    loadMarksFor.mockResolvedValue([mark(past, "ann", "late"), mark(past, "ben", "excused")]);
-
-    const result = await rosterAttendance(client, "c-1", now);
-    // Ann: w1 and w2 posted, plus Late at the practice. Ben: w1 not posted; Excused isn't counted.
-    expect(result.get("ann")).toEqual({ attended: 3, set: 3 });
-    expect(result.get("ben")).toEqual({ attended: 0, set: 1 });
-    // Only the started, uncancelled practice's marks were read, over the last eight weeks.
-    expect(loadMarksFor).toHaveBeenCalledWith(client, ["p1"]);
-    expect(loadClubPractices).toHaveBeenCalledWith(client, "c-1", new Date(2026, 9, 7 - 56), now);
-    expect(calls).toContain("gte(workout_date,2026-08-12)");
-    expect(calls).toContain("lte(workout_date,2026-10-07)");
-    expect(calls).toContain("eq(club_id,c-1)");
-  });
-
-  it("aFailedPracticeReadLeavesTheWorkoutsCounts", async () => {
-    const { client } = workoutsClient([{ id: "w1", workout_date: "2026-10-01" }]);
-    audiences.mockResolvedValue({ w1: new Set(["ann"]) });
-    loadClubPractices.mockRejectedValue(new Error("no calendar yet"));
-    expect((await rosterAttendance(client, "c-1", now)).get("ann")).toEqual({ attended: 0, set: 1 });
-  });
-
-  it("aFailedWorkoutReadThrowsSoThePageShowsNoAttendance", async () => {
-    const { client } = workoutsClient([], { message: "permission denied" });
-    await expect(rosterAttendance(client, "c-1", now)).rejects.toThrow("permission denied");
-  });
 });
 
 describe("attendanceReads", () => {

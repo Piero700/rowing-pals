@@ -75,9 +75,11 @@ export function SharePictureDialog({
             </div>
             <div className="share-buttons">
               {canShare && <button type="button" className="share-primary" disabled={!png || busy} onClick={() => run("share")}>Share</button>}
-              {canCopy && <button type="button" className="pe-dialog-button" disabled={!png || busy} onClick={() => run("copy")}>Copy picture</button>}
+              {canCopy && <button type="button" className={canShare ? "pe-dialog-button" : "share-primary"} disabled={!png || busy} onClick={() => run("copy")}>Copy picture</button>}
               <button type="button" className="pe-dialog-button" disabled={!png || busy} onClick={() => run("download")}>Download picture</button>
             </div>
+            {!canShare && canCopy && <p className="cal-note">Paste it into your WhatsApp group.</p>}
+            <p className="cal-note">Rowers answer at <a href={link} target="_blank" rel="noopener noreferrer">{link.replace(/^https?:\/\//, "")}</a></p>
           </>
         )}
         {notice && <p className={notice.error ? "cal-error" : "cal-note"} role={notice.error ? "alert" : "status"}>{notice.text}</p>}

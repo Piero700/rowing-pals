@@ -17,8 +17,8 @@ import type { RosterData } from "../predictions/rosterData";
 import { predictedTime } from "../rules/coachingRules";
 import { startOfDay } from "../rules/dates";
 
-export type NeedKind = "notAnswered" | "comingLess" | "notFaster" | "noErgPosts" | "boatUnfinished" | "notCrewed";
-export type NeedFix = "remind" | "openRower" | "seePieces" | "addTestScore" | "crewBoat";
+export type NeedKind = "notAnswered" | "comingLess" | "notFaster" | "noErgPosts" | "boatUnfinished" | "notCrewed" | "registerNotTaken";
+export type NeedFix = "remind" | "openRower" | "seePieces" | "addTestScore" | "crewBoat" | "takeRegister";
 
 /** One fact opened under a line ("Attendance · 4 wks", "50%"). Only facts that are really known are listed. */
 export interface NeedFact {
@@ -32,6 +32,8 @@ export interface NeedLine {
   kind: NeedKind;
   rowerId?: string;
   sessionId?: string;
+  /** The squads the session is for (a register line); none for the whole club. */
+  squadIds?: readonly string[];
   /** The boat a boat line is about; none for "not crewed yet". */
   boatId?: string;
   /** How many seats of the boat are empty (a boat line only). */
@@ -58,9 +60,10 @@ export const FIX_LABELS: Record<NeedFix, string> = {
   seePieces: "See pieces",
   addTestScore: "Add a test score",
   crewBoat: "Crew boat",
+  takeRegister: "Take register",
 };
 
-export type FilterId = "all" | "notAnswered" | "comingLess" | "notImproving" | "emptySeats";
+export type FilterId = "all" | "notAnswered" | "comingLess" | "notImproving" | "emptySeats" | "registers";
 
 /** The filter chips, in order. `live` is false for a chip whose lines aren't built yet; a chip that cannot have a real
  * count isn't shown. All of them are live. */
@@ -70,6 +73,7 @@ export const FILTERS: { id: FilterId; label: string; kinds: NeedKind[] | null; l
   { id: "comingLess", label: "Attendance under 70%", kinds: ["comingLess"], live: true },
   { id: "notImproving", label: "2k trend", kinds: ["notFaster", "noErgPosts"], live: true },
   { id: "emptySeats", label: "Empty seats", kinds: ["boatUnfinished", "notCrewed"], live: true },
+  { id: "registers", label: "Registers to take", kinds: ["registerNotTaken"], live: true },
 ];
 
 /** The lines a filter shows. */
@@ -111,21 +115,38 @@ export function attendanceOf(data: NeedsWeekData, today: Date): Map<string, Tota
   return new Map(data.members.map((m) => [m.id, totalsOf(marks, new Set([m.id]))]));
 }
 
-/** Everyone in the audience of at least one practice next week that isn't cancelled, and who answered at least one. */
-export function nextWeekAnswers(data: Pick<NeedsWeekData, "nextWeek">): { audience: Set<string>; answered: Set<string> } {
-  const audience = new Set<string>();
-  const answered = new Set<string>();
-  for (const p of data.nextWeek.practices.filter((x) => !x.cancelled)) {
-    for (const u of data.nextWeek.audiences[p.id] ?? []) audience.add(u);
-    for (const r of data.nextWeek.responses[p.id] ?? []) if (r.answer !== null) answered.add(r.userId);
-  }
-  return { audience, answered };
+/** How many of the sessions a rower was asked about they have answered. */
+export interface Answers {
+  answered: number;
+  of: number;
 }
 
-/** The week's lines: rowers who haven't said if they can come next week, then rowers coming to fewer than 70% of
+/** For everyone asked to at least one of these sessions that isn't cancelled, how many they were asked about and how many
+ * they answered. Answered means all of them (decision 129). */
+export function answersOf(week: Pick<NextWeekData, "practices" | "audiences" | "responses">): Map<string, Answers> {
+  const result = new Map<string, Answers>();
+  for (const p of week.practices.filter((x) => !x.cancelled)) {
+    const said = new Set((week.responses[p.id] ?? []).filter((r) => r.answer !== null).map((r) => r.userId));
+    for (const u of week.audiences[p.id] ?? []) {
+      const a = result.get(u) ?? { answered: 0, of: 0 };
+      result.set(u, { answered: a.answered + (said.has(u) ? 1 : 0), of: a.of + 1 });
+    }
+  }
+  return result;
+}
+
+const allAnswered = (a: Answers): boolean => a.answered === a.of;
+
+/** Everyone asked to a session next week, and those who answered every one they were asked about. */
+export function nextWeekAnswers(data: Pick<NeedsWeekData, "nextWeek">): { audience: Set<string>; answered: Set<string> } {
+  const all = answersOf(data.nextWeek);
+  return { audience: new Set(all.keys()), answered: new Set([...all].filter(([, a]) => allAnswered(a)).map(([id]) => id)) };
+}
+
+/** The week's lines: rowers who haven't said if they can come to every session next week, then rowers coming to fewer than 70% of
  * practices over four weeks. Members come by name, so lines do too. */
 export function weekLines(data: NeedsWeekData, today: Date): NeedLine[] {
-  const { audience, answered } = nextWeekAnswers(data);
+  const answers = answersOf(data.nextWeek);
   const attendance = attendanceOf(data, today);
   const factsOf = (m: ClubMember): NeedFact[] => {
     const t = attendance.get(m.id);
@@ -134,17 +155,21 @@ export function weekLines(data: NeedsWeekData, today: Date): NeedLine[] {
   const openPractices = data.nextWeek.practices.filter((p) => !p.cancelled);
   const base = (m: ClubMember) => ({ rowerId: m.id, name: m.displayName, group: rowerGroupOf(m) });
   const planningStart = weekStart(today, data.weekStartsOn);
+  // The first session they still have to answer for.
   const firstPractice = (m: ClubMember): Practice | undefined =>
-    [...openPractices].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()).find((p) => data.nextWeek.audiences[p.id]?.has(m.id));
+    [...openPractices].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()).find((p) =>
+      data.nextWeek.audiences[p.id]?.has(m.id) && !(data.nextWeek.responses[p.id] ?? []).some((r) => r.userId === m.id && r.answer !== null));
 
-  const notAnswered = data.members.filter((m) => audience.has(m.id) && !answered.has(m.id)).map((m): NeedLine => {
+  const notAnswered = data.members.flatMap((m): NeedLine[] => {
+    const a = answers.get(m.id);
+    if (!a || allAnswered(a)) return [];
     const first = firstPractice(m);
-    return {
+    return [{
       ...base(m), kind: "notAnswered", fix: "remind", key: `notAnswered:${m.id}`,
       aboutDay: first?.startsAt, aboutKind: first?.kind === "practice" ? "practice" : "land", openSince: planningStart,
-      text: "Hasn’t said if they can come next week",
-      facts: [{ label: "Sessions next week", value: String(openPractices.filter((p) => data.nextWeek.audiences[p.id]?.has(m.id)).length) }, ...factsOf(m)],
-    };
+      text: a.answered === 0 ? "Hasn’t said if they can come next week" : `Has answered ${a.answered} of ${a.of} sessions next week`,
+      facts: [{ label: "Sessions next week", value: String(a.of) }, ...factsOf(m)],
+    }];
   });
   const comingLess = data.members.flatMap((m): NeedLine[] => {
     const t = attendance.get(m.id);
@@ -155,6 +180,31 @@ export function weekLines(data: NeedsWeekData, today: Date): NeedLine[] {
     ] }];
   });
   return [...notAnswered, ...comingLess];
+}
+
+/** A line as the person it is about reads it: a coach who rows sees "You haven't said…", not their own name in the third
+ * person. Lines about anyone else are unchanged. */
+export function lineText(line: NeedLine, myId: string): string {
+  if (myId === "" || line.rowerId !== myId) return line.text;
+  return line.text
+    .replace(/^Hasn’t said if they can/, "You haven’t said if you can")
+    .replace(/^Has answered/, "You have answered")
+    .replace(/^Came to/, "You came to");
+}
+
+/** The sessions of the last week that ended over two hours ago with nobody marked, latest first: their register can still
+ * be taken (decision 129). Cancelled ones are left out. */
+export function registerLines(data: NeedsWeekData, now: Date): NeedLine[] {
+  const from = addDays(startOfDay(now), -NEEDS.registerDays);
+  const endedBy = now.getTime() - NEEDS.registerAfterMs;
+  const marked = new Set(data.marks.map((m) => m.practiceId));
+  return data.practices
+    .filter((p) => !p.cancelled && p.startsAt >= from && p.endsAt.getTime() <= endedBy && !marked.has(p.id))
+    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())
+    .map((p): NeedLine => ({
+      kind: "registerNotTaken", fix: "takeRegister", key: `registerNotTaken:${p.id}`, sessionId: p.id, squadIds: p.squadIds,
+      name: p.title ?? "Session", group: null, text: "Register not taken", aboutDay: p.startsAt, facts: [],
+    }));
 }
 
 /** The boat lines: for each water session starting in the next seven days (today included), "Not crewed yet" when it has

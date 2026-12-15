@@ -4,7 +4,7 @@ import type { Prediction } from "../../paceEngine/prediction";
 import type { SquadPredictions } from "../predictions/computePredictions";
 import type { RosterData, RosterProfile, UserSessionRow } from "../predictions/rosterData";
 import {
-  boatLines, FILTERS, fasterTally, isAmber, linesFor, nextWeekDays, progressDays, progressLines, totals, weekLines, type ProgressInput,
+  boatLines, FILTERS, fasterTally, isAmber, linesFor, lineText, registerLines, nextWeekDays, progressDays, progressLines, totals, weekLines, type ProgressInput,
 } from "./needsYouRules";
 import { mark, member, nextWeekFor, pastFour, TODAY, weekData } from "./testData";
 
@@ -18,7 +18,7 @@ describe("not answered", () => {
     expect(lines[0].text).toBe("Hasn’t said if they can come next week");
   });
 
-  test("answeringAnyOnePracticeCounts", () => {
+  test("answeringOneOfTwoIsStillALineAndSaysHowMany", () => {
     const first = practice(at(2026, 12, 15, 6, 30));
     const second = practice(at(2026, 12, 17, 6, 30));
     const data = weekData({
@@ -29,7 +29,18 @@ describe("not answered", () => {
         responses: { [first.id]: [], [second.id]: [{ practiceId: second.id, userId: "ben", answer: "cant", reason: null, checkedInAt: null }] },
       },
     });
+    const [line] = weekLines(data, TODAY);
+    expect(line.text).toBe("Has answered 1 of 2 sessions next week");
+    expect(line.aboutDay).toEqual(first.startsAt); // the one still to answer
+    data.nextWeek.responses[first.id] = [{ practiceId: first.id, userId: "ben", answer: "going", reason: null, checkedInAt: null }];
     expect(weekLines(data, TODAY)).toEqual([]);
+  });
+
+  test("yourOwnLineIsToYou", () => {
+    const { nextWeek } = nextWeekFor(["ben"]);
+    const [line] = weekLines(weekData({ members: [member("ben", "Ben Carter")], nextWeek }), TODAY);
+    expect(lineText(line, "ben")).toBe("You haven’t said if you can come next week");
+    expect(lineText(line, "amy")).toBe(line.text);
   });
 
   test("aCancelledPracticeAsksNobody", () => {
@@ -134,7 +145,7 @@ describe("totals and filters", () => {
     expect(linesFor(lines, "all")).toHaveLength(2);
     expect(linesFor(lines, "notAnswered").map((l) => l.kind)).toEqual(["notAnswered"]);
     expect(linesFor(lines, "comingLess").map((l) => l.kind)).toEqual(["comingLess"]);
-    expect(FILTERS.filter((f) => f.live).map((f) => f.id)).toEqual(["all", "notAnswered", "comingLess", "notImproving", "emptySeats"]);
+    expect(FILTERS.filter((f) => f.live).map((f) => f.id)).toEqual(["all", "notAnswered", "comingLess", "notImproving", "emptySeats", "registers"]);
   });
 });
 
@@ -363,5 +374,21 @@ describe("context fields", () => {
       roster: roster({ profiles: [profile("ben", "Ben"), profile("old", "Old")], sessions: [erg("old", "2026-09-01")] }), predictions: null,
     }), TODAY);
     expect(lines.map((l) => [l.rowerId, l.openSince])).toEqual([["ben", "never"], ["old", at(2026, 9, 1)]]);
+  });
+});
+
+describe("registers nobody took", () => {
+  const ended = (start: Date, o = {}) => practice(start, { endsAt: new Date(start.getTime() + 90 * 60_000), ...o });
+
+  test("aLineFromTwoHoursAfterTheEndForAWeek", () => {
+    const p = ended(at(2026, 12, 13, 8));
+    const data = weekData({ practices: [p, ended(at(2026, 12, 1, 8)), ended(at(2026, 12, 12, 8), { cancelled: true })] });
+    expect(registerLines(data, at(2026, 12, 13, 11))).toEqual([]);
+    expect(registerLines(data, at(2026, 12, 13, 11, 30))).toMatchObject([{ kind: "registerNotTaken", fix: "takeRegister", sessionId: p.id, text: "Register not taken" }]);
+  });
+
+  test("oneMarkIsARegister", () => {
+    const p = ended(at(2026, 12, 12, 8));
+    expect(registerLines(weekData({ practices: [p], marks: [mark(p, "ben", "absent")] }), TODAY)).toEqual([]);
   });
 });

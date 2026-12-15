@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getSupabase } from "../../../lib/supabase";
 import { AddMenu } from "../../calendar/AddMenu";
@@ -12,7 +12,7 @@ import { lineContext } from "../needsContext";
 import { useNeedsYou } from "../NeedsYouContext";
 import { FixButton } from "../FixButton";
 import { TotalCard } from "../TotalCard";
-import { FILTERS, linesFor, nextWeekDays, squadSize, totals, type FilterId, type NeedLine } from "../needsYouRules";
+import { FILTERS, lineText, linesFor, nextWeekDays, squadSize, totals, type FilterId, type NeedLine } from "../needsYouRules";
 import { remindAllLink } from "../remind";
 import { assignFollowUp, clearFollowUp, type FollowUpAssignment } from "../../club/coachingTeamService";
 import { CoachFilterBar } from "../../shared/CoachFilterBar";
@@ -20,9 +20,6 @@ import { filterLines, resolveFilter, squadsInView } from "../../shared/coachFilt
 import { useCoachFilter } from "../../shared/useCoachFilter";
 import { useCoachingTeam, type CoachingTeam } from "../../shared/useCoachingTeam";
 import { LoadError } from "../../shared/LoadError";
-
-/** What the ✓ does, said in full: it only hides the line. */
-const HIDE_TIP = "Hides this line on this browser until tomorrow. It doesn’t fix it.";
 
 /** Who a follow-up is assigned to, in words. Someone who isn't a coach now is still named, and said to be. */
 function assignedText(a: FollowUpAssignment, team: CoachingTeam): string {
@@ -43,11 +40,13 @@ interface Assignment {
 /** What assigning a line looks like: who has it, "Assign to…" and "Unassign" for owners and co-owners, "Clear" for the assignee. */
 function AssignRow({ line, assignment: { value, team, error, busy, onAssign, onClear } }: { line: NeedLine; assignment: Assignment }) {
   const mine = value !== undefined && team.myId !== "" && value.coachId === team.myId;
-  if (!value && !team.canManage) return null;
+  // One coach has nobody to hand a line to.
+  const canAssign = team.canManage && team.coaches.length > 1;
+  if (!value && !canAssign) return null;
   return (
     <div className="ny-assign">
       {value && <span className="ny-assigned">{assignedText(value, team)}</span>}
-      {team.canManage && (
+      {canAssign && (
         <select className="cmp-select ny-assign-select" aria-label={`Assign ${line.name} to…`} value="" disabled={busy} onChange={(e) => e.target.value !== "" && onAssign(e.target.value)}>
           <option value="">Assign to…</option>
           {team.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -64,9 +63,9 @@ function AssignRow({ line, assignment: { value, team, error, busy, onAssign, onC
   );
 }
 
-function LineRowV2({ line, today, expanded, onToggle, onClear, assignment }: { line: NeedLine; today: Date; expanded: boolean; onToggle: () => void; onClear: () => void; assignment: Assignment }) {
+function LineRowV2({ line, today, expanded, onToggle, assignment }: { line: NeedLine; today: Date; expanded: boolean; onToggle: () => void; assignment: Assignment }) {
   const { when, since } = lineContext(line, today);
-  const hideNote = useId();
+  const myId = assignment.team.myId;
   const context = [when, since].filter((part): part is string => part !== null).join(" · ");
   return (
     <li className="ny-line">
@@ -77,12 +76,10 @@ function LineRowV2({ line, today, expanded, onToggle, onClear, assignment }: { l
             <strong>{line.name}</strong>
             {line.group && <span className={`ny-group ny-group-${line.group}`}>{GROUP_NAMES[line.group]}</span>}
           </span>
-          <span className="ny-line-why">{line.text}</span>
+          <span className="ny-line-why">{lineText(line, myId)}</span>
           {context !== "" && <span className="ny-line-context num">{context}</span>}
         </button>
-        <FixButton line={line} />
-        <button type="button" className="ny-tick ny-tick-hide" title={HIDE_TIP} aria-describedby={hideNote} onClick={onClear}>Hide until tomorrow</button>
-        <span id={hideNote} className="coach-visually-hidden">{HIDE_TIP}</span>
+        <FixButton line={line} mine={myId !== "" && line.rowerId === myId} />
       </div>
       <AssignRow line={line} assignment={assignment} />
       {expanded && line.facts.length > 0 && (
@@ -100,13 +97,13 @@ function LineRowV2({ line, today, expanded, onToggle, onClear, assignment }: { l
 }
 
 /** Needs you: today's content in the wide layout, each line saying when its session is and since when
- * it has been open, and a ✓ that says what it does. The Coach and Squad filters narrow the lines; owners and co-owners assign a line to a coach. */
+ * it has been open. The Coach and Squad filters narrow the lines; owners and co-owners assign a line to a coach. */
 export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: SupabaseClient } = {}) {
   const needs = useNeedsYou();
   const team = useCoachingTeam(clubId, client);
   const [coachFilter, setCoachFilter] = useCoachFilter();
   const [assignError, setAssignError] = useState<{ key: string; message: string } | null>(null);
-  const { data, error, today, open, done, refresh, progress } = needs;
+  const { data, error, today, open, refresh, progress } = needs;
   const [filter, setFilter] = useState<FilterId>("all");
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -159,7 +156,7 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
   const squad = data ? squadSize(data) : 0;
   const days = data ? nextWeekDays(data, today) : [];
   const monday = data ? addDays(weekStart(today, data.weekStartsOn), 7) : null;
-  const names = filter === "notAnswered" ? shown.map((l) => firstName(l.name)) : [];
+  const names = filter === "notAnswered" ? shown.filter((l) => l.rowerId !== team.myId).map((l) => firstName(l.name)) : [];
 
   return (
     <section className="coach-page ny-page">
@@ -218,7 +215,6 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
                       <LineRowV2
                         key={line.key} line={line} today={today} expanded={expanded === line.key}
                         onToggle={() => setExpanded(expanded === line.key ? null : line.key)}
-                        onClear={() => needs.clear(line)}
                         assignment={{
                           value: assignedTo(line), team, busy: busyKey === line.key, error: assignError?.key === line.key ? assignError.message : null,
                           onAssign: (coachId) => void change(line, (sb) => assignFollowUp(sb, clubId ?? "", line.key, coachId)),
@@ -229,12 +225,6 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
                   </ul>
                 )}
               </div>
-              {done.length > 0 && (
-                <p className="ny-done">
-                  <span className="num">Done today: {done.length}</span>
-                  <button type="button" className="cal-text-button" onClick={needs.undoLast}>Undo</button>
-                </p>
-              )}
             </div>
             <aside className="ny-week" aria-label="Next week">
               <div className="ny-week-head">
