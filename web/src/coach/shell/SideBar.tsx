@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { useNeedsYou } from "../needs/NeedsYouContext";
 import { useVersion } from "../version/VersionContext";
+import type { CoachColours } from "../version/coloursStore";
 import { NavIcon, type NavIconName } from "./NavIcons";
 
 export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: boolean; gapBefore?: boolean }[] = [
@@ -18,10 +19,15 @@ export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: bo
 /** The new version's Club overview sits right under Needs you; the old version has no such page. */
 export const OVERVIEW_ITEM: (typeof NAV_ITEMS)[number] = { to: "/club-overview", label: "Club overview", icon: "overview" };
 
+const COLOUR_CHOICES: { value: CoachColours; label: string; title: string }[] = [
+  { value: "a", label: "A", title: "App colours" },
+  { value: "b", label: "B", title: "Warmer greys" },
+];
+
 /** The coach's side bar: full names when wide, icons only (names still read aloud) when narrow. */
 export function SideBar({ name, clubName, wide }: { name: string; clubName: string | null; wide: boolean }) {
   const open = useNeedsYou().open?.length ?? 0;
-  const { version, setVersion } = useVersion();
+  const { version, setVersion, colours, setColours } = useVersion();
   const isNew = version === "new";
   const labelClass = wide ? "coach-nav-label" : "coach-nav-label coach-visually-hidden";
   return (
@@ -45,6 +51,16 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
         <span className={labelClass}>New version</span>
         <span className="coach-version-pill">{isNew ? "New" : "Old"}</span>
       </button>
+      {isNew && (
+        <div className="coach-colours" role="radiogroup" aria-label="Colours">
+          <span className={wide ? "coach-colours-label" : "coach-colours-label coach-visually-hidden"}>Colours</span>
+          {COLOUR_CHOICES.map((c) => (
+            <button key={c.value} type="button" role="radio" aria-checked={colours === c.value} aria-label={c.label} title={c.title} className="coach-colours-seg" onClick={() => setColours(c.value)}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
       <NavLink to="/profile" className="coach-nav coach-nav-foot" title={wide ? undefined : name}>
         <span className="coach-avatar" aria-hidden="true">
           {name.slice(0, 1).toUpperCase()}

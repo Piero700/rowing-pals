@@ -63,10 +63,10 @@ export function CoachShell(props: { name: string; clubName?: string | null; club
 
 function CoachShellFrame({ name, clubName = null, clubId = null, onClubChanged, onSignedOut }: { name: string; clubName?: string | null; clubId?: string | null; onClubChanged?: () => void; onSignedOut?: () => void }) {
   const wide = useWide();
-  const { version } = useVersion();
+  const { version, colours } = useVersion();
   return (
     <NeedsYouProvider clubId={clubId}>
-    <div className={"coach-shell" + (version === "new" ? " coach-v2" : "")}>
+    <div className={"coach-shell" + (version === "new" ? " coach-v2" : "")} data-colours={version === "new" ? colours : undefined}>
       <SideBar name={name} clubName={clubName} wide={wide} />
       <main className="coach-main">
         <Routes>

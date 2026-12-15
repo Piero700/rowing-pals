@@ -25,7 +25,9 @@ it.each([[true, "old"], [false, "old"], [true, "new"], [false, "new"]] as const)
   for (const control of controls) expect(control).toHaveAccessibleName();
   // Icon-only (narrow) controls also carry a tooltip; wide ones show their text.
   for (const control of controls) {
-    if (isWide) expect(control).not.toHaveAttribute("title");
+    // The Colours segments always carry their tooltip ("App colours", "Warmer greys"): it says what A and B mean.
+    if (control.classList.contains("coach-colours-seg")) expect(control.getAttribute("title")).toBeTruthy();
+    else if (isWide) expect(control).not.toHaveAttribute("title");
     else expect(control.getAttribute("title")).toBeTruthy();
   }
 });

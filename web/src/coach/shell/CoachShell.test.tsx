@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { vi } from "vitest";
 import { CoachShell } from "./CoachShell";
@@ -9,6 +9,7 @@ vi.mock("./useWide", () => ({ useWide: () => wide }));
 // Each page is its own tested screen: here each is a heading, to show the shell routes to it.
 vi.mock("../needs/NeedsYouContext", () => ({ NeedsYouProvider: ({ children }: { children: React.ReactNode }) => children, useNeedsYou: () => ({}) }));
 vi.mock("../needs/NeedsYouPage", () => ({ NeedsYouPage: () => <h1>Needs you</h1> }));
+vi.mock("../needs/v2/NeedsYouPageV2", () => ({ NeedsYouPageV2: () => <h1>Needs you</h1> }));
 vi.mock("../calendar/CalendarPage", () => ({ CalendarPage: () => <h1>Calendar</h1> }));
 vi.mock("../boats/BoatsPage", () => ({ BoatsPage: () => <h1>Boats</h1> }));
 vi.mock("../workouts/WorkoutsPage", () => ({ WorkoutsPage: () => <h1>Workouts</h1> }));
@@ -90,4 +91,37 @@ test.each([["Riverside BC", "c-1"], [null, null]])("profileOpensWithAndWithoutAC
   render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName={clubName} clubId={clubId} /> }], { initialEntries: ["/profile"] })} />);
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Profile");
   expect(screen.queryByRole("heading", { level: 1, name: "Needs you" })).toBeNull();
+});
+
+test("coloursSwitchOnlyInNewVersion", () => {
+  wide = true;
+  window.history.replaceState(null, "", "/?version=old");
+  const { unmount } = render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName="Riverside BC" clubId="c-1" /> }], { initialEntries: ["/"] })} />);
+  expect(screen.queryByRole("radiogroup", { name: "Colours" })).not.toBeInTheDocument();
+  unmount();
+  window.history.replaceState(null, "", "/?version=new");
+  open();
+  const group = screen.getByRole("radiogroup", { name: "Colours" });
+  expect(within(group).getByRole("radio", { name: "A" })).toBeChecked();
+  expect(within(group).getByRole("radio", { name: "B" })).not.toBeChecked();
+  window.history.replaceState(null, "", "/");
+});
+
+test("coloursSwitchSetsDataAttribute", () => {
+  wide = true;
+  localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState(null, "", "/?version=old");
+  const { container, unmount } = render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName="Riverside BC" clubId="c-1" /> }], { initialEntries: ["/"] })} />);
+  expect(container.querySelector(".coach-shell")).not.toHaveAttribute("data-colours");
+  unmount();
+  window.history.replaceState(null, "", "/?version=new");
+  sessionStorage.clear();
+  const view = render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName="Riverside BC" clubId="c-1" /> }], { initialEntries: ["/"] })} />);
+  fireEvent.click(screen.getByRole("radio", { name: "B" }));
+  expect(view.container.querySelector(".coach-shell")).toHaveAttribute("data-colours", "b");
+  expect(screen.getByRole("radio", { name: "B" })).toBeChecked();
+  window.history.replaceState(null, "", "/");
+  localStorage.clear();
+  sessionStorage.clear();
 });

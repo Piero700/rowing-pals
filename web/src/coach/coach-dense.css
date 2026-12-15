@@ -37,6 +37,7 @@
   --d-side-narrow: 48px;
   --d-detail: 288px;
   --d-inset: 8px;
+  --d-track-inset: 2px;
 
   /* type */
   --d-font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
@@ -121,4 +122,50 @@
     --d-faint: #5d5a53;
     --d-nav: #5d5a53;
   }
+}
+
+/* ---- The Colours A/B switch, under the New version switch ---- */
+.coach-v2 .coach-colours {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  padding: var(--d-gap-1) var(--d-gap-2);
+  color: var(--d-nav);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .coach-colours-label {
+  flex: 1;
+}
+
+.coach-v2 .coach-colours-seg {
+  min-width: var(--d-hit);
+  min-height: var(--d-hit);
+  padding: 0 var(--d-gap-1);
+  border: 0;
+  border-radius: var(--d-radius-seg);
+  background: transparent;
+  color: var(--d-sec);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.coach-v2 .coach-colours-seg[aria-checked="true"] {
+  background: var(--d-raised);
+  color: var(--d-ink);
+}
+
+.coach-v2 .coach-colours-seg:focus-visible {
+  outline: var(--d-hair) solid var(--d-ink);
+  outline-offset: var(--d-hair);
+}
+
+.coach-v2 .coach-colours + .coach-nav-foot {
+  margin-top: 0;
+}
+
+.coach-v2 .coach-sidebar-icons .coach-colours {
+  flex-direction: column;
+  padding: var(--d-gap-1) 0;
 }
