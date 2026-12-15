@@ -68,6 +68,10 @@ function clippedPage(page: Page): Page {
     order: page.order,
   };
 }
+/** The notes to keep when they may have been changed elsewhere since `base` (the session page's Notes tab has the same ones):
+ * whichever changed, or both, theirs first. */
+export const mergedNotes = (base: string, mine: string, theirs: string): string =>
+  theirs === base || theirs === mine ? mine : mine === base ? theirs : `${theirs}\n\n${mine}`;
 const pageText = (page: Page) => JSON.stringify(clippedPage(page));
 
 export function useNotepad(workoutId: string, clubId: string, client?: SupabaseClient) {
@@ -91,6 +95,8 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   // What the server last held, so loading or a no-op edit never saves.
   const saved = useRef(pageText({ blocks: [], notes: "", order: [] }));
   const [savedText, setSavedText] = useState(saved.current);
+  /** The notes the server last gave or took. */
+  const savedNotes = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<Page>({ blocks: [], notes: "", order: [] });
   latest.current = { blocks, notes, order };
@@ -147,6 +153,7 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
           setNotes(fresh.notes);
           setOrder(fresh.order);
           saved.current = pageText(fresh);
+          savedNotes.current = fresh.notes;
           setSavedText(saved.current);
         }
       } catch (e) {
@@ -187,9 +194,14 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
     if (text === saved.current) return null;
     sending.current = text;
     try {
-      await savePageRpc(db(), workoutId, page.blocks, page.notes, page.order);
-      saved.current = text;
-      setSavedText(text);
+      // The page saves whole, so the notes are read again first: ones written elsewhere meanwhile are kept.
+      const theirs = (await loadNotepad(db(), workoutId))?.notes ?? "";
+      const kept = clippedPage({ ...page, notes: mergedNotes(savedNotes.current, page.notes, theirs) });
+      await savePageRpc(db(), workoutId, kept.blocks, kept.notes, kept.order);
+      savedNotes.current = kept.notes;
+      saved.current = pageText(kept);
+      setSavedText(saved.current);
+      if (kept.notes !== page.notes) setNotes((now) => (now === page.notes ? kept.notes : `${theirs}\n\n${now}`));
       setError(null);
       return null;
     } catch (e) {

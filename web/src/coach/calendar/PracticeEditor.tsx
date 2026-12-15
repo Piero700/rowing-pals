@@ -42,6 +42,7 @@ interface PlanFailure {
 export function PracticeEditor({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
   const { id } = useParams();
   const [query, setQuery] = useSearchParams();
+  const fromSession = id !== undefined && query.get("back") === "session";
   const navigate = useNavigate();
   const isNew = id === undefined;
   const supabase = () => client ?? getSupabase();
@@ -53,6 +54,8 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   /** How many lots of boats are planned for it. */
   const [waters, setWaters] = useState(0);
   const [madeId, setMadeId] = useState<string | null>(null);
+  /** Cancelled here, so its own page is not somewhere to go back to. */
+  const [gone, setGone] = useState(false);
   const [squads, setSquads] = useState<Squad[]>([]);
   const [rowers, setRowers] = useState(0);
   const [inSeries, setInSeries] = useState(false);
@@ -118,8 +121,10 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   // Back to the day once saved, with a new outing open so its boats can be crewed. Waiting for the render that clears
   // `dirty` keeps the leave guard quiet.
   useEffect(() => {
-    if (finished && state) navigate(madeId ? links.dayWith(state.day, madeId) : links.day(state.day));
-  }, [finished, state, madeId, navigate]);
+    if (!finished || !state) return;
+    if (fromSession && !gone) navigate(links.session(id));
+    else navigate(madeId ? links.dayWith(state.day, madeId) : links.day(state.day));
+  }, [finished, state, madeId, navigate, fromSession, gone, id]);
 
   if (!state) {
     return (
@@ -197,6 +202,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
     setError(null);
     try {
       await cancelPractice(supabase(), id!, restOfSeries);
+      setGone(true);
       setFinished(true);
     } catch (e) {
       setError(`Couldn’t cancel the session. ${e instanceof Error ? e.message : ""}`.trim());
@@ -208,7 +214,9 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   return (
     <section className={pageClass}>
       <div className="pe-head">
-        <Link className="pe-back" to={links.day(state.day)} aria-label="Back to the week">‹ Week</Link>
+        {fromSession
+          ? <Link className="pe-back" to={links.session(id)} aria-label="Back to the session">‹ Session</Link>
+          : <Link className="pe-back" to={links.day(state.day)} aria-label="Back to the week">‹ Week</Link>}
         <h1>{isNew ? words.newTitle : words.editTitle}</h1>
         <SaveArea summary={summary}>
           <button type="button" className="pe-save" disabled={busy || stopper !== null || planFailure !== null}

@@ -8,6 +8,7 @@ Decision 130 in `docs/design/v2-decisions.md`. Phase 2 comes in seven parts; eac
 | 2 | Alerts, asking for a crew, and a cox's boats | 25 |
 | 3 | This week: the coach website's new home | 20 |
 | 4 | The Add menu and its forms | 20 |
+| 5 | One page per session | 25 |
 
 ## 1. The database update
 
@@ -295,3 +296,88 @@ Things I decided that you didn't ask for in words. Tell me any you want changed.
 - [ ] The session beside the week also shows its meeting place, its plan and its erg session.
 - [ ] Cancelling a session with boats says the boats go too.
 - [ ] An older session whose boats have a different name keeps the old form, so the boats' name isn't overwritten.
+
+## 5. One page per session
+
+Nothing to run first. You need a coach signed in at https://rowingpals.com/coach/, a second coach for 5.5, and a rower in the same
+club. If a session still opens the old pages, hold **Shift** and click the browser's reload button.
+
+### 5.1 Opening it
+
+1. On **This week**, click an outing still to come, then **Open** in the panel beside the week.
+   - [ ] Its page shows the kind, name, day, time, squad and place, with **Edit** and **Cancel session** at the right.
+   - [ ] The tabs are **Who's coming**, **Boats**, **Register** and **Notes**. It opens on **Who's coming**.
+2. Click **‹ Week**, then open a session that has already started.
+   - [ ] It opens on **Register**.
+3. Open an erg session that asks rowers.
+   - [ ] It has **Results** and no **Boats**. One that doesn't ask has only **Results** and **Notes**.
+4. On a phone, or with the window narrow, click a session in the week.
+   - [ ] Its page opens straight away.
+
+### 5.2 Who's coming
+
+1. Open an outing still to come. Next to a rower, click **Change**, choose **Can't**, type a reason and click **Save**.
+   - [ ] The row shows ✕, the reason and **set by you**. The numbers at the side change.
+   - [ ] The **rower** sees that answer in their app and can change it.
+2. Click **Remind** next to someone who hasn't answered. WhatsApp opens; you don't have to send it.
+   - [ ] The row says **reminded** with the day and time. It goes once they answer.
+3. Open a session that has started and click **Who's coming**.
+   - [ ] There is no **Change** and no **Remind**.
+
+### 5.3 Boats
+
+1. Open an outing still to come and click **Boats**.
+   - [ ] Rowers who are available and in no boat are listed.
+2. Click **Add boat**, crew it, save it, and go back to the outing's **Boats** tab. Click **Publish**.
+   - [ ] You stay on the page and the boat says **Published**.
+3. Click **Who's coming**.
+   - [ ] **Boats so far** lists the boat, with how many are in it.
+4. Open a race in the week.
+   - [ ] Its boats are on the race's own page, under the answers.
+
+### 5.4 Register and results
+
+1. Open a session from today or earlier, click **Register**, mark two rowers and click **Save register**.
+   - [ ] It says **Register saved ✓** and you stay on the page. **Save register** is always in view as you scroll.
+2. Open a session on a later day and click **Register**.
+   - [ ] It says which day the register opens.
+3. Go to **Sessions & results** and click an erg session.
+   - [ ] It opens that session's page on **Results**.
+
+### 5.5 Notes
+
+1. Open an outing, click **Notes** and type a line. Start a new line, type **@** and the first letters of a rower's name, and choose them. Finish
+   the line and click **Save note**.
+   - [ ] Before you save, it says whose notes the paragraph will be copied to. Afterwards it is under **Notes about rowers**.
+   - [ ] The **rower** sees neither note anywhere.
+2. Change that line in the session note and save again.
+   - [ ] The note about the rower hasn't changed, and there is still only one.
+3. Open the same outing's **Notes** as the **second coach** in another browser. As the **first coach**, change the note and save. As the **second
+   coach**, type something else and click **Save note**.
+   - [ ] Nothing is overwritten: the first coach's text is shown above yours, with **Put theirs above mine** and **Save mine instead**.
+4. Type something and click another tab without saving.
+   - [ ] It asks before you lose it.
+
+### 5.6 Cancelling
+
+1. Make a weekly outing. Open the first one and click **Cancel session**.
+   - [ ] It offers **This session only** and **This and the rest of the series**, and says how many rowers are told.
+2. Open an erg session you don't need and click **Delete**.
+   - [ ] It says its notepad and scores go with it.
+
+### 5.7 Keep or drop
+
+Things I decided that you didn't ask for in words. Tell me any you want changed.
+
+- [ ] The Boats tab lists who is **Available, not in a boat yet**.
+- [ ] Saving the register keeps you on the page. It used to go back to the week.
+- [ ] On a narrow window a session opens its page straight away, without the panel.
+- [ ] **Remind** sits beside each rower as well as **Remind the N** for everyone.
+- [ ] **Sessions & results** is now a full-width list. It used to open the first erg session beside it.
+- [ ] On a phone the four register marks share one line.
+- [ ] An older plain session has no Boats tab until you choose **Plan boats for this session** on Who's available.
+- [ ] Two rowers with the same name get their category after it in the **@** list, so a note can't go to the wrong one.
+
+**Known limit:** an erg session's note is the same text as **Notes** on its notepad. The website never writes over another coach's words there, but the
+iPhone app saves the whole notepad. A coach typing in an iPhone notepad that was opened earlier can still write over a newer note. Outings' and gym
+sessions' notes are not affected.

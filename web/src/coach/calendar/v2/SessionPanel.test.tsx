@@ -79,14 +79,14 @@ describe("SessionPanel", () => {
     show(month({ practices: [p], waterSessions: [w] }), p.id, []);
     expect(screen.getByText("Boat bay, 08:45")).toBeInTheDocument();
     expect(screen.getByText("3 × 2km")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Crew boats" })).toHaveAttribute("href", "/boats/session/ws-1");
+    expect(screen.getByRole("link", { name: "Crew boats" })).toHaveAttribute("href", "/session/p-1?tab=boats");
   });
 
   it("anErgSessionThatAsksOpensItsResultsAndIsEditedAsAnErgSession", () => {
     const p = practice(at(2026, 12, 6, 9), { id: "p-1", title: "Steady", activity: "erg" });
     const w = { ...workout("09:00", "2026-12-06"), id: "w-1", practiceId: "p-1" };
     show(month({ practices: [p], workouts: [w] }), p.id, []);
-    expect(screen.getByRole("link", { name: /^Erg session/ })).toHaveAttribute("href", "/workouts/w-1");
+    expect(screen.getByRole("link", { name: /^Erg session/ })).toHaveAttribute("href", "/session/p-1?tab=results");
     expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/workouts/w-1/edit");
   });
 
@@ -141,7 +141,7 @@ describe("SessionPanel", () => {
   it("aPastPracticeOffersTheRegister", () => {
     const past = practice(at(2026, 12, 3, 9));
     show(month({ practices: [past] }), past.id, []);
-    expect(screen.getByRole("link", { name: "Take the register" })).toHaveAttribute("href", `/calendar/register/${past.id}`);
+    expect(screen.getByRole("link", { name: "Take the register" })).toHaveAttribute("href", `/session/${past.id}?tab=register`);
   });
 
   it("landAndWaterSessionsShowTitleTimeAndEditWithNoGroupColumns", () => {
@@ -164,7 +164,7 @@ describe("SessionPanel", () => {
     expect(screen.getByRole("heading", { name: /^Can race ?1$/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Can’t race ?0$/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^No answer yet ?1$/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Crew boats" })).toHaveAttribute("href", "/boats/new?event=e1");
+    expect(screen.getByRole("link", { name: "Crew boats" })).toHaveAttribute("href", "/calendar/event/e1#boats");
     expect(decodeURIComponent(screen.getByRole("link", { name: "Remind the 1" }).getAttribute("href") ?? ""))
       .toContain("Hi Bo, can you say if you can race at Head on Sun 6 Dec? rowingpals.com/go");
     unmount();

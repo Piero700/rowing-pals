@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClubMember, RegisterMark } from "../rules/calendarTypes";
 import { at, practice } from "../rules/testFixtures";
 import type { RegisterData } from "./calendarTypes";
-import { RegisterPage } from "./RegisterPage";
+import { RegisterTab } from "./RegisterTab";
 
 let wide = true;
 vi.mock("../shell/useWide", () => ({ useWide: () => wide }));
@@ -40,18 +40,14 @@ function data(o: Partial<RegisterData> = {}): RegisterData {
   };
 }
 
-function Where() {
-  const l = useLocation();
-  return <div data-testid="where">{l.pathname}</div>;
-}
 async function open(d: RegisterData = data()) {
   svc.loadRegister.mockResolvedValue(d);
   const router = createMemoryRouter(
-    [{ path: "/calendar/register/:id", element: <RegisterPage /> }, { path: "/calendar/:day", element: <Where /> }],
-    { initialEntries: [`/calendar/register/${p.id}`] },
+    [{ path: "/session/:id", element: <RegisterTab practiceId={p.id} /> }],
+    { initialEntries: [`/session/${p.id}`] },
   );
   render(<RouterProvider router={router} />);
-  await screen.findByRole("heading", { name: "Erg" });
+  await screen.findByRole("button", { name: "Save register" });
   return router;
 }
 const group = (name: string) => screen.getByRole("radiogroup", { name: `${name}'s mark` });
@@ -75,7 +71,6 @@ describe("the register", () => {
       expect(within(group(m.displayName)).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Present", "Late", "Absent", "Excused"]);
     }
     expect(screen.getByText("Whole club · 4")).toBeInTheDocument();
-    expect(screen.getByText("Wed 9 Dec · 17:30–19:00 · Erg room")).toBeInTheDocument();
   });
 
   it("startingMarks", async () => {
@@ -143,7 +138,23 @@ describe("saving", () => {
     save();
     await waitFor(() => expect(svc.setMarks).toHaveBeenCalled());
     expect(svc.setMarks).toHaveBeenCalledWith({ tag: "client" }, p.id, { [ben.id]: "excused", [leo.id]: "late", [nina.id]: "present" });
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-09"));
+    // It stays open, saved, and a change made here says so.
+    expect(await screen.findByText("Register saved ✓")).toBeInTheDocument();
+    expect(guard).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByText("Suggested")).not.toBeInTheDocument();
+  });
+
+  it("aSecondSaveSendsOnlyWhatChangedSince", async () => {
+    await open();
+    pick("Nina Rao", "Present");
+    save();
+    await screen.findByText("Register saved ✓");
+    pick("Nina Rao", "Late");
+    expect(screen.queryByText("Register saved ✓")).not.toBeInTheDocument();
+    save();
+    await waitFor(() => expect(svc.setMarks).toHaveBeenCalledTimes(2));
+    expect(svc.setMarks).toHaveBeenLastCalledWith({ tag: "client" }, p.id, { [nina.id]: "late" });
+    expect(await screen.findByText(/You changed Present → Late at/)).toBeInTheDocument();
   });
 
   it("suggestedRowLeftAloneIsStillSaved", async () => {
@@ -155,7 +166,7 @@ describe("saving", () => {
   it("nothingToSendSendsNothing", async () => {
     await open(data({ responses: [], members: [nina] }));
     save();
-    await waitFor(() => expect(screen.getByTestId("where")).toBeInTheDocument());
+    await screen.findByText("Register saved ✓");
     expect(svc.setMarks).not.toHaveBeenCalled();
   });
 
@@ -166,12 +177,12 @@ describe("saving", () => {
     save();
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t save the register. Only coaches can mark the register.");
     expect(checked("Nina Rao")).toEqual(["Absent"]);
-    expect(screen.queryByTestId("where")).not.toBeInTheDocument();
+    expect(screen.queryByText("Register saved ✓")).not.toBeInTheDocument();
   });
 
   it("loadErrorShowsTheDatabaseMessage", async () => {
     svc.loadRegister.mockRejectedValue(new Error("permission denied"));
-    const router = createMemoryRouter([{ path: "/calendar/register/:id", element: <RegisterPage /> }], { initialEntries: ["/calendar/register/x"] });
+    const router = createMemoryRouter([{ path: "/", element: <RegisterTab practiceId="x" /> }], { initialEntries: ["/"] });
     render(<RouterProvider router={router} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load the register. permission denied");
   });

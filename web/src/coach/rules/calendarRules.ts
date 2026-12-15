@@ -325,6 +325,9 @@ export function dayLabel(date: Date): string {
   return `${DAY_SHORT[date.getDay()]} ${shortDay(date)}`;
 }
 
+/** "Mon". */
+export const weekdayName = (date: Date): string => DAY_SHORT[date.getDay()];
+
 /** "MON". */
 export function weekdayShort(date: Date): string {
   return DAY_SHORT[date.getDay()].toUpperCase();

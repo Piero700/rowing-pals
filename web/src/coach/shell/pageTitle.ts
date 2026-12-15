@@ -13,7 +13,7 @@ const PAGES: [RegExp, string][] = [
   [/^\/calendar\/available/, "Who’s available"],
   [/^\/calendar\/share/, "Share week"],
   [/^\/calendar\/attendance/, "Attendance"],
-  [/^\/calendar\/register\//, "Register"],
+  [/^\/session\//, "Session"],
   [/^\/calendar/, "This week"],
   [/^\/boats/, "Boats"],
   [/^\/workouts/, "Sessions & results"],

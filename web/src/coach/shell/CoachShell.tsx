@@ -5,8 +5,8 @@ import { AttendancePage } from "../calendar/AttendancePage";
 import { WeekPage } from "../calendar/v2/WeekPage";
 import { EventEditor } from "../calendar/EventEditor";
 import { EventPage } from "../calendar/EventPage";
+import { links } from "../calendar/calendarLinks";
 import { PracticeEditor } from "../calendar/PracticeEditor";
-import { RegisterPage } from "../calendar/RegisterPage";
 import { ShareWeekPage } from "../share/ShareWeekPage";
 import { WhosAvailablePage } from "../calendar/WhosAvailablePage";
 import { BoatsPage } from "../boats/BoatsPage";
@@ -22,6 +22,7 @@ import { NotepadPage } from "../notepad/NotepadPage";
 import { ProfilePage } from "../profile/ProfilePage";
 import { Announcer } from "../shared/announce";
 import { usePageTitle } from "./pageTitle";
+import { ErgSessionPage, SessionPage } from "../session/SessionPage";
 import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
 import { PANEL_STACK_PX } from "../tokens";
@@ -49,6 +50,22 @@ function NotebookRowerRoute({ clubId }: { clubId: string }) {
   return <NotebookRowerPage key={id} rowerId={id} clubId={clubId} />;
 }
 
+/** A session's page, keyed by it so one never shows over another. */
+function SessionRoute({ clubId, clubName }: { clubId: string; clubName: string | null }) {
+  const id = useParams().id ?? "";
+  return <SessionPage key={id} practiceId={id} clubId={clubId} clubName={clubName} />;
+}
+
+function ErgSessionRoute({ clubId, clubName }: { clubId: string; clubName: string | null }) {
+  const id = useParams().id ?? "";
+  return <ErgSessionPage key={id} workoutId={id} clubId={clubId} clubName={clubName} />;
+}
+
+/** The register's old address. */
+function RegisterAddress() {
+  return <Navigate to={links.register(useParams().id ?? "")} replace />;
+}
+
 /** The signed-in coach's frame: side bar on the left, the chosen screen in the main area. */
 export function CoachShell({ name, clubName = null, clubId = null, onClubChanged, onSignedOut }: { name: string; clubName?: string | null; clubId?: string | null; onClubChanged?: () => void; onSignedOut?: () => void }) {
   const wide = useWide();
@@ -74,7 +91,7 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
               <Route path="/calendar/share" element={<ShareWeekPage clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/attendance" element={<AttendancePage clubId={clubId} />} />
               <Route path="/boats/*" element={<BoatsPage clubId={clubId} />} />
-              <Route path="/workouts/*" element={<WorkoutsPage clubId={clubId} clubName={clubName} />} />
+              <Route path="/workouts/*" element={<WorkoutsPage clubId={clubId} />} />
               <Route path="/rowers/*" element={<RowersPageV2 clubId={clubId} clubName={clubName} />} />
               <Route path="/compare" element={<ComparePage clubId={clubId} />} />
               <Route path="/announcements/*" element={<AnnouncementsPage clubId={clubId} />} />
@@ -83,7 +100,9 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
               <Route path="/notepad/notebook/rower/:id" element={<NotebookRowerRoute clubId={clubId} />} />
               <Route path="/club" element={<ClubPageV2 clubId={clubId} clubName={clubName} onClubGone={onClubChanged} onClubChanged={onClubChanged} />} />
               <Route path="/challenges/*" element={<ChallengesPage clubId={clubId} />} />
-              <Route path="/calendar/register/:id" element={<RegisterPage />} />
+              <Route path="/calendar/register/:id" element={<RegisterAddress />} />
+              <Route path="/session/erg/:id" element={<ErgSessionRoute clubId={clubId} clubName={clubName} />} />
+              <Route path="/session/:id" element={<SessionRoute clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/:day" element={<WeekPage clubId={clubId} />} />
             </>
           )}

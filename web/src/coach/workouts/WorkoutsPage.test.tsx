@@ -147,19 +147,14 @@ describe("the Erg sessions page", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Today" })).toBeInTheDocument();
   });
 
-  it("an erg session opens its results page with Edit", async () => {
-    await open("/workouts/w-today");
-    expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute("href", "/workouts/w-today/edit");
-  });
-
-  it("narrow: only the opened erg session shows, with Back", async () => {
-    wide = false;
-    const router = createMemoryRouter([{ path: "/workouts/*", element: <WorkoutsPage clubId="c-1" now={now} /> }], { initialEntries: ["/workouts/w-today"] });
+  it("an erg session’s old address opens its page’s results", async () => {
+    const router = createMemoryRouter(
+      [{ path: "/workouts/*", element: <WorkoutsPage clubId="c-1" now={now} /> }, { path: "/session/erg/:id", element: <div>Its page</div> }],
+      { initialEntries: ["/workouts/w-today"] },
+    );
     render(<RouterProvider router={router} />);
-    expect(await screen.findByRole("link", { name: "Edit" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 2, name: "Upcoming" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("heading", { level: 2, name: "Upcoming" })).toBeInTheDocument();
+    expect(await screen.findByText("Its page")).toBeInTheDocument();
+    expect(router.state.location.pathname + router.state.location.search).toBe("/session/erg/w-today?tab=results");
   });
 
   it("/workouts/w-1/edit inside the page opens that workout filled in, and Save updates it", async () => {
@@ -176,13 +171,6 @@ describe("the Erg sessions page", () => {
     await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalledTimes(1));
     expect(svc.saveErgSession.mock.calls[0][1]).toBe("w-1");
     workouts.pop();
-  });
-
-  it("/workouts/w-1 inside the page shows that workout, not the editor", async () => {
-    await open("/workouts/w-today");
-    expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute("href", "/workouts/w-today/edit");
-    expect(svc.loadWorkout).toHaveBeenCalledWith({ tag: "client" }, "w-today");
-    expect(screen.queryByRole("heading", { name: "Edit erg session" })).toBeNull();
   });
 
   it("sectionsMoveOnAtMidnight", async () => {

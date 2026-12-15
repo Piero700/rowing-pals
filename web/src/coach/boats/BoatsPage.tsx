@@ -23,6 +23,7 @@ import type { SavedBoatRecord, SessionBoat } from "./boatService";
 import { sessionsSummary, splitSessions, unseatedFor, whenOf } from "./boatsModel";
 import { boatTitle } from "../rules/boatRules";
 import { CrewBoatPage } from "./CrewBoatPage";
+import { OutingAddress } from "./OutingAddress";
 import { WaterSessionPage } from "./WaterSessionPage";
 
 type Tab = "sessions" | "saved";
@@ -129,6 +130,9 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   const withParam = query.get("with") ?? "";
   const withIds = useMemo(() => withParam.split(",").filter((id) => id !== ""), [withParam]);
   if (found === null) return <Navigate to={links.boats} replace />;
+  // Planning boats for a session or a race happens on its own page now (decision 130).
+  if (found.kind === "new" && query.get("practice")) return <Navigate to={links.planBoats(query.get("practice")!)} replace />;
+  if (found.kind === "new" && query.get("event")) return <Navigate to={links.crewBoats(query.get("event")!)} replace />;
 
   const clock = now ?? new Date();
   const { today, upcoming } = splitSessions(data?.sessions ?? [], clock);
@@ -140,7 +144,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   async function removeSessionBoat(boat: SessionBoat) {
     try {
       await deleteSessionBoat(client ?? getSupabase(), boat.id);
-      if (openBoatId === boat.id) navigate(links.waterSession(boat.sessionId));
+      if (openBoatId === boat.id) navigate(links.boats);
       onChanged();
       setError(null);
     } catch (e) {
@@ -164,7 +168,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     const unseated = data?.unseated.get(session.id) ?? [];
     return (
       <div className={`bt-card${open.kind === "session" && open.id === session.id ? " bt-card-open" : ""}`} key={session.id}>
-        <Link className="bt-card-head" to={links.waterSession(session.id)}>
+        <Link className="bt-card-head" to={session.practiceId ? links.session(session.practiceId, "boats") : session.eventId ? links.crewBoats(session.eventId) : links.waterSession(session.id)}>
           <span className="bt-card-row">
             <span className="bt-when num">{whenOf(session)}</span>
             <span className="bt-water">Water</span>
@@ -268,11 +272,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     </div>
   );
 
-  const seed = {
-    day: query.get("day") ? parseDay(query.get("day")!) : null,
-    practiceId: query.get("practice"),
-    eventId: query.get("event"),
-  };
+  const seed = { day: query.get("day") ? parseDay(query.get("day")!) : null, practiceId: null, eventId: null };
   const crewFinished = () => {
     setCrewEpoch((n) => n + 1);
     onChanged();
@@ -292,7 +292,9 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
 
   let detail: ReactNode = null;
   if (open.kind === "session") {
-    detail = <WaterSessionPage key={made.current?.id === open.id ? made.current.key : open.id} clubId={clubId} client={client} sessionId={open.id} withIds={withIds} onChanged={onChanged} />;
+    const page = <WaterSessionPage key={made.current?.id === open.id ? made.current.key : open.id} clubId={clubId} client={client} sessionId={open.id} withIds={withIds} onChanged={onChanged} />;
+    // One just made here keeps its page. Any other opens where it belongs.
+    detail = made.current?.id === open.id ? page : <OutingAddress key={open.id} id={open.id} client={client}>{page}</OutingAddress>;
   } else if (open.kind === "new") {
     detail = (
       <WaterSessionPage key={newKey} clubId={clubId} client={client} sessionId={null} seed={seed} withIds={withIds}

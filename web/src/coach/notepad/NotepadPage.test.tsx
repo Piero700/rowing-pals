@@ -260,6 +260,23 @@ describe("the notepad", () => {
     expect(screen.queryByRole("button", { name: "+ Row" })).toBeNull();
   });
 
+  it("notes another coach saved meanwhile are kept", async () => {
+    const page = (notes: string) => ({ workoutId: "w1", clubId: "c1", blocks: [], notes, rowerOrder: [] });
+    setUp({ page: page("Old") });
+    open();
+    await screen.findByText("Scores");
+    svc.loadNotepad.mockResolvedValue(page("Theirs"));
+    fireEvent.click(screen.getByRole("button", { name: "Add text" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Text" }), { target: { value: "Ratio!" } });
+    await waitFor(() => expect(svc.savePage).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    expect(svc.savePage.mock.calls[0][3]).toBe("Theirs");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("Theirs"));
+    svc.loadNotepad.mockResolvedValue(page("Theirs again"));
+    fireEvent.change(screen.getByRole("textbox", { name: "Notes" }), { target: { value: "Mine" } });
+    await waitFor(() => expect(svc.savePage).toHaveBeenCalledTimes(2), { timeout: 2000 });
+    expect(svc.savePage.mock.calls[1][3]).toBe("Theirs again\n\nMine");
+  });
+
   it("erg order: the saved order first, then names; tap a rower then their place", async () => {
     setUp({ page: { workoutId: "w1", clubId: "c1", blocks: [{ id: "t", kind: "text", text: "Kept", title: "", cells: [] }], notes: "Old", rowerOrder: ["cat"] } });
     open();

@@ -3,13 +3,14 @@
 // (saved or new); and Send, which tells each rower their boat and seat. Editing adds Delete session. The session saves by
 // itself, as the app does: adding a boat, sending, Save, or leaving the screen with a title.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
 import { SeriesChoice } from "../calendar/SeriesChoice";
 import { dayText, parseDay, time as clock, dayLabel } from "../rules/calendarRules";
 import { links } from "../calendar/calendarLinks";
+import { announce } from "../shared/announce";
 import { AddBoatDialog } from "./AddBoatDialog";
 import { BoatTile } from "./BoatTile";
 import { boatsSummary } from "./boatsModel";
@@ -31,23 +32,37 @@ export interface WaterSessionPageProps {
   onExisting?: (id: string) => void;
   /** The boat that is open beside this page (the wide layout's brand edge). */
   openBoatId?: string | null;
+  /** Where it shows: a page of its own; the Boats tab of a session, whose details are edited with the session; or a race's
+   * page, with its times and plan folded (decision 130). */
+  place?: "page" | "session" | "race";
+  /** The boats are on the page. */
+  onLoaded?: () => void;
+  /** A race's outing was deleted. */
+  onRemoved?: () => void;
 }
 
 const NO_SEED: Seed = { day: null, practiceId: null, eventId: null };
 
-export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, withIds = [], onChanged, onCreated, onExisting, openBoatId = null }: WaterSessionPageProps) {
+export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, withIds = [], onChanged, onCreated, onExisting, openBoatId = null, place = "page", onLoaded, onRemoved }: WaterSessionPageProps) {
   const navigate = useNavigate();
-  const s = useWaterSession({ clubId, client, sessionId, seed, onChanged, onCreated, onExisting });
+  const s = useWaterSession({ clubId, client, sessionId, seed, quiet: place !== "page", onChanged, onCreated, onExisting });
   useWaterSessionLeave(s);
   const [adding, setAdding] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
   const [boatToDelete, setBoatToDelete] = useState<{ id: string; name: string } | null>(null);
 
-  const title = "Outing";
+  const told = useRef(onLoaded);
+  told.current = onLoaded;
+  useEffect(() => {
+    if (s.loaded) told.current?.();
+  }, [s.loaded]);
+
+  const own = place === "page";
+  const pageClass = own ? "coach-page pe-page" : "bt-page bt-inside";
   if (!s.loaded) {
     return (
-      <section className="coach-page pe-page">
-        <h1>{title}</h1>
+      <section className={pageClass}>
+        {own && <h1>Outing</h1>}
         {s.loadError ? (
           <div className="pe-retry">
             <p className="form-error" role="alert">{s.loadError}</p>
@@ -72,12 +87,15 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
     if (id) navigate(links.sessionBoat(id, null, withIds));
   }
 
-  return (
-    <section className="coach-page pe-page">
-      <div className="pe-head">
-        <h1>{title}</h1>
-      </div>
-
+  const deleteOuting = place !== "session" && !isNew && (
+    <GroupedCard>
+      <button type="button" className="grouped-button form-link-destructive" disabled={s.working} onClick={() => setAskingDelete(true)}>
+        <div className="grouped-row pe-centred"><span className="grouped-row-label">Delete outing</span></div>
+      </button>
+    </GroupedCard>
+  );
+  const details = (
+    <>
       <div className="pe-group">
         <GroupedCard>
           <GroupedRow label="Title">
@@ -126,6 +144,23 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
           {isNew ? "Save outing" : s.hasUnsavedChanges ? "Save changes" : "Saved ✓"}
         </button>
       </div>
+    </>
+  );
+  // Who can come and has no seat, so nobody is left on the bank.
+  const seated = new Set(s.boats.flatMap((b) => b.seats.map((x) => x.userId)));
+  const spare = [...(s.available ?? [])].filter((id) => !seated.has(id) && s.names.has(id)).map((id) => s.names.get(id)!).sort((a, b) => a.localeCompare(b));
+
+  return (
+    <section className={pageClass}>
+      {own && <div className="pe-head"><h1>Outing</h1></div>}
+      {own && details}
+      {place === "race" && (
+        <details className="bt-details">
+          <summary className="num">Times and plan · {whenText}</summary>
+          {details}
+          {deleteOuting}
+        </details>
+      )}
 
       <div className="bt-boats-head">
         <h2 className="pe-heading">Boats</h2>
@@ -139,6 +174,13 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
               to={links.sessionBoat(boat.sessionId, boat.id)} selected={openBoatId === boat.id} disabled={s.working}
               onDelete={() => setBoatToDelete({ id: boat.id, name: boat.name })} />
           ))}
+        </div>
+      )}
+      {!own && s.boats.length === 0 && <p className="form-notice">No boats yet. Add one to crew it.</p>}
+      {!own && spare.length > 0 && (
+        <div className="bt-unseated">
+          <h3 className="bt-card-sub num">{`Available, not in a boat yet · ${spare.length}`}</h3>
+          <div className="pe-chips bt-chips">{spare.map((name, i) => <span key={`${name}-${i}`} className="bt-person">{name}</span>)}</div>
         </div>
       )}
       <div className="pe-group">
@@ -157,18 +199,16 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
 
       <div className="pe-group bt-send">
         <button type="button" className="form-button num" disabled={s.working || rowers === 0}
-          onClick={() => void s.send().then((done) => done && navigate(links.boats))}>
+          onClick={() => void s.send().then((done) => {
+            if (!done) return;
+            if (own) navigate(links.boats);
+            else announce("Boats published.");
+          })}>
           {sendTitle(s.boats)}
         </button>
       </div>
 
-      {!isNew && (
-        <GroupedCard>
-          <button type="button" className="grouped-button form-link-destructive" disabled={s.working} onClick={() => setAskingDelete(true)}>
-            <div className="grouped-row pe-centred"><span className="grouped-row-label">Delete outing</span></div>
-          </button>
-        </GroupedCard>
-      )}
+      {own && deleteOuting}
 
       {adding && (
         <AddBoatDialog whenText={whenText} savedBoats={s.saved} boats={s.boats} names={s.names} available={s.available} cant={s.cant}
@@ -182,7 +222,7 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
         <SeriesChoice title="Delete this outing?" message="Its boats go too, and come off the Feed of everyone in them."
           choices={[{ label: "Delete", destructive: true, onChoose: () => {
             setAskingDelete(false);
-            void s.remove().then((done) => done && navigate(links.boats));
+            void s.remove().then((done) => done && (own ? navigate(links.boats) : onRemoved?.()));
           } }]}
           dismissLabel="Cancel" onDismiss={() => setAskingDelete(false)} />
       )}

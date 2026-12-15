@@ -151,7 +151,7 @@ describe("the picked session", () => {
 
   it("planBoatsLinkOpensWaterSession", async () => {
     await open();
-    expect(screen.getByRole("link", { name: "Plan boats for this session" })).toHaveAttribute("href", `/boats/new?practice=${monday.id}`);
+    expect(screen.getByRole("link", { name: "Plan boats for this session" })).toHaveAttribute("href", `/session/${monday.id}?tab=boats`);
   });
 
   it("atAGlanceCountsAndPicks", async () => {

@@ -1,7 +1,6 @@
 // Port of CoachWorkoutsView and WorkoutsViewModel (decisions 39, 52, 60, 67): the workouts the club's coaches have set,
 // Today, Upcoming and Past, each with how many of its rowers have done it. Open notepad sits on today's, Notebook beside
-// Past. On a laptop the list is on the left and the open workout, or the editor, on the right (the Duo's layout, decision
-// 118); on a narrow window the open one takes over.
+// Past. Each opens its own page (decision 130). The editor sits beside the list on a laptop, and takes over a narrow window.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -15,13 +14,11 @@ import { audienceText, section, statuses } from "../rules/workoutRules";
 import { SplitView } from "../shell/SplitView";
 import { Breadcrumb } from "../shared/Breadcrumb";
 import { useToday } from "../shared/useToday";
-import { useWide } from "../shell/useWide";
 import { LandSessionEditor } from "./LandSessionEditor";
 import { WorkoutCard, type WorkoutItem } from "./WorkoutCard";
-import { ResultsPage } from "./ResultsPage";
 import { clubWorkouts, deleteWorkout, linkedSessions, workoutAudiences } from "./workoutService";
 
-type Open = { kind: "none" } | { kind: "new" } | { kind: "edit"; id: string } | { kind: "results"; id: string };
+type Open = { kind: "none" } | { kind: "new" } | { kind: "edit"; id: string } | { kind: "session"; id: string };
 
 function openFor(pathname: string): Open | null {
   if (pathname === "/workouts" || pathname === "/workouts/") return { kind: "none" };
@@ -29,7 +26,7 @@ function openFor(pathname: string): Open | null {
   const edit = matchPath("/workouts/:id/edit", pathname);
   if (edit) return { kind: "edit", id: edit.params.id! };
   const results = matchPath("/workouts/:id", pathname);
-  return results ? { kind: "results", id: results.params.id! } : null;
+  return results ? { kind: "session", id: results.params.id! } : null;
 }
 
 interface Sections {
@@ -42,11 +39,10 @@ const whenKey = (i: WorkoutItem) => `${i.workout.workoutDate} ${i.workout.startT
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
-export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId: string; clubName?: string | null; client?: SupabaseClient; now?: Date }) {
+export function WorkoutsPage({ clubId, client, now }: { clubId: string; client?: SupabaseClient; now?: Date }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const wide = useWide();
-  const found = openFor(location.pathname);
+  const open = openFor(location.pathname);
 
   const [data, setData] = useState<Sections | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -97,12 +93,12 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
   }, [clubId, client, todayText, location.pathname, reloads]);
 
   const onChanged = useMemo(() => () => setReloads((n) => n + 1), []);
-  if (found === null) return <Navigate to={links.workouts} replace />;
+  if (open === null) return <Navigate to={links.workouts} replace />;
+  // An erg session's old address.
+  if (open.kind === "session") return <Navigate to={links.workout(open.id)} replace />;
 
   const all = data ? [...data.today, ...data.upcoming, ...data.past] : [];
-  // Wide, with nothing open: the first workout beside the list (as the Duo does).
-  const open: Open = found.kind === "none" && wide && all[0] ? { kind: "results", id: all[0].workout.id } : found;
-  const openId = open.kind === "results" || open.kind === "edit" ? open.id : null;
+  const openId = open.kind === "edit" ? open.id : null;
 
   async function remove(item: WorkoutItem) {
     setAsking(null);
@@ -160,8 +156,6 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
     detail = <LandSessionEditor key={`new-${location.search}`} workoutId={null} clubId={clubId} client={client} />;
   } else if (open.kind === "edit") {
     detail = <LandSessionEditor key={open.id} workoutId={open.id} clubId={clubId} client={client} />;
-  } else if (open.kind === "results") {
-    detail = <ResultsPage key={open.id} workoutId={open.id} clubId={clubId} clubName={clubName} client={client} now={now} onChanged={onChanged} />;
   }
 
   return (
@@ -177,7 +171,7 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
           choices={[{ label: "Delete", destructive: true, onChoose: () => void remove(asking) }]}
           dismissLabel="Cancel" onDismiss={() => setAsking(null)} />
       )}
-      <SplitView list={list} detail={detail} onBack={() => navigate(links.workouts)} />
+      {detail === null ? list : <SplitView list={list} detail={detail} onBack={() => navigate(links.workouts)} />}
     </section>
   );
 }

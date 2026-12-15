@@ -510,6 +510,9 @@ On a **narrow window** (under 1,024 pixels, or the iPad upright):
 
 ### 1.7 Take the register (iPad held sideways)
 
+Since 2026-12-15 the register, a session's boats and an erg session's results are tabs on the session's own page, and saving the register stays
+there (`web-review-phase-2.md`, section 5). Use those steps where they differ.
+
 Do this on an **iPad held sideways** (1,180 × 820), or, without one, a laptop browser window dragged to **1,180 by 820**
 pixels. On a narrow window it is one column; check that too.
 

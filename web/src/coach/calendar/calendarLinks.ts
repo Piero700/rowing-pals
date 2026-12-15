@@ -9,9 +9,15 @@ export const links = {
   newOuting: (day: Date) => `/calendar/practice/new?day=${dayText(day)}&kind=outing`,
   /** The week with one session open. */
   dayWith: (day: Date, session: string) => `/calendar/${dayText(day)}?session=${session}`,
+  /** A session's own page (decision 130), on one of its tabs or the one for now. */
+  session: (id: string, tab?: "coming" | "boats" | "register" | "results" | "notes") => `/session/${id}${tab ? `?tab=${tab}` : ""}`,
+  /** An erg session's page; one that asks rowers opens as the session it asks for. */
+  ergSession: (workoutId: string) => `/session/erg/${workoutId}`,
   /** `day` is the practice's own day: the Calendar beside the editor shows that month. */
   editPractice: (id: string, day?: Date) => `/calendar/practice/${id}${day ? `?day=${dayText(day)}` : ""}`,
-  register: (id: string) => `/calendar/register/${id}`,
+  /** Edit from the session's own page, and back to it once saved. */
+  editSession: (id: string, day: Date) => `/calendar/practice/${id}?day=${dayText(day)}&back=session`,
+  register: (id: string) => `/session/${id}?tab=register`,
   availability: "/calendar/available",
   /** Who's available on the week holding `day`. */
   availableWeek: (day: Date) => `/calendar/available?week=${dayText(day)}`,
@@ -23,10 +29,10 @@ export const links = {
   /** `day` is the event's first day: the Calendar beside the editor shows that month. */
   editEvent: (id: string, day?: Date) => `/calendar/event/${id}/edit${day ? `?day=${dayText(day)}` : ""}`,
   newEvent: (day: Date, kind: "race" | "event") => `/calendar/event/new?day=${dayText(day)}&kind=${kind}`,
-  /** Plan boats for a practice: a water session made from it (or the one already planned). */
-  /** Crew boats for a race: a water session made from it (or the one already planned). */
-  crewBoats: (eventId: string) => `/boats/new?event=${eventId}`,
-  planBoats: (practiceId: string) => `/boats/new?practice=${practiceId}`,
+  /** Crew boats for a race, on the race's own page. */
+  crewBoats: (eventId: string) => `/calendar/event/${eventId}#boats`,
+  /** Plan boats for a session, on its Boats tab. */
+  planBoats: (practiceId: string) => `/session/${practiceId}?tab=boats`,
   rowers: "/rowers",
   rower: (id: string) => `/rowers/${id}`,
   /** A rower's PB history at one test (the test's `distance_key`). */
@@ -42,6 +48,7 @@ export const links = {
   /** A new water session with these rowers at the top of the crewing picker (Compare → Crew a boat with these). */
   crewWith: (ids: string[]) => `/boats/new?with=${ids.join(",")}`,
   boats: "/boats",
+  /** An outing by its boats' own id: opens the session or race it belongs to. */
   waterSession: (id: string) => `/boats/session/${id}`,
   /** Crewing a boat of a session; no boat (`null`) is a new one. `with` puts those rowers at the top of the picker (Compare). */
   sessionBoat: (sessionId: string, boatId: string | null, withIds: string[] = []) =>
@@ -50,7 +57,8 @@ export const links = {
   savedBoat: (id: string | null) => `/boats/saved/${id ?? "new"}`,
   newWaterSession: (day: Date) => `/boats/new?day=${dayText(day)}`,
   workouts: "/workouts",
-  workout: (id: string) => `/workouts/${id}`,
+  /** An erg session's results. */
+  workout: (id: string) => `/session/erg/${id}?tab=results`,
   editWorkout: (id: string) => `/workouts/${id}/edit`,
   /** The notebook of past notepads. */
   notebook: "/notepad/notebook",

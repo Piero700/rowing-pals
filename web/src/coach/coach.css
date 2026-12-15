@@ -1699,6 +1699,7 @@
 
 .ev-more {
   display: block;
+  border-width: var(--hairline) 0 0;
   width: 100%;
   min-height: var(--row-height);
   padding: 0 var(--space-2);

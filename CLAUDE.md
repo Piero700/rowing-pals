@@ -196,7 +196,11 @@ open from Rowers, the Notebook from Sessions & results. The page is `calendar/v2
 `needs/needsDoing.ts`. No migration. **Part 3, the Add menu, is on `main`:** Session (Outing, Erg session, Gym session) and Event
 (Race, Other event). An outing is `PracticeEditor` with `?kind=outing`, saved by `save_outing`; for the rest of a series
 `saveOutingSeries` writes only the words that changed, so each week keeps its own plan; an erg session has **Ask rowers if they can come** (`save_erg_session`). No
-migration. Parts 4 to 7 and Phase 3 not started. Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, 3 and 4 not yet
+migration. **Part 4, the session page, is on `main`:** `/session/:practiceId` (`session/SessionPage.tsx`) with Who's coming, Boats,
+Register, Results and Notes as `?tab=`; `/session/erg/:workoutId` for an erg session that doesn't ask. The register, boats and results
+pages are these tabs, old addresses redirect, and a race has its boats on its own page. An erg session's note is its notepad's Notes; any other's is
+`session_notes`. Typing @ copies a paragraph to that rower's notes (`session/mentions.ts`). No migration. Parts 5 to 7 and Phase 3 not started.
+Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, 3, 4 and 5 not yet
 run by the user). Database tests: `docs/migrations/tests/`. Earlier:
 
 **On `main` (2026-12-15): the web review, Phase 1** (decision 129), for the coach web app and `/go`: the app's icons, one set

@@ -28,6 +28,9 @@ export interface UseWaterSessionArgs {
   /** Null for a new session. */
   sessionId: string | null;
   seed: Seed;
+  /** Inside a session's or race's own page (decision 130): an outing that doesn't exist yet is made when a boat is added or
+   * something is typed, never by only looking. */
+  quiet?: boolean;
   /** The session was saved for the first time (the address moves to it). Not called once the screen has gone. */
   onCreated?: (id: string) => void;
   /** A new session from a practice or race that already has one: open that instead. */
@@ -39,7 +42,7 @@ export interface UseWaterSessionArgs {
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
 export function useWaterSession(args: UseWaterSessionArgs) {
-  const { clubId, client, seed } = args;
+  const { clubId, client, seed, quiet = false } = args;
   const db = useCallback(() => client ?? getSupabase(), [client]);
   const callbacks = useRef(args);
   callbacks.current = args;
@@ -70,6 +73,10 @@ export function useWaterSession(args: UseWaterSessionArgs) {
   const [tries, setTries] = useState(0);
   const loadedRef = useRef(false);
   loadedRef.current = loaded;
+
+  /** Whether this form has something to save. */
+  const unsaved = useCallback((f: SessionForm, id: string | null, details: string | null): boolean =>
+    (id === null && !quiet ? hasTitle(f) : id === null ? hasTitle(f) && details !== null && details !== detailsOf(f) : details !== detailsOf(f)), [quiet]);
 
   const setForm = useCallback((next: SessionForm) => {
     formRef.current = next;
@@ -126,6 +133,8 @@ export function useWaterSession(args: UseWaterSessionArgs) {
             return;
           }
           nextForm = formFromPractice(await loadPractice(supabase, seed.practiceId));
+          // There is no title to type on the session's own page.
+          if (quiet && !hasTitle(nextForm)) nextForm = { ...nextForm, title: "Outing" };
           await applyAvailability({ practiceId: seed.practiceId, eventId: null }, true, () => current);
         } else if (seed.eventId) {
           const already = await sessionForEvent(supabase, seed.eventId);
@@ -138,10 +147,14 @@ export function useWaterSession(args: UseWaterSessionArgs) {
           await applyAvailability({ practiceId: null, eventId: seed.eventId }, true, () => current);
         }
         if (!current) return;
+        // The page round it can move this screen to another outing (one already there, or none after a delete) without a new one.
+        idRef.current = args.sessionId;
+        setSessionId(args.sessionId);
+        if (!existing) setBoats([]);
         setNames(new Map(members.map((m) => [m.id, m.displayName])));
         setSaved(savedBoats);
         if (nextForm) setForm(nextForm);
-        markSaved(existing && nextForm ? detailsOf(nextForm) : null);
+        markSaved((existing || quiet) && nextForm ? detailsOf(nextForm) : null);
         setLoaded(true);
       } catch (e) {
         if (current) setLoadError(`Couldn’t load the outing. ${message(e)}`.trim());
@@ -172,6 +185,16 @@ export function useWaterSession(args: UseWaterSessionArgs) {
     const job = (async () => {
       try {
         const link = linkRef.current;
+        if (quiet && idRef.current === null) {
+          // Another coach may have made it since this page opened: show theirs rather than make a second.
+          const already = link.practiceId ? await sessionForPractice(db(), link.practiceId) : link.eventId ? await sessionForEvent(db(), link.eventId) : null;
+          if (already) {
+            failure.current = "Another coach has just made this outing. It’s shown now, so try again.";
+            setError(failure.current);
+            callbacks.current.onExisting?.(already.id);
+            return null;
+          }
+        }
         const result = await saveWaterSession(db(), idRef.current, toDraft(f, link.practiceId, link.eventId));
         const isNew = idRef.current === null;
         idRef.current = result.id;
@@ -206,7 +229,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
     } finally {
       inFlight.current = null;
     }
-  }, [db, markSaved, applyAvailability]);
+  }, [db, markSaved, applyAvailability, quiet]);
 
   // Leaving the screen keeps what was typed, as long as it has a title. Not before it has loaded (StrictMode's first cleanup).
   useEffect(() => {
@@ -215,12 +238,12 @@ export function useWaterSession(args: UseWaterSessionArgs) {
       mounted.current = false;
       const f = formRef.current;
       if (!loadedRef.current || deleted.current || !hasTitle(f)) return;
-      if (idRef.current && savedRef.current === detailsOf(f)) return;
+      if (!unsaved(f, idRef.current, savedRef.current)) return;
       void ensureSaved().then((id) => {
         if (id === null) console.warn(`Couldn’t save the outing “${f.title}” when leaving it.`);
       });
     };
-  }, [ensureSaved]);
+  }, [ensureSaved, unsaved]);
 
   const run = async <T,>(work: () => Promise<T>): Promise<T | null> => {
     setWorking(true);
@@ -271,6 +294,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
       if (!id) return false;
       try {
         await sendWaterSession(db(), id);
+        if (quiet) await readBoats(id).catch(() => undefined);
         callbacks.current.onChanged?.();
         return true;
       } catch (e) {
@@ -302,8 +326,8 @@ export function useWaterSession(args: UseWaterSessionArgs) {
   const isDirty = useCallback((): boolean => {
     if (deleted.current || ownNavigation.current || !loadedRef.current) return false;
     const f = formRef.current;
-    return idRef.current === null ? hasTitle(f) : savedRef.current !== detailsOf(f);
-  }, []);
+    return unsaved(f, idRef.current, savedRef.current);
+  }, [unsaved]);
 
   /** Leaving the page: saves now. Null when saved; otherwise the reason it wasn't, so the coach can choose to stay. */
   const saveBeforeLeaving = useCallback(async (): Promise<string | null> => {
@@ -312,7 +336,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
     return id === null ? failure.current ?? "the outing wasn’t saved" : null;
   }, [ensureSaved, isDirty]);
 
-  const hasUnsavedChanges = sessionId === null ? hasTitle(form) : savedDetails !== detailsOf(form);
+  const hasUnsavedChanges = unsaved(form, sessionId, savedDetails);
 
   return {
     form, setForm, sessionId, practiceId, eventId, boats, saved, names, available, cant, working, loaded, error, setError, loadError,

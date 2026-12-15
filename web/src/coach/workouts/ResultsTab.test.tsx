@@ -5,12 +5,12 @@ import type { Prediction } from "../../paceEngine/prediction";
 import type { RosterData } from "../predictions/rosterData";
 import type { CoachWorkout } from "../rules/calendarTypes";
 import { deltaText, rateText, restText, splitTenthsText, targetSplitMs, whenText } from "../rules/workoutRules";
-import { ResultsPage } from "./ResultsPage";
+import { ResultsTab } from "./ResultsTab";
 
 let wide = true;
 vi.mock("../shell/useWide", () => ({ useWide: () => wide }));
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
-const svc = vi.hoisted(() => ({ loadWorkout: vi.fn(), workoutAudiences: vi.fn(), linkedSessions: vi.fn(), deleteWorkout: vi.fn() }));
+const svc = vi.hoisted(() => ({ loadWorkout: vi.fn(), workoutAudiences: vi.fn(), linkedSessions: vi.fn()  }));
 vi.mock("./workoutService", async (importActual) => ({ ...(await importActual<typeof import("./workoutService")>()), ...svc }));
 const roster = vi.hoisted(() => ({ loadRosterData: vi.fn() }));
 vi.mock("../predictions/rosterData", async (importActual) => ({ ...(await importActual<typeof import("../predictions/rosterData")>()), ...roster }));
@@ -44,9 +44,7 @@ const runner = async (_d: RosterData, asOfs: Date[]) => {
 
 function open(w: CoachWorkout = workout(), id = w.id) {
   svc.loadWorkout.mockResolvedValue(w);
-  const onChanged = vi.fn();
-  render(<MemoryRouter><ResultsPage workoutId={id} clubId="c-1" clubName="Riverside BC" now={NOW} runner={runner} onChanged={onChanged} /></MemoryRouter>);
-  return onChanged;
+  render(<MemoryRouter><ResultsTab workoutId={id} clubId="c-1" clubName="Riverside BC" now={NOW} runner={runner} /></MemoryRouter>);
 }
 const names = () => screen.getAllByRole("listitem").map((li) => li.querySelector(".rs-name")?.textContent);
 
@@ -55,7 +53,6 @@ beforeEach(() => {
   for (const f of [...Object.values(svc), ...Object.values(roster), ...Object.values(pic)]) f.mockReset();
   svc.workoutAudiences.mockResolvedValue(new Map([["w1", new Set([ann, ben, cat, dan])]]));
   svc.linkedSessions.mockResolvedValue(sessions());
-  svc.deleteWorkout.mockResolvedValue(undefined);
   roster.loadRosterData.mockImplementation(async () => rosterData());
   pic.svgToPng.mockResolvedValue(new Blob(["png"], { type: "image/png" }));
   pic.sharePicture.mockResolvedValue(undefined);
@@ -161,7 +158,7 @@ describe("an erg session’s results", () => {
     svc.loadWorkout.mockResolvedValue(workout());
     render(
       <MemoryRouter>
-        <ResultsPage workoutId="w1" clubId="c-1" clubName={null} now={NOW} onChanged={() => {}}
+        <ResultsTab workoutId="w1" clubId="c-1" clubName={null} now={NOW}
           runner={async (d, asOfs) => { asked.push(...asOfs.map((x) => `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`)); return runner(d, asOfs); }} />
       </MemoryRouter>,
     );
@@ -171,7 +168,7 @@ describe("an erg session’s results", () => {
 
   it("shows an error from the database with Try again, which reads again", async () => {
     svc.loadWorkout.mockRejectedValueOnce(new Error("permission denied"));
-    render(<MemoryRouter><ResultsPage workoutId="w1" clubId="c-1" clubName={null} now={NOW} runner={runner} onChanged={() => {}} /></MemoryRouter>);
+    render(<MemoryRouter><ResultsTab workoutId="w1" clubId="c-1" clubName={null} now={NOW} runner={runner} /></MemoryRouter>);
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load this erg session. permission denied");
     svc.loadWorkout.mockResolvedValue(workout());
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -183,8 +180,8 @@ describe("an erg session’s results", () => {
     svc.loadWorkout.mockImplementationOnce(() => new Promise<CoachWorkout>((r) => { finish = r; }));
     svc.loadWorkout.mockImplementation(async (_c: unknown, id: string) => workout({ id, title: `Erg session ${id}` }));
     svc.workoutAudiences.mockResolvedValue(new Map());
-    const view = render(<MemoryRouter><ResultsPage workoutId="old" clubId="c-1" clubName={null} now={NOW} runner={runner} onChanged={() => {}} /></MemoryRouter>);
-    view.rerender(<MemoryRouter><ResultsPage workoutId="new" clubId="c-1" clubName={null} now={NOW} runner={runner} onChanged={() => {}} /></MemoryRouter>);
+    const view = render(<MemoryRouter><ResultsTab workoutId="old" clubId="c-1" clubName={null} now={NOW} runner={runner} /></MemoryRouter>);
+    view.rerender(<MemoryRouter><ResultsTab workoutId="new" named clubId="c-1" clubName={null} now={NOW} runner={runner} /></MemoryRouter>);
     expect(await screen.findByText("Erg session new")).toBeInTheDocument();
     finish(workout({ id: "old", title: "Erg session old" }));
     await new Promise((r) => setTimeout(r, 0));
@@ -196,7 +193,7 @@ describe("an erg session’s results", () => {
     svc.loadWorkout.mockResolvedValue(workout({ pieces: [{ ...piece, splitMs: null }] }));
     render(
       <MemoryRouter>
-        <ResultsPage workoutId="w1" clubId="c-1" clubName={null} now={NOW} onChanged={() => {}}
+        <ResultsTab workoutId="w1" clubId="c-1" clubName={null} now={NOW}
           runner={() => new Promise((r) => { settle = r; })} />
       </MemoryRouter>,
     );
@@ -210,7 +207,7 @@ describe("an erg session’s results", () => {
     svc.loadWorkout.mockResolvedValue(workout({ pieces: [{ ...piece, splitMs: null }] }));
     render(
       <MemoryRouter>
-        <ResultsPage workoutId="w1" clubId="c-1" clubName={null} now={NOW} onChanged={() => {}}
+        <ResultsTab workoutId="w1" clubId="c-1" clubName={null} now={NOW}
           runner={() => Promise.reject(new Error("engine broke"))} />
       </MemoryRouter>,
     );
@@ -230,37 +227,14 @@ describe("an erg session’s results", () => {
     expect(row.querySelectorAll(".rs-rep")).toHaveLength(20);
   });
 
-  it("Try again shows with the alert after a failed reload and after a failed delete", async () => {
-    open();
-    await screen.findByText("Showing 4 of 4.");
-    svc.deleteWorkout.mockRejectedValueOnce(new Error("not allowed"));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t delete the erg session. not allowed");
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(svc.deleteWorkout).toHaveBeenCalledTimes(2));
-  });
-
-  it("Delete says what the iPhone says, and Open notepad goes to the notepad", async () => {
+  it("Open notepad goes to the notepad", async () => {
     open();
     await screen.findByText("Showing 4 of 4.");
     expect(screen.getByRole("link", { name: "Open notepad" })).toHaveAttribute("href", "/notepad?workout=w1");
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(screen.getByRole("dialog")).toHaveTextContent("It disappears for everyone it was set for. Posts already linked to it stay, unlinked.");
+    // Edit and Delete are the page's, not the tab's.
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
 
-  it("keeps Edit and asks before deleting", async () => {
-    const onChanged = open();
-    await screen.findByText("Showing 4 of 4.");
-    expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/workouts/w1/edit");
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(svc.deleteWorkout).not.toHaveBeenCalled();
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("Delete 4 × 500m?");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(svc.deleteWorkout).toHaveBeenCalledWith({ tag: "client" }, "w1"));
-    expect(onChanged).toHaveBeenCalled();
-  });
 });
 
 describe("Share erg session", () => {
@@ -326,7 +300,7 @@ describe("Share erg session", () => {
 describe("the results page", () => {
   const openVersion = () => {
     svc.loadWorkout.mockResolvedValue(workout({ workoutDate: "2026-12-16" }));
-    render(<MemoryRouter><ResultsPage workoutId="w1" clubId="c-1" clubName="Riverside BC" now={NOW} runner={runner} onChanged={vi.fn()} /></MemoryRouter>);
+    render(<MemoryRouter><ResultsTab workoutId="w1" clubId="c-1" named clubName="Riverside BC" now={NOW} runner={runner} /></MemoryRouter>);
   };
   afterEach(() => localStorage.clear());
 

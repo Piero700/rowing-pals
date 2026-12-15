@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useEffect } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EventPage } from "./EventPage";
@@ -6,6 +7,14 @@ import { EventPage } from "./EventPage";
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const svc = vi.hoisted(() => ({ loadEvent: vi.fn(), loadEventAnswers: vi.fn(), loadMembers: vi.fn(), loadSquads: vi.fn() }));
 vi.mock("./calendarService", async (importActual) => ({ ...(await importActual<typeof import("./calendarService")>()), ...svc }));
+
+// The boats have their own tests; here the section says what it was opened for.
+vi.mock("../boats/WaterSessionPage", () => ({
+  WaterSessionPage: ({ place, seed, onLoaded }: { place: string; seed: object; onLoaded: () => void }) => {
+    useEffect(() => onLoaded(), []);
+    return <div data-testid="boats">{JSON.stringify({ place, seed })}</div>;
+  },
+}));
 
 const race = {
   id: "e-1", clubId: "c-1", kind: "race" as const, name: "Norwich Head", firstDay: "2026-12-19", lastDay: "2026-12-19",
@@ -51,16 +60,19 @@ describe("the event page", () => {
     expect(within(card("Can race")).getByRole("link", { name: /Rower a/ })).toHaveAttribute("href", "/rowers/a");
   });
 
-  it("crewBoatsLinkCarriesEvent", async () => {
-    await open();
-    expect(screen.getByRole("link", { name: "Crew boats for this race" })).toHaveAttribute("href", "/boats/new?event=e-1");
+  it("aRaceHasItsBoatsOnItsPage", async () => {
+    const into = vi.fn();
+    Element.prototype.scrollIntoView = into;
+    await open("/calendar/event/e-1#boats");
+    expect(screen.getByTestId("boats")).toHaveTextContent('{"place":"race","seed":{"day":null,"practiceId":null,"eventId":"e-1"}}');
+    expect(into).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("link", { name: "Edit race" })).toHaveAttribute("href", "/calendar/event/e-1/edit?day=2026-12-19");
   });
 
-  it("anEventHasNoCrewLinkAndSaysWhenItAsksNobody", async () => {
+  it("anEventHasNoBoatsAndSaysWhenItAsksNobody", async () => {
     svc.loadEvent.mockResolvedValue({ ...race, kind: "event", asksAvailability: false });
     await open();
-    expect(screen.queryByRole("link", { name: "Crew boats for this race" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("boats")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Edit event" })).toBeInTheDocument();
     expect(screen.getByText("Rowers aren’t asked who can come to this one. Turn on “Ask who can come” in Edit to ask them.")).toBeInTheDocument();
     expect(screen.queryByText("No answer yet")).not.toBeInTheDocument();

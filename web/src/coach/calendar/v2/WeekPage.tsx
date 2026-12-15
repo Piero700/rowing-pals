@@ -198,6 +198,15 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
       navigate(withFilterQuery(`${links.day(selected)}?session=${encodeURIComponent(id)}`, query.toString()));
       return;
     }
+    // With no room for the panel beside the week, a session opens on its own page (decision 130).
+    if (!wide && data?.practices.some((p) => p.id === id)) {
+      navigate(links.session(id));
+      return;
+    }
+    if (!wide && data?.workouts.some((w) => w.id === id)) {
+      navigate(links.ergSession(id));
+      return;
+    }
     focusNext.current = { on: "name" };
     change("session", id);
   };

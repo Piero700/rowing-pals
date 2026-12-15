@@ -5,10 +5,10 @@ import { useNeedsDoing } from "../needs/NeedsYouContext";
 import { NavIcon, type NavIconName } from "./NavIcons";
 
 export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; gapBefore?: boolean; /** The addresses it is lit on. */ on: RegExp }[] = [
-  { to: "/", label: "This week", icon: "calendar", on: /^\/($|calendar(?!\/attendance))/ },
+  { to: "/", label: "This week", icon: "calendar", on: /^\/($|session\/(?!erg\/)|calendar(?!\/attendance))/ },
   { to: "/rowers", label: "Rowers", icon: "people", on: /^\/(rowers|compare|calendar\/attendance)/ },
   { to: "/boats", label: "Boats", icon: "boat", on: /^\/boats/ },
-  { to: "/workouts", label: "Sessions & results", icon: "stopwatch", on: /^\/(workouts|notepad)/ },
+  { to: "/workouts", label: "Sessions & results", icon: "stopwatch", on: /^\/(workouts|notepad|session\/erg)/ },
   { to: "/announcements", label: "Announcements", icon: "megaphone", gapBefore: true, on: /^\/announcements/ },
   { to: "/club", label: "Club", icon: "club", on: /^\/(club|challenges)/ },
 ];

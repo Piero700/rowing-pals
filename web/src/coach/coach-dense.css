@@ -44,6 +44,10 @@
   --d-fact-min: 120px;
   --d-prop-row: 28px;
   --d-prop-label: 88px;
+  --ss-main-min: 420px; /* a session's page: its main column, the one beside it, and a group of rowers */
+  --ss-side: 220px;
+  --ss-side-max: 340px;
+  --ss-group-min: 300px;
   --d-radius-tag: 4px;
   --d-month-cell: 88px;
   --d-menu-wide: 360px;
@@ -2586,27 +2590,13 @@
   }
 }
 
-/* ---- Workouts: a workout's results are a 288 px column beside the list; an editor keeps the wider column ---- */
-.coach-v2 .wk-page .coach-split:has(> .coach-split-detail > .rs-page) {
-  gap: 0;
+/* ---- Sessions & results: the header's buttons sit at its right ---- */
+.coach-v2 .wk-page .bt-head-row > .cal-head-button {
+  margin-left: auto;
 }
 
-.coach-v2 .wk-page .coach-split:has(> .coach-split-detail > .rs-page) > .coach-split-list {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
-  padding-right: var(--d-gap-4);
-}
-
-.coach-v2 .wk-page .coach-split:has(> .coach-split-detail > .rs-page) > .coach-split-detail {
-  flex: 0 0 var(--d-detail);
-  align-self: stretch;
-  min-width: 0;
-  padding-left: var(--d-gap-4);
-  border-left: var(--d-hair) solid var(--d-sep);
-}
-
-.coach-v2 .wk-page .rs-page {
+/* ---- An erg session's results, on its page ---- */
+.coach-v2 .rs-page {
   gap: var(--d-gap-2);
   max-width: none;
 }
@@ -3668,6 +3658,326 @@
   font-size: var(--d-text-small);
 }
 
+/* ---- A session's page (decision 130) ---- */
+.coach-v2 .ss-page {
+  width: 100%;
+  max-width: none;
+  gap: var(--d-gap-2);
+}
+
+.coach-v2 .ss-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--d-gap-2) var(--d-gap-4);
+}
+
+.coach-v2 .ss-head-text {
+  min-width: 0;
+}
+
+.coach-v2 .ss-page .pe-back {
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--d-gap-2));
+}
+
+.coach-v2 .ss-page :is(.ss-main, .ss-side, .ss-notes, .ss-boats-of) .pe-heading,
+.coach-v2 .ss-page .ss-change .pe-segments {
+  margin-inline: 0;
+}
+
+.coach-v2 .sp-cox {
+  white-space: nowrap;
+}
+
+.coach-v2 .bt-details {
+  margin-block: var(--d-gap-3);
+}
+
+.coach-v2 .ss-page .rp-tabs {
+  margin-block: var(--d-gap-2);
+}
+
+.coach-v2 .ss-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-1);
+  margin: 0 0 var(--d-gap-1);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .ss-kind .cal-icon {
+  width: var(--d-icon);
+  height: var(--d-icon);
+}
+
+.coach-v2 .ss-cancelled {
+  color: var(--d-error);
+}
+
+.coach-v2 .ss-facts {
+  margin: 0;
+  color: var(--d-sec);
+  overflow-wrap: anywhere;
+}
+
+.coach-v2 .ss-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 :is(.ss-actions, .ss-save) .cal-head-button:not(.d-primary) {
+  box-shadow: inset 0 0 0 var(--d-hair) var(--d-edge);
+}
+
+.coach-v2 .ss-page .ss-danger {
+  color: var(--d-error);
+}
+
+/* Who's coming: the groups, with the counts and the boats beside them. */
+.coach-v2 .ss-coming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--d-gap-4);
+}
+
+.coach-v2 .ss-main {
+  flex: 1 1 var(--ss-main-min);
+  min-width: 0;
+}
+
+.coach-v2 .ss-side {
+  display: flex;
+  flex: 1 1 var(--ss-side);
+  flex-direction: column;
+  gap: var(--d-gap-3);
+  max-width: var(--ss-side-max);
+  min-width: 0;
+}
+
+.coach-v2 .ss-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ss-group-min)), 1fr));
+  gap: var(--d-gap-3) var(--d-gap-5);
+}
+
+.coach-v2 .ss-row {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  border-bottom: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .ss-who {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--d-gap-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.coach-v2 .ss-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 .ss-link {
+  color: var(--d-ink);
+  text-decoration: none;
+}
+
+.coach-v2 .ss-link:hover {
+  text-decoration: underline;
+}
+
+.coach-v2 .ss-quiet {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .ss-counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--d-gap-2);
+  margin: 0;
+}
+
+.coach-v2 .ss-count {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: var(--d-gap-2);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 .ss-count dt {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .ss-count dd {
+  margin: 0;
+  font-size: var(--d-stat);
+  font-weight: 600;
+}
+
+.coach-v2 .ss-boats .ss-link {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.coach-v2 .ss-boats-of + .ss-boats-of {
+  margin-top: var(--d-gap-5);
+}
+
+.coach-v2 .ss-ergs {
+  align-self: flex-start;
+  flex-wrap: wrap;
+  height: auto;
+}
+
+.coach-v2 .ev-boats {
+  scroll-margin-top: var(--d-header);
+}
+
+.coach-v2 .reg-page .reg-savebar {
+  align-items: center;
+  gap: var(--d-gap-3);
+}
+
+.coach-v2 .reg-saved {
+  color: var(--d-sec);
+}
+
+/* Notes: the shared note, with the notes about rowers beside it. */
+.coach-v2 .ss-notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--d-gap-5);
+}
+
+.coach-v2 .ss-note {
+  display: flex;
+  flex: 2 1 var(--ss-main-min);
+  flex-direction: column;
+  gap: var(--d-gap-2);
+  min-width: 0;
+}
+
+.coach-v2 .ss-rower-notes {
+  display: flex;
+  flex: 1 1 var(--ss-side);
+  flex-direction: column;
+  gap: var(--d-gap-2);
+  min-width: 0;
+}
+
+.coach-v2 .ss-page .ss-notes p {
+  margin: 0;
+}
+
+.coach-v2 .ss-page .np-textarea {
+  width: 100%;
+  padding: var(--d-gap-2);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-ground);
+  color: var(--d-ink);
+  font-size: var(--d-text);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.coach-v2 .ss-box {
+  position: relative;
+}
+
+.coach-v2 .ss-people {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  left: 0;
+  width: min(100%, var(--ss-side-max));
+  margin: 0;
+  padding: var(--d-gap-1);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-raised);
+  list-style: none;
+}
+
+.coach-v2 .ss-person {
+  display: flex;
+  align-items: center;
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  cursor: pointer;
+}
+
+.coach-v2 .ss-person:is(:hover, [aria-selected="true"]) {
+  background: var(--d-hover);
+}
+
+.coach-v2 .ss-copies {
+  color: var(--d-sec);
+}
+
+.coach-v2 .ss-theirs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--d-gap-2);
+  padding: var(--d-gap-3);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 :is(.ss-theirs-text, .ss-note-text) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.coach-v2 .ss-note-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coach-v2 .ss-note-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-gap-1);
+  padding: var(--d-gap-2) 0;
+  border-bottom: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .ss-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--d-gap-2);
+}
+
+.coach-v2 .ss-note-rower {
+  font-weight: 500;
+}
+
+.coach-v2 .ss-note-actions {
+  display: flex;
+  gap: var(--d-gap-2);
+}
+
 /* PANEL_STACK_PX: where the board and the side panel begin. */
 @media (min-width: 1200px) {
   .coach-v2 .nd-row {
@@ -3719,6 +4029,21 @@
 
   .coach-v2 .nd-member {
     padding-left: var(--d-gap-5);
+  }
+
+  /* The four marks on one line. */
+  .coach-v2 .reg-page .reg-row {
+    padding-inline: 0;
+  }
+
+  .coach-v2 .reg-page .reg-marks {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .coach-v2 .reg-page .reg-marks .pe-segment {
+    padding: 0;
   }
 }
 

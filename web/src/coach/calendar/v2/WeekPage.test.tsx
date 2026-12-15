@@ -60,13 +60,14 @@ async function open(month: MonthData, path = "/calendar/2026-12-04") {
         <Routes>
           <Route path="/" element={pageFor()} />
           <Route path="/calendar/:day" element={pageFor()} />
+          <Route path="/session/*" element={<p>The session’s page</p>} />
         </Routes>
       </NeedsYouProvider>
       <Where />
     </MemoryRouter>,
   );
   await waitFor(() => expect(document.querySelector("[aria-busy].cal-note")).toBeNull());
-  await screen.findByRole("button", { name: /^Squad: / });
+  if (!path.includes("session=")) await screen.findByRole("button", { name: /^Squad: / });
 }
 
 beforeEach(() => {
@@ -119,7 +120,17 @@ describe("WeekPage", () => {
     // Nothing is open until one is clicked.
     expect(row).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(row);
+    // With no room for the panel beside the week, its own page.
+    expect(screen.getByTestId("where")).toHaveTextContent(`/session/${p.id}`);
+  });
+
+  it("onAWideScreenAClickPutsItInTheAddressAndThePanelOffersItsPage", async () => {
+    withWidth(1280);
+    const p = practice(at(2026, 12, 4, 18, 0), { title: "Erg" });
+    await open({ ...emptyMonth(), practices: [p], practiceAudiences: { [p.id]: new Set(["a"]) } });
+    fireEvent.click((await screen.findAllByRole("button", { name: /Erg/ }))[0]);
     expect(screen.getByTestId("where")).toHaveTextContent(`session=${p.id}`);
+    expect(await screen.findByRole("link", { name: "Open" })).toHaveAttribute("href", `/session/${p.id}`);
   });
 
   it("monthShowsTheGridAndIsInTheAddress", async () => {
@@ -207,8 +218,7 @@ describe("WeekPage", () => {
     const p = practice(at(2026, 12, 4, 18, 0), { title: "Erg" });
     const m: MonthData = { ...emptyMonth(), practices: [p], practiceAudiences: { [p.id]: new Set(["a"]) } };
     loadMembers.mockResolvedValue([{ id: "a", displayName: "Ann", side: null, gender: "M", category: "senior" }]);
-    await open(m);
-    fireEvent.click(await screen.findByRole("button", { name: /Erg/ }));
+    await open(m, `/calendar/2026-12-04?session=${p.id}`);
     expect(await screen.findByRole("heading", { name: "Senior men" })).toBeInTheDocument();
     expect(screen.getByText("Ann")).toBeInTheDocument();
     // Under 1200 px it is the page: the week is behind the back link.
@@ -292,7 +302,7 @@ describe("WeekPage", () => {
         <NeedsYouProvider clubId="c-1" now={NOW}>
           <Routes>
             <Route path="/" element={pageFor()} />
-            <Route path="/calendar/register/:id" element={<Link to="/">Saved</Link>} />
+            <Route path="/session/:id" element={<Link to="/">Saved</Link>} />
           </Routes>
         </NeedsYouProvider>
       </MemoryRouter>,

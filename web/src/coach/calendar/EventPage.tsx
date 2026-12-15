@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
+import { WaterSessionPage } from "../boats/WaterSessionPage";
 import { eventDays, parseDay } from "../rules/calendarRules";
 import type { ClubMember, EventResponse } from "../rules/calendarTypes";
 import { EventAnswers, EventStats } from "./EventAnswers";
@@ -18,7 +19,7 @@ interface Loaded {
 }
 
 /** A race or event as its coach sees it (EventView; decision 68): the summary with how many can race, can't and haven't
- * answered, the three lists, Crew boats for this race, and Edit. A coach who rows answers their own on /go. */
+ * answered, its boats (decision 130), the three lists, and Edit. A coach who rows answers their own on /go. */
 export function EventPage({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
   // This class scopes the dense Calendar look to its editors and pages (decision 125).
   const pageClass = "coach-page pe-page cal-sub-page";
@@ -27,7 +28,12 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-
+  // The race's outing, once it has boats.
+  const [outingId, setOutingId] = useState<string | null>(null);
+  const [removals, setRemovals] = useState(0);
+  // Opened by Crew boats: down to the boats as soon as they're there.
+  const toBoats = useRef(useLocation().hash === "#boats");
+  const boatsAt = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!id) return;
     let current = true;
@@ -86,9 +92,22 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
           </div>
           <EventAnswers event={event} audience={data.audience} responses={data.responses} members={data.members} />
           <div className="ev-actions">
-            {isRace && <Link className="ev-action" to={links.crewBoats(event.id)}>Crew boats for this race</Link>}
             <Link className="ev-action" to={links.editEvent(event.id, first ?? undefined)}>{isRace ? "Edit race" : "Edit event"}</Link>
           </div>
+          {isRace && (
+            <section ref={boatsAt} id="boats" className="ev-boats">
+              <WaterSessionPage key={`${event.id} ${removals}`} place="race" clubId={clubId} client={client} sessionId={outingId}
+                seed={{ day: null, practiceId: null, eventId: event.id }} onCreated={setOutingId} onExisting={setOutingId}
+                onRemoved={() => {
+                  setOutingId(null);
+                  setRemovals((n) => n + 1);
+                }}
+                onLoaded={() => {
+                  if (toBoats.current) boatsAt.current?.scrollIntoView?.({ block: "start" });
+                  toBoats.current = false;
+                }} />
+            </section>
+          )}
         </>
       )}
     </section>

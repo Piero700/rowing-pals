@@ -118,7 +118,7 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
   // Once saved: a new session goes to the list, an edited one back to its page. Waiting for the render that clears `dirty`
   // keeps the leave guard quiet.
   useEffect(() => {
-    if (finished) navigate(isNew ? links.workouts : links.workout(id!));
+    if (finished) navigate(isNew ? links.workouts : links.ergSession(id!));
   }, [finished, isNew, id, navigate]);
 
   const heading = isNew ? "New erg session" : "Edit erg session";

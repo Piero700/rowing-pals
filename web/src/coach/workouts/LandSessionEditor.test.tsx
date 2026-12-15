@@ -34,7 +34,7 @@ async function open(path: string) {
     [{ path: "/workouts/new", element: <><LandSessionEditor clubId="c-1" now={NOW} workoutId={null} /><Where /></> },
       { path: "/workouts/:id/edit", element: <><LandSessionEditor clubId="c-1" now={NOW} workoutId="w-1" /><Where /></> },
       { path: "/workouts", element: <Where /> },
-      { path: "/workouts/:id", element: <Where /> }],
+      { path: "/workouts/:id", element: <Where /> }, { path: "/session/erg/:id", element: <Where /> }],
     { initialEntries: [path] },
   );
   render(<RouterProvider router={router} />);
@@ -188,7 +188,7 @@ describe("the erg session editor", () => {
     await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
     expect(svc.saveErgSession.mock.calls[0][1]).toBe("w-1");
     expect(svc.saveErgSession.mock.calls[0][2]).toMatchObject({ title: "4 × 500m", zone: "AT", startTime: "06:30" });
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/workouts/w-1"));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/session/erg/w-1"));
   });
 
   it("a failing read of the club’s tests does not block the editor", async () => {

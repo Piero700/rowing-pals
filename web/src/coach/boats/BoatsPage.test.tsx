@@ -42,6 +42,7 @@ beforeEach(() => {
     "ws-2": [],
   };
   svc.sessionsFrom.mockResolvedValue([today, later]);
+  svc.sessionById.mockImplementation(async (_c: unknown, id: string) => [today, later].find((s) => s.id === id));
   svc.savedBoats.mockResolvedValue([savedBoat("s1", ["m0", "m1"], { name: "Novice four", uses: 3 }), savedBoat("s2", ["m2"], { name: "Single", boatType: "1x", uses: 1 })]);
   svc.boatsOfSessions.mockImplementation(async (_c: unknown, ids: string[]) => ids.flatMap((id) => boatsOf[id] ?? []));
   svc.availabilityOf.mockResolvedValue({ available: new Set(["m0", "m1", "m8", "m9"]), cant: new Map() });
@@ -320,13 +321,40 @@ describe("the address", () => {
     expect(await screen.findByRole("radio", { name: "Saved boats" })).toHaveAttribute("aria-checked", "true");
   });
 
-  it("deletingTheOpenBoatGoesBackToItsSession", async () => {
+  it("deletingTheOpenBoatGoesBackToTheBoats", async () => {
     open("/boats/session/ws-1/boat/b1");
     await screen.findByText("Morning row");
     fireEvent.click(screen.getByRole("button", { name: "Delete M1 four" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-1"));
-    expect(screen.getByTestId("where")).not.toHaveTextContent("boat/b1");
+    await waitFor(() => expect(screen.getByTestId("where")).not.toHaveTextContent("boat/b1"));
+    expect(screen.getByTestId("where").textContent).toBe("/boats");
+  });
+});
+
+describe("old addresses", () => {
+  const go = (path: string) => {
+    const router = createMemoryRouter([{ path: "/boats/*", element: <BoatsPage clubId="c-1" now={NOW} /> }, { path: "*", element: <div>Elsewhere</div> }], { initialEntries: [path] });
+    render(<RouterProvider router={router} />);
+    return () => router.state.location.pathname + router.state.location.search + router.state.location.hash;
+  };
+
+  it("planningBoatsForASessionOrARaceOpensItsPage", async () => {
+    const session = go("/boats/new?practice=pr-2");
+    await waitFor(() => expect(session()).toBe("/session/pr-2?tab=boats"));
+    const race = go("/boats/new?event=e-1");
+    await waitFor(() => expect(race()).toBe("/calendar/event/e-1#boats"));
+  });
+
+  it("aSessionsBoatsOpenOnItsPageWithTheRowersAsked", async () => {
+    const where = go("/boats/session/ws-2?with=m1,m2");
+    await waitFor(() => expect(where()).toBe("/session/pr-2?tab=boats&with=m1,m2"));
+  });
+
+  it("anOldOutingOfItsOwnKeepsItsPage", async () => {
+    const where = go("/boats/session/ws-1");
+    expect((await screen.findAllByText("Morning row")).length).toBeGreaterThan(0);
+    await waitFor(() => expect(svc.sessionById).toHaveBeenCalledWith({ tag: "client" }, "ws-1"));
+    expect(where()).toBe("/boats/session/ws-1");
   });
 });
 

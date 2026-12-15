@@ -2,10 +2,9 @@
 // filter; and each rower's reps against their own target split (− faster, + slower). On a laptop every rep sits in one row.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { links } from "../calendar/calendarLinks";
-import { SeriesChoice } from "../calendar/SeriesChoice";
 import { parseDay } from "../rules/calendarRules";
 import { usePredictions, type PredictionRunner, defaultRunner } from "../predictions/usePredictions";
 import { loadRosterData, type RosterData } from "../predictions/rosterData";
@@ -19,7 +18,7 @@ import { useToday } from "../shared/useToday";
 import { useWide } from "../shell/useWide";
 import { counts, resultRows, shownRows, type RepCell, type ResultFilter, type ResultRow } from "./resultsModel";
 import { ShareWorkoutDialog } from "./ShareWorkoutCard";
-import { deleteWorkout, linkedSessions, loadWorkout, workoutAudiences } from "./workoutService";
+import { linkedSessions, loadWorkout, workoutAudiences } from "./workoutService";
 
 interface Loaded {
   workout: CoachWorkout;
@@ -30,29 +29,26 @@ interface Loaded {
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
-export function ResultsPage({
-  workoutId, clubId, clubName, client, now, runner = defaultRunner, onChanged,
+/** The Results tab of an erg session's page (decision 130). `named` shows its title, day and who it's for, when the page
+ * round it is another session's. */
+export function ResultsTab({
+  workoutId, clubId, clubName, client, now, runner = defaultRunner, named = false,
 }: {
   workoutId: string; clubId: string; clubName: string | null; client?: SupabaseClient; now?: Date;
-  runner?: PredictionRunner; onChanged: () => void;
+  runner?: PredictionRunner; named?: boolean;
 }) {
-  const navigate = useNavigate();
   const wide = useWide();
   const today = useToday(now);
   const [loaded, setLoaded] = useState<{ id: string; value: Loaded } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   const [filter, setFilter] = useState<ResultFilter>("all");
-  const [asking, setAsking] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<"load" | "delete">("load");
 
   // Only the latest load applies: an answer for another workout, or an earlier try, is dropped.
   useEffect(() => {
     let current = true;
     setError(null);
-    setFailed("load");
     (async () => {
       try {
         const db = client ?? getSupabase();
@@ -84,21 +80,6 @@ export function ResultsPage({
     [fresh, settled, predictions, today, predictionError],
   );
 
-  async function remove() {
-    setAsking(false);
-    setBusy(true);
-    try {
-      await deleteWorkout(client ?? getSupabase(), workoutId);
-      onChanged();
-      navigate(links.workouts);
-    } catch (e) {
-      setFailed("delete");
-      setError(`Couldn’t delete the erg session. ${message(e)}`.trim());
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const workout = fresh?.workout ?? null;
   const over = workout ? isOver(workout, today) : false;
   const squads = useMemo(() => Object.fromEntries((fresh?.roster.squads ?? []).map((s) => [s.id, s.name])), [fresh]);
@@ -108,19 +89,19 @@ export function ResultsPage({
   const pieces = workout?.pieces ?? [];
 
   return (
-    <section className="coach-page pe-page rs-page">
+    <section className="wk-page rs-page">
       {error && <p className="form-error" role="alert">{error}</p>}
       {!workout && !error && <p className="form-notice" aria-busy="true">Loading…</p>}
       {error && (
-        <button type="button" className="cal-pill-button" onClick={() => (failed === "delete" ? void remove() : setTries((n) => n + 1))}>Try again</button>
+        <button type="button" className="cal-pill-button" onClick={() => setTries((n) => n + 1)}>Try again</button>
       )}
       {workout && (
         <>
-          {/* The title, then the workout's properties as label-and-value rows (the detail column's pattern). */}
+          {/* The workout's properties as label-and-value rows (the detail column's pattern). */}
           <div className="rs-card">
-            <h2 className="wk-title num rs-title">{workout.title}</h2>
+            {named && <h2 className="wk-title num rs-title">{workout.title}</h2>}
             <dl className="sp-props">
-              {properties(workout, audienceText(workout, squads, names)).map(([label, value]) => (
+              {properties(workout, audienceText(workout, squads, names)).filter(([label]) => named || (label !== "When" && label !== "For")).map(([label, value]) => (
                 <div key={label} className="sp-prop">
                   <dt className="sp-prop-label">{label}</dt>
                   <dd className="sp-prop-value num">{value}</dd>
@@ -136,9 +117,7 @@ export function ResultsPage({
 
           <div className="wk-actions rs-actions">
             <button type="button" className="cal-pill-button" onClick={() => setSharing(true)}>Share erg session</button>
-            <Link className="cal-pill-button" to={links.editWorkout(workout.id)}>Edit</Link>
             <Link className="cal-pill-button" to={links.notepad(workout.id)}>Open notepad</Link>
-            <button type="button" className="bt-delete" disabled={busy} onClick={() => setAsking(true)}>Delete</button>
           </div>
 
           {rows === null && !predictionError && <p className="form-notice" aria-busy="true">Working out targets…</p>}
@@ -161,11 +140,6 @@ export function ResultsPage({
             </>
           )}
         </>
-      )}
-      {asking && workout && (
-        <SeriesChoice title={`Delete ${workout.title}?`} message="It disappears for everyone it was set for. Posts already linked to it stay, unlinked."
-          choices={[{ label: "Delete", destructive: true, onChoose: () => void remove() }]}
-          dismissLabel="Cancel" onDismiss={() => setAsking(false)} />
       )}
       {sharing && workout && <ShareWorkoutDialog workout={workout} clubName={clubName ?? "Your club"} squads={squads} onClose={() => setSharing(false)} />}
     </section>

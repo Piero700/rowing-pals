@@ -34,7 +34,7 @@ export function PracticeCard({ data, practice, today }: { data: MonthData; pract
   const land = workoutsIn(data, practice);
   return (
     <div className="cal-card">
-      <Link className="cal-card-main" to={links.editPractice(practice.id, practice.startsAt)}>
+      <Link className="cal-card-main" to={links.session(practice.id)}>
         <span className="cal-time num">
           <span className="cal-time-start">{time(practice.startsAt)}</span>
           <span className="cal-time-end">{time(practice.endsAt)}</span>

@@ -12,6 +12,7 @@ import { ROWER_GROUPS, GROUP_NAMES } from "../../rules/rowerGroup";
 import { workoutStart } from "../../rules/practiceFold";
 import { weekName } from "../../needs/needsYouRules";
 import { remindAllLink } from "../../needs/remind";
+import { logReminder } from "../../session/sessionService";
 import { links } from "../calendarLinks";
 import { EventAnswers, EventStats } from "../EventAnswers";
 import { boatsLine, squadText, waterIn, workoutsIn } from "../calendarModel";
@@ -26,18 +27,19 @@ const MARK: Record<ComingRow["mark"], { symbol: string; text: string }> = {
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 
-function Columns({ rows, members, week }: { rows: ReturnType<typeof whosComing>; members: ClubMember[]; week: string | null }) {
+function Columns({ rows, members, week, onRemind }: { rows: ReturnType<typeof whosComing>; members: ClubMember[]; week: string | null; onRemind: (ids: string[]) => void }) {
   const groups = ROWER_GROUPS.filter((g) => g !== "notSet" || rows.notSet.length > 0);
   const unanswered = ROWER_GROUPS.flatMap((g) => rows[g]).filter((r) => r.mark === "none");
   // Someone with no member record has no name to greet; they still count.
   const known = new Set(members.map((x) => x.id));
-  const firsts = unanswered.filter((r) => known.has(r.id)).map((r) => firstName(r.name));
+  const asked = unanswered.filter((r) => known.has(r.id));
+  const firsts = asked.map((r) => firstName(r.name));
   return (
     <>
       {unanswered.length > 0 && (
         <p className="sp-unanswered">
           <span className="num">{`${unanswered.length} not answered`}</span>{" "}
-          {week !== null && <a className="cal-text-button" href={remindAllLink(firsts, week)} target="_blank" rel="noopener noreferrer">
+          {week !== null && <a className="cal-text-button" href={remindAllLink(firsts, week)} target="_blank" rel="noopener noreferrer" onClick={() => onRemind(asked.map((r) => r.id))}>
             <span className="num">{`Remind the ${unanswered.length}`}</span>
           </a>}
         </p>
@@ -142,19 +144,23 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
         <p className="sp-time num">{dayLabel(p.startsAt)} · {time(p.startsAt)}–{time(p.endsAt)}</p>
         <Props rows={[["Place", p.place], ["Meet at", boats[0]?.meetAt ?? null], ["Squad", squadText(data, p)], ["Plan", plan ?? boats[0]?.plan ?? null], ["Status", p.cancelled ? "Cancelled" : null]]} />
         <div className="sp-actions">
+          <Link className="cal-head-button" to={links.session(p.id)}>Open</Link>
           <Link className="cal-head-button" to={own ? links.editWorkout(own.id) : links.editPractice(p.id, p.startsAt)}>Edit</Link>
-          {boats[0] && !p.cancelled && <Link className="cal-head-button" to={links.waterSession(boats[0].id)}>Crew boats</Link>}
+          {boats[0] && !p.cancelled && <Link className="cal-head-button" to={links.session(p.id, "boats")}>Crew boats</Link>}
           {canRegister && <Link className="cal-head-button" to={links.register(p.id)}>Take the register</Link>}
         </div>
-        {!p.cancelled && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this session.</p> : <Columns rows={rows} members={members} week={p.startsAt < today ? null : weekName(weekStart(p.startsAt, data.weekStartsOn), today, data.weekStartsOn)} />)}
+        {!p.cancelled && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this session.</p> : <Columns rows={rows} members={members} onRemind={(ids) => {
+          // The note of when they were reminded is extra to the message itself.
+          if (ids.length > 0) logReminder(client ?? getSupabase(), p.id, ids).catch((e) => console.warn("The reminder couldn’t be noted:", e instanceof Error ? e.message : e));
+        }} week={p.startsAt < today ? null : weekName(weekStart(p.startsAt, data.weekStartsOn), today, data.weekStartsOn)} />)}
         {ergs.map((w) => (
-          <Link key={w.id} className="sp-boats" to={links.workout(w.id)}>
+          <Link key={w.id} className="sp-boats" to={w.practiceId === p.id ? links.session(p.id, "results") : links.workout(w.id)}>
             <span className="sp-boats-title">Erg session</span>
             <span className="sp-boats-detail num">{w.title}</span>
           </Link>
         ))}
         {boats.map((s) => (
-          <Link key={s.id} className="sp-boats" to={links.waterSession(s.id)}>
+          <Link key={s.id} className="sp-boats" to={links.session(p.id, "boats")}>
             <span className="sp-boats-title">Boats</span>
             <span className="sp-boats-detail num">{boatsLine(data, s)}</span>
           </Link>
@@ -174,6 +180,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
         <p className="sp-time num">{eventDays(e)}</p>
         <Props rows={[["Place", e.place], ["Note", e.note]]} />
         <div className="sp-actions">
+          <Link className="cal-head-button" to={links.event(e.id)}>Open</Link>
           {e.kind === "race" && <Link className="cal-head-button" to={links.crewBoats(e.id)}>Crew boats</Link>}
           <Link className="cal-head-button" to={links.editEvent(e.id)}>Edit</Link>
         </div>
@@ -194,6 +201,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
         <p className="sp-time num">{[workoutDay, start ? time(start) : null].filter(Boolean).join(" · ")}</p>
         <Props rows={[["Plan", w.description]]} />
         <div className="sp-actions">
+          <Link className="cal-head-button" to={links.ergSession(w.id)}>Open</Link>
           <Link className="cal-head-button" to={links.editWorkout(w.id)}>Edit</Link>
         </div>
       </div>
