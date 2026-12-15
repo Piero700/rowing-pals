@@ -299,6 +299,46 @@ describe("CalendarPageV2", () => {
   });
 });
 
+describe("dense layout (New version)", () => {
+  it("pageHasOnePrimaryAction", async () => {
+    await open(emptyMonth());
+    const primaries = document.querySelectorAll(".cal-head .d-primary");
+    expect(primaries).toHaveLength(1);
+    expect(primaries[0]).toHaveTextContent("Add");
+    for (const name of ["Share week", "Who’s available", "Attendance"]) {
+      expect(screen.getByRole("link", { name })).not.toHaveClass("d-primary");
+    }
+  });
+
+  it("viewTabsFiltersAndPagingShareOneToolbarRow", async () => {
+    await open(emptyMonth());
+    const bars = document.querySelectorAll(".cal-toolbar");
+    expect(bars).toHaveLength(1);
+    const bar = bars[0] as HTMLElement;
+    expect(within(bar).getByRole("button", { name: "Week" })).toBeInTheDocument();
+    expect(await within(bar).findByRole("button", { name: "Squad: All" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Coach: All" })).toBeInTheDocument();
+    // Paging sits at the right end of the row: ‹ This week ›.
+    const paging = bar.lastElementChild as HTMLElement;
+    expect(paging).toHaveClass("cal-week-nav");
+    expect(within(paging).getByRole("button", { name: "Previous week" })).toHaveTextContent("‹");
+    expect(within(paging).getByRole("button", { name: "This week" })).toBeInTheDocument();
+    expect(within(paging).getByRole("button", { name: "Next week" })).toHaveTextContent("›");
+    // No second toolbar: the filter bar sits inside this one.
+    expect(document.querySelectorAll(".cf-bar")).toHaveLength(1);
+    expect(bar.querySelector(".cf-bar")).not.toBeNull();
+  });
+
+  it("theMonthKeepsTheTabsAndFiltersInTheOneToolbar", async () => {
+    await open(emptyMonth());
+    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    const bar = document.querySelector(".cal-toolbar") as HTMLElement;
+    expect(within(bar).getByRole("button", { name: "Month" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(bar).getByRole("button", { name: /^Squad: / })).toBeInTheDocument();
+    expect(bar.querySelector(".cal-week-nav")).toBeNull();
+  });
+});
+
 describe("Calendar controls and load errors", () => {
   const everyControlIsNamed = () => {
     const controls = [...screen.getAllByRole("button"), ...screen.getAllByRole("link")];

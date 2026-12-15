@@ -63,6 +63,23 @@ describe("SessionPanel", () => {
     expect(screen.queryByText(/2026-12-04/)).not.toBeInTheDocument();
   });
 
+  it("showsThePracticesPropertiesAsLabelAndValueRows", () => {
+    const p = practice(at(2026, 12, 6, 9), { title: "Erg", place: "Boathouse", squadIds: ["s1"] });
+    show(month({ practices: [p], squadNames: { s1: "Seniors" } }), p.id, []);
+    const props = document.querySelector(".sp-props") as HTMLElement;
+    const row = (label: string) => within(props).getByText(label).closest(".sp-prop") as HTMLElement;
+    expect(within(row("Place")).getByText("Boathouse")).toBeInTheDocument();
+    expect(within(row("Squad")).getByText("Seniors")).toBeInTheDocument();
+    expect(screen.getByText(/Sun 6 Dec · /)).not.toHaveTextContent("Boathouse");
+  });
+
+  it("aCancelledPracticeSaysSoInItsStatusRow", () => {
+    const p = practice(at(2026, 12, 6, 9), { cancelled: true });
+    show(month({ practices: [p] }), p.id, []);
+    const row = within(document.querySelector(".sp-props") as HTMLElement).getByText("Status").closest(".sp-prop") as HTMLElement;
+    expect(within(row).getByText("Cancelled")).toBeInTheDocument();
+  });
+
   it("hidesNotSetWhenNobodyIsInIt", () => {
     const p = practice(at(2026, 12, 6, 9));
     show(month({ practices: [p], practiceAudiences: { [p.id]: new Set(["a"]) } }), p.id, [m("a", "Ann")]);

@@ -135,24 +135,32 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
   const sessionPanel = data && openId && known ? <SessionPanel id={openId} data={data} members={members} today={today} /> : null;
 
   const thisWeek = weekStart(today, startsOn).getTime() === openWeek.getTime();
+  // One toolbar row (dense layout): the view tabs, the Coach and Squad chips, and the week's paging at the right end.
+  const toolbar = (
+    <div className="cal-view-bar cal-toolbar">
+      <div className="cal-segment" role="group" aria-label="Calendar view">
+        {(["week", "month"] as const).map((v) => (
+          <button key={v} type="button" className="cal-segment-button" aria-pressed={view === v} onClick={() => chooseView(v)}>
+            {v === "week" ? "Week" : "Month"}
+          </button>
+        ))}
+      </div>
+      <CoachFilterBar
+        filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={team.squads.map((x) => ({ id: x.id, name: x.name }))}
+        squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
+        error={team.error} onRetry={team.reload}
+      />
+      {view === "week" && (
+        <div className="cal-week-nav">
+          <button type="button" className="cal-text-button cal-page-arrow" aria-label="Previous week" title="Previous week" onClick={() => goTo(addDays(openWeek, -7))}>‹</button>
+          <button type="button" className="cal-text-button" aria-current={thisWeek ? "true" : undefined} onClick={() => goTo(today)}>This week</button>
+          <button type="button" className="cal-text-button cal-page-arrow" aria-label="Next week" title="Next week" onClick={() => goTo(addDays(openWeek, 7))}>›</button>
+        </div>
+      )}
+    </div>
+  );
   const list = (
     <>
-      <div className="cal-view-bar">
-        <div className="cal-segment" role="group" aria-label="Calendar view">
-          {(["week", "month"] as const).map((v) => (
-            <button key={v} type="button" className="cal-segment-button" aria-pressed={view === v} onClick={() => chooseView(v)}>
-              {v === "week" ? "Week" : "Month"}
-            </button>
-          ))}
-        </div>
-        {view === "week" && (
-          <div className="cal-week-nav">
-            <button type="button" className="cal-text-button" onClick={() => goTo(addDays(openWeek, -7))}>Previous week</button>
-            <button type="button" className="cal-text-button" aria-current={thisWeek ? "true" : undefined} onClick={() => goTo(today)}>This week</button>
-            <button type="button" className="cal-text-button" onClick={() => goTo(addDays(openWeek, 7))}>Next week</button>
-          </div>
-        )}
-      </div>
       {error !== null && (
         <LoadError what="the calendar" detail={error} onRetry={() => setTries(tries + 1)} />
       )}
@@ -182,14 +190,10 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
             <CalIcon name="peopleCheck" />
             Attendance
           </Link>
-          <AddMenu day={selected} />
+          <AddMenu day={selected} primary />
         </div>
       </div>
-      <CoachFilterBar
-        filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={team.squads.map((x) => ({ id: x.id, name: x.name }))}
-        squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
-        error={team.error} onRetry={team.reload}
-      />
+      {toolbar}
       <ListPanel list={list} panel={editor ?? sessionPanel} panelLabel="Session" onClose={closePanel} />
     </section>
   );

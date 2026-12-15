@@ -55,6 +55,11 @@
   --d-time-w: 40px;
   --d-count-w: 24px;
   --d-fact-min: 120px;
+  --d-prop-row: 28px;
+  --d-prop-label: 88px;
+  --d-radius-tag: 4px;
+  --d-month-cell: 88px;
+  --d-menu-wide: 360px;
   --d-brand: var(--accent-brand);
 
   /* type */
@@ -481,6 +486,7 @@
 /* ---- Buttons: 26 px quiet text buttons; .d-primary is a page's one filled main action ---- */
 .coach-v2 .cal-head-button {
   gap: var(--d-gap-1);
+  white-space: nowrap;
   min-height: var(--d-btn);
   height: var(--d-btn);
   padding: 0 var(--d-gap-2);
@@ -498,7 +504,8 @@
 }
 
 .coach-v2 .cal-head-button:focus-visible,
-.coach-v2 .d-primary:focus-visible {
+.coach-v2 .d-primary:focus-visible,
+.coach-v2 :is(.cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) :is(.cal-text-button, .cal-pill-button, .cal-icon-button, .wa-session, .cal-menu-item, .sp-boats, .pe-back, .pe-save, .pe-text-button, .pe-chip, .pe-segment, .reg-save):focus-visible {
   outline: var(--d-hair) solid var(--d-ink);
   outline-offset: var(--d-hair);
 }
@@ -1062,7 +1069,7 @@
   font-size: var(--d-text-small);
 }
 
-.coach-v2 :is(.ny-page, .ov-page) .cal-text-button {
+.coach-v2 :is(.ny-page, .ov-page, .cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) .cal-text-button {
   min-height: var(--d-btn);
   height: var(--d-btn);
   padding: 0 var(--d-gap-2);
@@ -1074,12 +1081,12 @@
   font-weight: 500;
 }
 
-.coach-v2 :is(.ny-page, .ov-page) .cal-text-button:hover {
+.coach-v2 :is(.ny-page, .ov-page, .cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) .cal-text-button:hover {
   background: var(--d-hover);
   color: var(--d-ink);
 }
 
-.coach-v2 :is(.ny-page, .ov-page) .cal-note {
+.coach-v2 :is(.ny-page, .ov-page, .cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) .cal-note {
   margin: 0 0 var(--d-gap-2);
   color: var(--d-faint);
   font-size: var(--d-text-small);
@@ -1237,4 +1244,687 @@
   border-top: var(--d-hair) solid var(--d-sep);
   color: var(--d-sec);
   font-size: var(--d-text);
+}
+
+/* ==== Calendar (Task 6) ==== */
+
+/* ---- Header: four quiet actions and Add, the one filled action; no label breaks onto two lines ---- */
+.coach-v2 .cal-page-v2 .cal-head-actions {
+  flex-wrap: nowrap;
+  margin-left: auto;
+}
+
+/* ---- The Add menu: a card of 32 px items, each with a faint 12 px line under its name ---- */
+.coach-v2 .cal-page-v2 .cal-menu {
+  z-index: var(--d-z-menu);
+  width: var(--d-menu-wide);
+  margin-top: var(--d-gap-1);
+  padding: var(--d-gap-1);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-card);
+}
+
+.coach-v2 .cal-page-v2 .cal-menu-heading {
+  margin: 0;
+  padding: var(--d-gap-1) var(--d-gap-2);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+}
+
+.coach-v2 .cal-page-v2 .cal-menu-item {
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: var(--d-gap-1) var(--d-gap-2);
+  border-top: 0;
+  border-radius: var(--d-radius-seg);
+  color: var(--d-ink);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .cal-page-v2 .cal-menu-item:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .cal-page-v2 .cal-menu .cal-icon {
+  flex: 0 0 var(--d-icon);
+  width: var(--d-icon);
+  height: var(--d-icon);
+  color: var(--d-faint);
+}
+
+.coach-v2 .cal-page-v2 .cal-menu-icon {
+  flex: 0 0 var(--d-icon);
+  width: var(--d-icon);
+  height: var(--d-icon);
+  color: var(--d-sec);
+}
+
+.coach-v2 .cal-page-v2 .cal-menu-title {
+  font-weight: 500;
+}
+
+.coach-v2 .cal-page-v2 .cal-menu-detail {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+/* ---- Toolbar: one row of the view tabs, the Coach and Squad chips, and the paging at the right end ---- */
+.coach-v2 .cal-toolbar {
+  justify-content: flex-start;
+  margin-bottom: var(--d-gap-1);
+  border-bottom: var(--d-hair) solid var(--d-sep);
+}
+
+/* The filter's own bar lends its chips (and its prompt) to the toolbar row. */
+.coach-v2 .cal-toolbar .cf-bar {
+  display: contents;
+}
+
+.coach-v2 .cal-toolbar .cal-week-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--d-track-inset);
+  margin-left: auto;
+}
+
+.coach-v2 .cal-toolbar .cal-text-button {
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.coach-v2 .cal-toolbar .cal-text-button[aria-current="true"] {
+  color: var(--d-ink);
+}
+
+.coach-v2 .cal-toolbar .cal-page-arrow {
+  min-width: var(--d-btn);
+  padding: 0;
+  font-size: var(--d-title);
+}
+
+/* ---- The week: day headings, then a 32 px row per session ---- */
+.coach-v2 .cal-page-v2 .wa {
+  gap: 0;
+}
+
+.coach-v2 .cal-page-v2 .wa-day {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.coach-v2 .cal-page-v2 .wa-day-label {
+  padding: var(--d-gap-3) var(--d-gap-3) var(--d-gap-1);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+}
+
+.coach-v2 .cal-page-v2 .wa-day-today .wa-day-label {
+  color: var(--d-brand);
+}
+
+.coach-v2 .cal-page-v2 .wa-today {
+  color: var(--d-faint);
+}
+
+.coach-v2 .cal-page-v2 .wa-empty {
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3) 0 var(--d-gap-5);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .cal-page-v2 .wa-session {
+  flex-wrap: nowrap;
+  gap: var(--d-gap-3);
+  width: 100%;
+  height: var(--d-row);
+  padding: 0 var(--d-gap-3) 0 var(--d-gap-5);
+  font-size: var(--d-text);
+  cursor: pointer;
+}
+
+.coach-v2 .cal-page-v2 .wa-session-cancelled {
+  color: var(--d-faint);
+}
+
+.coach-v2 .cal-page-v2 .wa-time {
+  flex: 0 0 var(--d-time-w);
+  color: var(--d-sec);
+}
+
+.coach-v2 .cal-page-v2 .wa-kind-icon {
+  flex: 0 0 var(--d-icon);
+  width: var(--d-icon);
+  height: var(--d-icon);
+  color: var(--d-sec);
+}
+
+.coach-v2 .cal-page-v2 .wa-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coach-v2 .cal-page-v2 .wa-counts {
+  flex: none;
+  gap: var(--d-gap-2);
+  color: var(--d-sec);
+  white-space: nowrap;
+}
+
+.coach-v2 .cal-page-v2 .wa-pills {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 .cal-page-v2 :is(.wa-pill, .wa-boats) {
+  padding: 0 var(--d-gap-1);
+  border: var(--d-hair) solid var(--d-sep);
+  border-radius: var(--d-radius-tag);
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  white-space: nowrap;
+}
+
+.coach-v2 .cal-page-v2 .wa-boats {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- The month: shorter cells, quiet arrows ---- */
+.coach-v2 .cal-page-v2 .cal-month-head {
+  min-height: var(--d-row);
+}
+
+.coach-v2 .cal-page-v2 .cal-month-title {
+  font-size: var(--d-title);
+  font-weight: 600;
+}
+
+.coach-v2 .cal-page-v2 .cal-icon-button {
+  flex: 0 0 var(--d-btn);
+  width: var(--d-btn);
+  height: var(--d-btn);
+  border-radius: var(--d-radius-btn);
+  color: var(--d-sec);
+}
+
+.coach-v2 .cal-page-v2 .cal-icon-button:hover {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .cal-page-v2 .cal-day {
+  min-height: var(--d-month-cell);
+}
+
+.coach-v2 .cal-page-v2 .cal-key {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+/* ---- Under the week: announcements and next week as 32 px rows in one panel ---- */
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-below {
+  gap: var(--d-gap-4);
+  margin-top: var(--d-gap-4);
+}
+
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-section-title {
+  margin: 0 0 var(--d-gap-1);
+  padding: 0 var(--d-gap-3);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+}
+
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-cards {
+  gap: 0;
+}
+
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-card {
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: var(--d-gap-1) var(--d-gap-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-card + .cal-card {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-card-link:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-card-tint {
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+}
+
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-card-title {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-card-sub {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-tile {
+  flex: 0 0 var(--d-avatar);
+  width: var(--d-avatar);
+  height: var(--d-avatar);
+  border-radius: var(--d-radius-btn);
+}
+
+.coach-v2 :is(.cal-page-v2, .av-page) .cal-card .cal-icon {
+  flex: 0 0 var(--d-icon);
+  width: var(--d-icon);
+  height: var(--d-icon);
+}
+
+/* ---- The list and its detail: a hairline between them; a session's detail is a 288 px column ---- */
+.coach-v2 .cal-page-v2 .list-panel-side {
+  gap: 0;
+}
+
+.coach-v2 .cal-page-v2 .list-panel-side:has(> .list-panel-panel > .session-panel) {
+  grid-template-columns: minmax(var(--d-list-min), 1fr) var(--d-detail);
+}
+
+.coach-v2 .cal-page-v2 .list-panel-side > .list-panel-panel {
+  align-self: stretch;
+  min-width: 0;
+  padding: var(--d-gap-3) 0 var(--d-gap-3) var(--d-gap-4);
+  border-left: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .cal-page-v2 .list-panel-side > .list-panel-list {
+  min-width: 0;
+  padding-right: var(--d-gap-4);
+}
+
+.coach-v2 .cal-page-v2 .list-panel-stack > .list-panel-panel {
+  padding-top: var(--d-gap-3);
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .session-panel {
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 .sp-title {
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .sp-time {
+  margin-bottom: var(--d-gap-2);
+  color: var(--d-sec);
+}
+
+.coach-v2 .sp-props {
+  margin: 0;
+}
+
+.coach-v2 .sp-prop {
+  display: flex;
+  align-items: baseline;
+  gap: var(--d-gap-2);
+  min-height: var(--d-prop-row);
+  padding: var(--d-gap-1) 0;
+}
+
+.coach-v2 .sp-prop-label {
+  flex: 0 0 var(--d-prop-label);
+  color: var(--d-faint);
+}
+
+.coach-v2 .sp-prop-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--d-ink);
+  overflow-wrap: anywhere;
+}
+
+.coach-v2 .sp-actions {
+  gap: var(--d-gap-1);
+  margin: var(--d-gap-2) 0;
+}
+
+.coach-v2 .sp-actions .cal-head-button {
+  box-shadow: inset 0 0 0 var(--d-hair) var(--d-edge);
+}
+
+.coach-v2 .sp-unanswered {
+  gap: var(--d-gap-2);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .sp-groups {
+  gap: var(--d-gap-3);
+  margin-top: var(--d-gap-2);
+}
+
+.coach-v2 .sp-group-name {
+  margin: 0;
+  padding: var(--d-gap-1) 0;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+}
+
+.coach-v2 .sp-rows {
+  gap: 0;
+}
+
+.coach-v2 .sp-row {
+  align-items: center;
+  gap: 0 var(--d-gap-2);
+  min-height: var(--d-prop-row);
+}
+
+.coach-v2 .sp-mark {
+  flex: 0 0 var(--d-icon);
+  text-align: center;
+}
+
+.coach-v2 .sp-reason {
+  padding-left: calc(var(--d-icon) + var(--d-gap-2));
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 :is(.sp-cox, .sp-seat) {
+  font-size: var(--d-text-tiny);
+}
+
+.coach-v2 .sp-cox {
+  padding: 0 var(--d-gap-1);
+  border: var(--d-hair) solid var(--d-sep);
+  border-radius: var(--d-radius-tag);
+  color: var(--d-faint);
+}
+
+.coach-v2 .sp-none {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .sp-boats {
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  text-decoration: none;
+}
+
+.coach-v2 .sp-boats:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .sp-boats-title {
+  font-weight: 500;
+}
+
+.coach-v2 .sp-boats-detail {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+/* ---- The Calendar's pages and editors: quiet Back and Save, chips, segmented tabs, small headings ---- */
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-back {
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  color: var(--d-sec);
+  font-size: var(--d-text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-back:hover {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .cal-sub-page :is(.pe-save, .pe-text-button) {
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  font-size: var(--d-text);
+  white-space: nowrap;
+}
+
+.coach-v2 .cal-sub-page .pe-save {
+  font-weight: 600;
+}
+
+.coach-v2 .cal-sub-page :is(.pe-save, .pe-text-button):hover:not(:disabled) {
+  background: var(--d-hover);
+}
+
+.coach-v2 :is(.av-page, .att-page, .reg-page, .cal-sub-page) .pe-heading {
+  margin: var(--d-gap-3) var(--d-gap-3) var(--d-gap-1);
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+.coach-v2 :is(.av-page, .att-page, .cal-sub-page) .pe-chips {
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 :is(.av-page, .att-page, .cal-sub-page) .pe-chip {
+  min-height: var(--d-chip);
+  padding: 0 var(--d-gap-2);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font-size: var(--d-text);
+}
+
+.coach-v2 :is(.av-page, .att-page, .cal-sub-page) .pe-chip:hover {
+  color: var(--d-ink);
+}
+
+.coach-v2 :is(.av-page, .att-page, .cal-sub-page) .pe-chip[aria-pressed="true"] {
+  border-color: var(--d-edge);
+  background: var(--d-raised);
+  color: var(--d-ink);
+  font-weight: 500;
+}
+
+/* "This term / 4 weeks / Custom", Race / Event and the register's marks: view tabs on a well track. */
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) :is(.pe-segments, .reg-marks) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--d-track-inset);
+  padding: var(--d-track-inset);
+  border-radius: var(--d-radius-track);
+  background: var(--d-well);
+}
+
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-segments {
+  margin: var(--d-gap-1) var(--d-gap-3);
+}
+
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-segment {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: calc(var(--d-btn) - 2 * var(--d-track-inset));
+  padding: 0 var(--d-gap-3);
+  border: 0;
+  border-radius: var(--d-radius-seg);
+  background: transparent;
+  color: var(--d-sec);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+/* The segment looks 22 px tall; its hit area reaches the track's edge (26 px). */
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-segment::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--d-track-inset)) 0;
+}
+
+.coach-v2 :is(.att-page, .reg-page, .cal-sub-page) .pe-segment[aria-checked="true"] {
+  background: var(--d-raised);
+  box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
+  color: var(--d-ink);
+}
+
+.coach-v2 :is(.att-page, .av-page) .cal-pill-button {
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font-size: var(--d-text);
+  white-space: nowrap;
+}
+
+.coach-v2 :is(.att-page, .av-page) .cal-pill-button:hover {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+/* ---- Attendance: 32 px rows ---- */
+.coach-v2 .att-page :is(.att-row, .att-term) {
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: var(--d-gap-1) var(--d-gap-3);
+}
+
+.coach-v2 .att-page :is(.att-name, .att-percent) {
+  font-size: var(--d-text);
+}
+
+.coach-v2 .att-page .att-detail {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .att-page .att-line + .att-line {
+  border-top-color: var(--d-sep);
+}
+
+/* ---- Register: a flat row per rower, the marks on the right; Save at the right of its bar ---- */
+.coach-v2 .reg-page .reg-rows {
+  gap: 0 var(--d-gap-5);
+}
+
+.coach-v2 .reg-page .reg-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--d-gap-1) var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: var(--d-gap-1) var(--d-gap-3);
+  border: 0;
+  border-bottom: var(--d-hair) solid var(--d-sep);
+  border-radius: 0;
+  background: transparent;
+}
+
+.coach-v2 .reg-page .reg-who {
+  flex: 1 1 auto;
+  gap: var(--d-gap-2);
+  min-width: 0;
+  min-height: var(--d-btn);
+}
+
+.coach-v2 .reg-page .reg-name {
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .reg-page .reg-line {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .reg-page .av-avatar {
+  width: var(--d-avatar);
+  height: var(--d-avatar);
+  font-size: var(--d-text-tiny);
+}
+
+.coach-v2 .reg-page .reg-summary {
+  padding: var(--d-gap-2) var(--d-gap-3);
+}
+
+.coach-v2 .reg-page .reg-title {
+  font-size: var(--d-title);
+  font-weight: 600;
+}
+
+.coach-v2 .reg-page .reg-count-value {
+  font-size: var(--d-stat);
+  font-weight: 600;
+}
+
+.coach-v2 .reg-page .reg-count-label {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .reg-page .reg-savebar {
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--d-gap-3) 0 0;
+  padding: var(--d-gap-2) 0;
+  border-top-color: var(--d-sep);
+  background: var(--d-card);
+}
+
+.coach-v2 .reg-page .reg-save {
+  width: auto;
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-3);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-brand);
+  color: var(--d-ground);
+  font-size: var(--d-text);
+  font-weight: 600;
+}
+
+/* ---- Editors: a row's value and its switch sit side by side; the switch keeps a 24 px hit area ---- */
+.coach-v2 .cal-sub-page .grouped-row-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--d-gap-2);
+  min-width: 0;
+}
+
+.coach-v2 .cal-sub-page .pe-toggle {
+  flex: 0 0 var(--d-hit);
+  width: var(--d-hit);
+  height: var(--d-hit);
 }

@@ -43,6 +43,8 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   const isNew = id === undefined;
   const supabase = () => client ?? getSupabase();
   const isNewVersion = useVersion().version === "new";
+  // The New version scopes the dense Calendar look to its editors by this class (decision 125).
+  const pageClass = isNewVersion ? "coach-page pe-page cal-sub-page" : "coach-page pe-page";
 
   const [state, setState] = useState<EditorState | null>(null);
   const [initial, setInitial] = useState("");
@@ -112,7 +114,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
 
   if (!state) {
     return (
-      <section className="coach-page pe-page">
+      <section className={pageClass}>
         <h1>{isNew ? KIND_WORDS[newKind].newTitle : KIND_WORDS.practice.editTitle}</h1>
         {loadError ? <p className="form-error" role="alert">{loadError}</p> : <p className="form-notice" aria-busy="true">Loading…</p>}
       </section>
@@ -185,7 +187,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   }
 
   return (
-    <section className="coach-page pe-page">
+    <section className={pageClass}>
       <div className="pe-head">
         <Link className="pe-back" to={links.day(state.day)} aria-label="Back to the Calendar">‹ Calendar</Link>
         <h1>{isNew ? words.newTitle : words.editTitle}</h1>

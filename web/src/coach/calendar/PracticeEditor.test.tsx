@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, practice } from "../rules/testFixtures";
@@ -414,6 +414,14 @@ describe("who is notified", () => {
     svc.lastInSeries.mockResolvedValue(practice(at(2027, 1, 25, 18)));
     await openIn("new", "/calendar/practice/p-1");
   }
+
+  it("onlyTheNewVersionMarksTheEditorForTheDenseCalendarLook", async () => {
+    await openIn("new");
+    expect(document.querySelector(".pe-page")).toHaveClass("cal-sub-page");
+    cleanup();
+    await openIn("old");
+    expect(document.querySelector(".pe-page")).not.toHaveClass("cal-sub-page");
+  });
 
   it("oldVersionShowsNoSummary", async () => {
     await openIn("old");

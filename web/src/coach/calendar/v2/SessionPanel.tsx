@@ -63,6 +63,22 @@ function Columns({ rows, members }: { rows: ReturnType<typeof whosComing>; membe
   );
 }
 
+/** The detail's properties: 28 px label-and-value rows (dense layout). A row with no value is left out. */
+function Props({ rows }: { rows: [string, string | null | undefined][] }) {
+  const shown = rows.filter((r): r is [string, string] => !!r[1]);
+  if (shown.length === 0) return null;
+  return (
+    <dl className="sp-props">
+      {shown.map(([label, value]) => (
+        <div key={label} className="sp-prop">
+          <dt className="sp-prop-label">{label}</dt>
+          <dd className="sp-prop-value num">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** The crews of these water sessions' boats, loaded when shown: each boat's name and its crew in seat order. */
 function Crews({ sessionIds, members, client }: { sessionIds: string[]; members: ClubMember[]; client?: SupabaseClient }) {
   const key = sessionIds.join(",");
@@ -118,12 +134,8 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
     return (
       <div className="session-panel">
         <h2 className="sp-title">{p.title ?? "Practice"}</h2>
-        <p className="sp-time num">
-          {dayLabel(p.startsAt)} · {time(p.startsAt)}–{time(p.endsAt)}
-          {p.place ? ` · ${p.place}` : ""}
-        </p>
-        <p className="sp-sub">{squadText(data, p)}{p.cancelled ? " · Cancelled" : ""}</p>
-        {plan && <p className="sp-plan num">{plan}</p>}
+        <p className="sp-time num">{dayLabel(p.startsAt)} · {time(p.startsAt)}–{time(p.endsAt)}</p>
+        <Props rows={[["Place", p.place], ["Squad", squadText(data, p)], ["Plan", plan], ["Status", p.cancelled ? "Cancelled" : null]]} />
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.editPractice(p.id, p.startsAt)}>Edit</Link>
           {canRegister && <Link className="cal-head-button" to={links.register(p.id)}>Take the register</Link>}
@@ -150,8 +162,8 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
     return (
       <div className="session-panel">
         <h2 className="sp-title">{e.name}</h2>
-        <p className="sp-time num">{eventDays(e)}{e.place ? ` · ${e.place}` : ""}</p>
-        {e.note && <p className="sp-plan">{e.note}</p>}
+        <p className="sp-time num">{eventDays(e)}</p>
+        <Props rows={[["Place", e.place], ["Note", e.note]]} />
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.editEvent(e.id)}>Edit</Link>
         </div>
@@ -169,7 +181,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
       <div className="session-panel">
         <h2 className="sp-title">{w.title}</h2>
         <p className="sp-time num">{[workoutDay, start ? time(start) : null].filter(Boolean).join(" · ")}</p>
-        {w.description && <p className="sp-plan">{w.description}</p>}
+        <Props rows={[["Plan", w.description]]} />
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.editWorkout(w.id)}>Edit</Link>
         </div>
@@ -183,11 +195,10 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
       <div className="session-panel">
         <h2 className="sp-title">{ws.title}</h2>
         <p className="sp-time num">{dayLabel(ws.startsAt)} · {time(ws.startsAt)}–{time(ws.endsAt)}</p>
-        {ws.plan && <p className="sp-plan">{ws.plan}</p>}
+        <Props rows={[["Plan", ws.plan], ["Boats", boatsLine(data, ws)]]} />
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.waterSession(ws.id)}>Edit</Link>
         </div>
-        <p className="sp-boats-detail num">{boatsLine(data, ws)}</p>
         <Crews sessionIds={[ws.id]} members={members} client={client} />
       </div>
     );
