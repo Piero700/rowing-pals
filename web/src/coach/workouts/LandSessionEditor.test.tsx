@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { at, practice } from "../rules/testFixtures";
 import { LandSessionEditor } from "./LandSessionEditor";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
@@ -9,11 +10,11 @@ vi.mock("../shared/useUnsavedGuard", async (importActual) => {
   const actual = await importActual<typeof import("../shared/useUnsavedGuard")>();
   return { ...actual, useUnsavedGuard: (dirty: boolean) => { guard(dirty); actual.useUnsavedGuard(dirty); } };
 });
-const cal = vi.hoisted(() => ({ loadSquads: vi.fn(), loadMembers: vi.fn() }));
+const cal = vi.hoisted(() => ({ loadSquads: vi.fn(), loadMembers: vi.fn(), loadPractice: vi.fn(), loadClubPractices: vi.fn(), answerCount: vi.fn() }));
 vi.mock("../calendar/calendarService", async (importActual) => ({ ...(await importActual<typeof import("../calendar/calendarService")>()), ...cal }));
 const rowers = vi.hoisted(() => ({ clubTests: vi.fn() }));
 vi.mock("../rowers/rowersService", async (importActual) => ({ ...(await importActual<typeof import("../rowers/rowersService")>()), ...rowers }));
-const svc = vi.hoisted(() => ({ createWorkout: vi.fn(), updateWorkout: vi.fn(), loadWorkout: vi.fn() }));
+const svc = vi.hoisted(() => ({ saveErgSession: vi.fn(), loadWorkout: vi.fn() }));
 vi.mock("./workoutService", async (importActual) => ({ ...(await importActual<typeof import("./workoutService")>()), ...svc }));
 
 const members = Array.from({ length: 12 }, (_, i) => ({ id: `m${i + 1}`, displayName: `Rower ${i + 1}`, side: null, gender: null, category: null }));
@@ -22,14 +23,16 @@ const squads = [
   { id: "s-2", name: "Novice women", memberIds: ["m4", "m5"] },
 ];
 
+const NOW = at(2026, 12, 15, 12);
+
 function Where() {
   const l = useLocation();
   return <div data-testid="where">{l.pathname}</div>;
 }
 async function open(path: string) {
   const router = createMemoryRouter(
-    [{ path: "/workouts/new", element: <><LandSessionEditor clubId="c-1" workoutId={null} /><Where /></> },
-      { path: "/workouts/:id/edit", element: <><LandSessionEditor clubId="c-1" workoutId="w-1" /><Where /></> },
+    [{ path: "/workouts/new", element: <><LandSessionEditor clubId="c-1" now={NOW} workoutId={null} /><Where /></> },
+      { path: "/workouts/:id/edit", element: <><LandSessionEditor clubId="c-1" now={NOW} workoutId="w-1" /><Where /></> },
       { path: "/workouts", element: <Where /> },
       { path: "/workouts/:id", element: <Where /> }],
     { initialEntries: [path] },
@@ -52,8 +55,9 @@ beforeEach(() => {
   cal.loadSquads.mockResolvedValue(squads);
   cal.loadMembers.mockResolvedValue(members);
   rowers.clubTests.mockResolvedValue([]);
-  svc.createWorkout.mockResolvedValue("w-new");
-  svc.updateWorkout.mockResolvedValue(undefined);
+  cal.loadClubPractices.mockResolvedValue([]);
+  cal.answerCount.mockResolvedValue(0);
+  svc.saveErgSession.mockResolvedValue("w-new");
 });
 
 describe("the erg session editor", () => {
@@ -69,8 +73,8 @@ describe("the erg session editor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByLabelText("Title")).toHaveAttribute("placeholder", "1 × 500m + 4 × 500m");
     save();
-    await waitFor(() => expect(svc.createWorkout).toHaveBeenCalled());
-    expect(svc.createWorkout.mock.calls[0][1].title).toBe("1 × 500m + 4 × 500m");
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
+    expect(svc.saveErgSession.mock.calls[0][2].title).toBe("1 × 500m + 4 × 500m");
   });
 
   it("a typed title wins over the one written from the pieces", async () => {
@@ -78,8 +82,8 @@ describe("the erg session editor", () => {
     addPiece("2000");
     type("Title", "Monday steady");
     save();
-    await waitFor(() => expect(svc.createWorkout).toHaveBeenCalled());
-    expect(svc.createWorkout.mock.calls[0][1]).toMatchObject({ title: "Monday steady", zone: "UT2", startTime: null, audience: "club" });
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
+    expect(svc.saveErgSession.mock.calls[0][2]).toMatchObject({ title: "Monday steady", zone: "UT2", startTime: "06:30", audience: "club" });
   });
 
   it("zoneHiddenOnTestDay", async () => {
@@ -99,8 +103,8 @@ describe("the erg session editor", () => {
     type("Test", "2k");
     expect(screen.getByLabelText("Title")).toHaveAttribute("placeholder", "2k test");
     save();
-    await waitFor(() => expect(svc.createWorkout).toHaveBeenCalled());
-    expect(svc.createWorkout.mock.calls[0][1]).toMatchObject({ title: "2k test", testKey: "2k" });
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
+    expect(svc.saveErgSession.mock.calls[0][2]).toMatchObject({ title: "2k test", testKey: "2k" });
   });
 
   it("forWholeClubSquadsRowers", async () => {
@@ -118,8 +122,8 @@ describe("the erg session editor", () => {
     expect(screen.getByText("Rower 7", { selector: ".grouped-row-value span" })).toBeInTheDocument();
     addPiece("2000");
     save();
-    await waitFor(() => expect(svc.createWorkout).toHaveBeenCalled());
-    expect(svc.createWorkout.mock.calls[0][1]).toMatchObject({ audience: "rowers", rowerIds: ["m7"] });
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
+    expect(svc.saveErgSession.mock.calls[0][2]).toMatchObject({ audience: "rowers", rowerIds: ["m7"] });
   });
 
   it("squads and rowers need a choice before Set", async () => {
@@ -135,12 +139,13 @@ describe("the erg session editor", () => {
   it("the time is sent as HH:mm", async () => {
     await open("/workouts/new?day=2026-12-16");
     addPiece("2000");
-    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(screen.getByLabelText("Time")).toHaveValue("06:30");
+    fireEvent.click(screen.getByRole("button", { name: "No set time" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     type("Time", "17:45");
     save();
-    await waitFor(() => expect(svc.createWorkout).toHaveBeenCalled());
-    expect(svc.createWorkout.mock.calls[0][1].startTime).toBe("17:45");
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
+    expect(svc.saveErgSession.mock.calls[0][2].startTime).toBe("17:45");
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/workouts"));
   });
 
@@ -150,12 +155,12 @@ describe("the erg session editor", () => {
     addPiece("2000");
     expect(guard).toHaveBeenLastCalledWith(true);
     save();
-    await waitFor(() => expect(svc.createWorkout).toHaveBeenCalled());
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
     await waitFor(() => expect(guard).toHaveBeenLastCalledWith(false));
   });
 
   it("a database message shows under Save and keeps what was typed", async () => {
-    svc.createWorkout.mockRejectedValue(new Error("Only coaches can set erg sessions."));
+    svc.saveErgSession.mockRejectedValue(new Error("Only coaches can set erg sessions."));
     await open("/workouts/new?day=2026-12-16");
     addPiece("2000");
     save();
@@ -180,10 +185,9 @@ describe("the erg session editor", () => {
     expect(screen.getByText("Saving changes doesn’t alert anyone.")).toBeInTheDocument();
     type("Zone", "AT");
     save("Save");
-    await waitFor(() => expect(svc.updateWorkout).toHaveBeenCalled());
-    expect(svc.createWorkout).not.toHaveBeenCalled();
-    expect(svc.updateWorkout.mock.calls[0][1]).toBe("w-1");
-    expect(svc.updateWorkout.mock.calls[0][2]).toMatchObject({ title: "4 × 500m", zone: "AT", startTime: "06:30" });
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
+    expect(svc.saveErgSession.mock.calls[0][1]).toBe("w-1");
+    expect(svc.saveErgSession.mock.calls[0][2]).toMatchObject({ title: "4 × 500m", zone: "AT", startTime: "06:30" });
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/workouts/w-1"));
   });
 
@@ -196,11 +200,150 @@ describe("the erg session editor", () => {
 
   it("a load that fails shows Try again", async () => {
     svc.loadWorkout.mockRejectedValueOnce(new Error("offline"));
-    const router = createMemoryRouter([{ path: "/workouts/:id/edit", element: <LandSessionEditor clubId="c-1" workoutId="w-1" /> }], { initialEntries: ["/workouts/w-1/edit"] });
+    const router = createMemoryRouter([{ path: "/workouts/:id/edit", element: <LandSessionEditor clubId="c-1" now={NOW} workoutId="w-1" /> }], { initialEntries: ["/workouts/w-1/edit"] });
     render(<RouterProvider router={router} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("offline");
     svc.loadWorkout.mockResolvedValue({ id: "w-1", clubId: "c-1", title: "Steady", workoutDate: "2026-12-16", startTime: null });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByLabelText("Title")).toHaveValue("Steady");
+  });
+});
+
+describe("Ask rowers if they can come", () => {
+  const ask = () => screen.getByRole("checkbox", { name: "Ask rowers if they can come" });
+  const sent = () => svc.saveErgSession.mock.calls[0][3];
+  const asked = (o = {}) => practice(at(2026, 12, 16, 6, 30), { id: "p-1", title: "Steady", place: "Erg room", activity: "erg", remind: false, ...o });
+  const saved = { id: "w-1", clubId: "c-1", practiceId: "p-1", title: "Steady", workoutDate: "2026-12-16", startTime: "06:30:00", audience: "club", pieces: [] };
+
+  it("isOnForANewOneWithNinetyMinutesAndAReminder", async () => {
+    await open("/workouts/new?day=2026-12-16");
+    expect(ask()).toBeChecked();
+    expect(screen.getByLabelText("Lasts, in minutes")).toHaveValue("90");
+    addPiece("2000");
+    type("Lasts, in minutes", "75");
+    type("Place", "Erg room");
+    save();
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
+    expect(svc.saveErgSession.mock.calls[0][1]).toBeNull();
+    expect(sent()).toEqual({ ask: true, minutes: 75, place: "Erg room", remind: true });
+  });
+
+  it("offLeavesItsDetailsOutAndSavesWithoutAsking", async () => {
+    await open("/workouts/new?day=2026-12-16");
+    addPiece("2000");
+    fireEvent.click(ask());
+    expect(screen.queryByLabelText("Lasts, in minutes")).not.toBeInTheDocument();
+    save();
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
+    expect(sent().ask).toBe(false);
+  });
+
+  it("aLengthOutsideTenToSixHundredMinutesStopsSet", async () => {
+    await open("/workouts/new?day=2026-12-16");
+    addPiece("2000");
+    for (const bad of ["5", "601", "", "an hour"]) {
+      type("Lasts, in minutes", bad);
+      expect(screen.getByText("A session lasts from 10 to 600 minutes.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Set" })).toBeDisabled();
+    }
+  });
+
+  it("withNoTimeOrNamedRowersItCannotAskAndComesBackOn", async () => {
+    await open("/workouts/new?day=2026-12-16");
+    fireEvent.click(screen.getByRole("button", { name: "No set time" }));
+    expect(ask()).not.toBeChecked();
+    expect(ask()).toBeDisabled();
+    expect(screen.getByText("Add a time to ask rowers if they can come.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(ask()).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Rowers" }));
+    expect(screen.queryByRole("checkbox", { name: "Ask rowers if they can come" })).not.toBeInTheDocument();
+  });
+
+  it("aTimeThatHasPassedAsksNobody", async () => {
+    await open("/workouts/new?day=2026-12-14");
+    expect(ask()).not.toBeChecked();
+    expect(screen.getByText("This time has passed, so there’s nobody to ask.")).toBeInTheDocument();
+  });
+
+  it("isOffWhenAnotherSessionAlreadyAsksThemThenButTheCoachCanTurnItOn", async () => {
+    cal.loadClubPractices.mockResolvedValue([practice(at(2026, 12, 16, 6, 30), { title: "Erg", activity: "erg" })]);
+    await open("/workouts/new?day=2026-12-16");
+    expect(await screen.findByText(/^Rowers are already asked about Erg at 06:30 that day\. This goes inside it\./)).toBeInTheDocument();
+    expect(ask()).not.toBeChecked();
+    fireEvent.click(ask());
+    expect(ask()).toBeChecked();
+    expect(screen.getByText(/They’ll be asked about this one as well/)).toBeInTheDocument();
+  });
+
+  it("setWaitsUntilTheDaysSessionsAreKnown", async () => {
+    let answer: (p: unknown[]) => void = () => {};
+    cal.loadClubPractices.mockReturnValue(new Promise((ok) => { answer = ok; }));
+    await open("/workouts/new?day=2026-12-16");
+    addPiece("2000");
+    expect(screen.getByRole("button", { name: "Set" })).toBeDisabled();
+    answer([]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Set" })).toBeEnabled());
+  });
+
+  it("aFailedCheckSaysSoAndLeavesTheChoiceToTheCoach", async () => {
+    cal.loadClubPractices.mockRejectedValue(new Error("offline"));
+    await open("/workouts/new?day=2026-12-16");
+    addPiece("2000");
+    expect(await screen.findByText(/Couldn’t check whether another session/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Set" })).toBeEnabled();
+  });
+
+  it("anotherSquadsSessionAnOutingOrGymThenDoesNotTurnItOff", async () => {
+    const then = at(2026, 12, 16, 6, 30);
+    cal.loadClubPractices.mockResolvedValue([
+      practice(then, { title: "Erg", activity: "erg", squadIds: ["s-2"] }), practice(then, { activity: "water" }), practice(then, { kind: "weights" }),
+    ]);
+    await open("/workouts/new?day=2026-12-16");
+    await waitFor(() => expect(cal.loadClubPractices).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("radio", { name: "Squads" }));
+    fireEvent.click(screen.getByRole("button", { name: "Senior men" }));
+    expect(ask()).toBeChecked();
+    expect(screen.queryByText(/already asked/)).not.toBeInTheDocument();
+    // The same squad is asked already.
+    fireEvent.click(screen.getByRole("button", { name: "Senior men" }));
+    fireEvent.click(screen.getByRole("button", { name: "Novice women" }));
+    expect(await screen.findByText(/already asked/)).toBeInTheDocument();
+  });
+
+  it("editingOneThatAsksShowsItsDetailsAndTurningItOffSaysHowManyAnswersGo", async () => {
+    svc.loadWorkout.mockResolvedValue(saved);
+    cal.loadPractice.mockResolvedValue(asked());
+    cal.answerCount.mockResolvedValue(3);
+    cal.loadClubPractices.mockResolvedValue([asked()]);
+    await open("/workouts/w-1/edit");
+    expect(ask()).toBeChecked();
+    expect(screen.getByLabelText("Place")).toHaveValue("Erg room");
+    expect(screen.getByRole("checkbox", { name: "Remind rowers" })).not.toBeChecked();
+    expect(screen.getByText("Rowers are told if the day or time changes.")).toBeInTheDocument();
+    expect(screen.queryByText(/already asked/)).not.toBeInTheDocument();
+    fireEvent.click(ask());
+    expect(screen.getByText("Saving removes the 3 answers rowers have given. Nobody is told.")).toBeInTheDocument();
+    save("Save");
+    await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
+    expect(sent().ask).toBe(false);
+  });
+
+  it("onceStartedItStaysAsked", async () => {
+    svc.loadWorkout.mockResolvedValue({ ...saved, workoutDate: "2026-12-15" });
+    cal.loadPractice.mockResolvedValue(asked({ startsAt: at(2026, 12, 15, 6, 30), endsAt: at(2026, 12, 15, 8) }));
+    await open("/workouts/w-1/edit");
+    expect(ask()).toBeChecked();
+    expect(ask()).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "No set time" }));
+    expect(screen.getByText(/^It has started, so rowers stay asked/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("anOldOneThatDoesNotAskStaysThatWay", async () => {
+    svc.loadWorkout.mockResolvedValue({ ...saved, practiceId: null });
+    await open("/workouts/w-1/edit");
+    expect(ask()).not.toBeChecked();
+    expect(cal.loadPractice).not.toHaveBeenCalled();
   });
 });

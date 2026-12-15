@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { decodeWorkout } from "../calendar/calendarService";
 import type { WorkoutPiece } from "../rules/calendarTypes";
-import { clubWorkouts, loadWorkout, createWorkout, deleteWorkout, encodePiece, linkedSessions, updateWorkout, workoutAudiences, type WorkoutDraft } from "./workoutService";
+import { clubWorkouts, loadWorkout, deleteWorkout, encodePiece, linkedSessions, saveErgSession, workoutAudiences, type AskDraft, type WorkoutDraft } from "./workoutService";
+
+const ask = (o: Partial<AskDraft> = {}): AskDraft => ({ ask: true, minutes: 90, place: "", remind: true, ...o });
 
 type Result = { data: unknown; error: unknown };
 type Row = Record<string, unknown>;
@@ -47,40 +49,42 @@ const draft = (o: Partial<WorkoutDraft> = {}): WorkoutDraft => ({
 });
 
 describe("erg session writes", () => {
-  it("createSendsEveryKeyTheIPhoneSends", async () => {
-    const f = fake({}, { create_workout: { data: "w-1", error: null } });
-    expect(await createWorkout(f.client, draft())).toBe("w-1");
-    expect(f.rpc).toHaveBeenCalledWith("create_workout", {
+  it("aNewOneSendsEveryKeyAndItsAskDetails", async () => {
+    const f = fake({}, { save_erg_session: { data: "w-1", error: null } });
+    expect(await saveErgSession(f.client, null, draft(), ask({ place: " Erg room " }))).toBe("w-1");
+    expect(f.rpc).toHaveBeenCalledWith("save_erg_session", {
+      p_workout: null,
       p_title: "3 × 2,000m", p_date: "2026-10-07", p_start_time: "06:30", p_description: null, p_zone: "AT", p_test_key: null,
       p_pieces: [{ kind: "distance", value: 2000, reps: 3, rest_ms: 300_000, rate_min: 26, rate_max: 28 }],
       p_audience: "club", p_squads: [], p_rowers: [],
+      p_ask: true, p_minutes: 90, p_place: "Erg room", p_remind: true, p_time_zone: "Europe/London",
     });
   });
   it("aTestDayIsAlwaysAnAndOnlyTheChosenAudienceIsSent", async () => {
-    const f = fake({}, { create_workout: { data: "w-1", error: null } });
-    await createWorkout(f.client, draft({ testKey: "2k", zone: "UT2", audience: "squads", startTime: null, description: " Bring a towel " }));
+    const f = fake({}, { save_erg_session: { data: "w-1", error: null } });
+    const off = ask({ ask: false });
+    await saveErgSession(f.client, null, draft({ testKey: "2k", zone: "UT2", audience: "squads", startTime: null, description: " Bring a towel " }), off);
     expect(f.rpc.mock.calls[0][1]).toMatchObject({
-      p_zone: "AN", p_test_key: "2k", p_start_time: null, p_description: "Bring a towel", p_squads: ["s-1"], p_rowers: [],
+      p_zone: "AN", p_test_key: "2k", p_start_time: null, p_description: "Bring a towel", p_squads: ["s-1"], p_rowers: [], p_ask: false, p_place: null,
     });
-    await createWorkout(f.client, draft({ audience: "rowers" }));
+    await saveErgSession(f.client, null, draft({ audience: "rowers" }), off);
     expect(f.rpc.mock.calls[1][1]).toMatchObject({ p_squads: [], p_rowers: ["r-1"] });
   });
-  it("editDoesNotAlertAgain", async () => {
-    // The iPhone's edit calls update_workout (which sends no alerts) with the create parameters plus p_workout, and
-    // never create_workout (which does).
-    const f = fake();
-    await updateWorkout(f.client, "w-9", draft());
+  it("anEditSendsTheErgSessionsId", async () => {
+    const f = fake({}, { save_erg_session: { data: "w-9", error: null } });
+    await saveErgSession(f.client, "w-9", draft(), ask());
     expect(f.rpc).toHaveBeenCalledTimes(1);
-    const [name, sent] = f.rpc.mock.calls[0];
-    expect(name).toBe("update_workout");
-    const created = fake({}, { create_workout: { data: "w", error: null } });
-    await createWorkout(created.client, draft());
-    expect(sent).toEqual({ p_workout: "w-9", ...(created.rpc.mock.calls[0][1] as object) });
+    expect(f.rpc.mock.calls[0][1]).toMatchObject({ p_workout: "w-9", p_title: "3 × 2,000m" });
+  });
+  it("anEditKeepsTheZoneItWasSetIn", async () => {
+    const f = fake({}, { save_erg_session: { data: "w-9", error: null } });
+    await saveErgSession(f.client, "w-9", draft(), ask(), "Europe/Rome");
+    expect(f.rpc.mock.calls[0][1]).toMatchObject({ p_time_zone: "Europe/Rome" });
   });
   it("aStartTimeNotInHoursAndMinutesIsRefusedBeforeAnythingIsSent", async () => {
     const f = fake();
-    await expect(createWorkout(f.client, draft({ startTime: "6:30" }))).rejects.toThrow("HH:mm");
-    await expect(updateWorkout(f.client, "w", draft({ startTime: "06:30:00" }))).rejects.toThrow("HH:mm");
+    await expect(saveErgSession(f.client, null, draft({ startTime: "6:30" }), ask())).rejects.toThrow("HH:mm");
+    await expect(saveErgSession(f.client, "w", draft({ startTime: "06:30:00" }), ask())).rejects.toThrow("HH:mm");
     expect(f.rpc).not.toHaveBeenCalled();
   });
   it("deleteSendsTheWorkout", async () => {
@@ -90,12 +94,10 @@ describe("erg session writes", () => {
   });
   it("databaseMessagesPassThroughUnchanged", async () => {
     const f = fake({}, {
-      create_workout: { data: null, error: { message: "Choose at least one squad." } },
-      update_workout: { data: null, error: { message: "That erg session isn’t there any more." } },
+      save_erg_session: { data: null, error: { message: "Choose at least one squad." } },
       delete_workout: { data: null, error: { message: "Only your club’s coaches can delete erg sessions." } },
     });
-    await expect(createWorkout(f.client, draft())).rejects.toThrow(new Error("Choose at least one squad."));
-    await expect(updateWorkout(f.client, "w", draft())).rejects.toThrow("That erg session isn’t there any more.");
+    await expect(saveErgSession(f.client, null, draft(), ask())).rejects.toThrow(new Error("Choose at least one squad."));
     await expect(deleteWorkout(f.client, "w")).rejects.toThrow("Only your club’s coaches can delete erg sessions.");
   });
 });

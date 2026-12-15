@@ -258,6 +258,9 @@ describe("WeekPage", () => {
     const to = within(menu).getAllByRole("menuitem").map((x) => x.getAttribute("href") ?? "");
     expect(to.some((h) => h.includes("2026-12-02"))).toBe(true);
     expect(to.some((h) => h.includes("2026-12-04"))).toBe(false);
+    const names = (group: string) => within(within(menu).getByRole("group", { name: group })).getAllByRole("menuitem").map((x) => x.querySelector(".cal-menu-title")?.textContent);
+    expect(names("Session")).toEqual(["Outing", "Erg session", "Gym session"]);
+    expect(names("Event")).toEqual(["Race", "Other event"]);
   });
 
   it("aPastSessionSaysWhetherItsRegisterWasTakenOnceThatIsKnown", async () => {

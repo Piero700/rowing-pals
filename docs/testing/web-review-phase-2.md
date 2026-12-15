@@ -7,6 +7,7 @@ Decision 130 in `docs/design/v2-decisions.md`. Phase 2 comes in seven parts; eac
 | 1 | The database update (run this before the other parts go live) | 10 |
 | 2 | Alerts, asking for a crew, and a cox's boats | 25 |
 | 3 | This week: the coach website's new home | 20 |
+| 4 | The Add menu and its forms | 20 |
 
 ## 1. The database update
 
@@ -182,7 +183,7 @@ Make the browser window as wide as your screen.
 - [ ] A session that ended over two hours ago says **Register not taken** or **Register taken**.
 1. Click a card.
    - [ ] The session opens on the right and the week becomes a list on the left. **Close** brings the columns back.
-2. Click the **+** beside a day's name, then **Session**.
+2. Click the **+** beside a day's name, then **Outing**.
    - [ ] The date is already that day. Click **‹ Week** to leave without saving.
 3. Click **›**, then **Today**.
    - [ ] The heading says **Next week**, then **This week**.
@@ -229,3 +230,68 @@ Things I decided that you didn't ask for in words. Tell me any you want changed.
 - [ ] An erg session for the whole club stays when you pick a squad, even if it is at the same time as another squad's session.
 - [ ] Lines about answers or boats that you assigned before this update may need assigning again, once.
 - [ ] The page always opens on **Week**; it no longer remembers Month.
+
+## 4. The Add menu and its forms
+
+Nothing to run first. You need a coach signed in at https://rowingpals.com/coach/ and a rower in the same club. If the menu looks
+like the old one, hold **Shift** and click the browser's reload button. Delete or cancel what you make when you finish.
+
+### 4.1 The menu
+
+1. On **This week**, click **+ Add** at the top right.
+   - [ ] It has two groups. **Session**: Outing, Erg session, Gym session. **Event**: Race, Other event.
+2. Click **Announcements** in the side bar, then **Club** and scroll to the challenges.
+   - [ ] **+ New announcement**, **New challenge** and **New club test day** are there. They are no longer in the menu.
+
+### 4.2 An outing
+
+1. On **This week**, click the **+** beside tomorrow, then **Outing**.
+2. Fill in **What**, **Place**, **Meet at** and **The plan**. Pick a squad. Turn on **Every week** and choose an **Until** date three
+   weeks away. Click **Save**.
+   - [ ] The week shows it, and it is open with its meeting place and plan. It says **No boats**.
+   - [ ] The **rower** is asked if they can come, and gets no alert.
+3. Click **Crew boats**.
+   - [ ] The outing's boats page opens, with **Add boat**.
+4. Go back to **This week**, click the outing, then **Edit**. Change only **Starts**, click **Save**, then **This and the rest of the series**.
+   - [ ] Next week's outing has moved too.
+5. Click **Edit** again, change **The plan** and click **Save**.
+   - [ ] It says the rest of the series gets this plan in place of its own. Choose **This session only**.
+   - [ ] Next week's outing still has the old plan.
+6. Click **Edit** again, change only **What**, click **Save**, then **This and the rest of the series**.
+   - [ ] Next week's outing has the new name and still has its own plan.
+
+### 4.3 An erg session
+
+1. Click the **+** beside a day to come, then **Erg session**. Add a piece.
+   - [ ] **Ask rowers if they can come** is on, with **Lasts** 90 min, **Place** and **Remind rowers**.
+2. Under **For**, click **Rowers**.
+   - [ ] The switch goes, because only the club or a squad can be asked. Click **Whole club** to bring it back.
+3. Click **Set**, then go to **This week**.
+   - [ ] It is there once, with ✓ ✕ ? counts. The **rower** can answer it, and gets no alert.
+4. As the **rower**, answer **Available**. As the **coach**, click the session, then **Edit**, and turn the switch off.
+   - [ ] It says **Saving removes the 1 answer rowers have given. Nobody is told.** Click **Save**.
+   - [ ] The erg session is still in the week, without counts.
+
+### 4.4 A gym session
+
+1. Click the **+** beside a day, then **Gym session**.
+   - [ ] **Weights** and **Circuits** are at the top. **Circuits** adds **Add erg piece** and **Rounds**.
+2. Choose **Circuits** and add an erg piece.
+   - [ ] **Weights** can't be chosen until the erg piece is taken out.
+
+### 4.5 Older sessions
+
+- [ ] Open a plain session made before today, such as a land session, and click **Edit**. It opens as **Edit session**, as before.
+
+### 4.6 Keep or drop
+
+Things I decided that you didn't ask for in words. Tell me any you want changed.
+
+- [ ] If a session already asks the same rowers at that time, a new erg session's switch starts **off**, so they aren't asked twice.
+      You can turn it on.
+- [ ] A new erg session starts at **06:30** instead of with no time, because asking needs one.
+- [ ] **New outing** on the Boats page opens this same form.
+- [ ] Saving a new outing opens it in the week, with a **Crew boats** button. That button is on every session with boats.
+- [ ] The session beside the week also shows its meeting place, its plan and its erg session.
+- [ ] Cancelling a session with boats says the boats go too.
+- [ ] An older session whose boats have a different name keeps the old form, so the boats' name isn't overwritten.

@@ -49,7 +49,7 @@ describe("theCoachAppSaysClickNotTap", () => {
     const { container } = show(<AddMenu day={at(2026, 12, 14, 0, 0)} />);
     fireEvent.click(screen.getByRole("button", { name: /Add/ }));
     expect(container.textContent).not.toMatch(TAP);
-    expect(container.textContent).toMatch(/they open it to read the rest/);
+    expect(container.textContent).toMatch(/then you crew the boats/);
   });
   it("month card", () => {
     const { container } = show(<MonthCard data={MONTH} month={at(2026, 12, 1, 0, 0)} selected={at(2026, 12, 14, 0, 0)} today={at(2026, 12, 14, 0, 0)} onSelect={() => {}} onMonth={() => {}} />);

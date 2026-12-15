@@ -8,13 +8,16 @@ import { dayText, parseDay } from "../rules/calendarRules";
 import { kindHasPlan, type PracticeKind } from "../rules/calendarTypes";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import {
-  PlanNotSavedError, cancelPractice, lastInSeries, loadMembers, loadPractice, loadSquads, savePracticeWithPlan, setPracticePlan,
+  PlanNotSavedError, cancelPractice, lastInSeries, loadMembers, loadPractice, loadSquads, saveOuting, saveOutingSeries, savePracticeWithPlan, setPracticePlan,
+  watersOf,
 } from "./calendarService";
 import { links } from "./calendarLinks";
 import type { Squad } from "./calendarTypes";
 import { PlanEditor } from "./PlanEditor";
+import { Segments } from "./PlanItemForms";
 import {
-  KIND_WORDS, audienceCount, endRange, newState, problem, repeatDayText, snapshot, stateFrom, titles, toDraft, withStart,
+  GYM_KINDS, KIND_WORDS, audienceCount, endRange, newState, outingChanges, problem, repeatDayText, seriesNote, snapshot, stateFrom, titles, toDraft, withKind,
+  withStart, wordsFor,
   type EditorState,
 } from "./practiceEditorModel";
 import { SaveArea } from "./NotifySummaryCard";
@@ -33,8 +36,9 @@ interface PlanFailure {
 
 /** New practice or Edit practice (PracticeEditorView; decisions 39, 68, 116): what it is, the day, start and end, the
  * place, the squads it's for, every week until a day, and the reminder rowers can turn off. A weights or mixed session
- * has a plan. Editing a practice in a series asks whether the change is for this one or the rest of the series; Cancel
- * this practice and Cancel the whole series sit at the bottom. */
+ * has a plan; an outing (`?kind=outing`, decision 130) has where to meet and the plan for the water. Editing one in a
+ * series asks whether the change is for this one or the rest of the series; Cancel this session and Cancel the whole
+ * series sit at the bottom. */
 export function PracticeEditor({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
   const { id } = useParams();
   const [query, setQuery] = useSearchParams();
@@ -45,7 +49,10 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   const pageClass = "coach-page pe-page cal-sub-page";
 
   const [state, setState] = useState<EditorState | null>(null);
-  const [initial, setInitial] = useState("");
+  const [initial, setInitial] = useState<EditorState | null>(null);
+  /** How many lots of boats are planned for it. */
+  const [waters, setWaters] = useState(0);
+  const [madeId, setMadeId] = useState<string | null>(null);
   const [squads, setSquads] = useState<Squad[]>([]);
   const [rowers, setRowers] = useState(0);
   const [inSeries, setInSeries] = useState(false);
@@ -58,6 +65,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   const [finished, setFinished] = useState(false);
 
   const startKind = query.get("kind");
+  const isNewOuting = startKind === "outing";
   const newKind: PracticeKind = KINDS.includes(startKind as PracticeKind) ? (startKind as PracticeKind) : "practice";
   const startDay = useMemo(() => (query.get("day") ? parseDay(query.get("day")!) : null) ?? new Date(), [query]);
 
@@ -67,7 +75,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
     setLoadError(null);
     (async () => {
       const db = supabase();
-      let loaded: EditorState = newState(startDay, newKind);
+      let loaded: EditorState = newState(startDay, newKind, isNewOuting);
       try {
         const [allSquads, members] = await Promise.all([loadSquads(db, clubId), loadMembers(db, clubId)]);
         if (current) {
@@ -78,12 +86,14 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
           const practice = await loadPractice(db, id);
           // A series' Until is its last practice; not finding it only leaves Every week off, as on the iPhone.
           const last = practice.seriesId ? await lastInSeries(db, practice.seriesId).catch(() => null) : null;
-          loaded = stateFrom(practice, last);
+          const planned = practice.kind === "practice" ? await watersOf(db, id) : [];
+          loaded = stateFrom(practice, last, planned);
           // Opened without ?day=: the Calendar beside the editor moves to this practice's month.
           if (current && !query.get("day")) setQuery({ day: dayText(loaded.day) }, { replace: true });
           if (current) {
             setInSeries(practice.seriesId !== null);
             setCancelled(practice.cancelled);
+            setWaters(planned.length);
           }
         }
       } catch (e) {
@@ -93,7 +103,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       }
       if (current) {
         setState(loaded);
-        setInitial(snapshot(loaded));
+        setInitial(loaded);
       }
     })();
     return () => {
@@ -102,25 +112,29 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clubId, id]);
 
-  const dirty = state !== null && !finished && snapshot(state) !== initial;
+  const dirty = state !== null && !finished && initial !== null && snapshot(state) !== snapshot(initial);
   useUnsavedGuard(dirty);
 
-  // Back to the day once saved. Waiting for the render that clears `dirty` keeps the leave guard quiet.
+  // Back to the day once saved, with a new outing open so its boats can be crewed. Waiting for the render that clears
+  // `dirty` keeps the leave guard quiet.
   useEffect(() => {
-    if (finished && state) navigate(links.day(state.day));
-  }, [finished, state, navigate]);
+    if (finished && state) navigate(madeId ? links.dayWith(state.day, madeId) : links.day(state.day));
+  }, [finished, state, madeId, navigate]);
 
   if (!state) {
     return (
       <section className={pageClass}>
-        <h1>{isNew ? KIND_WORDS[newKind].newTitle : KIND_WORDS.practice.editTitle}</h1>
+        <h1>{isNew ? wordsFor(newState(startDay, newKind, isNewOuting)).newTitle : KIND_WORDS.practice.editTitle}</h1>
         {loadError ? <p className="form-error" role="alert">{loadError}</p> : <p className="form-notice" aria-busy="true">Loading…</p>}
       </section>
     );
   }
 
   const change = (patch: Partial<EditorState>) => setState({ ...state, ...patch });
-  const words = KIND_WORDS[state.kind];
+  const words = wordsFor(state);
+  const isGym = kindHasPlan(state.kind);
+  const hasErgPieces = state.plan.some((e) => e.item.type === "erg");
+  const changed = !isNew && initial ? outingChanges(state, initial) : null;
   const stopper = problem(state, isNew);
   const range = endRange(state);
   const count = audienceCount(state, squads, rowers);
@@ -141,8 +155,15 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
     setBusy(true);
     setError(null);
     try {
-      await savePracticeWithPlan(supabase(), isNew ? null : id!, restOfSeries, toDraft(state, isNew), state.plan.map((e) => e.item),
-        state.kind === "mixed" ? state.rounds : 1);
+      if (!isNew && restOfSeries && changed) {
+        await saveOutingSeries(supabase(), id!, toDraft(state, false), initial!.title, changed);
+      } else if (state.outing && (isNew || changed)) {
+        const saved = await saveOuting(supabase(), isNew ? null : id!, restOfSeries, toDraft(state, isNew), state.outing);
+        if (isNew) setMadeId(saved);
+      } else {
+        await savePracticeWithPlan(supabase(), isNew ? null : id!, restOfSeries, toDraft(state, isNew), state.plan.map((e) => e.item),
+          state.kind === "mixed" ? state.rounds : 1);
+      }
       setFinished(true);
     } catch (e) {
       if (e instanceof PlanNotSavedError) {
@@ -197,13 +218,22 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       {loadError && <p className="form-error" role="alert">{loadError}</p>}
 
       <fieldset className="pe-fieldset" disabled={planFailure !== null}>
+      {isGym && (
+        <div className="pe-group">
+          <Segments label="Kind of gym session" value={state.kind} options={GYM_KINDS}
+            // Weights has no erg pieces, so a plan with some stays Circuits until they are taken out.
+            disabled={hasErgPieces ? ["weights"] : []} onChange={(kind) => setState(withKind(state, kind))} />
+          {hasErgPieces && <p className="form-notice">Take the erg pieces out of the plan to make it Weights.</p>}
+        </div>
+      )}
       <div className="pe-group">
         <GroupedCard>
           <GroupedRow label="What">
-            <input className="grouped-input" aria-label="What" placeholder="Water, Erg, Circuits…" value={state.title}
+            <input className="grouped-input" aria-label="What" maxLength={80} value={state.title}
+              placeholder={state.outing ? "Outing" : isGym ? words.defaultTitle : "Water, Erg, Circuits…"}
               onChange={(e) => change({ title: e.target.value })} />
           </GroupedRow>
-          {!kindHasPlan(state.kind) && (
+          {!isGym && !state.outing && (
             <div className="pe-chips">
               {titles.map((t) => (
                 <button key={t} type="button" className="pe-chip" aria-pressed={state.title === t} onClick={() => change({ title: t })}>{t}</button>
@@ -214,12 +244,31 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
             <input className="grouped-input" aria-label="Place" placeholder="UEA boathouse" value={state.place}
               onChange={(e) => change({ place: e.target.value })} />
           </GroupedRow>
+          {state.outing && (
+            <GroupedRow label="Meet at">
+              <input className="grouped-input" aria-label="Meet at" placeholder="Boat bay doors, 06:15" maxLength={80} value={state.outing.meetAt}
+                onChange={(e) => change({ outing: { ...state.outing!, meetAt: e.target.value } })} />
+            </GroupedRow>
+          )}
         </GroupedCard>
       </div>
 
+      {state.outing && (
+        <div className="pe-group">
+          <h2 className="pe-heading">The plan</h2>
+          <GroupedCard>
+            <div className="ev-note-row">
+              <textarea className="grouped-field ev-note" aria-label="The plan" placeholder="Pieces, rates, where to turn…" value={state.outing.plan}
+                onChange={(e) => change({ outing: { ...state.outing!, plan: e.target.value } })} />
+            </div>
+          </GroupedCard>
+          {isNew && <p className="form-notice">Save it, then crew the boats from who can come.</p>}
+        </div>
+      )}
+
       </fieldset>
 
-      {kindHasPlan(state.kind) && (
+      {isGym && (
         <PlanEditor kind={state.kind} plan={state.plan} rounds={state.rounds}
           onPlan={(plan) => change({ plan })} onRounds={(rounds) => change({ rounds })} />
       )}
@@ -325,7 +374,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       )}
 
       {asking === "save" && (
-        <SeriesChoice title="Save the change for" message="Each session in the series keeps its own day."
+        <SeriesChoice title="Save the change for" message={seriesNote(changed)}
           choices={[
             { label: "This session only", summary: changeSummary("change", 1), onChoose: () => void save(false) },
             { label: "This and the rest of the series", summary: changeSummary("change", restCount), onChoose: () => void save(true) },
@@ -335,9 +384,12 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       {(asking === "one" || asking === "series") && (
         <SeriesChoice
           title={asking === "series" ? "Cancel the whole series?" : "Cancel this session?"}
-          message={asking === "series"
-            ? "This session and every later one in the series come off the calendar. Everyone they’re for is notified."
-            : "It comes off the calendar. Everyone it’s for is notified."}
+          message={[
+            asking === "series"
+              ? "This session and every later one in the series come off the calendar. Everyone they’re for is notified."
+              : "It comes off the calendar. Everyone it’s for is notified.",
+            waters > 0 ? "The boats planned for it go too. Saved boats stay." : null,
+          ].filter(Boolean).join(" ")}
           choices={[{ label: asking === "series" ? "Cancel series" : "Cancel session", destructive: true, summary: changeSummary("cancel", asking === "series" ? restCount : 1), onChoose: () => void cancel(asking === "series") }]}
           dismissLabel="Keep it" onDismiss={() => setAsking(null)} />
       )}

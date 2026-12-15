@@ -193,8 +193,11 @@ week as seven day columns (a day list under 1200 px) with Month as a tab, **Need
 Assign to…) and the squad's last four weeks under it; the side bar is This week · Rowers · Boats · Sessions & results ·
 Announcements · Club. Club overview and the separate Calendar page are gone (old addresses redirect); Attendance and Compare
 open from Rowers, the Notebook from Sessions & results. The page is `calendar/v2/WeekPage.tsx`; its lines are
-`needs/needsDoing.ts`. No migration. Parts 3 to 7 and Phase 3 not started. Checklist `docs/testing/web-review-phase-2.md`
-(sections 2.3 on and 3 not yet run by the user). Database tests: `docs/migrations/tests/`. Earlier:
+`needs/needsDoing.ts`. No migration. **Part 3, the Add menu, is on `main`:** Session (Outing, Erg session, Gym session) and Event
+(Race, Other event). An outing is `PracticeEditor` with `?kind=outing`, saved by `save_outing`; for the rest of a series
+`saveOutingSeries` writes only the words that changed, so each week keeps its own plan; an erg session has **Ask rowers if they can come** (`save_erg_session`). No
+migration. Parts 4 to 7 and Phase 3 not started. Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, 3 and 4 not yet
+run by the user). Database tests: `docs/migrations/tests/`. Earlier:
 
 **On `main` (2026-12-15): the web review, Phase 1** (decision 129), for the coach web app and `/go`: the app's icons, one set
 of words, coaches out of the counts, registers to take, race answers, 44 px touch sizes, one focus ring, offline answers.
