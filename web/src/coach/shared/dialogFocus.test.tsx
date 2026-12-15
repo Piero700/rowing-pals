@@ -2,7 +2,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { AddBoatDialog } from "../boats/AddBoatDialog";
 import { ErgOrderDialog } from "../notepad/ErgOrderDialog";
 import { PhotoViewer } from "../rowers/PostPhotos";
 import { SharePictureDialog } from "../share/SharePictureDialog";
@@ -42,25 +41,6 @@ function expectTrapAndRestore(opener: HTMLElement, dialog: HTMLElement, first: H
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(document.activeElement).toBe(opener);
 }
-
-describe("AddBoatDialog", () => {
-  it("trapsFocusAndGivesItBack", () => {
-    const { opener, dialog } = open((close) => (
-      <AddBoatDialog whenText="Sat 17 Oct · 07:00–09:00" savedBoats={[]} boats={[]} names={new Map()} available={null} cant={new Set()}
-        busy={false} onAdd={() => {}} onNew={() => {}} onCancel={close} />
-    ));
-    expectTrapAndRestore(opener, dialog, screen.getByRole("button", { name: "Cancel" }), screen.getByRole("button", { name: "New boat" }));
-  });
-
-  it("escapeDoesNothingWhileBusy", () => {
-    open((close) => (
-      <AddBoatDialog whenText="x" savedBoats={[]} boats={[]} names={new Map()} available={null} cant={new Set()}
-        busy onAdd={() => {}} onNew={() => {}} onCancel={close} />
-    ));
-    fireEvent.keyDown(document.body, { key: "Escape" });
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-  });
-});
 
 describe("ErgOrderDialog", () => {
   it("startsOnDoneTrapsFocusAndGivesItBack", () => {

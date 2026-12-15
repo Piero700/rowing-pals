@@ -19,6 +19,7 @@ vi.mock("../workouts/workoutService", async (actual) => ({ ...(await actual<obje
 const boatsOfSessions = vi.hoisted(() => vi.fn());
 vi.mock("../boats/boatService", async (actual) => ({ ...(await actual<object>()), boatsOfSessions }));
 // Each has its own tests.
+vi.mock("../boats/CrewBoatPage", () => ({ CrewBoatPage: (p: { mode: object; back: string; withIds: string[] }) => <div data-testid="crewing">{JSON.stringify([p.mode, p.back, p.withIds])}</div> }));
 vi.mock("../boats/WaterSessionPage", () => ({ WaterSessionPage: (p: { sessionId: string | null; withIds: string[] }) => <div data-testid="boats">{JSON.stringify([p.sessionId, p.withIds])}</div> }));
 vi.mock("../calendar/RegisterTab", () => ({ RegisterTab: () => <div>The register</div> }));
 vi.mock("../workouts/ResultsTab", () => ({ ResultsTab: (p: { workoutId: string; named?: boolean }) => <div data-testid="results">{JSON.stringify([p.workoutId, p.named ?? false])}</div> }));
@@ -113,6 +114,12 @@ describe("the session page", () => {
   it("theBoatsTabCarriesTheOutingAndTheRowersAsked", async () => {
     await open(session({}, { waters: [water(START, { id: "ws-1", practiceId: "p-1" })] }), { path: "/session/p-1?tab=boats&with=ann,bea" });
     expect(screen.getByTestId("boats")).toHaveTextContent('["ws-1",["ann","bea"]]');
+  });
+
+  it("aBoatOpensOnTheBoatsTabInPlaceOfTheList", async () => {
+    await open(session({}, { waters: [water(START, { id: "ws-1", practiceId: "p-1" })] }), { path: "/session/p-1?tab=boats&outing=ws-1&boat=new&with=ann" });
+    expect(screen.getByTestId("crewing")).toHaveTextContent('[{"kind":"session","sessionId":"ws-1","boatId":null},"/session/p-1?tab=boats",["ann"]]');
+    expect(screen.queryByTestId("boats")).not.toBeInTheDocument();
   });
 
   it("aFailedLoadOffersTryAgain", async () => {

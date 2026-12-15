@@ -6,10 +6,10 @@ import { getSupabase } from "../../lib/supabase";
 import { loadEvent, loadMembers, loadPractice } from "../calendar/calendarService";
 import { parseDay } from "../rules/calendarRules";
 import {
-  addSavedBoat, availabilityOf, boatsOfSessions, deleteSessionBoat, deleteWaterSession, saveWaterSession, savedBoats as readSavedBoats,
+  availabilityOf, boatsOfSessions, deleteSessionBoat, deleteWaterSession, saveWaterSession,
   sendWaterSession, sessionById, sessionForEvent, sessionForPractice,
 } from "./boatService";
-import type { SavedBoatRecord, SessionBoat } from "./boatService";
+import type { SessionBoat } from "./boatService";
 import {
   NO_TITLE, detailsOf, formFromEvent, formFromPractice, formFromSession, hasTitle, newForm, toDraft,
 } from "./waterSessionModel";
@@ -55,7 +55,6 @@ export function useWaterSession(args: UseWaterSessionArgs) {
   const [eventId, setEventId] = useState<string | null>(seed.eventId);
   const linkRef = useRef({ practiceId: seed.practiceId, eventId: seed.eventId });
   const [boats, setBoats] = useState<SessionBoat[]>([]);
-  const [saved, setSaved] = useState<SavedBoatRecord[]>([]);
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [available, setAvailable] = useState<Set<string> | null>(null);
   const [cant, setCant] = useState<Set<string>>(new Set());
@@ -111,7 +110,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
     (async () => {
       try {
         const supabase = db();
-        const [members, savedBoats] = await Promise.all([loadMembers(supabase, clubId), readSavedBoats(supabase, clubId)]);
+        const members = await loadMembers(supabase, clubId);
         let nextForm: SessionForm | null = null;
         let existing = false;
         if (args.sessionId) {
@@ -152,7 +151,6 @@ export function useWaterSession(args: UseWaterSessionArgs) {
         setSessionId(args.sessionId);
         if (!existing) setBoats([]);
         setNames(new Map(members.map((m) => [m.id, m.displayName])));
-        setSaved(savedBoats);
         if (nextForm) setForm(nextForm);
         markSaved((existing || quiet) && nextForm ? detailsOf(nextForm) : null);
         setLoaded(true);
@@ -261,20 +259,6 @@ export function useWaterSession(args: UseWaterSessionArgs) {
     if (mounted.current) setBoats(list);
   };
 
-  const addSaved = (boat: SavedBoatRecord) =>
-    run(async () => {
-      const id = await ensureSaved();
-      if (!id) return;
-      try {
-        await addSavedBoat(db(), boat.id, id);
-        await readBoats(id);
-        callbacks.current.onChanged?.();
-        setError(null);
-      } catch (e) {
-        setError(`Couldn’t add the boat. ${message(e)}`.trim());
-      }
-    });
-
   const deleteBoat = (id: string) =>
     run(async () => {
       try {
@@ -339,7 +323,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
   const hasUnsavedChanges = unsaved(form, sessionId, savedDetails);
 
   return {
-    form, setForm, sessionId, practiceId, eventId, boats, saved, names, available, cant, working, loaded, error, setError, loadError,
-    hasUnsavedChanges, isDirty, saveBeforeLeaving, ensureSaved, save, addSaved, deleteBoat, send, remove, reload,
+    form, setForm, sessionId, practiceId, eventId, boats, names, available, cant, working, loaded, error, setError, loadError,
+    hasUnsavedChanges, isDirty, saveBeforeLeaving, ensureSaved, save, deleteBoat, send, remove, reload,
   };
 }

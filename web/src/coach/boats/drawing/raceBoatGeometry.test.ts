@@ -133,27 +133,17 @@ describe("raceBoatLayout", () => {
     expect(raceBoatLayout({ type: "8+", minWidth: 100 }).width).toBeCloseTo(417.4, 3);
   });
 
-  it("crewingDrawsLargerWithoutTags", () => {
+  it("crewingDrawsLargerWithLargerTags", () => {
     const layout = raceBoatLayout({ type: "8+", crewing: true });
     near(layout.geometry.ppm, 34);
-    expect(layout.showsTags).toBe(false);
-    near(layout.height, 195.2601);
+    expect(layout.showsTags).toBe(true);
+    expect(layout.tagRows).toBe(3);
+    near(layout.height, layout.geometry.tagTop + 2 * layout.tagSize.step + layout.tagSize.height + 12);
+    expect(raceBoatLayout({ type: "1x", crewing: true, highlightSeat: 1 }).showsTags).toBe(true);
   });
 
-  it("buttonsAlternateBetweenTwoRowsAndASingleHasOne", () => {
-    const eight = raceBoatLayout({ type: "8+", crewing: true });
-    expect(eight.crewButtonRows).toBe(2);
-    expect(eight.seatsSternToBow).toEqual([0, 8, 7, 6, 5, 4, 3, 2, 1]);
-    near(eight.crewButtonTop(0), eight.height + 8);
-    near(eight.crewButtonTop(8), eight.height + 8 + 66);
-    near(eight.crewButtonTop(7), eight.height + 8);
-    const single = raceBoatLayout({ type: "1x", crewing: true });
-    expect(single.crewButtonRows).toBe(1);
-    expect(single.crewButtonWidth).toBe(84);
-  });
-
-  it("buttonWidthIsTheClosestSharedRowGapLessTheGap", () => {
-    // Seats two apart in the stern-to-bow order share a row: 2 x 1.35 m x 34 = 91.8 pt apart, less the 8 pt gap.
-    near(raceBoatLayout({ type: "8+", crewing: true }).crewButtonWidth, 83.8);
+  it("theWidestTagIsTheGapBetweenSeatsThatShareARow", () => {
+    // Three rows: seats three apart share one, 3 x 1.35 m x 34, less the 6 pt gap.
+    near(raceBoatLayout({ type: "8+", crewing: true }).tagWidthMax, 131.7);
   });
 });

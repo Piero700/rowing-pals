@@ -1,5 +1,5 @@
 // Port of DesignSystem/BoatTile.swift: one boat as the Boats page and a water session show it: its name and type, its
-// rigging ("Sculls" for a sculling boat), Sent / Not sent or how often a saved boat has been used, and the boat on its
+// rigging ("Sculls" for a sculling boat), whether it is published or how often a saved crew has been used, and the boat on its
 // side with first names under the seats, scrolling when longer than the card (decision 88), in the coach's colour for it.
 // The tile opens the boat; its red Delete button (the app's swipe) sits beside it and asks first.
 import { Link } from "react-router-dom";
@@ -8,8 +8,10 @@ import { label } from "../rules/boatType";
 import type { BoatSeat, BoatSetup } from "../rules/boatType";
 import { RaceBoat } from "./drawing/RaceBoat";
 import { SidewaysBoatStrip } from "./drawing/SidewaysBoatStrip";
+import { PUBLISH_LABELS } from "./waterSessionModel";
+import type { PublishState } from "./waterSessionModel";
 
-export type TileFooter = { kind: "sent"; sent: boolean } | { kind: "uses"; count: number };
+export type TileFooter = { kind: "sent"; state: PublishState } | { kind: "uses"; count: number };
 
 export interface BoatTileProps {
   name: string;
@@ -42,7 +44,7 @@ export function BoatTile({ name: given, setup, seats, names, footer, colour, to,
           <span className="bt-type num">{label(setup.type)}</span>
           <span className="bt-spacer" />
           {footer.kind === "sent" ? (
-            <span className={footer.sent ? "bt-sent bt-sent-yes" : "bt-sent"}>{footer.sent ? "Published" : "Not published"}</span>
+            <span className={`bt-sent${footer.state === "published" ? " bt-sent-yes" : footer.state === "changed" ? " bt-sent-changed" : ""}`}>{PUBLISH_LABELS[footer.state]}</span>
           ) : (
             <span className="bt-uses num">{usesText(footer.count)}</span>
           )}

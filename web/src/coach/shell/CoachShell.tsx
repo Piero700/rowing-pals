@@ -39,6 +39,14 @@ function InCalendarSlot({ clubId, children }: { clubId: string; children: (key: 
   return <WeekPage clubId={clubId} editor={editor} />;
 }
 
+/** A race or event beside the week; with one of its boats open, the whole page, to crew it. */
+function EventRoute({ clubId }: { clubId: string }) {
+  const id = useParams().id ?? "";
+  const crewing = useSearchParams()[0].has("boat");
+  if (crewing) return <EventPage key={id} clubId={clubId} />;
+  return <InCalendarSlot clubId={clubId}>{(k) => <EventPage key={k} clubId={clubId} />}</InCalendarSlot>;
+}
+
 /** `/notepad?workout=<id>` is that workout's notepad, keyed by it; `/notepad` alone opens the Notebook of past pages. */
 function NotepadRoute({ clubId }: { clubId: string }) {
   const workoutId = useSearchParams()[0].get("workout");
@@ -86,7 +94,7 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
               <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/event/new" element={<InCalendarSlot clubId={clubId}>{(k) => <EventEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/event/:id/edit" element={<InCalendarSlot clubId={clubId}>{(k) => <EventEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
-              <Route path="/calendar/event/:id" element={<InCalendarSlot clubId={clubId}>{(k) => <EventPage key={k} clubId={clubId} />}</InCalendarSlot>} />
+              <Route path="/calendar/event/:id" element={<EventRoute clubId={clubId} />} />
               <Route path="/calendar/available" element={<WhosAvailablePage clubId={clubId} />} />
               <Route path="/calendar/share" element={<ShareWeekPage clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/attendance" element={<AttendancePage clubId={clubId} />} />

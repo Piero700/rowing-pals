@@ -3,6 +3,9 @@
 import { dayText } from "../rules/calendarRules";
 import type { PracticeKind } from "../rules/calendarTypes";
 
+const boatQuery = (outingId: string, boatId: string | null, withIds: string[]): string =>
+  `outing=${outingId}&boat=${boatId ?? "new"}${withIds.length > 0 ? `&with=${withIds.join(",")}` : ""}`;
+
 export const links = {
   day: (day: Date) => `/calendar/${dayText(day)}`,
   newPractice: (day: Date, kind: PracticeKind = "practice") => `/calendar/practice/new?day=${dayText(day)}&kind=${kind}`,
@@ -50,7 +53,14 @@ export const links = {
   boats: "/boats",
   /** An outing by its boats' own id: opens the session or race it belongs to. */
   waterSession: (id: string) => `/boats/session/${id}`,
-  /** Crewing a boat of a session; no boat (`null`) is a new one. `with` puts those rowers at the top of the picker (Compare). */
+  /** The club's saved crews. */
+  savedCrews: "/boats?tab=saved",
+  /** Crewing a boat on its session's or race's own page (decision 130); no boat (`null`) is a new one. */
+  boatInSession: (practiceId: string, outingId: string, boatId: string | null, withIds: string[] = []) =>
+    `/session/${practiceId}?tab=boats&${boatQuery(outingId, boatId, withIds)}`,
+  boatInRace: (eventId: string, outingId: string, boatId: string | null, withIds: string[] = []) =>
+    `/calendar/event/${eventId}?${boatQuery(outingId, boatId, withIds)}#boats`,
+  /** A boat by its outing's own id, which opens on the page the outing belongs to; no boat (`null`) is a new one. `with` puts those rowers at the top of the picker (Compare). */
   sessionBoat: (sessionId: string, boatId: string | null, withIds: string[] = []) =>
     `/boats/session/${sessionId}/boat/${boatId ?? "new"}${withIds.length > 0 ? `?with=${withIds.join(",")}` : ""}`,
   /** A saved boat; no id is a new one. */

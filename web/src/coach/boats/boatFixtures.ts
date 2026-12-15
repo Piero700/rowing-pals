@@ -5,7 +5,7 @@ export const member = (id: string, displayName: string) => ({ id, displayName, s
 
 export function boat(id: string, sessionId: string, userIds: string[], o: Partial<SessionBoat> = {}): SessionBoat {
   return {
-    id, sessionId, position: 0, name: `Boat ${id}`, boatType: "4-", rigging: "stroke", sides: null, savedBoatId: null, sentAt: null,
+    id, sessionId, position: 0, name: `Boat ${id}`, boatType: "4-", rigging: "stroke", sides: null, savedBoatId: null, sentAt: null, lastSentAt: null,
     colour: null, seats: userIds.map((userId, i) => ({ seat: i + 1, userId })), ...o,
   };
 }

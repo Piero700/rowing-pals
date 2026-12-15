@@ -1,6 +1,7 @@
-// Port of CoachBoatsView and CoachBoatsViewModel (decisions 67, 70): the coach's Boats. Sessions: today's and upcoming
-// water sessions, each with its boats on their side and whether they've been sent, and who can come but isn't in a boat yet. Saved boats: the crews the club puts out again and again. On a laptop the list is on the left and
-// the open session or boat on the right (the Duo's layout, decision 118); on a narrow window the open one takes over.
+// Port of CoachBoatsView and CoachBoatsViewModel (decisions 67, 70, 130): the coach's Boats. Outings: today's and upcoming
+// ones, each with its boats on their side and whether they've been published, and who can come but isn't in a boat yet; a
+// boat opens in its outing. Saved crews: the ones the club puts out again and again, with the open one beside the list on
+// a laptop; on a narrow window the open one takes over.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -22,12 +23,13 @@ import {
 import type { SavedBoatRecord, SessionBoat } from "./boatService";
 import { sessionsSummary, splitSessions, unseatedFor, whenOf } from "./boatsModel";
 import { boatTitle } from "../rules/boatRules";
+import { publishState } from "./waterSessionModel";
 import { CrewBoatPage } from "./CrewBoatPage";
 import { OutingAddress } from "./OutingAddress";
 import { WaterSessionPage } from "./WaterSessionPage";
 
 type Tab = "sessions" | "saved";
-const TABS: { id: Tab; label: string }[] = [{ id: "sessions", label: "Sessions" }, { id: "saved", label: "Saved boats" }];
+const TABS: { id: Tab; label: string }[] = [{ id: "sessions", label: "Outings" }, { id: "saved", label: "Saved crews" }];
 
 interface Loaded {
   sessions: WaterSession[];
@@ -57,17 +59,6 @@ function openFor(pathname: string): Open | null {
   return null;
 }
 
-/** The boat shown beside the list before one is chosen: today's first boat, else the first saved boat. */
-function defaultOpen(today: WaterSession[], data: Loaded | null): Open | null {
-  if (!data) return null;
-  for (const session of today) {
-    const first = data.boats.get(session.id)?.[0];
-    if (first) return { kind: "boat", sessionId: session.id, boatId: first.id };
-  }
-  const saved = data.saved[0];
-  return saved ? { kind: "saved", id: saved.id } : null;
-}
-
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
 export function BoatsPage({ clubId, client, now }: { clubId: string; client?: SupabaseClient; now?: Date }) {
@@ -77,7 +68,8 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   const found = openFor(location.pathname);
   const wide = useWide();
 
-  const [tab, setTab] = useState<Tab>(found?.kind === "saved" ? "saved" : "sessions");
+  // The address holds the tab, so changing it asks first when a crew has unsaved changes.
+  const tab: Tab = found?.kind === "saved" || (found?.kind === "none" && query.get("tab") === "saved") ? "saved" : "sessions";
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
@@ -115,12 +107,6 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     // The list reads again when the open page changes (a boat crewed, a session saved), and when it says so.
   }, [clubId, client, now, location.pathname, reloads]);
 
-  // The tab follows the address on back and forward.
-  const foundKind = found?.kind;
-  useEffect(() => {
-    if (foundKind === "saved") setTab("saved");
-    else if (foundKind === "session" || foundKind === "new" || foundKind === "boat") setTab("sessions");
-  }, [foundKind]);
   // A session made from the new form keeps the same page when the address moves to it.
   const made = useRef<{ key: string; id: string } | null>(null);
   // Counted into the new form's key once a session has been made from it, so the next New water session mounts a fresh form.
@@ -136,8 +122,9 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
 
   const clock = now ?? new Date();
   const { today, upcoming } = splitSessions(data?.sessions ?? [], clock);
-  // Wide, with nothing open: today's first boat beside the list, else the first saved boat (as the Duo does).
-  const open: Open = found.kind === "none" && wide ? (defaultOpen(today, data) ?? found) : found;
+  // Wide, on Saved crews with none open: the first beside the list.
+  const first = data?.saved[0];
+  const open: Open = found.kind === "none" && wide && tab === "saved" && first ? { kind: "saved", id: first.id } : found;
   const openBoatId = open.kind === "boat" ? open.boatId : null;
   const openSavedId = open.kind === "saved" ? open.id : null;
 
@@ -155,7 +142,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   async function removeSavedBoat(id: string) {
     try {
       await deleteSavedBoat(client ?? getSupabase(), id);
-      if (openSavedId === id) navigate(links.boats);
+      if (openSavedId === id) navigate(links.savedCrews);
       onChanged();
       setError(null);
     } catch (e) {
@@ -178,13 +165,13 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
           {session.plan && <span className="bt-card-plan">{session.plan}</span>}
         </Link>
         {boats.length === 0 ? (
-          <p className="bt-card-empty">No boats yet. Open the session to add them.</p>
+          <p className="bt-card-empty">No boats yet. Open the outing to add them.</p>
         ) : (
           <div className="bt-boats">
             {boats.map((boat) => (
               <BoatTile key={boat.id} name={boat.name} setup={{ type: boat.boatType, rigging: boat.rigging, sides: boat.sides }} seats={boat.seats}
-                names={data!.names} footer={{ kind: "sent", sent: boat.sentAt !== null }} colour={boat.colour}
-                to={links.sessionBoat(session.id, boat.id)} selected={openBoatId === boat.id}
+                names={data!.names} footer={{ kind: "sent", state: publishState(boat) }} colour={boat.colour}
+                to={session.practiceId ? links.boatInSession(session.practiceId, session.id, boat.id) : session.eventId ? links.boatInRace(session.eventId, session.id, boat.id) : links.sessionBoat(session.id, boat.id)} selected={openBoatId === boat.id}
                 onDelete={() => setAsking({
                   title: `Delete ${boatTitle(boat.name, boat.boatType)}?`,
                   message: "It comes out of the session, and off the Feed of everyone in it.",
@@ -227,9 +214,9 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
 
   const savedList: ReactNode = (
     <>
-      <p className="form-notice">Crews you put out again and again. Add one to a session in one click, then swap anyone who can’t make it.</p>
+      <p className="form-notice">Crews you put out again and again. Use one in an outing in one click, then swap anyone who can’t make it.</p>
       {data && data.saved.length === 0 ? (
-        <p className="form-notice">No saved boats yet. Save one here, or turn on Keep in Saved boats when you crew a boat.</p>
+        <p className="form-notice">No saved crews yet. Save one here, or press Save as crew when you crew a boat.</p>
       ) : (
         <div className="bt-card">
           <div className="bt-boats">
@@ -239,21 +226,21 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
                 to={links.savedBoat(boat.id)} selected={openSavedId === boat.id}
                 onDelete={() => setAsking({
                   title: `Delete ${boatTitle(boat.name, boat.boatType)}?`,
-                  message: "It comes out of Saved boats; sessions keep their boats.",
+                  message: "It comes out of Saved crews. Outings it was used in keep their boats.",
                   remove: () => removeSavedBoat(boat.id),
                 })} />
             ))}
           </div>
         </div>
       )}
-      <Link className="bt-button bt-button-link" to={links.savedBoat(null)}>New saved boat</Link>
+      <Link className="bt-button bt-button-link" to={links.savedBoat(null)}>New saved crew</Link>
     </>
   );
 
   const tabs = (
     <div className="pe-segments" role="radiogroup" aria-label="Boats">
       {TABS.map((t) => (
-        <button key={t.id} type="button" role="radio" aria-checked={tab === t.id} className="pe-segment" onClick={() => setTab(t.id)}>
+        <button key={t.id} type="button" role="radio" aria-checked={tab === t.id} className="pe-segment" onClick={() => t.id !== tab && navigate(t.id === "saved" ? links.savedCrews : links.boats)}>
           {t.label}
         </button>
       ))}
@@ -284,7 +271,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     navigate(`${links.waterSession(id)}${withIds.length > 0 ? `?with=${withIds.join(",")}` : ""}`, { replace: true });
   };
 
-  // The open session, boat or saved boat, for the header's breadcrumb.
+  // The open outing, boat or saved crew, for the header's breadcrumb.
   let openTitle: string | null = null;
   if (open.kind === "session") openTitle = data?.sessions.find((s) => s.id === open.id)?.title ?? null;
   else if (open.kind === "boat") openTitle = data?.boats.get(open.sessionId)?.find((b) => b.id === open.boatId)?.name ?? null;
@@ -301,10 +288,11 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
         onChanged={onChanged} onCreated={created} onExisting={(id) => navigate(links.waterSession(id), { replace: true })} />
     );
   } else if (open.kind === "boat") {
-    detail = (
+    const page = (
       <CrewBoatPage key={`${open.sessionId}:${open.boatId}:${crewEpoch}`} onFinished={crewFinished} clubId={clubId} client={client} now={now} withIds={withIds}
         mode={{ kind: "session", sessionId: open.sessionId, boatId: open.boatId === "new" ? null : open.boatId }} />
     );
+    detail = <OutingAddress key={`${open.sessionId}:${open.boatId}`} id={open.sessionId} boatId={open.boatId} client={client}>{page}</OutingAddress>;
   } else if (open.kind === "saved") {
     detail = (
       <CrewBoatPage key={`saved:${open.id}:${crewEpoch}`} onFinished={crewFinished} clubId={clubId} client={client} now={now} withIds={withIds}
@@ -326,7 +314,9 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
           choices={[{ label: "Delete", destructive: true, onChoose: () => { const a = asking; setAsking(null); void a.remove(); } }]}
           dismissLabel="Cancel" onDismiss={() => setAsking(null)} />
       )}
-      <SplitView list={list} detail={detail} onBack={() => navigate(links.boats)} />
+      {detail === null && tab === "sessions"
+        ? <div className="bt-solo">{list}</div>
+        : <SplitView list={list} detail={detail} onBack={() => navigate(tab === "saved" ? links.savedCrews : links.boats)} />}
     </section>
   );
 }

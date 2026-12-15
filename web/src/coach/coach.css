@@ -2032,8 +2032,7 @@
   --boat-leader: rgba(255, 255, 255, 0.24);
   --boat-ink-on-brand: #09090b;
   --boat-panel-radius: 14px;
-  --boat-seat-radius: 10px;
-  --boat-seat-selected-line: 2.2px;
+  --boat-seat-hover: rgba(255, 255, 255, 0.14);
   --boat-strip-bar: 3px;
 }
 
@@ -2133,41 +2132,25 @@
 
 .rb-tag-name-mine { fill: var(--boat-ink-on-brand); }
 
-/* The seat buttons under the water when crewing (decision 114): at least 44 px, hung from the top of their row. */
+.rb-tag-time { fill: var(--boat-tag-ink); font-family: var(--font-sans); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.rb-tag-press { cursor: pointer; }
+
+/* Crewing (decision 130): a round button on each seat of the hull, over the rower or the empty seat's ring; 44 px. */
 
 .rb-seat {
   position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 4px;
-  overflow: hidden;
-  font: inherit;
-  font-size: var(--font-footnote);
-  color: var(--ink-primary);
-  text-align: center;
-  background: var(--base);
-  border: var(--hairline) solid var(--surface-line);
-  border-radius: var(--boat-seat-radius);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
   cursor: pointer;
 }
 
-.rb-seat-empty { color: var(--accent-brand); background: transparent; border: 1.5px dashed var(--accent-brand); }
+.rb-seat:hover { background: var(--boat-seat-hover); }
 
-.rb-seat-selected { border: var(--boat-seat-selected-line) solid var(--accent-brand); }
+.rb-seat:focus-visible { outline: 2px solid var(--boat-tag-ink); outline-offset: -2px; }
 
-.rb-seat-name { font-size: var(--font-subhead); font-weight: 600; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.rb-seat-note { max-width: 100%; font-size: var(--font-footnote); font-weight: 600; line-height: 1.2; }
-
-.rb-seat-filled .rb-seat-note { padding: 0 6px; background: var(--surface-raised); border-radius: 6px; }
-
-.rb-seat-time { color: var(--accent-records); font-size: var(--font-footnote); }
-
-.rb-seat-hit { position: absolute; padding: 0; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
-
-.rb-seat:focus-visible,
 .rb-strip-scroll:focus-visible { outline: 2px solid var(--accent-brand); outline-offset: 2px; }
 
 /* The strip: the water is a panel with rounded corners; the boat scrolls inside it. */
@@ -2175,8 +2158,6 @@
 .rb-strip { display: flex; flex-direction: column; gap: 4px; width: 100%; }
 
 .rb-strip-scroll { display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border-radius: var(--boat-panel-radius); }
-
-.rb-strip-scroll:has(.rb-seat) { border-radius: var(--boat-panel-radius) var(--boat-panel-radius) 0 0; }
 
 .rb-strip-scroll::-webkit-scrollbar { display: none; }
 
@@ -2191,8 +2172,6 @@
   --bt-strip-gap: 8px;
   --bt-selected-edge: 2px;
   --bt-chip-radius: 999px;
-  --bt-add-width: 520px;
-  --bt-add-type: 44px;
   --bt-accent-success-tint: rgba(120, 215, 172, 0.16);
 }
 
@@ -2388,6 +2367,10 @@
   color: var(--accent-success);
 }
 
+.bt-sent-changed {
+  color: var(--ink-primary);
+}
+
 .bt-uses {
   color: var(--ink-secondary);
   font-size: var(--font-footnote);
@@ -2463,88 +2446,6 @@
 
 .bt-send {
   margin-top: var(--space-2);
-}
-
-.bt-add {
-  max-width: var(--bt-add-width);
-  max-height: 90vh;
-  overflow-y: auto;
-}
-
-.bt-add-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.bt-add-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.bt-add-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: var(--row-height);
-  padding: var(--space-2);
-  border: var(--hairline) solid var(--surface-line);
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-  color: var(--ink-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.bt-add-row:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.bt-add-type {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--bt-add-type);
-  height: var(--bt-add-type);
-  border-radius: var(--radius-card);
-  background: var(--accent-brand-tint);
-  color: var(--accent-brand);
-  font-weight: var(--weight-medium);
-}
-
-.bt-add-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.bt-add-name {
-  font-weight: var(--weight-medium);
-}
-
-.bt-add-crew,
-.bt-add-check {
-  color: var(--ink-secondary);
-  font-size: var(--font-footnote);
-}
-
-.bt-add-problem {
-  color: var(--ink-primary);
-  font-weight: var(--weight-medium);
-}
-
-.bt-add-plus {
-  color: var(--accent-brand);
-  font-size: var(--font-title);
 }
 
 /* Coach web app: crew a boat (Task 2.7) */
@@ -2847,12 +2748,12 @@
 }
 
 .rb-seat[data-drag="from"] {
-  opacity: 0.5;
+  background: var(--boat-seat-hover);
 }
 
 .rb-seat[data-drag="over"] {
-  border-color: var(--accent-brand);
-  background: var(--accent-brand-tint);
+  background: var(--boat-seat-hover);
+  box-shadow: 0 0 0 2px var(--boat-tag-ink);
 }
 
 .cb-ghost {

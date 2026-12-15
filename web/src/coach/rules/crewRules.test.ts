@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 import { CREW_POINTS_PER_METRE_MAX, RACE } from "../tokens";
 import { raceBoatGeometry } from "../boats/drawing/raceBoatGeometry";
-import { raceBoatLayout } from "../boats/drawing/raceBoatLayout";
 import { fittedPointsPerMetre, predictedTime, seatTimes } from "./crewRules";
 
 describe("CrewRules", () => {
@@ -21,12 +20,6 @@ describe("CrewRules", () => {
 
   it("narrowWidthNeverShrinksBelowThePhoneScale", () => {
     expect(fittedPointsPerMetre(300, "8+")).toBe(RACE.crewPointsPerMetre);
-  });
-
-  it("timesGrowTheSeatButtonRows", () => {
-    const plain = raceBoatLayout({ type: "4-", crewing: true });
-    const timed = raceBoatLayout({ type: "4-", crewing: true, hasTimes: true });
-    expect(timed.crewButtonsHeight).toBe(plain.crewButtonsHeight + plain.crewButtonRows * RACE.crewTimeRow);
   });
 
   it("seatTimesFollowTheSeats", () => {

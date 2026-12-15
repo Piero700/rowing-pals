@@ -1,6 +1,7 @@
 // Needs doing (decision 130; first built as Needs you, spec §2.2): the lines the coach has to deal with, as plain functions
 // of what was loaded: the shown week's and the next one's (not answered, boats, registers), the rowers coming less, and the
 // progress lines (no faster in 4 weeks, no erg posts), all in the same `NeedLine` list. `needsDoing.ts` groups them.
+import { PUBLISH_LABELS, publishState } from "../boats/waterSessionModel";
 import { addDays, dayLabel, dayText, parseDay, percentText, share, shortDay, time, totalsOf, weekStart } from "../rules/calendarRules";
 import type { Totals } from "../rules/calendarRules";
 import type { AttendanceMark, ClubMember, Practice, WeekStart } from "../rules/calendarTypes";
@@ -252,15 +253,16 @@ export function boatLines(data: NeedsWeekData, today: Date): NeedLine[] {
       const total = seats(boat.boatType).length;
       const filled = boat.seats.filter((s) => seats(boat.boatType).includes(s.seat)).length;
       const empty = Math.max(0, total - filled);
-      const notSent = boat.sentAt === null;
+      const state = publishState(boat);
+      const notSent = state !== "published";
       if (empty === 0 && !notSent) continue;
-      const reasons = [empty > 0 ? `${empty} empty seat${empty === 1 ? "" : "s"}` : null, notSent ? "not published to the crew yet" : null].filter(Boolean).join(", ");
+      const reasons = [empty > 0 ? `${empty} empty seat${empty === 1 ? "" : "s"}` : null, state === "not" ? "not published to the crew yet" : state === "changed" ? "changed since published" : null].filter(Boolean).join(", ");
       lines.push([session.startsAt, {
         ...about, kind: "boatUnfinished", boatId: boat.id, emptySeats: empty, name: boat.name || "Boat", key: `boatUnfinished:${boat.id}`, stamp: reasons,
         text: `${session.title}: ${reasons.charAt(0).toUpperCase()}${reasons.slice(1)}`,
         facts: [
           { label: "Seats filled", value: `${filled} of ${total}`, tone: empty > 0 ? "warn" : undefined },
-          { label: "Published", value: notSent ? "Not published" : "Published" },
+          { label: "Published", value: PUBLISH_LABELS[state] },
         ],
       }]);
     }

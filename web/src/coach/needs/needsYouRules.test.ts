@@ -169,7 +169,7 @@ describe("under half", () => {
 describe("boat lines", () => {
   const session = (id: string, startsAt: Date, title = "Water") => ({ id, clubId: "c", practiceId: null, eventId: null, title, startsAt, endsAt: new Date(startsAt.getTime() + 36e5), meetAt: null, plan: null, createdBy: null });
   const boat = (id: string, sessionId: string, filled: number, sentAt: Date | null = at(2026, 12, 12, 9)) => ({
-    id, sessionId, position: 0, name: `Boat ${id}`, boatType: "4-" as const, rigging: "stroke" as const, sides: null, savedBoatId: null, sentAt,
+    id, sessionId, position: 0, name: `Boat ${id}`, boatType: "4-" as const, rigging: "stroke" as const, sides: null, savedBoatId: null, sentAt, lastSentAt: sentAt,
     colour: null, seats: Array.from({ length: filled }, (_, i) => ({ seat: i + 1, userId: `u${i}` })),
   });
   const lines = (sessions: ReturnType<typeof session>[], boats: ReturnType<typeof boat>[]) => boatLines(weekData({ water: { sessions, boats } }), TODAY);
@@ -179,6 +179,7 @@ describe("boat lines", () => {
     // An empty seat, and a full boat not sent, are both unfinished; a full, sent boat is finished.
     expect(lines([s], [boat("a", "s1", 3)]).map((l) => [l.kind, l.boatId, l.emptySeats])).toEqual([["boatUnfinished", "a", 1]]);
     expect(lines([s], [boat("a", "s1", 4, null)]).map((l) => [l.kind, l.text])).toEqual([["boatUnfinished", "Water: Not published to the crew yet"]]);
+    expect(lines([s], [{ ...boat("a", "s1", 4, null), lastSentAt: at(2026, 12, 12, 9) }]).map((l) => l.text)).toEqual(["Water: Changed since published"]);
     expect(lines([s], [boat("a", "s1", 4)])).toEqual([]);
     // No boats: not crewed.
     expect(lines([s], []).map((l) => [l.kind, l.sessionId, l.text, l.fix])).toEqual([["notCrewed", "s1", "Not crewed yet", "crewBoat"]]);

@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
+import { CrewBoatPage } from "../boats/CrewBoatPage";
 import { WaterSessionPage } from "../boats/WaterSessionPage";
 import { CalIcon } from "../calendar/CalIcons";
 import { links } from "../calendar/calendarLinks";
@@ -157,6 +158,9 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
   const tab = tabs.find((t) => t === asked) ?? (tabs.includes(opening) ? opening : tabs[0]);
   const title = practice.title ?? LOOK[look].name;
   const withIds = (query.get("with") ?? "").split(",").filter(Boolean);
+  // A boat opens on its outing's tab (decision 130). A new one's outing may have been made a moment ago.
+  const boatId = query.get("boat");
+  const outingId = query.get("outing") ?? waters[0]?.id ?? null;
   const rowerCount = data.audience.size;
 
   async function ask() {
@@ -208,12 +212,18 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
             refresh();
           }} />
       )}
-      {tab === "boats" && (waters.length > 0 ? waters : [null]).map((w, i) => (
+      {tab === "boats" && boatId && outingId && (
+        <CrewBoatPage key={`${outingId}:${boatId}`} inside clubId={clubId} client={client} now={fixedNow} withIds={withIds}
+          mode={{ kind: "session", sessionId: outingId, boatId: boatId === "new" ? null : boatId }}
+          back={links.session(practice.id, "boats")} boatLink={(id) => links.boatInSession(practice.id, outingId, id)} onFinished={changed} />
+      )}
+      {tab === "boats" && !(boatId && outingId) && (waters.length > 0 ? waters : [null]).map((w, i) => (
         // The first keeps its place when adding a boat makes the outing.
         <div key={i === 0 ? "first" : w!.id} className="ss-boats-of">
           {waters.length > 1 && <h2 className="pe-heading">{w!.title}</h2>}
           <WaterSessionPage place="session" clubId={clubId} client={client} sessionId={w?.id ?? null} withIds={withIds}
-            seed={{ day: null, practiceId: practice.id, eventId: null }} onChanged={changed} onExisting={changed} />
+            seed={{ day: null, practiceId: practice.id, eventId: null }} onChanged={changed} onExisting={changed}
+            boatLink={(outing, boat, ids) => links.boatInSession(practice.id, outing, boat, ids)} />
         </div>
       ))}
       {tab === "register" && (registerOpen(practice, now)
@@ -230,7 +240,7 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
         <SeriesChoice title="Cancel this session?"
           message={[
             "It comes off the calendar.",
-            waters.length > 0 ? "The boats planned for it go too. Saved boats stay." : null,
+            waters.length > 0 ? "The boats planned for it go too. Saved crews stay." : null,
             ergs.length > 0 ? "The erg session in it stays set." : null,
           ].filter(Boolean).join(" ")}
           choices={[

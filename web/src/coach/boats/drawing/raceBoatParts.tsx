@@ -4,7 +4,8 @@
 // tokens.css); only the boat's own colour (the coach's data, decision 87) is set inline.
 
 import type { CSSProperties, ReactElement } from "react";
-import { RACE } from "../../tokens";
+import { RACE, TAG_SIZES } from "../../tokens";
+import type { TagSize } from "../../tokens";
 import type { RaceBoatGeometry } from "./raceBoatGeometry";
 
 export interface Point {
@@ -209,34 +210,60 @@ export function cox(x: number, y: number, kit: string | null, isMine: boolean, k
  * The width of a name in capitals at the tag's size. The iPhone measures the text; a browser can't before it draws, so
  * this is an estimate for heavy capitals (about 0.7 of the font size a character, plus the tracking).
  */
-export function tagNameWidth(name: string): number {
-  return [...name.toUpperCase()].length * (RACE.tagNameFont * 0.7 + RACE.tagTracking);
+export function tagNameWidth(name: string, font: number = RACE.tagNameFont): number {
+  return [...name.toUpperCase()].length * (font * 0.7 + RACE.tagTracking);
 }
 
-/** An athlete tag centred under `x` at `top`, kept inside `0...bounds`: the seat's mark in a light block, then the name in capitals. */
+/** The name, cut with … when the tag would be wider than `room`. */
+export function fittedName(name: string, font: number, room: number): string {
+  if (tagNameWidth(name, font) <= room) return name;
+  const letters = [...name];
+  while (letters.length > 1 && tagNameWidth(`${letters.join("")}…`, font) > room) letters.pop();
+  return `${letters.join("")}…`;
+}
+
+/** An athlete tag centred under `x` at `top`, kept inside `0...bounds`: the seat's mark in a light block, then the name in
+ * capitals, and when crewing their 2k. */
 export function Tag(
-  { x, top, mark, name, isMine, bounds }: { x: number; top: number; mark: string; name: string; isMine: boolean; bounds: number },
+  { x, top, mark, name, time, isMine, bounds, size = TAG_SIZES.normal, widest = Infinity }:
+  { x: number; top: number; mark: string; name: string; time?: string; isMine: boolean; bounds: number; size?: TagSize; widest?: number },
 ): ReactElement {
-  const nameWidth = tagNameWidth(name) + RACE.tagPadding * 2;
-  const width = RACE.tagBlock + nameWidth;
+  const timeWidth = time ? tagNameWidth(time, size.name) + RACE.tagPadding : 0;
+  const shown = fittedName(name, size.name, widest - size.block - timeWidth - RACE.tagPadding * 2);
+  const nameWidth = tagNameWidth(shown, size.name) + RACE.tagPadding * 2;
+  const width = size.block + nameWidth + timeWidth;
   const left = Math.min(Math.max(x - width / 2, RACE.buoyInset), bounds - width - RACE.buoyInset);
-  const middle = top + RACE.tagHeight / 2;
+  const middle = top + size.height / 2;
   return (
     <g className="rb-tag-group">
-      <rect className={isMine ? "rb-tag-mine" : "rb-tag"} x={left} y={top} width={width} height={RACE.tagHeight} rx={RACE.tagCorner} />
-      <rect className="rb-tag-block" x={left} y={top} width={RACE.tagBlock} height={RACE.tagHeight} rx={RACE.tagCorner} />
-      <text
-        className="rb-tag-mark" x={left + RACE.tagBlock / 2} y={middle} fontSize={RACE.tagMarkFont}
-        textAnchor="middle" dominantBaseline="central"
-      >
+      <rect className={isMine ? "rb-tag-mine" : "rb-tag"} x={left} y={top} width={width} height={size.height} rx={RACE.tagCorner} />
+      <rect className="rb-tag-block" x={left} y={top} width={size.block} height={size.height} rx={RACE.tagCorner} />
+      <text className="rb-tag-mark" x={left + size.block / 2} y={middle} fontSize={size.mark} textAnchor="middle" dominantBaseline="central">
         {mark}
       </text>
       <text
-        className={isMine ? "rb-tag-name rb-tag-name-mine" : "rb-tag-name"} x={left + RACE.tagBlock + nameWidth / 2} y={middle}
-        fontSize={RACE.tagNameFont} letterSpacing={RACE.tagTracking} textAnchor="middle" dominantBaseline="central"
+        className={isMine ? "rb-tag-name rb-tag-name-mine" : "rb-tag-name"} x={left + size.block + nameWidth / 2} y={middle}
+        fontSize={size.name} letterSpacing={RACE.tagTracking} textAnchor="middle" dominantBaseline="central"
       >
-        {name.toUpperCase()}
+        {shown.toUpperCase()}
       </text>
+      {time ? (
+        <text className="rb-tag-time" x={left + width - RACE.tagPadding} y={middle} fontSize={size.name} textAnchor="end" dominantBaseline="central">
+          {time}
+        </text>
+      ) : null}
+    </g>
+  );
+}
+
+/** On a rower who hasn't said they can come (?), or says they can't (✕), above their shoulder. */
+export function SeatMarkBadge({ cx, cy, scale, text }: { cx: number; cy: number; scale: number; text: string }): ReactElement {
+  const x = cx + RACE.seatMarkOut * scale;
+  const y = cy - RACE.seatMarkOut * scale;
+  return (
+    <g className="rb-seat-mark">
+      <circle className="rb-tag-block" cx={x} cy={y} r={RACE.seatMarkRadius} />
+      <text className="rb-tag-mark" x={x} y={y} fontSize={RACE.seatMarkFont} textAnchor="middle" dominantBaseline="central">{text}</text>
     </g>
   );
 }

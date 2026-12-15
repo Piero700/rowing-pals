@@ -58,14 +58,14 @@ describe("Boats", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Boats" })).toBeInTheDocument();
     expect(screen.getByText("Upcoming")).toBeInTheDocument();
     expect(screen.queryByText("Novice four")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Saved crews" }));
     expect(screen.getByText("Novice four")).toBeInTheDocument();
     expect(screen.getByText("Used 3 times")).toBeInTheDocument();
     expect(screen.getByText("Used once")).toBeInTheDocument();
     expect(screen.getByText(/^Crews you put out again and again/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "New saved boat" })).toHaveAttribute("href", "/boats/saved/new");
+    expect(screen.getByRole("link", { name: "New saved crew" })).toHaveAttribute("href", "/boats/saved/new");
     expect(screen.queryByText("Morning row")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "Sessions" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Outings" }));
     expect(screen.getByText("Morning row")).toBeInTheDocument();
   });
 
@@ -77,7 +77,7 @@ describe("Boats", () => {
     expect(screen.getByText("Meet at Boathouse, 06:45")).toBeInTheDocument();
     expect(screen.getByText("Published")).toBeInTheDocument();
     expect(screen.getByText("Not published")).toBeInTheDocument();
-    expect(screen.getByText("No boats yet. Open the session to add them.")).toBeInTheDocument();
+    expect(screen.getByText("No boats yet. Open the outing to add them.")).toBeInTheDocument();
   });
 
   it("todayHeaderCounts", async () => {
@@ -125,7 +125,7 @@ describe("Boats", () => {
   it("deleteSavedBoatAsksFirst", async () => {
     open();
     await screen.findByText("Morning row");
-    fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Saved crews" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete Novice four" }));
     expect(svc.deleteSavedBoat).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
@@ -190,25 +190,15 @@ describe("making a new session from the Boats page", () => {
     fireEvent.change(title, { target: { value: "Long row" } });
   }
 
-  it("addingASavedBoatKeepsThePageAndShowsTheBoat", async () => {
+  it("addingABoatMakesTheOutingAndOpensCrewing", async () => {
+    svc.sessionById.mockResolvedValue(water(at(2026, 12, 14, 7), { id: "ws-new", title: "Long row", practiceId: null, eventId: null }));
     await startNew();
     fireEvent.click(screen.getByRole("button", { name: "Add boat" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add Novice four" }));
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-new"));
-    // The boat shows (in the session's tiles and in the list), and the page was not read again over its edits.
-    await waitFor(() => expect(screen.getAllByRole("link", { name: "Novice four, 4−" }).length).toBeGreaterThan(0));
-    expect(svc.sessionById).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-new/boat/new"));
     expect(svc.saveWaterSession).toHaveBeenCalledTimes(1);
+    expect(JSON.parse((await screen.findByTestId("crew")).textContent ?? "").mode).toEqual({ kind: "session", sessionId: "ws-new", boatId: null });
   });
 
-  it("anAddErrorAfterTheFirstSaveIsShown", async () => {
-    svc.addSavedBoat.mockRejectedValue(new Error("Ann is already in M1 four."));
-    await startNew();
-    fireEvent.click(screen.getByRole("button", { name: "Add boat" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add Novice four" }));
-    expect(await screen.findByText("Couldn’t add the boat. Ann is already in M1 four.")).toBeInTheDocument();
-    expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-new");
-  });
 
   it("editsTypedDuringTheFirstSaveStayOnScreen", async () => {
     gate = true;
@@ -268,17 +258,15 @@ describe("a second new session after the first", () => {
 describe("the boat beside the list", () => {
   const opened = () => JSON.parse(screen.getByTestId("crew").textContent ?? "{}");
 
-  it("wideWithNothingOpenShowsTodaysFirstBoat", async () => {
+  it("theOutingsShowOnTheirOwnUntilOneIsOpened", async () => {
     open("/boats");
     await screen.findByText("Morning row");
-    await waitFor(() => expect(opened().mode).toEqual({ kind: "session", sessionId: "ws-1", boatId: "b1" }));
-    expect(screen.getByRole("link", { name: "M1 four, 4−" }).closest(".bt-tile")).toHaveClass("bt-tile-selected");
+    expect(screen.queryByTestId("crew")).not.toBeInTheDocument();
+    expect(document.querySelector(".bt-solo")).not.toBeNull();
   });
 
-  it("noBoatsTodayFallsBackToTheFirstSavedBoat", async () => {
-    boatsOf["ws-1"] = [];
-    open("/boats");
-    await screen.findByText("Morning row");
+  it("savedCrewsShowTheFirstBesideTheList", async () => {
+    open("/boats?tab=saved");
     await waitFor(() => expect(opened().mode).toEqual({ kind: "saved", id: "s1" }));
   });
 
@@ -307,18 +295,18 @@ describe("the boat beside the list", () => {
 });
 
 describe("the address", () => {
-  it("deletingTheOpenSavedBoatGoesToBoats", async () => {
+  it("deletingTheOpenSavedCrewGoesToSavedCrews", async () => {
     open("/boats/saved/s1");
     await screen.findByText("Novice four");
     fireEvent.click(screen.getByRole("button", { name: "Delete Novice four" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(svc.deleteSavedBoat).toHaveBeenCalledWith({ tag: "client" }, "s1"));
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/boats$/));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/boats\?tab=saved$/));
   });
 
   it("theTabFollowsTheAddress", async () => {
     open("/boats/saved/s1");
-    expect(await screen.findByRole("radio", { name: "Saved boats" })).toHaveAttribute("aria-checked", "true");
+    expect(await screen.findByRole("radio", { name: "Saved crews" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("deletingTheOpenBoatGoesBackToTheBoats", async () => {
@@ -350,6 +338,14 @@ describe("old addresses", () => {
     await waitFor(() => expect(where()).toBe("/session/pr-2?tab=boats&with=m1,m2"));
   });
 
+  it("aBoatOpensInItsSessionOrRace", async () => {
+    const where = go("/boats/session/ws-2/boat/b7");
+    await waitFor(() => expect(where()).toBe("/session/pr-2?tab=boats&outing=ws-2&boat=b7"));
+    svc.sessionById.mockResolvedValue({ ...later, practiceId: null, eventId: "e-1" });
+    const race = go("/boats/session/ws-2/boat/new?with=m1");
+    await waitFor(() => expect(race()).toBe("/calendar/event/e-1?outing=ws-2&boat=new&with=m1#boats"));
+  });
+
   it("anOldOutingOfItsOwnKeepsItsPage", async () => {
     const where = go("/boats/session/ws-1");
     expect((await screen.findAllByText("Morning row")).length).toBeGreaterThan(0);
@@ -376,8 +372,8 @@ describe("the dense layout", () => {
     expect(primaries[0]).toHaveAccessibleName("New outing");
     expect(primaries[0]).toHaveAttribute("href", expect.stringMatching(/^\/calendar\/practice\/new\?day=.*&kind=outing$/));
     expect(primaries[0].closest(".bt-head-row")).not.toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));
-    expect(screen.getByRole("link", { name: "New saved boat" })).not.toHaveClass("d-primary");
+    fireEvent.click(screen.getByRole("radio", { name: "Saved crews" }));
+    expect(screen.getByRole("link", { name: "New saved crew" })).not.toHaveClass("d-primary");
     expect(container.querySelectorAll(".d-primary")).toHaveLength(1);
   });
 
@@ -389,8 +385,8 @@ describe("the dense layout", () => {
     expect(toolbar).not.toBeNull();
     expect(tabs.closest(".bt-list")).toBeNull();
     expect(container.querySelector(".bt-head-row")?.nextElementSibling).toBe(toolbar);
-    fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Saved crews" }));
     expect(screen.getByText("Novice four")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Saved boats" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Saved crews" })).toHaveAttribute("aria-checked", "true");
   });
 });

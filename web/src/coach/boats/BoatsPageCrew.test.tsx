@@ -23,7 +23,7 @@ vi.mock("../predictions/usePredictions", () => ({ usePredictions: () => ({ predi
 let saved: ReturnType<typeof savedBoat>[] = [];
 
 function open() {
-  const router = createMemoryRouter([{ path: "/boats/*", element: <BoatsPage clubId="c-1" now={at(2026, 12, 14, 9)} /> }], { initialEntries: ["/boats"] });
+  const router = createMemoryRouter([{ path: "/boats/*", element: <BoatsPage clubId="c-1" now={at(2026, 12, 14, 9)} /> }], { initialEntries: ["/boats?tab=saved"] });
   render(<RouterProvider router={router} />);
   return router;
 }
@@ -53,12 +53,11 @@ describe("the default saved boat at /boats", () => {
     const router = open();
     const field = await nameField();
     expect(field.value).toBe("Novice four");
-    fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));
     fireEvent.change(field, { target: { value: "Novice four B" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save boat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save crew" }));
     await waitFor(() => expect(svc.saveSavedBoat).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(within(list()).getByText("Novice four B")).toBeInTheDocument());
-    expect(router.state.location.pathname).toBe("/boats");
+    expect(router.state.location.pathname + router.state.location.search).toBe("/boats?tab=saved");
     // The page is a fresh one on the saved boat: unchanged, so closing the tab is not warned, then edited, so it is.
     await waitFor(() => expect((screen.getByLabelText("Boat name") as HTMLInputElement).value).toBe("Novice four B"));
     const clean = new Event("beforeunload", { cancelable: true });
@@ -73,8 +72,7 @@ describe("the default saved boat at /boats", () => {
   it("deletingRemovesItFromTheListAndClearsThePage", async () => {
     open();
     await nameField();
-    fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));
-    fireEvent.click(screen.getByText("Delete boat"));
+    fireEvent.click(screen.getByText("Delete saved crew"));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(svc.deleteSavedBoat).toHaveBeenCalledWith({ tag: "client" }, "s1"));
     await waitFor(() => expect(within(list()).queryByText("Novice four")).not.toBeInTheDocument());

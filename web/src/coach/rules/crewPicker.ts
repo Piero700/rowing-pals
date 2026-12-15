@@ -31,9 +31,13 @@ export const setupOf = (d: CrewDraft): BoatSetup => boatSetup(d.type, d.rigging,
 /** The side of a seat in this draft's boat. */
 export const sideOf = (d: CrewDraft, seat: number): RowingSide | null => BoatRules.side(seat, setupOf(d));
 
+/** Where a rower is in the list: can come, hasn't said, said they can't, or already in one of the session's boats. */
+export type CandidateSection = "available" | "none" | "cant" | "boat";
+
 /** One rower the picker offers for the chosen seat. */
 export interface Candidate {
   member: ClubMember;
+  section: CandidateSection;
   /** "Novice · Stroke side · 2k pred. 7:01". */
   detail: string;
   fits: boolean;
@@ -43,6 +47,8 @@ export interface Candidate {
   blockedReason: string | null;
   /** Their seat in this boat already, if any. */
   currentSeat: number | null;
+  /** Their predicted 2k in seconds, if there is one to show. */
+  seconds: number | null;
 }
 
 /** What the picker knows about a club member from the roster. */
@@ -55,6 +61,8 @@ export interface RosterInfo {
 export interface CandidateInputs {
   members: readonly ClubMember[];
   roster: ReadonlyMap<string, RosterInfo>;
+  /** Who the session is for; null when it is for nobody in particular (a saved crew). */
+  invited: ReadonlySet<string> | null;
   /** Who said they can make it; null when there are no answers to check. */
   available: ReadonlySet<string> | null;
   /** Who can't make it, with their reason if they gave one. */
@@ -63,23 +71,22 @@ export interface CandidateInputs {
   otherBoats: ReadonlyMap<string, string>;
 }
 
+/** A rower's predicted 2k in seconds, only when it is one to show. */
+const secondsOf = (info: RosterInfo | undefined): number | null =>
+  (info?.prediction && isShowable(info.prediction) ? info.prediction.predictedTotalTimeSeconds ?? null : null);
+
 /** "Novice · Stroke side · 2k pred. 7:01". */
-function detail(member: ClubMember, roster: ReadonlyMap<string, RosterInfo>): string {
+function detail(member: ClubMember, info: RosterInfo | undefined): string {
   const parts: string[] = [];
-  const info = roster.get(member.id);
   if (info) parts.push(info.category.charAt(0).toUpperCase() + info.category.slice(1));
   if (member.side) parts.push(member.side === "both" ? "Both sides" : ROWING_SIDE_LABELS[member.side]);
-  if (info?.prediction && isShowable(info.prediction)) {
-    const time = predictedTime(info.prediction.predictedTotalTimeSeconds);
-    if (time !== null) parts.push(`2k pred. ${time}`);
-  }
+  const time = predictedTime(secondsOf(info));
+  if (time !== null) parts.push(`2k pred. ${time}`);
   return parts.join(" · ");
 }
 
-/**
- * Who the picker offers for the chosen seat: not in this boat first, then those who can be chosen, then
- * those who Fit (coxes first for the cox seat), then by name.
- */
+/** Everyone the session is for (decision 130), for the chosen seat, best fit first. A rower who hasn't answered can be
+ * chosen; one who said they can't, or who is in another boat, can't. */
 export function candidates(draft: CrewDraft, inputs: CandidateInputs): Candidate[] {
   const seat = draft.selectedSeat;
   if (seat === null) return [];
@@ -88,31 +95,71 @@ export function candidates(draft: CrewDraft, inputs: CandidateInputs): Candidate
   for (const [s, person] of draft.seats) if (!seatOf.has(person)) seatOf.set(person, s);
   const list: Candidate[] = [];
   for (const member of inputs.members) {
-    let blocked: string | null = null;
-    const other = inputs.otherBoats.get(member.id);
-    if (other !== undefined) {
-      blocked = `In ${other}`;
-    } else if (inputs.cant.has(member.id)) {
-      const reason = inputs.cant.get(member.id);
-      blocked = "Can’t make it" + (reason ? ` · “${reason}”` : "");
-    } else if (inputs.available !== null && !inputs.available.has(member.id)) {
-      continue;
-    }
+    const { id } = member;
+    const other = inputs.otherBoats.get(id);
+    const currentSeat = seatOf.get(id) ?? null;
+    const cant = inputs.cant.has(id);
+    const available = inputs.available === null || inputs.available.has(id);
+    const answered = cant || (inputs.available !== null && available);
+    if (inputs.invited !== null && !inputs.invited.has(id) && !answered && other === undefined && currentSeat === null) continue;
+    const reason = inputs.cant.get(id);
+    const info = inputs.roster.get(id);
     list.push({
       member,
-      detail: detail(member, inputs.roster),
+      section: other !== undefined || currentSeat !== null ? "boat" : cant ? "cant" : available ? "available" : "none",
+      detail: detail(member, info),
       fits: BoatRules.suits(member.side, seat, seatSide),
       isCox: seat > 0 && member.side === "cox",
-      blockedReason: blocked,
-      currentSeat: seatOf.get(member.id) ?? null,
+      blockedReason: other !== undefined ? `In ${other}` : cant ? "Can’t make it" + (reason ? ` · “${reason}”` : "") : null,
+      currentSeat,
+      seconds: secondsOf(info),
     });
   }
-  return list.sort((a, b) => {
-    if ((a.currentSeat === null) !== (b.currentSeat === null)) return a.currentSeat === null ? -1 : 1;
-    if ((a.blockedReason === null) !== (b.blockedReason === null)) return a.blockedReason === null ? -1 : 1;
-    if (a.fits !== b.fits) return a.fits ? -1 : 1;
-    return a.member.displayName.localeCompare(b.member.displayName, undefined, { sensitivity: "accent" });
-  });
+  return sortCandidates(list, "fit");
+}
+
+export type CandidateSort = "fit" | "twoK" | "name" | "side";
+export const SORT_LABELS: Record<CandidateSort, string> = { fit: "Best fit", twoK: "2k", name: "Name", side: "Side" };
+
+const SIDE_ORDER: (RowingSide | null)[] = ["stroke", "bow", "both", "cox", null];
+
+/** In the order asked for. Best fit: those who suit the seat, then everyone else, then a cox for a rowing seat; the
+ * fastest 2k first within each, and by name where that is the same. */
+export function sortCandidates(list: readonly Candidate[], by: CandidateSort): Candidate[] {
+  const fit = (c: Candidate) => (c.fits ? 0 : c.isCox ? 2 : 1);
+  const twoK = (a: Candidate, b: Candidate) => {
+    if (a.seconds === b.seconds) return 0;
+    if (a.seconds === null) return 1;
+    return b.seconds === null ? -1 : a.seconds - b.seconds;
+  };
+  const name = (a: Candidate, b: Candidate) => a.member.displayName.localeCompare(b.member.displayName, undefined, { sensitivity: "accent" });
+  const order: Record<CandidateSort, (a: Candidate, b: Candidate) => number> = {
+    fit: (a, b) => fit(a) - fit(b) || twoK(a, b),
+    twoK,
+    name: () => 0,
+    side: (a, b) => SIDE_ORDER.indexOf(a.member.side) - SIDE_ORDER.indexOf(b.member.side) || twoK(a, b),
+  };
+  return [...list].sort((a, b) => order[by](a, b) || name(a, b));
+}
+
+/** The boat a new crew starts as, from who can come and isn't in a boat yet (decision 130). Nobody says whether they
+ * scull, so a four is a quad when most of them have no rowing side in their profile. */
+export function defaultType(free: readonly Pick<ClubMember, "side">[]): BoatType {
+  const rowing = free.filter((m) => m.side !== "cox");
+  const cox = rowing.length < free.length;
+  const n = rowing.length;
+  if (n >= 8 && cox) return "8+";
+  if (n >= 4 && cox) return "4+";
+  if (n >= 4) return rowing.filter((m) => m.side === null).length * 2 > n ? "4x" : "4-";
+  return n >= 2 ? "2x" : "1x";
+}
+
+/** What a boat saved with no name is called: "Boat 1", or the next number not taken in its session. */
+export function defaultName(taken: readonly string[]): string {
+  const used = new Set(taken.map((t) => t.trim().toLowerCase()));
+  let n = 1;
+  while (used.has(`boat ${n}`)) n += 1;
+  return `Boat ${n}`;
 }
 
 /** "Choose for seat 2 · stroke side"; null with no seat chosen. */
@@ -122,19 +169,6 @@ export function pickerTitle(draft: CrewDraft): string | null {
   const base = `Choose for ${title.charAt(0).toLowerCase()}${title.slice(1)}`;
   const side = sideOf(draft, draft.selectedSeat);
   return side ? `${base} · ${ROWING_SIDE_LABELS[side].toLowerCase()}` : base;
-}
-
-/** "4 haven’t answered yet" under the picker; null when nobody is waiting. `n` is how many haven't answered. */
-export function unansweredNote(n: number): string | null {
-  if (n <= 0) return null;
-  return `Only rowers who said they can make it are offered. ${n} ${n === 1 ? "hasn’t" : "haven’t"} answered yet.`;
-}
-
-/** How many haven't answered: not available, not "can't", not in another boat. Null with no answers to check. */
-export function unansweredCount(inputs: Pick<CandidateInputs, "members" | "available" | "cant" | "otherBoats">): number | null {
-  if (inputs.available === null) return null;
-  const available = inputs.available;
-  return inputs.members.filter((m) => !available.has(m.id) && !inputs.cant.has(m.id) && !inputs.otherBoats.has(m.id)).length;
 }
 
 const firstEmptySeat = (type: BoatType, seats: ReadonlyMap<number, string>): number | undefined =>
@@ -218,9 +252,10 @@ export function availabilityCaption(session: Pick<WaterSession, "startsAt"> | nu
   return `Available ${day.charAt(0).toUpperCase()}${day.slice(1)} ${clockTime(session.startsAt)}`;
 }
 
-/** What stops a boat being saved: "Give the boat a name."; null when it can be. */
-export function problem(name: string): string | null {
-  return name.trim() === "" ? "Give the boat a name." : null;
+/** What stops a boat being saved; null when it can be. A crew kept to use again needs a name to find it by; any other
+ * boat gets one (`defaultName`). */
+export function problem(name: string, isCrew: boolean): string | null {
+  return isCrew && name.trim() === "" ? "Give the crew a name to save it." : null;
 }
 
 /**

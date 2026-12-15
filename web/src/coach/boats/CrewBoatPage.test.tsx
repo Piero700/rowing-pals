@@ -11,6 +11,7 @@ import type { CrewBoatPageProps } from "./CrewBoatPage";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const svc = vi.hoisted(() => ({
+  addSavedBoat: vi.fn(), invitedTo: vi.fn(), savedBoats: vi.fn(),
   sessionById: vi.fn(), boatsOfSessions: vi.fn(), availabilityOf: vi.fn(), savedBoatById: vi.fn(),
   saveSessionBoat: vi.fn(), saveSavedBoat: vi.fn(), deleteSessionBoat: vi.fn(), deleteSavedBoat: vi.fn(),
 }));
@@ -47,6 +48,7 @@ async function open(props: Partial<CrewBoatPageProps> = {}) {
     [
       { path: "/boats/crew", element: <><CrewBoatPage clubId="c-1" runner={runner} mode={{ kind: "session", sessionId: "ws-1", boatId: null }} {...props} /><Where /></> },
       { path: "/boats/session/:id", element: <Where /> },
+      { path: "/boats/session/:id/boat/:boat", element: <Where /> },
       { path: "/boats", element: <Where /> },
     ],
     { initialEntries: ["/boats/crew"] },
@@ -67,6 +69,9 @@ beforeEach(() => {
   svc.sessionById.mockResolvedValue(session);
   svc.boatsOfSessions.mockResolvedValue([]);
   svc.availabilityOf.mockResolvedValue({ available: new Set(members.map((m) => m.id)), cant: new Map() });
+  svc.invitedTo.mockResolvedValue(new Set(members.map((m) => m.id)));
+  svc.savedBoats.mockResolvedValue([]);
+  svc.addSavedBoat.mockResolvedValue("b-used");
   svc.saveSessionBoat.mockResolvedValue("b-new");
   svc.saveSavedBoat.mockResolvedValue("s-new");
   svc.deleteSessionBoat.mockResolvedValue(undefined);
@@ -135,14 +140,40 @@ describe("the picker", () => {
     expect(row("Ivy")).toHaveTextContent("Cox");
   });
 
-  it("onlyAvailableOffered", async () => {
-    svc.availabilityOf.mockResolvedValue({ available: new Set(["m0", "m1", "m2", "m3", "m4", "m5", "m6"]), cant: new Map([["m5", "Away"]]) });
+  it("everyoneInvitedIsListedAndOnlyTheUnansweredAndAvailableCanBeSeated", async () => {
+    svc.invitedTo.mockResolvedValue(new Set(["m0", "m1", "m2", "m5", "m6"]));
+    svc.availabilityOf.mockResolvedValue({ available: new Set(["m0", "m1"]), cant: new Map([["m5", "Away"]]) });
     await open();
-    expect(screen.getByText("Only rowers who said they can make it are offered. 3 haven’t answered yet.")).toBeInTheDocument();
-    expect(within(picker()).queryByRole("button", { name: /^Jon/ })).not.toBeInTheDocument();
-    const blocked = row("Fay");
-    expect(blocked).toBeDisabled();
-    expect(blocked).toHaveTextContent("Can’t make it · “Away”");
+    const group = (name: string) => within(picker()).getByRole("region", { name });
+    expect(within(group("Available · 2")).getAllByRole("button")).toHaveLength(2);
+    expect(within(group("No answer · 2")).getAllByRole("button")).toHaveLength(2);
+    expect(within(picker()).queryByText("Jon")).not.toBeInTheDocument();
+    const cant = within(picker()).getByText("Can’t · 1").closest("details")!;
+    expect(cant).not.toHaveAttribute("open");
+    expect(within(cant).getByText("Fay").closest("button")).toBeDisabled();
+    expect(cant).toHaveTextContent("Can’t make it · “Away”");
+    fireEvent.click(screen.getByLabelText("Hide can’t"));
+    expect(within(picker()).queryByText("Can’t · 1")).not.toBeInTheDocument();
+    // Seated without an answer: ? on the seat.
+    fireEvent.click(row("Cat"));
+    expect(screen.getByRole("button", { name: /Cat, hasn’t answered/ })).toBeInTheDocument();
+    expect(screen.getByText("? hasn’t answered yet")).toBeInTheDocument();
+  });
+
+  it("sortsByName", async () => {
+    await open();
+    fireEvent.change(screen.getByLabelText("Sort by"), { target: { value: "name" } });
+    expect(within(screen.getByRole("region", { name: "Available · 10" })).getAllByRole("button").map((b) => b.querySelector(".cb-candidate-name")?.textContent)).toEqual(names);
+  });
+
+  it("aFreshEightIsElevenClicksFromTheCrewingPage", async () => {
+    await open();
+    // Nine rowers and a cox are free, so it starts as an eight; the next empty seat is chosen each time.
+    for (const name of names.slice(0, 9)) fireEvent.click(row(name));
+    fireEvent.click(screen.getByRole("button", { name: "Save boat" }));
+    await waitFor(() => expect(svc.saveSessionBoat).toHaveBeenCalledTimes(1));
+    expect(svc.saveSessionBoat.mock.calls[0][3].setup.type).toBe("8+");
+    expect(svc.saveSessionBoat.mock.calls[0][3].seats).toHaveLength(9);
   });
 
   it("aRowerInAnotherBoatOfTheSessionIsBlocked", async () => {
@@ -241,6 +272,7 @@ describe("boat type and rigging", () => {
 
   it("customRiggingShowsAFlipButtonOnEachOar", async () => {
     await open();
+    fireEvent.click(screen.getByRole("button", { name: "4−" }));
     expect(screen.queryByRole("button", { name: /oar to/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
     expect(screen.getAllByRole("button", { name: /oar to/ })).toHaveLength(4);
@@ -250,33 +282,69 @@ describe("boat type and rigging", () => {
 });
 
 describe("saving", () => {
-  it("keepInSavedBoatsDefault", async () => {
+  it("saveBoatLeavesSavedCrewsAlone", async () => {
     await open();
-    expect(screen.getByLabelText("Keep in Saved boats")).toBeChecked();
     fireEvent.change(screen.getByLabelText("Boat name"), { target: { value: "M1 four" } });
+    fireEvent.click(screen.getByRole("button", { name: "4−" }));
     fireEvent.click(row("Ann"));
     fireEvent.click(screen.getByRole("button", { name: "Save boat" }));
     await waitFor(() => expect(svc.saveSessionBoat).toHaveBeenCalledTimes(1));
     const [client, id, sessionId, draft, keep] = svc.saveSessionBoat.mock.calls[0];
     expect(client).toEqual({ tag: "client" });
-    expect([id, sessionId, keep]).toEqual([null, "ws-1", true]);
+    expect([id, sessionId, keep]).toEqual([null, "ws-1", false]);
     expect(draft).toEqual({ name: "M1 four", setup: { type: "4-", rigging: "stroke", sides: null }, seats: [{ seat: 1, userId: "m0" }], colour: null });
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-1"));
   });
 
-  it("aBoatKeptOutOfSavedBoatsStaysOut", async () => {
-    svc.boatsOfSessions.mockResolvedValue([boat("b1", "ws-1", ["m0"], { name: "M1 four", savedBoatId: null })]);
+  it("saveAsCrewKeepsItAndNeedsAName", async () => {
+    await open();
+    expect(screen.getByRole("button", { name: "Save as crew" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Boat name"), { target: { value: "M1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save as crew" }));
+    await waitFor(() => expect(svc.saveSessionBoat).toHaveBeenCalledTimes(1));
+    expect(svc.saveSessionBoat.mock.calls[0][4]).toBe(true);
+  });
+
+  it("aSavedCrewsBoatSaysSoAndCanUpdateIt", async () => {
+    svc.boatsOfSessions.mockResolvedValue([boat("b1", "ws-1", ["m0"], { name: "M1 four", savedBoatId: "s1" })]);
     await open({ mode: { kind: "session", sessionId: "ws-1", boatId: "b1" } });
-    expect(screen.getByLabelText("Keep in Saved boats")).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Saved as a crew ✓" })).toBeDisabled();
+    fireEvent.click(row("Ben"));
+    expect(screen.getByRole("button", { name: "Update saved crew" })).toBeEnabled();
+  });
+
+  it("useAddsTheSavedCrewAndOpensItsBoat", async () => {
+    svc.savedBoats.mockResolvedValue([savedBoat("s1", ["m0", "m1"], { name: "Novice four" }), savedBoat("s2", ["m2"], { name: "In already" })]);
+    svc.boatsOfSessions.mockResolvedValue([boat("b2", "ws-1", ["m2"], { savedBoatId: "s2" })]);
+    svc.availabilityOf.mockResolvedValue({ available: new Set(["m0"]), cant: new Map([["m1", null]]) });
+    await open();
+    expect(screen.queryByRole("button", { name: "Use In already" })).not.toBeInTheDocument();
+    expect(screen.getByText("Ben can’t make it: swap them after adding")).toBeInTheDocument();
+    // Something was started here: it asks first.
+    fireEvent.change(screen.getByLabelText("Boat name"), { target: { value: "M1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use Novice four" }));
+    expect(svc.addSavedBoat).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Use Novice four" }));
+    await waitFor(() => expect(svc.addSavedBoat).toHaveBeenCalledWith({ tag: "client" }, "s1", "ws-1"));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-1/boat/b-used"));
+  });
+
+  it("aCrewThatCantBeUsedSaysWhyAndKeepsWhatWasStarted", async () => {
+    svc.savedBoats.mockResolvedValue([savedBoat("s1", ["m0"], { name: "Novice four" })]);
+    svc.addSavedBoat.mockRejectedValue(new Error("That boat or session no longer exists."));
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Use Novice four" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t use Novice four. That boat or session no longer exists.");
+    expect(screen.getByLabelText("Boat name")).toBeInTheDocument();
   });
 
   it("aSavedBoatHasNoKeepRowAndSavesThroughSaveSavedBoat", async () => {
     svc.savedBoatById.mockResolvedValue(savedBoat("s1", ["m0", "m1"], { name: "Novice four", colour: "#e5484d" }));
     await open({ mode: { kind: "saved", id: "s1" } });
-    expect(screen.queryByLabelText("Keep in Saved boats")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Saved boat · Novice four" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save as crew" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Saved crew · Novice four" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Boat name"), { target: { value: "Novice four B" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save boat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save crew" }));
     await waitFor(() => expect(svc.saveSavedBoat).toHaveBeenCalledTimes(1));
     const [, id, draft] = svc.saveSavedBoat.mock.calls[0];
     expect(id).toBe("s1");
@@ -285,14 +353,19 @@ describe("saving", () => {
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats"));
   });
 
-  it("saveNeedsAName", async () => {
+  it("aBoatWithNoNameIsNumberedAndASavedCrewNeedsOne", async () => {
+    svc.boatsOfSessions.mockResolvedValue([boat("b2", "ws-1", ["m2"], { name: "Boat 1" })]);
     await open();
-    expect(screen.getByRole("button", { name: "Save boat" })).toBeDisabled();
-    expect(screen.getByText("Give the boat a name.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Boat name"), { target: { value: "  " } });
-    expect(screen.getByRole("button", { name: "Save boat" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Boat name"), { target: { value: "M1" } });
-    expect(screen.getByRole("button", { name: "Save boat" })).toBeEnabled();
+    expect(screen.getByLabelText("Boat name")).toHaveAttribute("placeholder", "Boat 2");
+    fireEvent.click(screen.getByRole("button", { name: "Save boat" }));
+    await waitFor(() => expect(svc.saveSessionBoat).toHaveBeenCalledTimes(1));
+    expect(svc.saveSessionBoat.mock.calls[0][3].name).toBe("Boat 2");
+  });
+
+  it("aNewSavedCrewNeedsAName", async () => {
+    await open({ mode: { kind: "saved", id: null } });
+    expect(screen.getByRole("button", { name: "Save crew" })).toBeDisabled();
+    expect(screen.getByText("Give the crew a name to save it.")).toBeInTheDocument();
   });
 
   it("saveBoatShowsServerErrorAndKeepsDraft", async () => {
@@ -364,7 +437,7 @@ describe("deleting and loading", () => {
     await open({ mode: { kind: "session", sessionId: "ws-1", boatId: "b1" } });
     fireEvent.click(screen.getByText("Delete boat"));
     expect(screen.getByRole("dialog")).toHaveTextContent("Delete M1 four?");
-    expect(screen.getByRole("dialog")).toHaveTextContent("It comes out of this session, and off the Feed of everyone in it.");
+    expect(screen.getByRole("dialog")).toHaveTextContent("It comes out of this outing, and off the Feed of everyone in it.");
     expect(svc.deleteSessionBoat).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(svc.deleteSessionBoat).toHaveBeenCalledWith({ tag: "client" }, "b1"));
@@ -380,8 +453,8 @@ describe("deleting and loading", () => {
     svc.deleteSavedBoat.mockRejectedValue(new Error("Nope."));
     svc.savedBoatById.mockResolvedValue(savedBoat("s1", ["m0"], { name: "Novice four" }));
     await open({ mode: { kind: "saved", id: "s1" } });
-    fireEvent.click(screen.getByText("Delete boat"));
-    expect(screen.getByRole("dialog")).toHaveTextContent("It comes out of Saved boats. Sessions it was added to keep their boats.");
+    fireEvent.click(screen.getByText("Delete saved crew"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("It comes out of Saved crews. Outings it was used in keep their boats.");
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t delete the boat. Nope.");
   });
@@ -464,10 +537,10 @@ describe("the dense layout", () => {
     expect(primaries[0]).toHaveTextContent("Save boat");
   });
 
-  it("eachHintSitsRightAboveItsButtons", async () => {
+  it("eachHintSitsWithItsButtons", async () => {
     await openVersion();
     const typeHint = screen.getByText("Boat type: how many rowers, whether it has a cox, and sculling or sweep.");
-    expect(typeHint.parentElement!.nextElementSibling).toBe(screen.getByRole("group", { name: "Boat type" }));
+    expect(typeHint.parentElement).toBe(screen.getByRole("group", { name: "Boat type" }).parentElement);
     const riggingHint = screen.getByText("Rigging: how the boat is set up for each seat (stroke side or bow side).");
     expect(riggingHint.parentElement!.nextElementSibling).toBe(screen.getByRole("radiogroup", { name: "Rigging" }));
   });

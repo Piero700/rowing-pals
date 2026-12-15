@@ -4,7 +4,8 @@
 // a four. The crew sits in the middle: the bow deck is a little longer (15%) than the stern part behind the cockpit,
 // and in a coxed boat the stern part holds the cox, so both ends are the same length.
 
-import { RACE } from "../../tokens";
+import { RACE, TAG_SIZES } from "../../tokens";
+import type { TagSize } from "../../tokens";
 import type { BoatType } from "../../rules/boatType";
 import { crewSize, isCoxed, isSculling, rowers } from "../../rules/boatType";
 
@@ -104,9 +105,9 @@ export function raceBoatGeometry(type: BoatType, ppm: number = RACE.pointsPerMet
 }
 
 /** The panel's height down to the bottom of the water: under the blades, or under the tags. */
-export function raceBoatHeight(g: RaceBoatGeometry, tagRows: number): number {
+export function raceBoatHeight(g: RaceBoatGeometry, tagRows: number, size: TagSize = TAG_SIZES.normal): number {
   if (tagRows <= 0) return g.centreY * 2 - RACE.topWater / 2;
-  return g.tagTop + (tagRows - 1) * RACE.tagRowStep + RACE.tagHeight + RACE.tagBottomWater;
+  return g.tagTop + (tagRows - 1) * size.step + size.height + RACE.tagBottomWater;
 }
 
 /** Tag rows for a crew: three for fives and eights, two for pairs and fours, one for a single. */

@@ -16,6 +16,8 @@ vi.mock("../boats/WaterSessionPage", () => ({
   },
 }));
 
+vi.mock("../boats/CrewBoatPage", () => ({ CrewBoatPage: (p: { mode: object; back: string }) => <div data-testid="crewing">{JSON.stringify([p.mode, p.back])}</div> }));
+
 const race = {
   id: "e-1", clubId: "c-1", kind: "race" as const, name: "Norwich Head", firstDay: "2026-12-19", lastDay: "2026-12-19",
   place: "River Wensum", note: "Boats leave at 07:30.", asksAvailability: true, squadIds: [],
@@ -67,6 +69,15 @@ describe("the event page", () => {
     expect(screen.getByTestId("boats")).toHaveTextContent('{"place":"race","seed":{"day":null,"practiceId":null,"eventId":"e-1"}}');
     expect(into).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("link", { name: "Edit race" })).toHaveAttribute("href", "/calendar/event/e-1/edit?day=2026-12-19");
+  });
+
+  it("aBoatOpensOnTheRacesPage", async () => {
+    const router = await open("/calendar/event/e-1?outing=ws-1&boat=b1");
+    expect(screen.getByTestId("crewing")).toHaveTextContent('[{"kind":"session","sessionId":"ws-1","boatId":"b1"},"/calendar/event/e-1#boats"]');
+    expect(screen.queryByTestId("boats")).not.toBeInTheDocument();
+    expect(screen.queryByText("No answer yet")).not.toBeInTheDocument();
+    // Moving the calendar to the race keeps the boat open.
+    await waitFor(() => expect(router.state.location.search).toBe("?outing=ws-1&boat=b1&day=2026-12-19"));
   });
 
   it("anEventHasNoBoatsAndSaysWhenItAsksNobody", async () => {

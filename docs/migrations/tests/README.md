@@ -1,7 +1,7 @@
 # Migration tests
 
 `web-phase-2.test.mjs` loads `docs/production/production-setup.sql` into a Postgres held in memory (PGlite), runs
-`2026-12-15-web-phase-2.sql` and then `2026-12-15-attendance-and-crews.sql`, each twice, and checks their rules with made-up people. It never connects to Supabase.
+`2026-12-15-web-phase-2.sql` then `2026-12-15-attendance-and-crews.sql` and `2026-12-15-boat-changed.sql`, each twice, and checks their rules with made-up people. It never connects to Supabase.
 
 PGlite is not one of the project's packages. Install it in any empty folder outside the repository and run the test from there:
 

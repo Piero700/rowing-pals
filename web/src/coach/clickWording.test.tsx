@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AddBoatDialog } from "./boats/AddBoatDialog";
 import { CrewPicker } from "./boats/CrewPicker";
 import { AddMenu } from "./calendar/AddMenu";
 import { MonthCard } from "./calendar/MonthCard";
@@ -22,9 +21,6 @@ const MONTH: MonthData = {
   weekStartsOn: "monday", from: at(2026, 12, 1, 0, 0), to: at(2027, 1, 1, 0, 0), practices: [], practiceAudiences: {}, responses: {}, events: [],
   eventAudiences: {}, eventResponses: {}, waterSessions: [], waterBoats: {}, terms: [], workouts: [], squadNames: {},
 };
-const boatDialog = () => (
-  <AddBoatDialog whenText="Sat 17 Oct" savedBoats={[]} boats={[]} names={new Map()} available={null} cant={new Set()} busy={false} onAdd={() => {}} onNew={() => {}} onCancel={() => {}} />
-);
 
 beforeEach(() => {
   svc.loadAnnouncements.mockResolvedValue([]);
@@ -38,11 +34,7 @@ describe("theCoachAppSaysClickNotTap", () => {
     expect(container.textContent).not.toMatch(TAP);
   });
   it("crew picker with no seat chosen", () => {
-    const { container } = show(<CrewPicker title={null} caption={null} candidates={[]} canEmpty={false} seatTitleOf={() => ""} note={null} onChoose={() => {}} onEmpty={() => {}} />);
-    expect(container.textContent).not.toMatch(TAP);
-  });
-  it("add boat dialog", () => {
-    const { container } = show(boatDialog());
+    const { container } = show(<CrewPicker title={null} caption={null} candidates={[]} canEmpty={false} seatTitleOf={() => ""} sort="fit" onSort={() => {}} hideCant={false} onHideCant={() => {}} onChoose={() => {}} onEmpty={() => {}} />);
     expect(container.textContent).not.toMatch(TAP);
   });
   it("add menu", () => {

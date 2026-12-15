@@ -6,13 +6,13 @@
 // blue with a ring, and your tag is blue. A single with you in it has no tag. At least `minWidth` wide, the boat in
 // the middle; `SidewaysBoatStrip` scrolls it.
 //
-// Crewing (decision 114): drawn larger (34 pt per metre, or `pointsPerMetre` to fill the pane) with no tags; a white
-// ring round the seat being chosen for and a dashed one on each empty seat; and a button per seat in two staggered
-// rows under the water (one row for a single), each at least 44 px, named for its seat.
+// Crewing (decisions 114, 130): drawn larger (34 pt per metre, or `pointsPerMetre` to fill the pane); a white ring round
+// the seat being chosen for and a dashed one on each empty seat; each seat a button on the hull, at least 44 px, named
+// for its seat; larger tags with each rower's 2k; and ? on a rower who hasn't said they can come.
 
 import type { HTMLAttributes, ReactElement, ReactNode } from "react";
 import { BOAT, RACE } from "../../tokens";
-import { role, seatMark, seatName, seatPhrase, seatTitle, side } from "../../rules/boatRules";
+import { seatMark, seatName, seatPhrase, seatTitle, side } from "../../rules/boatRules";
 import { ROWING_SIDE_LABELS } from "../../rules/calendarTypes";
 import type { BoatSetup } from "../../rules/boatType";
 import { isSculling, rowers } from "../../rules/boatType";
@@ -20,8 +20,7 @@ import { boatColourName, normalisedColour } from "./boatPalette";
 import type { RaceBoatLayout } from "./raceBoatLayout";
 import { raceBoatLayout } from "./raceBoatLayout";
 import type { Point } from "./raceBoatParts";
-import { Ring, Tag, Water, Wake, cox as drawCox, hullPath, oar, rower as drawRower } from "./raceBoatParts";
-import { tagRowsFor } from "./raceBoatGeometry";
+import { Ring, SeatMarkBadge, Tag, Water, Wake, cox as drawCox, hullPath, oar, rower as drawRower } from "./raceBoatParts";
 
 export interface RaceBoatData {
   setup: BoatSetup;
@@ -29,9 +28,15 @@ export interface RaceBoatData {
   names: ReadonlyMap<number, string>;
   /** "#RRGGBB" for the hull, blades and kit; anything else is the plain boat. */
   colour?: string | null;
-  /** Crewing: each seated rower's predicted 2k ("7:01") by seat, shown on the seat button. */
+  /** Crewing: each seated rower's predicted 2k ("7:01") by seat, shown on their tag. */
   times?: ReadonlyMap<number, string>;
 }
+
+/** A rower who hasn't said they can come, or says they can't. */
+export type SeatMark = "none" | "cant";
+const SEAT_MARKS: Record<SeatMark, { symbol: string; words: string }> = {
+  none: { symbol: "?", words: "hasn’t answered" }, cant: { symbol: "✕", words: "can’t make it" },
+};
 
 /** Extra attributes for a seat's named button (the crewing screen's drag handlers and data attributes). */
 export type SeatButtonProps = HTMLAttributes<HTMLButtonElement> & { [key: `data-${string}`]: string | undefined };
@@ -44,10 +49,10 @@ export interface RaceBoatProps {
   highlightSeat?: number | null;
   /** Crewing: the seat being chosen for. */
   selectedSeat?: number | null;
-  /** Crewing: a seat button was pressed (or the rower on the water). Giving this turns crewing on, with its buttons. */
+  /** Crewing: a seat was pressed, on the hull or on its tag. Giving this turns crewing on, with its buttons. */
   onSeatTap?: (seat: number) => void;
   /**
-   * The crewing look: larger, no tags, rings on the seats. Defaults to `onSeatTap` being given. `true` without
+   * The crewing look: larger, rings on the seats. Defaults to `onSeatTap` being given. `true` without
    * `onSeatTap` draws it without buttons; `false` with `onSeatTap` draws the ordinary boat, with tags and no buttons.
    */
   crewing?: boolean;
@@ -55,9 +60,11 @@ export interface RaceBoatProps {
   seatProps?: (seat: number) => SeatButtonProps;
   /** The water is at least this wide, the boat in the middle (the strip's width). */
   minWidth?: number;
-  /** Crewing: one note a seat on its button, under the name (the side it suits). */
+  /** Crewing: a note for a seat's button ("Usually stroke side"). */
   notes?: ReadonlyMap<number, string>;
-  /** Drawn over the boat and the space under it, in the drawing's own coordinates (the crewing screen's flip buttons). */
+  /** Crewing: the seats whose rower hasn't answered, or can't come. */
+  marks?: ReadonlyMap<number, SeatMark>;
+  /** Drawn over the boat, in the drawing's own coordinates (the crewing screen's flip buttons). */
   overlay?: (layout: RaceBoatLayout) => ReactNode;
 }
 
@@ -75,23 +82,21 @@ export function raceBoatDescription(boat: RaceBoatData, layout: RaceBoatLayout, 
 }
 
 export function RaceBoat(props: RaceBoatProps): ReactElement {
-  const { boat, pointsPerMetre, highlightSeat = null, selectedSeat = null, onSeatTap, minWidth, notes, overlay, seatProps } = props;
+  const { boat, pointsPerMetre, highlightSeat = null, selectedSeat = null, onSeatTap, minWidth, notes, marks, overlay, seatProps } = props;
   const crewing = props.crewing ?? onSeatTap !== undefined;
   const { type } = boat.setup;
-  const layout = raceBoatLayout({
-    type, pointsPerMetre, crewing, highlightSeat, minWidth, hasTimes: (boat.times?.size ?? 0) > 0,
-  });
-  const below = crewing ? layout.crewButtonsHeight : 0;
+  const layout = raceBoatLayout({ type, pointsPerMetre, crewing, highlightSeat, minWidth });
   return (
-    <div className="rb" style={{ width: layout.width, height: layout.height + below }}>
+    <div className="rb" style={{ width: layout.width, height: layout.height }}>
       <svg
         className="rb-svg" width={layout.width} height={layout.height} viewBox={`0 0 ${layout.width} ${layout.height}`}
         role="img" aria-label={raceBoatDescription(boat, layout, highlightSeat)}
       >
-        <BoatDrawing boat={boat} layout={layout} highlightSeat={highlightSeat} selectedSeat={selectedSeat} />
+        <BoatDrawing boat={boat} layout={layout} highlightSeat={highlightSeat} selectedSeat={selectedSeat} marks={marks}
+          onSeatTap={crewing ? onSeatTap : undefined} />
       </svg>
       {crewing && onSeatTap ? (
-        <SeatButtons boat={boat} layout={layout} selectedSeat={selectedSeat} onSeatTap={onSeatTap} notes={notes} seatProps={seatProps} />
+        <SeatButtons boat={boat} layout={layout} selectedSeat={selectedSeat} onSeatTap={onSeatTap} notes={notes} marks={marks} seatProps={seatProps} />
       ) : null}
       {overlay ? overlay(layout) : null}
     </div>
@@ -99,8 +104,11 @@ export function RaceBoat(props: RaceBoatProps): ReactElement {
 }
 
 function BoatDrawing(
-  { boat, layout, highlightSeat, selectedSeat }:
-  { boat: RaceBoatData; layout: RaceBoatLayout; highlightSeat: number | null; selectedSeat: number | null },
+  { boat, layout, highlightSeat, selectedSeat, marks, onSeatTap }:
+  {
+    boat: RaceBoatData; layout: RaceBoatLayout; highlightSeat: number | null; selectedSeat: number | null;
+    marks?: ReadonlyMap<number, SeatMark>; onSeatTap?: (seat: number) => void;
+  },
 ): ReactElement {
   const g = layout.geometry;
   const { type } = boat.setup;
@@ -168,15 +176,16 @@ function BoatDrawing(
 
   const tags: ReactElement[] = [];
   if (layout.showsTags) {
-    const rowsOfTags = tagRowsFor(type);
     layout.seatsSternToBow.forEach((seat, index) => {
       const x = centres.get(seat) ?? layout.centreOfSeat(seat) ?? left;
-      const top = g.tagTop + (index % rowsOfTags) * RACE.tagRowStep;
+      const top = g.tagTop + (index % layout.tagRows) * layout.tagSize.step;
       tags.push(
-        <g key={`tag${seat}`}>
+        // The seat's button on the hull is the named one; its tag is a second way to press it, or to drop a rower on it.
+        <g key={`tag${seat}`} className={onSeatTap ? "rb-tag-press" : undefined} data-seat={onSeatTap ? seat : undefined} onClick={onSeatTap && (() => onSeatTap(seat))}>
           <line className="rb-leader" x1={x} y1={y + g.halfBeam + 3} x2={x} y2={top} strokeWidth={RACE.leaderLine} />
           <Tag
             x={x} top={top} mark={seatMark(seat, type)} name={boat.names.get(seat) ?? "—"}
+            time={layout.crewing ? boat.times?.get(seat) : undefined} size={layout.tagSize} widest={layout.crewing ? layout.tagWidthMax : undefined}
             isMine={seat === highlightSeat} bounds={layout.width}
           />
         </g>,
@@ -209,55 +218,41 @@ function BoatDrawing(
       <circle className="rb-rigger-fill" cx={right - 1.5} cy={y} r={ball} />
       {crew}
       {rings}
+      {[...(marks ?? [])].map(([seat, mark]) => centres.has(seat)
+        ? <SeatMarkBadge key={`mark${seat}`} cx={centres.get(seat)!} cy={y} scale={k} text={SEAT_MARKS[mark].symbol} /> : null)}
       {tags}
     </g>
   );
 }
 
+/** A button on each seat of the hull: the rower in it, or the dashed ring of an empty one, is drawn under it. */
 function SeatButtons(
-  { boat, layout, selectedSeat, onSeatTap, notes, seatProps }:
+  { boat, layout, selectedSeat, onSeatTap, notes, marks, seatProps }:
   {
-    boat: RaceBoatData; layout: RaceBoatLayout; selectedSeat: number | null;
-    onSeatTap: (seat: number) => void; notes?: ReadonlyMap<number, string>; seatProps?: (seat: number) => SeatButtonProps;
+    boat: RaceBoatData; layout: RaceBoatLayout; selectedSeat: number | null; onSeatTap: (seat: number) => void;
+    notes?: ReadonlyMap<number, string>; marks?: ReadonlyMap<number, SeatMark>; seatProps?: (seat: number) => SeatButtonProps;
   },
 ): ReactElement {
   const { type } = boat.setup;
-  const hullY = layout.geometry.centreY;
-  const width = layout.crewButtonWidth;
-  const row = layout.crewButtonRow - RACE.crewButtonGap;
-  const sides = (seat: number) => side(seat, boat.setup);
   return (
     <>
       {layout.seatsSternToBow.map((seat) => {
         const x = layout.centreOfSeat(seat) ?? 0;
         const name = boat.names.get(seat);
         const time = boat.times?.get(seat);
-        const seatSide = sides(seat);
-        const note = notes?.get(seat) ?? role(seat, type);
-        const label = `${seatTitle(seat, type)}${seatSide ? `, ${ROWING_SIDE_LABELS[seatSide].toLowerCase()}` : ""}: ${name ?? "empty"}${time ? `, 2k ${time}` : ""}`;
-        const state = name === undefined ? "rb-seat-empty" : "rb-seat-filled";
+        const seatSide = side(seat, boat.setup);
+        const mark = marks?.get(seat);
+        const about = name === undefined ? [] : [time && `2k ${time}`, mark && SEAT_MARKS[mark].words, notes?.get(seat)?.toLowerCase()].filter(Boolean);
+        const label = `${seatTitle(seat, type)}${seatSide ? `, ${ROWING_SIDE_LABELS[seatSide].toLowerCase()}` : ""}: ${[name ?? "empty", ...about].join(", ")}`;
         return (
-          <span key={seat}>
-            {/* The rower on the water is a second way to choose the seat; the button under the water is the named one. */}
-            <button
-              type="button" className="rb-seat-hit" tabIndex={-1} aria-hidden="true" data-seat={seat}
-              style={{ left: x - BOAT.minTap / 2, top: hullY - BOAT.minTap / 2, width: BOAT.minTap, height: BOAT.minTap }}
-              onClick={() => onSeatTap(seat)}
-            />
-            <button
-              type="button"
-              className={`rb-seat ${state}${selectedSeat === seat ? " rb-seat-selected" : ""}`}
-              style={{ left: x - width / 2, top: layout.crewButtonTop(seat), width, height: row, minHeight: BOAT.minTap }}
-              aria-label={label}
-              aria-pressed={selectedSeat === seat}
-              {...seatProps?.(seat)}
-              onClick={() => onSeatTap(seat)}
-            >
-              <span className="rb-seat-name">{name ?? seatTitle(seat, type)}</span>
-              {name === undefined ? (seatSide ? <span className="rb-seat-note">{ROWING_SIDE_LABELS[seatSide]}</span> : null) : note ? <span className="rb-seat-note">{note}</span> : null}
-              {time ? <span className="rb-seat-time num">{time}</span> : null}
-            </button>
-          </span>
+          <button
+            key={seat} type="button"
+            className={`rb-seat ${name === undefined ? "rb-seat-empty" : "rb-seat-filled"}${selectedSeat === seat ? " rb-seat-selected" : ""}`}
+            style={{ left: x - BOAT.minTap / 2, top: layout.geometry.centreY - BOAT.minTap / 2, width: BOAT.minTap, height: BOAT.minTap }}
+            aria-label={label} title={label} aria-pressed={selectedSeat === seat}
+            {...seatProps?.(seat)}
+            onClick={() => onSeatTap(seat)}
+          />
         );
       })}
     </>

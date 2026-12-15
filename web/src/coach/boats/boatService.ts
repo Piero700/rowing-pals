@@ -1,9 +1,9 @@
-// Port of Core/Services/BoatService.swift: water sessions, their boats and saved boats (decisions 67, 70). Reads are
+// Port of Core/Services/BoatService.swift: water sessions, their boats and saved crews (decisions 67, 70). Reads are
 // the iPhone's; every write is the database function the iPhone calls, with its parameter names, and a database
 // error is thrown as an Error carrying the database's own message ("Ben is already in M1 four.") for the screen to
 // show as it comes. Water sessions are decoded by calendarService's decodeWater, the one place that knows their columns.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { call, decodeEventResponse, decodePracticeResponse, decodeWater, iso, optStr, paged, pagedIn, str, toError } from "../calendar/calendarService";
+import { audiences, call, coachesNotRowing, decodeEventResponse, decodePracticeResponse, decodeWater, iso, optStr, paged, pagedIn, rowersOnly, str, toError } from "../calendar/calendarService";
 import type { Json } from "../calendar/calendarService";
 import type { WaterSession } from "../rules/calendarTypes";
 import { BOAT_TYPES } from "../rules/boatType";
@@ -22,6 +22,8 @@ export interface SessionBoat {
   sides: string | null;
   savedBoatId: string | null;
   sentAt: Date | null;
+  /** When it was last published, if its crew has changed since; null before the database keeps it (2026-12-15-boat-changed.sql). */
+  lastSentAt: Date | null;
   /** "#RRGGBB" or null (decision 87). */
   colour: string | null;
   seats: BoatSeat[];
@@ -94,6 +96,7 @@ export function decodeSessionBoat(r: Json): SessionBoat {
     sides: optStr(r.sides),
     savedBoatId: optStr(r.saved_boat_id),
     sentAt: typeof r.sent_at === "string" ? new Date(r.sent_at) : null,
+    lastSentAt: typeof r.last_sent_at === "string" ? new Date(r.last_sent_at) : null,
     colour: optStr(r.colour),
     seats: decodeSeats(r.session_boat_seats),
   };
@@ -194,6 +197,20 @@ export async function availabilityOf(client: SupabaseClient, session: Pick<Water
     return { available: new Set(responses.filter((r) => r.canCome).map((r) => r.userId)), cant };
   }
   return null;
+}
+
+/** Everyone a session is for: its practice's or its race's rowers, as Who's coming counts them; null with neither. */
+export async function invitedTo(
+  client: SupabaseClient, clubId: string, session: Pick<WaterSession, "practiceId" | "eventId">, answers: SessionAvailability | null,
+): Promise<Set<string> | null> {
+  const id = session.practiceId ?? session.eventId;
+  if (!id) return null;
+  const [people, coaches] = await Promise.all([
+    session.practiceId ? audiences(client, "practice_audiences", "p_practices", "practice_id", [id]) : audiences(client, "event_audiences", "p_events", "event_id", [id]),
+    coachesNotRowing(client, clubId),
+  ]);
+  const answered = [...(answers?.available ?? []), ...(answers?.cant.keys() ?? [])].map((userId) => ({ userId }));
+  return rowersOnly(people, coaches, { [id]: answered })[id] ?? new Set();
 }
 
 // MARK: - Water sessions

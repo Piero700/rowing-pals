@@ -7,6 +7,8 @@ import type { SessionBoat, SessionDraft } from "./boatService";
 import type { SavedBoatRecord } from "./boatService";
 import { startOfDay } from "../rules/dates";
 
+import type { SeatMark } from "./drawing/RaceBoat";
+
 export const NO_TITLE = "Give the outing a title first.";
 
 export interface SessionForm {
@@ -87,11 +89,31 @@ export function unsentRowers(boats: readonly SessionBoat[]): number {
   return new Set(boats.filter((b) => b.sentAt === null).flatMap((b) => b.seats.map((s) => s.userId))).size;
 }
 
-/** "Publish to 9 rowers", "All boats published", or "Publish" with nothing to publish. */
+/** "Publish 2 crews to 9 rowers", "All boats published", or "Publish" with nothing to publish. */
 export function sendTitle(boats: readonly SessionBoat[]): string {
-  const count = unsentRowers(boats);
-  if (count === 0) return boats.some((b) => b.sentAt !== null) ? "All boats published" : "Publish";
-  return `Publish to ${count} rower${count === 1 ? "" : "s"}`;
+  const rowers = unsentRowers(boats);
+  if (rowers === 0) return boats.some((b) => b.sentAt !== null) ? "All boats published" : "Publish";
+  const crews = boats.filter((b) => b.sentAt === null && b.seats.length > 0).length;
+  return `Publish ${crews} crew${crews === 1 ? "" : "s"} to ${rowers} rower${rowers === 1 ? "" : "s"}`;
+}
+
+/** Where a boat stands with its crew (decision 130). */
+export type PublishState = "published" | "changed" | "not";
+export const PUBLISH_LABELS: Record<PublishState, string> = { published: "Published", changed: "Changed since published", not: "Not published" };
+export const publishState = (b: Pick<SessionBoat, "sentAt" | "lastSentAt">): PublishState =>
+  b.sentAt !== null ? "published" : b.lastSentAt !== null ? "changed" : "not";
+
+/** Seats whose rower hasn't said they can come, or says they can't; empty with no answers to check. */
+export function seatMarks(
+  seats: readonly { seat: number; userId: string }[], available: ReadonlySet<string> | null, cant: Pick<ReadonlySet<string>, "has">,
+): Map<number, SeatMark> {
+  const out = new Map<number, SeatMark>();
+  if (available === null) return out;
+  for (const s of seats) {
+    if (cant.has(s.userId)) out.set(s.seat, "cant");
+    else if (!available.has(s.userId)) out.set(s.seat, "none");
+  }
+  return out;
 }
 
 /** “Sat 07:00 · you’re at stroke in M1 four”, as the rower is told. */
@@ -101,13 +123,13 @@ export function exampleAlert(f: SessionForm, boats: readonly SessionBoat[]): str
   return `“${weekday.charAt(0)}${weekday.slice(1).toLowerCase()} ${clock(startsAt(f))} · you’re at stroke in ${name}”`;
 }
 
-/** The saved boats not in this session yet: Add a boat offers only these. */
+/** The saved crews not in this session yet: only these are offered. */
 export function addableSavedBoats(saved: readonly SavedBoatRecord[], boats: readonly SessionBoat[]): SavedBoatRecord[] {
   const added = new Set(boats.flatMap((b) => (b.savedBoatId ? [b.savedBoatId] : [])));
   return saved.filter((s) => !added.has(s.id));
 }
 
-/** Who's in which boat already, for Add a boat. */
+/** Who's in which boat already. */
 export function seatedIn(boats: readonly SessionBoat[]): Map<string, string> {
   const out = new Map<string, string>();
   for (const boat of boats) for (const seat of boat.seats) out.set(seat.userId, boat.name);

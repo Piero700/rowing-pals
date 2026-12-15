@@ -1,6 +1,6 @@
 // Port of WaterSessionView: a water session, new or to edit (CoachWaterSessionNew; decision 67): Title, Meet at, Date,
-// Starts, Ends, The plan; its Boats, each opening the crewing screen and deleted with a red button (asks first); Add boat
-// (saved or new); and Send, which tells each rower their boat and seat. Editing adds Delete session. The session saves by
+// Starts, Ends, The plan; its Boats, each opening the crewing screen and deleted with a red button (asks first); Add boat,
+// which starts crewing one (from a saved crew or new); and Publish, which tells each rower their boat and seat. Editing adds Delete session. The session saves by
 // itself, as the app does: adding a boat, sending, Save, or leaving the screen with a title.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
@@ -11,13 +11,12 @@ import { SeriesChoice } from "../calendar/SeriesChoice";
 import { dayText, parseDay, time as clock, dayLabel } from "../rules/calendarRules";
 import { links } from "../calendar/calendarLinks";
 import { announce } from "../shared/announce";
-import { AddBoatDialog } from "./AddBoatDialog";
 import { BoatTile } from "./BoatTile";
 import { boatsSummary } from "./boatsModel";
 import { useWaterSession } from "./useWaterSession";
 import { useWaterSessionLeave } from "./useWaterSessionLeave";
 import type { Seed } from "./useWaterSession";
-import { endRange, endsAt, exampleAlert, hasTitle, sendTitle, startsAt, unsentRowers, withStart } from "./waterSessionModel";
+import { endRange, endsAt, exampleAlert, hasTitle, publishState, sendTitle, startsAt, unsentRowers, withStart } from "./waterSessionModel";
 
 export interface WaterSessionPageProps {
   clubId: string;
@@ -30,6 +29,8 @@ export interface WaterSessionPageProps {
   onChanged?: () => void;
   onCreated?: (id: string) => void;
   onExisting?: (id: string) => void;
+  /** A boat's address; on a page of its own, the Boats one's. */
+  boatLink?: (outingId: string, boatId: string | null, withIds: string[]) => string;
   /** The boat that is open beside this page (the wide layout's brand edge). */
   openBoatId?: string | null;
   /** Where it shows: a page of its own; the Boats tab of a session, whose details are edited with the session; or a race's
@@ -43,11 +44,10 @@ export interface WaterSessionPageProps {
 
 const NO_SEED: Seed = { day: null, practiceId: null, eventId: null };
 
-export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, withIds = [], onChanged, onCreated, onExisting, openBoatId = null, place = "page", onLoaded, onRemoved }: WaterSessionPageProps) {
+export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, withIds = [], onChanged, onCreated, onExisting, boatLink = links.sessionBoat, openBoatId = null, place = "page", onLoaded, onRemoved }: WaterSessionPageProps) {
   const navigate = useNavigate();
   const s = useWaterSession({ clubId, client, sessionId, seed, quiet: place !== "page", onChanged, onCreated, onExisting });
   useWaterSessionLeave(s);
-  const [adding, setAdding] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
   const [boatToDelete, setBoatToDelete] = useState<{ id: string; name: string } | null>(null);
 
@@ -82,9 +82,8 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
   const rowers = unsentRowers(s.boats);
 
   async function addNew() {
-    setAdding(false);
     const id = await s.ensureSaved();
-    if (id) navigate(links.sessionBoat(id, null, withIds));
+    if (id) navigate(boatLink(id, null, withIds));
   }
 
   const deleteOuting = place !== "session" && !isNew && (
@@ -170,8 +169,8 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
         <div className="bt-boats">
           {s.boats.map((boat) => (
             <BoatTile key={boat.id} name={boat.name} setup={{ type: boat.boatType, rigging: boat.rigging, sides: boat.sides }} seats={boat.seats}
-              names={s.names} footer={{ kind: "sent", sent: boat.sentAt !== null }} colour={boat.colour}
-              to={links.sessionBoat(boat.sessionId, boat.id)} selected={openBoatId === boat.id} disabled={s.working}
+              names={s.names} footer={{ kind: "sent", state: publishState(boat) }} colour={boat.colour}
+              to={boatLink(boat.sessionId, boat.id, [])} selected={openBoatId === boat.id} disabled={s.working}
               onDelete={() => setBoatToDelete({ id: boat.id, name: boat.name })} />
           ))}
         </div>
@@ -185,7 +184,7 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
       )}
       <div className="pe-group">
         <button type="button" className="bt-button" disabled={s.working}
-          onClick={() => (hasTitle(form) ? setAdding(true) : s.setError("Give the outing a title first."))}>
+          onClick={() => (hasTitle(form) ? void addNew() : s.setError("Give the outing a title first."))}>
           Add boat
         </button>
       </div>
@@ -210,14 +209,6 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
 
       {own && deleteOuting}
 
-      {adding && (
-        <AddBoatDialog whenText={whenText} savedBoats={s.saved} boats={s.boats} names={s.names} available={s.available} cant={s.cant}
-          busy={s.working} onCancel={() => setAdding(false)} onNew={() => void addNew()}
-          onAdd={(boat) => {
-            setAdding(false);
-            void s.addSaved(boat);
-          }} />
-      )}
       {askingDelete && (
         <SeriesChoice title="Delete this outing?" message="Its boats go too, and come off the Feed of everyone in them."
           choices={[{ label: "Delete", destructive: true, onChoose: () => {

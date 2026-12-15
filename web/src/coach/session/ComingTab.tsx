@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
 import { boatsOfSessions, type SessionBoat } from "../boats/boatService";
+import { PUBLISH_LABELS, publishState } from "../boats/waterSessionModel";
 import { links } from "../calendar/calendarLinks";
 import { weekName } from "../needs/needsYouRules";
 import { remindAllLink, remindLink } from "../needs/remind";
@@ -93,9 +94,9 @@ function Boats({ practiceId, sessionIds, client }: { practiceId: string; session
         <ul className="sp-rows">
           {boats.map((b) => (
             <li key={b.id} className="sp-row">
-              <Link className="sp-name ss-link" to={links.sessionBoat(b.sessionId, b.id)}>{boatTitle(b.name, b.boatType)}</Link>
+              <Link className="sp-name ss-link" to={links.boatInSession(practiceId, b.sessionId, b.id)}>{boatTitle(b.name, b.boatType)}</Link>
               <span className="ss-quiet num">{label(b.boatType)} · {b.seats.length} in</span>
-              <span className="ss-quiet">{b.sentAt ? "Published" : "Not published"}</span>
+              <span className="ss-quiet">{PUBLISH_LABELS[publishState(b)]}</span>
             </li>
           ))}
         </ul>

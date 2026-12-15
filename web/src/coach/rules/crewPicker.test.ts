@@ -4,15 +4,15 @@ import type { Prediction } from "../../paceEngine";
 import type { ClubMember } from "./calendarTypes";
 import type { CandidateInputs, CrewDraft } from "./crewPicker";
 import {
-  availabilityCaption, candidates, changeRigging, changeType, choose, empty, flip, newCrewDraft, pickerTitle, setupOf, swap,
-  problem, unansweredCount, unansweredNote, withFirst,
+  availabilityCaption, candidates, changeRigging, changeType, choose, defaultName, defaultType, empty, flip, newCrewDraft, pickerTitle, setupOf, swap,
+  problem, sortCandidates, withFirst,
 } from "./crewPicker";
 
 const member = (id: string, displayName: string, side: ClubMember["side"]): ClubMember => ({
   id, displayName, side, gender: null, category: null,
 });
 const inputs = (members: ClubMember[], over: Partial<CandidateInputs> = {}): CandidateInputs => ({
-  members, roster: new Map(), available: null, cant: new Map(), otherBoats: new Map(), ...over,
+  members, roster: new Map(), invited: null, available: null, cant: new Map(), otherBoats: new Map(), ...over,
 });
 const draftAt = (seat: number | null, over: Partial<CrewDraft> = {}): CrewDraft => ({ ...newCrewDraft("4-"), selectedSeat: seat, ...over });
 const prediction = (confidenceScore: Prediction["confidenceScore"], seconds: number | null) =>
@@ -38,7 +38,7 @@ describe("crew picker", () => {
     expect(list.find((c) => c.member.id === "b")?.detail).toBe("Senior");
   });
 
-  it("candidatesOrderNotInBoatThenUnblockedThenFitsThenName", () => {
+  it("candidatesComeFitsFirstThenByNameAndSayWhyTheyreBlocked", () => {
     // Seat 2 of a stroke-rigged four is stroke side.
     const members = [
       member("in", "Aaron", "stroke"), member("blocked", "Bea", "stroke"), member("off", "Cara", "bow"),
@@ -46,17 +46,50 @@ describe("crew picker", () => {
     ];
     const draft = draftAt(2, { seats: new Map([[1, "in"]]) });
     const list = candidates(draft, inputs(members, { otherBoats: new Map([["blocked", "W1 four"]]) }));
-    expect(list.map((c) => c.member.id)).toEqual(["amy", "zed", "off", "blocked", "in"]);
-    expect(list[3].blockedReason).toBe("In W1 four");
-    expect(list[4].currentSeat).toBe(1);
+    expect(list.map((c) => c.member.id)).toEqual(["in", "amy", "blocked", "zed", "off"]);
+    expect(list[2].blockedReason).toBe("In W1 four");
+    expect(list[0].currentSeat).toBe(1);
   });
 
-  it("candidatesHideTheUnansweredAndShowWhyThoseWhoCantAreBlocked", () => {
-    const members = [member("a", "Ann", "both"), member("b", "Bea", "both"), member("c", "Cy", "both")];
-    const inp = inputs(members, { available: new Set(["a"]), cant: new Map([["b", "Away"], ["c", null]]) });
+  it("everyoneInvitedIsOfferedInSections", () => {
+    const members = ["a", "b", "c", "d", "e", "f"].map((id) => member(id, id.toUpperCase(), "both"));
+    const inp = inputs(members, {
+      invited: new Set(["a", "b", "c", "d"]), available: new Set(["a", "f"]), cant: new Map([["b", "Away"]]), otherBoats: new Map([["d", "M1"]]),
+    });
     const list = candidates(draftAt(2), inp);
-    expect(list.map((c) => c.blockedReason)).toEqual([null, "Can’t make it · “Away”", "Can’t make it"]);
-    expect(candidates(draftAt(2), { ...inp, cant: new Map() }).map((c) => c.member.id)).toEqual(["a"]);
+    // E isn't asked to the session; F isn't either but has answered.
+    expect(Object.fromEntries(list.map((c) => [c.member.id, [c.section, c.blockedReason]]))).toEqual({
+      a: ["available", null], b: ["cant", "Can’t make it · “Away”"], c: ["none", null], d: ["boat", "In M1"], f: ["available", null],
+    });
+    // Someone in this boat can move seats, unless they've since said they can't.
+    const own = candidates(draftAt(2, { seats: new Map([[1, "c"], [3, "b"]]) }), inp);
+    expect(own.filter((c) => c.currentSeat !== null).map((c) => [c.member.id, c.section, c.blockedReason === null])).toEqual([["b", "boat", false], ["c", "boat", true]]);
+  });
+
+  it("sortsByFitTwoKNameAndSide", () => {
+    const members = [member("a", "Ann", "bow"), member("b", "Bea", "stroke"), member("c", "Cy", "stroke"), member("d", "Di", "cox"), member("e", "Ed", "stroke")];
+    const roster = new Map([["a", 400], ["b", 430], ["c", 420]].map(([id, s]) => [id as string, { category: "senior" as const, prediction: prediction("High", s as number) }]));
+    const list = candidates(draftAt(2), inputs(members, { roster }));
+    const ids = (by: Parameters<typeof sortCandidates>[1]) => sortCandidates(list, by).map((c) => c.member.id).join("");
+    expect(list.map((c) => c.member.id).join("")).toBe("cbead");
+    expect([ids("fit"), ids("twoK"), ids("name"), ids("side")]).toEqual(["cbead", "acbde", "abcde", "cbead"]);
+  });
+
+  it("aNewBoatsTypeFollowsWhoIsFree", () => {
+    const people = (n: number, side: ClubMember["side"], cox = false) => [...Array.from({ length: n }, () => ({ side })), ...(cox ? [{ side: "cox" as const }] : [])];
+    expect(defaultType(people(8, "stroke", true))).toBe("8+");
+    expect(defaultType(people(9, "stroke"))).toBe("4-");
+    expect(defaultType(people(7, "stroke", true))).toBe("4+");
+    expect(defaultType(people(4, "bow", true))).toBe("4+");
+    expect(defaultType(people(4, null))).toBe("4x");
+    expect(defaultType(people(3, "bow", true))).toBe("2x");
+    expect(defaultType(people(1, "bow"))).toBe("1x");
+    expect(defaultType([])).toBe("1x");
+  });
+
+  it("aBoatSavedWithNoNameTakesTheNextNumber", () => {
+    expect(defaultName([])).toBe("Boat 1");
+    expect(defaultName(["boat 1", "M1", "Boat 3"])).toBe("Boat 2");
   });
 
   it("aCoxIsFitsForTheCoxSeatAndTaggedInARowingSeat", () => {
@@ -76,16 +109,6 @@ describe("crew picker", () => {
     expect(pickerTitle(draftAt(0, { type: "4+" }))).toBe("Choose for cox");
     expect(pickerTitle(draftAt(1, { type: "1x" }))).toBe("Choose for seat");
     expect(pickerTitle(draftAt(null))).toBeNull();
-  });
-
-  it("unansweredNoteAgreesWithTheCount", () => {
-    expect(unansweredNote(0)).toBeNull();
-    expect(unansweredNote(1)).toBe("Only rowers who said they can make it are offered. 1 hasn’t answered yet.");
-    expect(unansweredNote(4)).toBe("Only rowers who said they can make it are offered. 4 haven’t answered yet.");
-    const members = [member("a", "A", null), member("b", "B", null), member("c", "C", null), member("d", "D", null)];
-    const base = { members, cant: new Map([["b", null]]), otherBoats: new Map([["c", "M1"]]) };
-    expect(unansweredCount({ ...base, available: new Set(["a"]) })).toBe(1);
-    expect(unansweredCount({ ...base, available: null })).toBeNull();
   });
 
   it("chooseMovesToNextEmpty", () => {
@@ -160,18 +183,18 @@ describe("crewing screen rules", () => {
     expect(availabilityCaption(null, true)).toBeNull();
   });
 
-  it("problemAsksForAName", () => {
-    expect(problem("")).toBe("Give the boat a name.");
-    expect(problem("   ")).toBe("Give the boat a name.");
-    expect(problem(" M1 four ")).toBeNull();
+  it("onlyASavedCrewNeedsAName", () => {
+    expect(problem("  ", true)).toBe("Give the crew a name to save it.");
+    expect(problem(" M1 four ", true)).toBeNull();
+    expect(problem("", false)).toBeNull();
   });
 
   it("withFirstPutsTheChosenRowersAtTheTopInTheOrderGiven", () => {
     const members = [member("a", "Ann", "stroke"), member("b", "Bea", "stroke"), member("c", "Cy", "stroke"), member("d", "Di", "stroke")];
     const list = candidates(draftAt(2, { seats: new Map([[1, "a"]]) }), inputs(members, { otherBoats: new Map([["b", "W1 four"]]) }));
-    expect(list.map((c) => c.member.id)).toEqual(["c", "d", "b", "a"]);
+    expect(list.map((c) => c.member.id)).toEqual(["a", "b", "c", "d"]);
     // Bea is blocked and Ann is seated: they stay where the picker put them.
-    expect(withFirst(list, ["d", "b", "a", "c"]).map((c) => c.member.id)).toEqual(["d", "c", "b", "a"]);
-    expect(withFirst(list, []).map((c) => c.member.id)).toEqual(["c", "d", "b", "a"]);
+    expect(withFirst(list, ["d", "b", "a", "c"]).map((c) => c.member.id)).toEqual(["d", "c", "a", "b"]);
+    expect(withFirst(list, []).map((c) => c.member.id)).toEqual(["a", "b", "c", "d"]);
   });
 });

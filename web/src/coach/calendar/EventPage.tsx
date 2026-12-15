@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
+import { CrewBoatPage } from "../boats/CrewBoatPage";
 import { WaterSessionPage } from "../boats/WaterSessionPage";
 import { eventDays, parseDay } from "../rules/calendarRules";
 import type { ClubMember, EventResponse } from "../rules/calendarTypes";
@@ -22,7 +23,6 @@ interface Loaded {
  * answered, its boats (decision 130), the three lists, and Edit. A coach who rows answers their own on /go. */
 export function EventPage({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
   // This class scopes the dense Calendar look to its editors and pages (decision 125).
-  const pageClass = "coach-page pe-page cal-sub-page";
   const { id } = useParams();
   const [query, setQuery] = useSearchParams();
   const [data, setData] = useState<Loaded | null>(null);
@@ -51,7 +51,10 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
         const squadText = event.squadIds.length === 0 ? "Whole club" : names.length === 0 ? "Squads" : names.join(", ");
         setData({ event, squadText, members, ...answers });
         // Opened without ?day=: the Calendar beside the page moves to this event's month.
-        if (!query.get("day")) setQuery({ day: event.firstDay }, { replace: true });
+        if (!query.get("day")) setQuery((q) => {
+          q.set("day", event.firstDay);
+          return q;
+        }, { replace: true });
       } catch (e) {
         if (current) setError(`Couldn’t load this. ${e instanceof Error ? e.message : ""}`.trim());
       }
@@ -63,7 +66,13 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
   }, [clubId, id, client, tries]);
 
   const event = data?.event;
+  // A boat opens on its race's page (decision 130).
+  const boatId = query.get("boat");
+  const boatOuting = query.get("outing");
   const isRace = event?.kind === "race";
+  const crewing = isRace && boatId !== null && boatOuting !== null;
+  // A boat takes the page's full width, as on a session's page.
+  const pageClass = crewing ? "coach-page cal-sub-page" : "coach-page pe-page cal-sub-page";
   const first = event ? parseDay(event.firstDay) : null;
   const back = first ?? parseDay(query.get("day") ?? "") ?? new Date();
   const detail = data && event ? [eventDays(event), event.place, data.squadText].filter(Boolean).join(" · ") : "";
@@ -90,14 +99,20 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
             {event.note && <p>{event.note}</p>}
             {event.asksAvailability && <EventStats event={event} audience={data.audience} responses={data.responses} />}
           </div>
-          <EventAnswers event={event} audience={data.audience} responses={data.responses} members={data.members} />
+          {/* With a boat open, who can race is in the list beside it. */}
+          {!crewing && <EventAnswers event={event} audience={data.audience} responses={data.responses} members={data.members} />}
           <div className="ev-actions">
             <Link className="ev-action" to={links.editEvent(event.id, first ?? undefined)}>{isRace ? "Edit race" : "Edit event"}</Link>
           </div>
           {isRace && (
             <section ref={boatsAt} id="boats" className="ev-boats">
+              {crewing ? (
+                <CrewBoatPage key={`${boatOuting}:${boatId}`} inside clubId={clubId} client={client} withIds={(query.get("with") ?? "").split(",").filter(Boolean)}
+                  mode={{ kind: "session", sessionId: boatOuting, boatId: boatId === "new" ? null : boatId }}
+                  back={links.crewBoats(event.id)} boatLink={(id) => links.boatInRace(event.id, boatOuting, id)} />
+              ) : (
               <WaterSessionPage key={`${event.id} ${removals}`} place="race" clubId={clubId} client={client} sessionId={outingId}
-                seed={{ day: null, practiceId: null, eventId: event.id }} onCreated={setOutingId} onExisting={setOutingId}
+                seed={{ day: null, practiceId: null, eventId: event.id }} boatLink={(outing, boat, ids) => links.boatInRace(event.id, outing, boat, ids)} onCreated={setOutingId} onExisting={setOutingId}
                 onRemoved={() => {
                   setOutingId(null);
                   setRemovals((n) => n + 1);
@@ -106,6 +121,7 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
                   if (toBoats.current) boatsAt.current?.scrollIntoView?.({ block: "start" });
                   toBoats.current = false;
                 }} />
+              )}
             </section>
           )}
         </>

@@ -2236,49 +2236,11 @@
   font-size: var(--d-text-small);
 }
 
-/* ---- Add a boat: rows of a background step, the type as a small square ---- */
-.coach-v2 .bt-page .bt-add-head h2 {
-  font-size: var(--d-detail-title);
-  font-weight: 600;
-}
-
-.coach-v2 .bt-page .bt-add-list {
-  gap: var(--d-gap-1);
-  margin-bottom: var(--d-gap-3);
-}
-
-.coach-v2 .bt-page .bt-add-row {
-  gap: var(--d-gap-3);
-  min-height: var(--d-row);
-  padding: var(--d-gap-2) var(--d-gap-3);
-  border: 0;
-  border-radius: var(--d-radius-panel);
-  background: var(--d-well);
-  font-size: var(--d-text);
-}
-
-.coach-v2 .bt-page .bt-add-row:hover:not(:disabled) {
-  background: var(--d-hover);
-}
-
-.coach-v2 .bt-page .bt-add-type {
-  width: var(--d-row);
-  height: var(--d-row);
-  border-radius: var(--d-radius-btn);
-  font-size: var(--d-text-small);
-}
-
-.coach-v2 .bt-page .bt-add-name {
-  font-size: var(--d-text);
-  font-weight: 500;
-}
-
-.coach-v2 .bt-page :is(.bt-add-crew, .bt-add-check) {
-  font-size: var(--d-text-small);
-}
-
-.coach-v2 .bt-page .bt-add-plus {
-  font-size: var(--d-detail-title);
+/* ---- The outings with nothing open beside them: their boats side by side ---- */
+.coach-v2 .bt-page .bt-solo .bt-boats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--d-boat-column, 440px)), 1fr));
+  align-items: start;
 }
 
 /* ---- Crewing: the boat in a background step, then the details beside the picker ---- */
@@ -2322,6 +2284,66 @@
   font-size: var(--d-text-small);
 }
 
+.coach-v2 .cb-page .cb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--d-gap-2);
+  min-height: var(--d-header);
+  margin-bottom: var(--d-gap-2);
+}
+
+.coach-v2 .cb-page .cb-title {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+/* ---- The saved crews beside a new boat ---- */
+.coach-v2 .cb-page .cb-crews {
+  margin: 0;
+  padding: 0;
+  border-radius: var(--d-radius-panel);
+  background: var(--d-well);
+  list-style: none;
+}
+
+.coach-v2 .cb-page .cb-crew-row {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-3);
+  padding: var(--d-gap-2) var(--d-gap-3);
+}
+
+.coach-v2 .cb-page .cb-crew-row + .cb-crew-row {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .cb-page .cb-crew-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.coach-v2 .cb-page .cb-crew-name {
+  font-weight: 500;
+}
+
+.coach-v2 .cb-page :is(.cb-crew-type, .cb-crew-line, .cb-crew-check) {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-weight: 400;
+}
+
+.coach-v2 .cb-page .cb-crew-problem {
+  color: var(--ink-primary);
+  font-weight: 500;
+}
+
 /* ---- The picker: 32 px rows, the name then its detail on one line ---- */
 .coach-v2 .cb-page .cb-picker-head {
   align-items: center;
@@ -2337,6 +2359,59 @@
 .coach-v2 .cb-page .cb-picker-caption {
   color: var(--d-faint);
   font-size: var(--d-text-small);
+}
+
+.coach-v2 .cb-page .cb-picker-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--d-gap-2);
+  margin-bottom: var(--d-gap-1);
+}
+
+.coach-v2 .cb-page :is(.cb-sort, .cb-hide) {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-1);
+  min-height: var(--d-btn);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .cb-page .cb-select {
+  min-height: var(--d-btn);
+  padding: 0 var(--d-gap-1);
+  border: var(--d-hair) solid var(--d-sep);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-well);
+  color: var(--ink-primary);
+  font: inherit;
+}
+
+.coach-v2 .cb-page .cb-section-title {
+  display: block;
+  margin: 0;
+  padding: var(--d-gap-2) var(--d-gap-3) var(--d-gap-1);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+}
+
+.coach-v2 .cb-page summary.cb-section-title {
+  display: list-item;
+  list-style-position: inside;
+  cursor: pointer;
+}
+
+.coach-v2 .cb-page .cb-section + .cb-section {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+@media (pointer: coarse) {
+  .coach-v2 .cb-page summary.cb-section-title {
+    padding-block: var(--d-gap-3);
+  }
 }
 
 .coach-v2 .cb-page .cb-picker-card {
@@ -2385,7 +2460,7 @@
 }
 
 .coach-v2 .cb-page .cb-candidate-detail {
-  flex: 1 1 auto;
+  flex: 1 1000 auto; /* a long line gives this up before the name */
   min-width: 0;
   color: var(--d-faint);
   font-size: var(--d-text-small);

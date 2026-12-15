@@ -2,13 +2,13 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { createMemoryRouter, Link, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, practice, water } from "../rules/testFixtures";
-import { boat, member, savedBoat } from "./boatFixtures";
+import { boat, member } from "./boatFixtures";
 import { WaterSessionPage } from "./WaterSessionPage";
 import type { WaterSessionPageProps } from "./WaterSessionPage";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const svc = vi.hoisted(() => ({
-  saveWaterSession: vi.fn(), sessionById: vi.fn(), boatsOfSessions: vi.fn(), savedBoats: vi.fn(), availabilityOf: vi.fn(), addSavedBoat: vi.fn(),
+  saveWaterSession: vi.fn(), sessionById: vi.fn(), boatsOfSessions: vi.fn(), availabilityOf: vi.fn(),
   sendWaterSession: vi.fn(), deleteWaterSession: vi.fn(), deleteSessionBoat: vi.fn(), sessionForPractice: vi.fn(), sessionForEvent: vi.fn(),
 }));
 vi.mock("./boatService", async (importActual) => ({ ...(await importActual<typeof import("./boatService")>()), ...svc }));
@@ -39,7 +39,6 @@ const type = (name: string, value: string) => fireEvent.change(field(name), { ta
 beforeEach(() => {
   for (const f of [...Object.values(svc), ...Object.values(cal)]) f.mockReset();
   cal.loadMembers.mockResolvedValue(members);
-  svc.savedBoats.mockResolvedValue([]);
   svc.boatsOfSessions.mockResolvedValue([]);
   svc.availabilityOf.mockResolvedValue(null);
   svc.sessionForPractice.mockResolvedValue(null);
@@ -47,7 +46,6 @@ beforeEach(() => {
   svc.sessionById.mockResolvedValue(stored);
   svc.saveWaterSession.mockImplementation(async (_c: unknown, id: string | null, d: { title: string; startsAt: Date; endsAt: Date }) =>
     water(d.startsAt, { id: id ?? "ws-new", title: d.title, endsAt: d.endsAt }));
-  svc.addSavedBoat.mockResolvedValue("b-new");
   svc.sendWaterSession.mockResolvedValue(0);
   svc.deleteWaterSession.mockResolvedValue(undefined);
 });
@@ -121,29 +119,21 @@ describe("a new outing", () => {
     expect(svc.saveWaterSession).not.toHaveBeenCalled();
   });
 
-  it("autosavesWhenAddingBoat", async () => {
-    svc.savedBoats.mockResolvedValue([savedBoat("s1", ["m0", "m1"], { name: "Novice four" })]);
-    mount();
-    await ready();
-    type("Title", "Long row");
-    fireEvent.click(screen.getByRole("button", { name: "Add boat" }));
-    expect(svc.saveWaterSession).not.toHaveBeenCalled();
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add Novice four" }));
-    await waitFor(() => expect(svc.addSavedBoat).toHaveBeenCalledWith({ tag: "client" }, "s1", "ws-new"));
-    expect(svc.saveWaterSession).toHaveBeenCalledTimes(1);
-    expect(svc.saveWaterSession.mock.calls[0][1]).toBeNull();
-    expect(svc.saveWaterSession.mock.calls[0][2]).toMatchObject({ title: "Long row", practiceId: null, eventId: null });
-    expect(svc.saveWaterSession.mock.invocationCallOrder[0]).toBeLessThan(svc.addSavedBoat.mock.invocationCallOrder[0]);
-  });
-
-  it("newBoatSavesFirstThenOpensCrewing", async () => {
+  it("addBoatSavesFirstThenOpensCrewing", async () => {
     mount({ withIds: ["m2", "m3"] });
     await ready();
     type("Title", "Long row");
     fireEvent.click(screen.getByRole("button", { name: "Add boat" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "New boat" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-new/boat/new?with=m2,m3"));
     expect(svc.saveWaterSession).toHaveBeenCalledTimes(1);
+    expect(svc.saveWaterSession.mock.calls[0][2]).toMatchObject({ title: "Long row", practiceId: null, eventId: null });
+  });
+
+  it("onASessionsPageItsBoatsOpenThere", async () => {
+    svc.boatsOfSessions.mockResolvedValue([boat("b1", "ws-1", ["m0"], { name: "M1 four", lastSentAt: new Date() })]);
+    mount({ sessionId: "ws-1", place: "session", boatLink: (outing, id) => `/session/p?outing=${outing}&boat=${id}` });
+    expect(await screen.findByRole("link", { name: "M1 four, 4−" })).toHaveAttribute("href", "/session/p?outing=ws-1&boat=b1");
+    expect(screen.getByText("Changed since published")).toBeInTheDocument();
   });
 
   it("autosavesOnLeaveWithTitle", async () => {
@@ -207,7 +197,7 @@ describe("an existing outing", () => {
     svc.boatsOfSessions.mockResolvedValue(nine);
     const view = mount({ sessionId: "ws-1" });
     await ready();
-    expect(screen.getByRole("button", { name: "Publish to 9 rowers" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Publish 2 crews to 9 rowers" })).toBeEnabled();
     view.unmount();
     svc.boatsOfSessions.mockResolvedValue(nine.map((b) => ({ ...b, sentAt: new Date() })));
     mount({ sessionId: "ws-1" });
@@ -225,7 +215,7 @@ describe("an existing outing", () => {
     svc.boatsOfSessions.mockResolvedValue([boat("b1", "ws-1", ["m0"], { boatType: "1x" })]);
     mount({ sessionId: "ws-1" });
     await ready();
-    expect(screen.getByRole("button", { name: "Publish to 1 rower" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish 1 crew to 1 rower" })).toBeInTheDocument();
     expect(screen.getByText("1 boat · 1 rower")).toBeInTheDocument();
   });
 
@@ -234,34 +224,11 @@ describe("an existing outing", () => {
     mount({ sessionId: "ws-1" });
     await ready();
     type("Meet at", "Slipway");
-    fireEvent.click(screen.getByRole("button", { name: "Publish to 9 rowers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish 2 crews to 9 rowers" }));
     await waitFor(() => expect(svc.sendWaterSession).toHaveBeenCalledWith({ tag: "client" }, "ws-1"));
     expect(svc.saveWaterSession.mock.calls[0][1]).toBe("ws-1");
     expect(svc.saveWaterSession.mock.invocationCallOrder[0]).toBeLessThan(svc.sendWaterSession.mock.invocationCallOrder[0]);
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats"));
-  });
-
-  it("addBoatHidesSavedAlreadyIn", async () => {
-    svc.boatsOfSessions.mockResolvedValue([boat("b1", "ws-1", ["m0", "m1"], { name: "Novice four", savedBoatId: "s1" })]);
-    svc.savedBoats.mockResolvedValue([savedBoat("s1", ["m0", "m1"], { name: "Novice four" }), savedBoat("s2", ["m2", "m3"], { name: "Second four" })]);
-    mount({ sessionId: "ws-1" });
-    await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Add boat" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "Add Second four" })).toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: "Add Novice four" })).not.toBeInTheDocument();
-    expect(within(dialog).getByText("2 in the crew")).toBeInTheDocument();
-  });
-
-  it("addBoatChecksAgainstWhoIsAvailable", async () => {
-    svc.sessionById.mockResolvedValue({ ...stored, practiceId: "pr-1" });
-    svc.availabilityOf.mockResolvedValue({ available: new Set(["m2"]), cant: new Map([["m3", "Exam"]]) });
-    svc.savedBoats.mockResolvedValue([savedBoat("s2", ["m2", "m3"], { name: "Second four" })]);
-    mount({ sessionId: "ws-1" });
-    await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Add boat" }));
-    expect(within(screen.getByRole("dialog")).getByText("Dan can’t make it: swap them after adding")).toBeInTheDocument();
-    expect(within(screen.getByRole("dialog")).getByText(/checked against who’s available/)).toBeInTheDocument();
   });
 
   it("deleteBoatAsksFirst", async () => {

@@ -24,13 +24,8 @@ export const NEEDS = {
 
 /** Port of Tokens.Boat (the sizes round a boat's seat buttons and strip). Crewing's wide scale cap is Tokens.Wide. */
 export const BOAT = {
-  /** A name button under a seat when crewing, and its corners. */
-  seatButtonHeight: 48,
-  seatButtonRadius: 10,
   selectedLineWidth: 2.2,
   dash: [4, 3],
-  /** A seat button's width when no two seats share a row (a single). */
-  crewSeatSpacing: 84,
   /** The bar under a boat that scrolls, showing where you are along it. */
   sidewaysBarHeight: 3,
   /** The least a tap target may be. */
@@ -57,10 +52,6 @@ export const RACE = {
   crewPointsPerMetre: 34,
   /** The scale the crew figures and line widths are drawn at, in points per metre. */
   figureScaleBase: 24,
-  /** Crewing: each seat button's row (a name and a two-line note), the gap above and between, and the 2k's extra line. */
-  crewButtonRow: 66,
-  crewButtonGap: 8,
-  crewTimeRow: 16,
   /** Crewing: the flip button this far sternwards of its seat's rigger pin, in metres. */
   flipButtonBack: 0.55,
   /** Hulls are drawn this much wider than true so a crew fits inside them. */
@@ -117,7 +108,18 @@ export const RACE = {
   tagGap: 6,
   tagBottomWater: 12,
   leaderLine: 1,
+  /** Crewing: the mark on a seat whose rower hasn't answered (?) or can't come (✕), out from the rower's middle. */
+  seatMarkRadius: 7,
+  seatMarkFont: 10,
+  seatMarkOut: 12,
 } as const;
+
+/** An athlete tag's sizes: as on the phone, and larger when crewing (decision 130), where each shows the 2k too. */
+export const TAG_SIZES = {
+  normal: { height: RACE.tagHeight, step: RACE.tagRowStep, block: RACE.tagBlock, mark: RACE.tagMarkFont, name: RACE.tagNameFont },
+  crewing: { height: 20, step: 27, block: 18, mark: 11, name: 11 },
+} as const;
+export type TagSize = (typeof TAG_SIZES)[keyof typeof TAG_SIZES];
 
 /** Port of the Rowers page's chart sizes (Tokens.Coaching, Tokens.Size): the effort chart is drawn in these units and
  *  scales to its card. The colours and type are classes in tokens.css. */

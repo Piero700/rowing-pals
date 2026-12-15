@@ -1,4 +1,4 @@
-// Tests docs/migrations/2026-12-15-web-phase-2.sql and 2026-12-15-attendance-and-crews.sql on an in-memory Postgres holding the whole production setup. It never
+// Tests docs/migrations/2026-12-15-web-phase-2.sql, 2026-12-15-attendance-and-crews.sql and 2026-12-15-boat-changed.sql on an in-memory Postgres holding the whole production setup. It never
 // touches a real database. How to run it: README.md beside this file.
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -8,6 +8,7 @@ const { PGlite } = await import(pathToFileURL(createRequire(process.cwd() + "/")
 const read = (path) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
 const MIGRATION = read("docs/migrations/2026-12-15-web-phase-2.sql");
 const CREWS = read("docs/migrations/2026-12-15-attendance-and-crews.sql");
+const CHANGED = read("docs/migrations/2026-12-15-boat-changed.sql");
 
 // MARK: - A database like Supabase's
 
@@ -730,6 +731,32 @@ await test("a cox sees every published boat and its crew, never an unpublished o
   eq((await as(SAM, "select 1 from water_sessions where id = $1", [draft])).length, 0);
   await sql("update profiles set side = 'cox' where id = $1", [OTHER_COACH]);
   eq(await sees(OTHER_COACH), [], "another club's cox");
+});
+
+await test("a boat remembers it was published when its crew changes, and only then", async () => {
+  await db.exec(CHANGED);
+  await db.exec(CHANGED);
+  const id = await saveWater(null, "Changed", at(5), at(5, 8));
+  const save = (boat, name, seats, colour = null) => call(COACH, "save_session_boat($1::uuid, $2::uuid, $3, '2x', 'stroke', null, $4::jsonb, false, $5)", [boat, id, name, JSON.stringify(seats), colour]);
+  const crew = [{ seat: 1, user: JACK }, { seat: 2, user: TOM }];
+  const b = await save(null, "Double", crew);
+  const state = async () => {
+    const r = await one("select sent_at, last_sent_at from session_boats where id = $1", [b]);
+    return [r.sent_at !== null, r.last_sent_at !== null];
+  };
+  eq(await state(), [false, false], "new");
+  await save(b, "Double", [crew[0]]);
+  eq(await state(), [false, false], "changed, never published");
+  await call(COACH, "send_water_session($1::uuid)", [id]);
+  eq(await state(), [true, true], "published");
+  await save(b, "Double", [crew[0]], "#E5484D");
+  eq(await state(), [true, true], "a colour isn't a change");
+  await save(b, "Double", crew);
+  eq(await state(), [false, true], "changed since published");
+  await save(b, "Our double", crew);
+  eq(await state(), [false, true], "changed again");
+  await call(COACH, "send_water_session($1::uuid)", [id]);
+  eq(await state(), [true, true], "published again");
 });
 
 console.log(failed === 0 ? "\nAll passed." : `\n${failed} failed.`);
