@@ -185,7 +185,7 @@ After any change:
 
 ## Current focus
 
-**Built, not live yet (2026-12-15): the main website refresh** (decision 134), branch `claude/website-refresh`: real boats, corrected
+**On `main` (2026-12-15): the main website refresh** (decision 134): real boats, corrected
 copy, a coach site section, Sign in / Create account, and the `/coaches/` sign-up page. How it is made: `marketing/README.md`.
 
 **On `main` (2026-12-15): the web review, Phase 3** (decision 133): rowers on /go, and planning a week
