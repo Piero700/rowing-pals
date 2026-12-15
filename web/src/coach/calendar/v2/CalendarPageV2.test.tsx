@@ -178,7 +178,7 @@ describe("CalendarPageV2", () => {
 
   it("aPickedSquadSurvivesNextWeekAndDropsTheSessionPick", async () => {
     await open(emptyMonth(), "new", "/calendar/2026-12-04?squad=s1&session=x");
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Squad" })).toHaveValue("s1"));
+    expect(await screen.findByRole("button", { name: "Squad: Seniors" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-07?squad=s1");
     expect(screen.getByTestId("where")).not.toHaveTextContent("session=");
@@ -286,8 +286,8 @@ describe("CalendarPageV2", () => {
     it("changingTheSquadPushesAndKeepsTheOtherParams", async () => {
       const m = sessions();
       await open(m, "new", `/calendar/2026-12-04?session=${m.practices[0].id}&version=new`);
-      await screen.findByRole("option", { name: "Seniors" });
-      fireEvent.change(screen.getByRole("combobox", { name: "Squad" }), { target: { value: "s2" } });
+      fireEvent.click(screen.getByRole("button", { name: /^Squad: / }));
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: "Novices" }));
       expect(screen.getByTestId("where")).toHaveTextContent(`session=${m.practices[0].id}&version=new&squad=s2`);
       await waitFor(() => expect(rowFor("Erg")).toBeNull());
     });

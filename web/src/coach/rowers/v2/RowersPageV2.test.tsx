@@ -163,14 +163,16 @@ describe("RowersPageV2", () => {
   test("theSquadFilterNarrowsTheTable", async () => {
     open("new");
     await screen.findByRole("table");
-    fireEvent.change(screen.getByRole("combobox", { name: "Squad" }), { target: { value: "q2" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Squad: / }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Seniors" }));
     await waitFor(() => expect(rowNames()).toEqual(["Ben Brook"]));
   });
 
   test("theSquadFilterIsInTheAddressAndKeepsOtherParams", async () => {
     open("new", "/rowers?foo=1");
     await screen.findByRole("table");
-    fireEvent.change(screen.getByRole("combobox", { name: "Squad" }), { target: { value: "q1" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Squad: / }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Novices" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/rowers?foo=1&squad=q1");
     await waitFor(() => expect(rowNames()).toEqual(["Ann Archer"]));
   });
@@ -182,7 +184,7 @@ describe("RowersPageV2", () => {
     fireEvent.click(screen.getByRole("link", { name: "Ann Archer" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/rowers/ann?squad=q1");
     expect(await screen.findByText("Rower page for Ann Archer")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Squad" })).toHaveValue("q1"));
+    expect(await screen.findByRole("button", { name: "Squad: Novices" })).toBeInTheDocument();
   });
 
   test("anAddressWithASquadOpensFilteredAndASquadThatIsGoneReadsAsAll", async () => {
@@ -212,8 +214,8 @@ describe("RowersPageV2", () => {
     team.loadSquadCoaches.mockResolvedValue(new Map([["q1", ["u-sam"]], ["q2", ["u-me"]]]));
     open("new", "/rowers");
     await screen.findByRole("table");
-    await screen.findByRole("option", { name: "Sam" });
-    fireEvent.change(screen.getByRole("combobox", { name: "Coach" }), { target: { value: "u-sam" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Coach: / }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Sam" }));
     await waitFor(() => expect(rowNames()).toEqual(["Ann Archer"]));
   });
 

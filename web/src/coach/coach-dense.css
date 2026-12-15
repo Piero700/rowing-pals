@@ -40,6 +40,11 @@
   --d-track-inset: 2px;
   --d-icon: 14px;
   --d-z-side: 30;
+  --d-z-menu: 20;
+  --d-select-bar: 2px;
+  --d-menu-min: 160px;
+  --d-menu-max: 240px;
+  --d-brand: var(--accent-brand);
 
   /* type */
   --d-font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
@@ -411,4 +416,361 @@
 .coach-v2 .coach-sidebar-open .coach-colours {
   flex-direction: row;
   padding: var(--d-gap-1) var(--d-gap-2);
+}
+
+/* ==== Shared dense pieces (Task 4): every page builds from these ==== */
+
+/* ---- Header row: the page title left, quiet actions right, a hairline below ---- */
+.coach-v2 .coach-page h1 {
+  margin: 0 0 var(--d-gap-2);
+  font-size: var(--d-title);
+  font-weight: 600;
+}
+
+.coach-v2 .cal-head,
+.coach-v2 .pe-head,
+.coach-v2 .ny-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-header);
+  margin-bottom: var(--d-gap-2);
+  border-bottom: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .cal-head h1,
+.coach-v2 .ny-head h1 {
+  margin: 0;
+  font-size: var(--d-title);
+  font-weight: 600;
+}
+
+.coach-v2 .pe-head h1 {
+  margin: 0;
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .ny-head .ny-sub {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .cal-head-actions {
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 .cmp-section-head {
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  margin-bottom: var(--d-gap-1);
+}
+
+/* ---- Buttons: 26 px quiet text buttons; .d-primary is a page's one filled main action ---- */
+.coach-v2 .cal-head-button {
+  gap: var(--d-gap-1);
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .cal-head-button:hover {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .cal-head-button:focus-visible,
+.coach-v2 .d-primary:focus-visible {
+  outline: var(--d-hair) solid var(--d-ink);
+  outline-offset: var(--d-hair);
+}
+
+.coach-v2 .d-primary,
+.coach-v2 .d-primary:hover {
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-3);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: var(--d-brand);
+  color: var(--d-ground);
+  font-size: var(--d-text);
+  font-weight: 600;
+}
+
+/* ---- Toolbar row: the filter chips and the view tabs, with a gap before the content ---- */
+.coach-v2 .cf-bar,
+.coach-v2 .cal-view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-toolbar);
+  margin-bottom: var(--d-gap-2);
+}
+
+/* ---- View tabs: a well track with a 2 px inset; the picked segment is raised ---- */
+.coach-v2 .cal-segment {
+  display: inline-flex;
+  gap: var(--d-track-inset);
+  padding: var(--d-track-inset);
+  border: 0;
+  border-radius: var(--d-radius-track);
+  background: var(--d-well);
+  overflow: visible;
+}
+
+.coach-v2 .cal-segment-button {
+  position: relative;
+  min-height: calc(var(--d-btn) - 2 * var(--d-track-inset));
+  padding: 0 var(--d-gap-3);
+  border: 0;
+  border-radius: var(--d-radius-seg);
+  background: transparent;
+  color: var(--d-sec);
+  font: inherit;
+  font-size: var(--d-text);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* The segment looks 22 px tall; its hit area reaches the track's edge (26 px). */
+.coach-v2 .cal-segment-button::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--d-track-inset)) 0;
+}
+
+.coach-v2 .cal-segment-button[aria-pressed="true"] {
+  background: var(--d-raised);
+  box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
+  color: var(--d-ink);
+  font-weight: 500;
+}
+
+.coach-v2 .cal-segment-button:focus-visible {
+  outline: var(--d-hair) solid var(--d-ink);
+  outline-offset: var(--d-hair);
+}
+
+/* ---- Filter chips: "Coach: All" dashed while unset, solid with a clear button once set ---- */
+.coach-v2 .cf-chip-wrap {
+  position: relative;
+}
+
+.coach-v2 .cf-chip {
+  display: inline-flex;
+  align-items: center;
+  height: var(--d-chip);
+  border: var(--d-hair) dashed var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  color: var(--d-sec);
+}
+
+.coach-v2 .cf-chip-set {
+  border-style: solid;
+  background: var(--d-well);
+  color: var(--d-ink);
+}
+
+.coach-v2 .cf-chip-button,
+.coach-v2 .cf-chip-clear {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--d-text);
+  cursor: pointer;
+}
+
+.coach-v2 .cf-chip-button {
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+}
+
+.coach-v2 .cf-chip-set .cf-chip-button {
+  padding-right: 0;
+}
+
+.coach-v2 .cf-chip-clear {
+  justify-content: center;
+  min-width: var(--d-hit);
+  padding: 0;
+  border-radius: var(--d-radius-btn);
+  color: var(--d-faint);
+}
+
+/* Inside the chip's 1 px edge the buttons are 22 px; their hit areas reach the full 24 px. */
+.coach-v2 .cf-chip-button::before,
+.coach-v2 .cf-chip-clear::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--d-hair)) 0;
+}
+
+.coach-v2 .cf-chip:hover,
+.coach-v2 .cf-chip-clear:hover {
+  color: var(--d-ink);
+}
+
+.coach-v2 .cf-chip-button:focus-visible,
+.coach-v2 .cf-chip-clear:focus-visible,
+.coach-v2 .cf-menu-item:focus-visible {
+  outline: var(--d-hair) solid var(--d-ink);
+  outline-offset: calc(-1 * var(--d-hair));
+}
+
+.coach-v2 .cf-menu {
+  position: absolute;
+  top: calc(100% + var(--d-gap-1));
+  left: 0;
+  z-index: var(--d-z-menu);
+  display: flex;
+  flex-direction: column;
+  min-width: var(--d-menu-min);
+  max-height: var(--d-menu-max);
+  overflow-y: auto;
+  padding: var(--d-gap-1);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-card);
+}
+
+.coach-v2 .cf-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: var(--d-side-row);
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-seg);
+  background: transparent;
+  color: var(--d-sec);
+  font: inherit;
+  font-size: var(--d-text);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.coach-v2 .cf-menu-item:hover,
+.coach-v2 .cf-menu-item:focus-visible {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .cf-menu-item[aria-checked="true"] {
+  color: var(--d-ink);
+  font-weight: 500;
+}
+
+.coach-v2 .cf-prompt {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+/* ---- Fields, cards and tables ---- */
+.coach-v2 .cmp-field {
+  gap: var(--d-gap-2);
+}
+
+.coach-v2 .cmp-field-label {
+  color: var(--d-sec);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .cmp-select {
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-well);
+  color: var(--d-ink);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .cmp-card {
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-card);
+}
+
+.coach-v2 .cmp-table thead tr {
+  background: transparent;
+  border-bottom: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .cmp-row {
+  height: var(--d-row);
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .cmp-td {
+  height: var(--d-row);
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-2);
+  font-size: var(--d-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Lists: flat 32 px rows, a hover fill, and a fill plus a 2 px brand bar on the picked row ---- */
+.coach-v2 .list-panel-list .wa-session,
+.coach-v2 .list-panel-list .cmp-row {
+  min-height: var(--d-row);
+  border-radius: 0;
+}
+
+.coach-v2 .list-panel-list .wa-session:hover,
+.coach-v2 .list-panel-list .cmp-row:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .list-panel-list .wa-session-selected,
+.coach-v2 .list-panel-list .wa-session[aria-pressed="true"],
+.coach-v2 .list-panel-list .cmp-row[aria-current="true"],
+.coach-v2 .list-panel-list .rt-row-selected {
+  background: var(--d-hover);
+  box-shadow: inset var(--d-select-bar) 0 0 var(--d-brand);
+}
+
+/* ---- Grouped rows: 32 px, label left and value right ---- */
+.coach-v2 .grouped-row {
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .grouped-row-label {
+  color: var(--d-ink);
+}
+
+.coach-v2 .grouped-row-value {
+  color: var(--d-sec);
+}
+
+.coach-v2 .grouped-row + .grouped-row {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+/* ---- Hints: 12 px faint text, 4 px from its control, its left edge on the control's ---- */
+.coach-v2 .form-notice {
+  margin: var(--d-gap-1) 0;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .form-notice + .pe-segments {
+  padding-top: 0;
 }
