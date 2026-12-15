@@ -378,6 +378,6 @@ Things I decided that you didn't ask for in words. Tell me any you want changed.
 - [ ] An older plain session has no Boats tab until you choose **Plan boats for this session** on Who's available.
 - [ ] Two rowers with the same name get their category after it in the **@** list, so a note can't go to the wrong one.
 
-**Known limit:** an erg session's note is the same text as **Notes** on its notepad. The website never writes over another coach's words there, but the
-iPhone app saves the whole notepad. A coach typing in an iPhone notepad that was opened earlier can still write over a newer note. Outings' and gym
+**Known limit:** an erg session's note is the same text as **Notes** on its notepad. The website checks for another coach's words before it saves there,
+except when you sign out with the notepad open and something still unsaved. The iPhone app doesn't check: it saves the whole notepad. A coach typing in an iPhone notepad that was opened earlier can still write over a newer note. Outings' and gym
 sessions' notes are not affected.
