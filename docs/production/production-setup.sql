@@ -7,6 +7,14 @@
 -- Step-by-step: docs/production/app-store-launch.md, section 2.
 -- ================================================================================
 
+-- Let the app reach its tables and functions, as staging always has. Supabase projects made since
+-- 2026-05-30 no longer do this by themselves. It must come first: it covers what is created after
+-- it, and the revokes further down take back what is not allowed. Row level security still decides who sees what.
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges for role postgres in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges for role postgres in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges for role postgres in schema public grant all on functions to anon, authenticated, service_role;
+
 -- Photo buckets (staging's were made in the dashboard). Private: the rules in
 -- docs/schema.sql decide who may see each photo.
 insert into storage.buckets (id, name, public) values

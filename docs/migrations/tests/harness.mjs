@@ -27,9 +27,8 @@ await db.exec(`
   create function cron.schedule(a text, b text, c text) returns bigint language sql as $$ select 1::bigint $$;
   create function cron.unschedule(a bigint) returns boolean language sql as $$ select true $$;
   create function cron.unschedule(a text) returns boolean language sql as $$ select true $$;
-  create publication supabase_realtime;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;`);
+  create publication supabase_realtime;`);
+// No default privileges here: new Supabase projects don't have them (since 2026-05-30), so the setup file must grant its own.
 await db.exec(read("docs/production/production-setup.sql").replace(/create extension if not exists [^;]+;/g, ""));
 
 // MARK: - Helpers

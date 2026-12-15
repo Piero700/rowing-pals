@@ -78,6 +78,14 @@ mkdir -p docs/production
   echo "-- Step-by-step: docs/production/app-store-launch.md, section 2."
   echo "-- ================================================================================"
   echo
+  echo "-- Let the app reach its tables and functions, as staging always has. Supabase projects made since"
+  echo "-- 2026-05-30 no longer do this by themselves. It must come first: it covers what is created after"
+  echo "-- it, and the revokes further down take back what is not allowed. Row level security still decides who sees what."
+  echo "grant usage on schema public to anon, authenticated, service_role;"
+  for kind in tables sequences functions; do
+    echo "alter default privileges for role postgres in schema public grant all on $kind to anon, authenticated, service_role;"
+  done
+  echo
   echo "-- Photo buckets (staging's were made in the dashboard). Private: the rules in"
   echo "-- docs/schema.sql decide who may see each photo."
   echo "insert into storage.buckets (id, name, public) values"

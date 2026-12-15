@@ -15,9 +15,7 @@ What's already done in the code (2026-11-19):
 
 ## 1. Before you start: finish testing on staging
 
-- [ ] Phone checklists still open: `docs/testing/automatic-leaderboards.md`,
-      `docs/testing/predictions-every-post.md`, `docs/testing/private-posts.md`,
-      `docs/testing/minimum-age.md`.
+- [x] Phone checklists: all done, the user finished testing on 2026-12-15.
 - [ ] Upload the website (`marketing/website/`) with the updated Terms and Privacy pages. Open
       https://rowingpals.com/privacy, https://rowingpals.com/terms and https://rowingpals.com/support
       in Safari: all three must load. Apple checks them.
@@ -49,10 +47,17 @@ What's already done in the code (2026-11-19):
    Each part of the file runs on its own, so Claude can tell you exactly which part to run next.
 6. Check it worked. Click **+ New query**, paste this, and click **Run**:
    ```sql
-   select count(*) as tables from information_schema.tables where table_schema = 'public';
-   select id from storage.buckets order by id;
+   select
+     (select count(*) from pg_tables where schemaname = 'public') as tables,
+     (select count(*) from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+        and has_table_privilege('authenticated', c.oid, 'select')) as app_can_read,
+     (select string_agg(id, ', ' order by id) from storage.buckets) as buckets,
+     (select count(*) from cron.job) as timed_jobs;
    ```
-   **Expect:** about 60 tables, and the buckets `avatars`, `monitors`, `selfies`.
+   **Expect** one row: `tables` 61, `app_can_read` 60 (one table is private on purpose), `buckets`
+   `avatars, monitors, selfies`, `timed_jobs` 2. If `app_can_read` is 0, the app could load nothing: stop and
+   tell Claude. (New Supabase projects stopped giving the app access by themselves on 2026-05-30, so the setup
+   file does it, in its first lines.)
 
 ### Step 3. Sign-in settings (copy staging's)
 Open staging (Rowing-Pals-Dev) in a second browser tab so you can copy each setting across.
@@ -100,8 +105,9 @@ Open staging (Rowing-Pals-Dev) in a second browser tab so you can copy each sett
    but on the production project.
 
 ### Step 5. Connect the app to production
-1. Supabase → production project → **Project Settings** (cog, bottom left) → **API** (or **Data API**).
-2. Copy the **Project URL** and the **anon public** key.
+1. Supabase → production project → **Project Settings** (cog, bottom left) → **API Keys**. Copy the **anon** key
+   (it may be under a "Legacy" tab), the same kind staging uses. Never copy the **service_role** or **secret** key.
+2. The Project URL is `https://<project ref>.supabase.co`; the **Connect** button at the top of the project shows it.
 3. **(Claude)** Paste both to Claude. Claude puts them in `Release.xcconfig`, which is never
    committed, and checks a Release build.
 
