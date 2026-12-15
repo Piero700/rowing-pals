@@ -54,4 +54,4 @@ Before launch:
 - When the app is live, add Apple's official "Download on the App Store" badge with the real link.
 - `website/privacy/` and `website/terms/` copy the app's `PrivacyPolicyView.swift` and `TermsOfServiceView.swift` word for word. When one changes, change the other. Use `https://rowingpals.com/privacy` and `https://rowingpals.com/support` in App Store Connect.
 - The emails load the logo from `https://rowingpals.com/assets/icon-256.png`, so deploy the site first.
-- Mockup names, clubs and numbers are fictional sample data. The mockups follow the app as of 2026-12-15 (the App Store PNGs and `og.png` were last exported before that, with the old boats).
+- Mockup names, clubs and numbers are fictional sample data. The mockups follow the app as of 2026-12-15, and so do the App Store PNGs in `app-store/export/`.
