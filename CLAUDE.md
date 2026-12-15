@@ -185,12 +185,12 @@ After any change:
 
 ## Current focus
 
-**On branch `claude/web-review-phase-2` (2026-12-15): the web review, Phase 3** (decision 133): rowers on /go, and planning a week
-quicker. Spec `docs/superpowers/specs/2026-12-15-web-review-phase-3-design.md`. Needs `docs/migrations/2026-12-15-web-phase-3.sql` on
-staging (in `MIGRATIONS`); until then the new parts stay hidden. /go (`web/src/week/`): announcements, Coming up, who is coming, notes with
+**On `main` (2026-12-15): the web review, Phase 3** (decision 133): rowers on /go, and planning a week
+quicker. Spec `docs/superpowers/specs/2026-12-15-web-review-phase-3-design.md`. `docs/migrations/2026-12-15-web-phase-3.sql` was
+run on staging by the user (2026-12-15; in `MIGRATIONS`); where it hasn't run the new parts stay hidden. /go (`web/src/week/`): announcements, Coming up, who is coming, notes with
 Available (the iPhone too). Coach app (`web/src/coach/calendar/plan/`): Copy last week, dragging a session to another day or Move to…, Every
 week on a session already made. A new day clears a session's answers (trigger `practice_day_changed`). Checklist
-`docs/testing/web-review-phase-3.md`. Not live yet. Earlier:
+`docs/testing/web-review-phase-3.md` (not yet run by the user). Earlier:
 
 **On `main` (2026-12-15): the web review, Phase 2, one page per session** (decision 130), all seven parts; spec
 `docs/superpowers/specs/2026-12-15-web-review-phase-2-design.md`. **Part 1, the database, and decision 131** (silent new
