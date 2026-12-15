@@ -1,3 +1,4 @@
+import { Fragment, useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useNeedsYou } from "../needs/NeedsYouContext";
 import { useVersion } from "../version/VersionContext";
@@ -24,36 +25,68 @@ const COLOUR_CHOICES: { value: CoachColours; label: string; title: string }[] = 
   { value: "b", label: "B", title: "Warmer greys" },
 ];
 
-/** The coach's side bar: full names when wide, icons only (names still read aloud) when narrow. */
+/** The coach's side bar: full names when wide, icons only (names still read aloud) when narrow.
+ * In the New version a narrow window also gets an "Open menu" toggle that opens the names over the content. */
 export function SideBar({ name, clubName, wide }: { name: string; clubName: string | null; wide: boolean }) {
   const open = useNeedsYou().open?.length ?? 0;
   const { version, setVersion, colours, setColours } = useVersion();
   const isNew = version === "new";
-  const labelClass = wide ? "coach-nav-label" : "coach-nav-label coach-visually-hidden";
-  return (
-    <nav className={wide ? "coach-sidebar" : "coach-sidebar coach-sidebar-icons"} aria-label="Coach">
+  const [menuOpen, setMenuOpen] = useState(false);
+  const overlay = isNew && !wide && menuOpen;
+  useEffect(() => {
+    if (!overlay) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [overlay]);
+  useEffect(() => {
+    if (wide) setMenuOpen(false);
+  }, [wide]);
+  const showNames = wide || overlay;
+  const labelClass = showNames ? "coach-nav-label" : "coach-nav-label coach-visually-hidden";
+  const closeMenu = () => setMenuOpen(false);
+  const items = isNew ? [NAV_ITEMS[0], OVERVIEW_ITEM, ...NAV_ITEMS.slice(1)] : NAV_ITEMS;
+  const navClass = (wide ? "coach-sidebar" : "coach-sidebar coach-sidebar-icons") + (overlay ? " coach-sidebar-open" : "");
+  const bar = (
+    <nav className={navClass} aria-label="Coach">
+      {isNew && !wide && (
+        <button type="button" className="coach-menu-toggle" aria-label="Open menu" aria-expanded={menuOpen} title="Open menu" onClick={() => setMenuOpen((v) => !v)}>
+          <NavIcon name="menu" />
+        </button>
+      )}
       {wide && (
         <div className="coach-sidebar-brand">
-          <div className="coach-sidebar-title">Rowing Pals</div>
-          {clubName && <div className="coach-sidebar-subtitle">Coach · {clubName}</div>}
+          {isNew ? (
+            <div className="coach-sidebar-title">{clubName ?? "Rowing Pals"}</div>
+          ) : (
+            <>
+              <div className="coach-sidebar-title">Rowing Pals</div>
+              {clubName && <div className="coach-sidebar-subtitle">Coach · {clubName}</div>}
+            </>
+          )}
         </div>
       )}
-      {(isNew ? [NAV_ITEMS[0], OVERVIEW_ITEM, ...NAV_ITEMS.slice(1)] : NAV_ITEMS).map((item) => (
-        <NavLink key={item.to} to={item.to} end={item.end} className={item.gapBefore ? "coach-nav coach-nav-gap" : "coach-nav"} title={wide ? undefined : item.label}>
-          <NavIcon name={item.icon} />
-          <span className={labelClass}>{item.label}</span>
-          {item.to === "/" && open > 0 && (
-            <span className="coach-nav-badge num" aria-label={`${open} open`}>{open}</span>
-          )}
-        </NavLink>
+      {items.map((item) => (
+        <Fragment key={item.to}>
+          {isNew && item.gapBefore && (wide ? <div className="coach-nav-group">Club</div> : <div className="coach-nav-sep" aria-hidden="true" />)}
+          <NavLink to={item.to} end={item.end} className={item.gapBefore && !isNew ? "coach-nav coach-nav-gap" : "coach-nav"} title={showNames ? undefined : item.label} onClick={overlay ? closeMenu : undefined}>
+            <NavIcon name={item.icon} />
+            <span className={labelClass}>{item.label}</span>
+            {item.to === "/" && open > 0 && (
+              <span className="coach-nav-badge num" aria-label={`${open} open`}>{open}</span>
+            )}
+          </NavLink>
+        </Fragment>
       ))}
-      <button type="button" role="switch" aria-label="New version" aria-checked={isNew} className="coach-version-switch" title={wide ? undefined : "New version"} onClick={() => setVersion(isNew ? "old" : "new")}>
+      <button type="button" role="switch" aria-label="New version" aria-checked={isNew} className="coach-version-switch" title={showNames ? undefined : "New version"} onClick={() => setVersion(isNew ? "old" : "new")}>
         <span className={labelClass}>New version</span>
         <span className="coach-version-pill">{isNew ? "New" : "Old"}</span>
       </button>
       {isNew && (
         <div className="coach-colours" role="radiogroup" aria-label="Colours">
-          <span className={wide ? "coach-colours-label" : "coach-colours-label coach-visually-hidden"}>Colours</span>
+          <span className={showNames ? "coach-colours-label" : "coach-colours-label coach-visually-hidden"}>Colours</span>
           {COLOUR_CHOICES.map((c) => (
             <button key={c.value} type="button" role="radio" aria-checked={colours === c.value} aria-label={c.label} title={c.title} className="coach-colours-seg" onClick={() => setColours(c.value)}>
               {c.label}
@@ -61,12 +94,19 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
           ))}
         </div>
       )}
-      <NavLink to="/profile" className="coach-nav coach-nav-foot" title={wide ? undefined : name}>
+      <NavLink to="/profile" className="coach-nav coach-nav-foot" title={showNames ? undefined : name} onClick={overlay ? closeMenu : undefined}>
         <span className="coach-avatar" aria-hidden="true">
           {name.slice(0, 1).toUpperCase()}
         </span>
         <span className={labelClass}>{name}</span>
       </NavLink>
     </nav>
+  );
+  if (!(isNew && !wide)) return bar;
+  return (
+    <div className="coach-sidebar-slot">
+      {overlay && <div className="coach-sidebar-scrim" aria-hidden="true" onClick={closeMenu} />}
+      {bar}
+    </div>
   );
 }

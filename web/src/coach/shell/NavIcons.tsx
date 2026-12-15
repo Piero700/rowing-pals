@@ -10,6 +10,7 @@ const PATHS: Record<string, ReactNode> = {
   announcements: (<><path d="M3 10v4h4l8 5V5l-8 5z" /><path d="M18 9a4 4 0 0 1 0 6" /></>),
   notepad: (<><path d="M6 3h12v18H6z" /><path d="M9 8h6M9 12h6M9 16h4" /></>),
   overview: (<><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="8" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /><rect x="13" y="13" width="8" height="8" rx="1.5" /></>),
+  menu: (<><path d="M4 7h16M4 12h16M4 17h16" /></>),
   club: (<><path d="M4 20V9l8-5 8 5v11" /><path d="M9 20v-6h6v6" /></>),
 };
 

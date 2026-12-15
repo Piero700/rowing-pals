@@ -38,6 +38,8 @@
   --d-detail: 288px;
   --d-inset: 8px;
   --d-track-inset: 2px;
+  --d-icon: 14px;
+  --d-z-side: 30;
 
   /* type */
   --d-font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
@@ -168,4 +170,245 @@
 .coach-v2 .coach-sidebar-icons .coach-colours {
   flex-direction: column;
   padding: var(--d-gap-1) 0;
+}
+
+/* ---- The shell: side bar and content panel ---- */
+.coach-v2.coach-shell {
+  background: var(--d-ground);
+  color: var(--d-ink);
+}
+
+.coach-v2 .coach-sidebar {
+  flex: 0 0 var(--d-side-wide);
+  width: var(--d-side-wide);
+  gap: var(--d-hair);
+  padding: var(--d-gap-2);
+  background: transparent;
+  border-right: 0;
+}
+
+.coach-v2 .coach-sidebar-brand {
+  padding: var(--d-gap-2) var(--d-gap-2) var(--d-gap-3);
+}
+
+.coach-v2 .coach-sidebar-title {
+  overflow: hidden;
+  color: var(--d-ink);
+  font-size: var(--d-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coach-v2 .coach-nav {
+  gap: var(--d-gap-2);
+  min-height: var(--d-side-row);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  color: var(--d-nav);
+  font-size: var(--d-text);
+  font-weight: 400;
+}
+
+.coach-v2 .coach-nav:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .coach-nav.active {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .coach-nav:focus-visible {
+  outline: var(--d-hair) solid var(--d-ink);
+  outline-offset: calc(-1 * var(--d-hair));
+}
+
+.coach-v2 .coach-nav-icon {
+  flex: 0 0 var(--d-icon);
+  width: var(--d-icon);
+  height: var(--d-icon);
+}
+
+.coach-v2 .coach-avatar {
+  flex: 0 0 var(--d-icon);
+  width: var(--d-icon);
+  height: var(--d-icon);
+  background: var(--d-raised);
+  color: var(--d-ink);
+  font-size: var(--d-text-tiny);
+  line-height: var(--d-icon);
+}
+
+/* The Needs you count: small faint text on the right, not a blue pill. */
+.coach-v2 .coach-nav-badge {
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 400;
+  line-height: inherit;
+}
+
+/* The "Club" group label replaces the gap before Announcements. */
+.coach-v2 .coach-nav-group {
+  padding: var(--d-gap-4) var(--d-gap-2) var(--d-gap-1);
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+.coach-v2 .coach-nav-sep {
+  height: var(--d-hair);
+  margin: var(--d-gap-2) var(--d-gap-2);
+  background: var(--d-sep);
+}
+
+/* The foot: the version switch, colours and profile link stay quiet. */
+.coach-v2 .coach-version-switch {
+  min-height: var(--d-side-row);
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  color: var(--d-nav);
+  font-size: var(--d-text);
+  font-weight: 400;
+}
+
+.coach-v2 .coach-version-switch:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .coach-version-switch[aria-checked="true"] {
+  color: var(--d-nav);
+}
+
+.coach-v2 .coach-version-switch:focus-visible {
+  outline: var(--d-hair) solid var(--d-ink);
+  outline-offset: calc(-1 * var(--d-hair));
+}
+
+.coach-v2 .coach-version-pill {
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-seg);
+  background: var(--d-raised);
+  color: var(--d-ink);
+  font-size: var(--d-text-tiny);
+}
+
+/* ---- The content panel ---- */
+.coach-v2 .coach-main {
+  flex: 1;
+  min-width: 0;
+  min-height: calc(100vh - 2 * var(--d-inset));
+  margin: var(--d-inset) var(--d-inset) var(--d-inset) 0;
+  padding: var(--d-gap-4) var(--d-gap-5) var(--d-gap-6);
+  background: var(--d-card);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+}
+
+/* ---- Narrow window: a 48 px icon column; "Open menu" opens the names over the content ---- */
+.coach-v2 .coach-sidebar-slot {
+  position: relative;
+  flex: 0 0 var(--d-side-narrow);
+  width: var(--d-side-narrow);
+}
+
+.coach-v2 .coach-sidebar-slot .coach-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--d-z-side);
+  flex: none;
+  width: var(--d-side-narrow);
+  padding: var(--d-gap-2) var(--d-gap-1);
+}
+
+.coach-v2 .coach-sidebar-slot .coach-sidebar.coach-sidebar-open {
+  width: var(--d-side-wide);
+  padding: var(--d-gap-2);
+  background: var(--d-card);
+  border-right: var(--d-hair) solid var(--d-edge);
+}
+
+.coach-v2 .coach-sidebar-icons .coach-nav,
+.coach-v2 .coach-sidebar-icons .coach-version-switch,
+.coach-v2 .coach-menu-toggle {
+  justify-content: center;
+  padding: 0;
+}
+
+.coach-v2 .coach-sidebar-open .coach-nav,
+.coach-v2 .coach-sidebar-open .coach-version-switch {
+  justify-content: flex-start;
+  padding: 0 var(--d-gap-2);
+}
+
+.coach-v2 .coach-sidebar-open .coach-version-switch {
+  justify-content: space-between;
+}
+
+.coach-v2 .coach-sidebar-icons .coach-nav {
+  position: relative;
+}
+
+.coach-v2 .coach-sidebar-icons .coach-nav-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
+
+.coach-v2 .coach-sidebar-open .coach-nav-badge {
+  position: static;
+  margin-left: auto;
+}
+
+.coach-v2 .coach-menu-toggle {
+  display: flex;
+  align-items: center;
+  min-height: var(--d-side-row);
+  min-width: var(--d-hit);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-nav);
+  font: inherit;
+  cursor: pointer;
+}
+
+.coach-v2 .coach-menu-toggle:hover,
+.coach-v2 .coach-menu-toggle[aria-expanded="true"] {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .coach-menu-toggle:focus-visible {
+  outline: var(--d-hair) solid var(--d-ink);
+  outline-offset: calc(-1 * var(--d-hair));
+}
+
+.coach-v2 .coach-menu-toggle .coach-nav-icon {
+  width: var(--d-icon);
+  height: var(--d-icon);
+}
+
+.coach-v2 .coach-sidebar-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--d-z-side) - 1);
+  background: transparent;
+}
+
+.coach-v2 .coach-sidebar-icons .coach-colours {
+  flex-direction: column;
+  padding: var(--d-gap-1) 0;
+}
+
+.coach-v2 .coach-sidebar-open .coach-colours {
+  flex-direction: row;
+  padding: var(--d-gap-1) var(--d-gap-2);
 }
