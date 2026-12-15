@@ -23,6 +23,10 @@ What's already done in the code (2026-11-19):
 
 ## 2. The production database (about 45 minutes)
 
+> **Done 15 Dec 2026**, steps 1 to 5: the database, sign-in settings, server functions, push secrets, the webhook and
+> `Release.xcconfig`. Checked from the command line; a Release build points only at production. Still to prove with a real
+> sign-up (section 4, step 2): the emails, Google sign-in and an alert on the phone.
+
 ### Step 1. Make the project
 1. Go to https://supabase.com/dashboard and sign in.
 2. Click **New project** (top right).

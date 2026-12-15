@@ -335,8 +335,8 @@ checklist `docs/testing/race-graphic-boats.md` (section 5 for crewing).
 **App Store launch (2026-11-19):** step-by-step in `docs/production/app-store-launch.md`. Done in code: privacy
 manifest (`PrivacyInfo.xcprivacy`), the Sensitive Content Analysis entitlement (photo filtering now really runs), and
 `docs/production/production-setup.sql`, built by `scripts/build-production-sql.sh` from `docs/schema.sql` plus every
-migration from 2026-10-16 on. Production Supabase doesn't exist yet; `Release.xcconfig` still holds a placeholder.
-**Every new migration must be added to `MIGRATIONS` in that script** and, once production exists, run there too.
+migration from 2026-10-16 on. **Production Supabase exists (Rowing-Pals-Prod, set up 2026-12-15)** and `Release.xcconfig` points at it; rowingpals.com still uses staging
+until launch. **Every new migration must be added to `MIGRATIONS` in that script and also run on production** (staging first).
 
 **On `main` (2026-11-19): the first-run tour** (decision 109) — five cards over the tab bar for rowers and
 for coaches, starting once while helper text is on, replayed from Settings → Help. Checklist `docs/testing/first-run-tour.md`. Earlier:
