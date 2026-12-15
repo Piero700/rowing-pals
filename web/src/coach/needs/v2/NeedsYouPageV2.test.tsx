@@ -61,7 +61,7 @@ beforeEach(() => {
   loadNeedsProgress.mockResolvedValue(emptyRoster());
 });
 
-describe("Needs you (new version)", () => {
+describe("Needs you", () => {
   test("pageHasOnePrimaryAction", async () => {
     const { container } = open();
     await screen.findByText("Ben Carter");
@@ -158,9 +158,10 @@ describe("Needs you coach and squad filters and assigned follow-ups", () => {
     team.loadSquadCoaches.mockResolvedValue(new Map([["s1", ["u-old"]]]));
     openAt("/?coach=me");
     await screen.findByText("Ben Carter");
-    const coach = screen.getByRole("combobox", { name: "Coach" });
-    expect(within(coach).queryByRole("option", { name: "Olga" })).toBeNull();
-    expect(within(coach).getByRole("option", { name: "Sam" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Coach: Me" }));
+    const coach = screen.getByRole("menu", { name: "Coach" });
+    expect(within(coach).queryByRole("menuitemradio", { name: "Olga" })).toBeNull();
+    expect(within(coach).getByRole("menuitemradio", { name: "Sam" })).toBeInTheDocument();
     // Olga's link doesn't count: nobody has a squad, so everything shows and the prompt appears.
     expect(screen.getByText("Amy Moss")).toBeInTheDocument();
     expect(screen.getByText(/Pick the squads you coach in/)).toBeInTheDocument();
@@ -169,11 +170,11 @@ describe("Needs you coach and squad filters and assigned follow-ups", () => {
   test("changingTheFilterPushesToTheAddressKeepingTheOtherParams", async () => {
     team.loadClubMembers.mockResolvedValue(people);
     team.loadSquads.mockResolvedValue([squad("s1", "Seniors", ["ben"])]);
-    openAt("/?version=new");
+    openAt("/?x=1");
     await screen.findByText("Ben Carter");
-    await screen.findByRole("option", { name: "Seniors" });
-    fireEvent.change(screen.getByRole("combobox", { name: "Squad" }), { target: { value: "s1" } });
-    expect(screen.getByTestId("where")).toHaveTextContent("/?version=new&squad=s1");
+    fireEvent.click(screen.getByRole("button", { name: "Squad: All" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Seniors" }));
+    expect(screen.getByTestId("where")).toHaveTextContent("/?x=1&squad=s1");
   });
 
   test("onlyOwnersAndCoOwnersGetAssignTo", async () => {
@@ -276,7 +277,7 @@ describe("Needs you coach and squad filters and assigned follow-ups", () => {
     team.loadSquadCoaches.mockResolvedValue(new Map([["s1", ["u-me"]]]));
     openAt("/?coach=u-me");
     expect(await screen.findByText("Showing: Me")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Coach" })).toHaveValue("me");
+    expect(screen.getByRole("button", { name: "Coach: Me" })).toBeInTheDocument();
   });
 
   test("theAssignSelectIsDisabledWhileItsWriteIsInFlight", async () => {

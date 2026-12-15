@@ -7,7 +7,6 @@ import { dayMonth } from "../rowers/dayMonth";
 import { PredictionExplainer } from "../rowers/v2/PredictionExplainer";
 import type { SquadPredictions } from "../predictions/computePredictions";
 import { NEEDS } from "../tokens";
-import { useVersion } from "../version/VersionContext";
 import { PENDING, SORT_COLUMNS, measureText, predictionOn, type CompareRow, type SortKey } from "./compareModel";
 import { changeText, improvedBreakdown, improvedTone, type Period } from "./compareRules";
 
@@ -19,8 +18,8 @@ export interface SortState {
 /** Where a rower's Improved came from: each distance or time rowed early in the period against late in it. */
 function Breakdown({ row, period, predictions, data }: { row: CompareRow; period: Period; predictions?: SquadPredictions; data?: RosterData }) {
   const lines = improvedBreakdown(row.history, period);
-  // The new version says what the prediction behind Improved is made from.
-  const prediction = useVersion().version === "new" && predictions ? predictionOn(predictions, row.id, period.to) : null;
+  // Says what the prediction behind Improved is made from.
+  const prediction = predictions ? predictionOn(predictions, row.id, period.to) : null;
   return (
     <div className="cmp-breakdown" id={`cmp-breakdown-${row.id}`}>
       <p className="cmp-breakdown-title">{`Where ${row.firstName}’s Improved came from: best split early in the period against late in it`}</p>
@@ -61,7 +60,7 @@ export function SquadTable(
     onImproved: (id: string) => void;
     period: Period;
     setWorkoutHeading: string;
-    /** Only the new version reads them, for the line saying what a prediction is made from. */
+    /** Read only for the line saying what a prediction is made from. */
     predictions?: SquadPredictions;
     /** The roster read, so a piece can link to its post. */
     data?: RosterData;

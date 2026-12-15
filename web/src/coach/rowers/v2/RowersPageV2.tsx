@@ -35,7 +35,7 @@ interface Loaded {
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
-/** The coach's Rowers in the new version (decision 125): every rowing member as a sortable table, and the chosen rower's
+/** The coach's Rowers (decision 125): every rowing member as a sortable table, and the chosen rower's
  * page in the panel beside it (or over it on a narrow window). The columns are Compare's four-week figures. */
 export function RowersPageV2(
   { clubId, client, now, runner }: { clubId: string; clubName?: string | null; client?: SupabaseClient; now?: Date; runner?: PredictionRunner },

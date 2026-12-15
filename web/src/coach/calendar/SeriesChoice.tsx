@@ -5,7 +5,7 @@ export interface Choice {
   label: string;
   onChoose: () => void;
   destructive?: boolean;
-  /** Who is told if this is chosen (new version only; callers leave it out in the old one). */
+  /** Who is told if this is chosen. */
   summary?: string;
 }
 

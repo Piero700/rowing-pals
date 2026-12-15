@@ -20,7 +20,7 @@ const SECTIONS = [
   { id: "tests", label: "Tests and challenges" },
 ] as const;
 
-/** Club, new version: a section index (a sticky column on the left of the cards, at every width), the
+/** Club: a section index (a sticky column on the left of the cards, at every width), the
  * sections as cards in two columns, and last, for the owner only, Owner only (Verification, Hand over ownership, Delete
  * club) apart from everything else. Sections load their own data and show their own errors. */
 export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged }: { clubId: string; clubName?: string | null; onClubGone?: () => void; onClubChanged?: () => void }) {

@@ -10,7 +10,8 @@ import { firstName, initials } from "../../rules/names";
 import { GROUP_NAMES } from "../../rules/rowerGroup";
 import { lineContext } from "../needsContext";
 import { useNeedsYou } from "../NeedsYouContext";
-import { FixButton, TotalCard } from "../NeedsYouPage";
+import { FixButton } from "../FixButton";
+import { TotalCard } from "../TotalCard";
 import { FILTERS, linesFor, nextWeekDays, squadSize, totals, type FilterId, type NeedLine } from "../needsYouRules";
 import { remindAllLink } from "../remind";
 import { assignFollowUp, clearFollowUp, type FollowUpAssignment } from "../../club/coachingTeamService";
@@ -98,7 +99,7 @@ function LineRowV2({ line, today, expanded, onToggle, onClear, assignment }: { l
   );
 }
 
-/** Needs you in the new version: today's content in the wide layout, each line saying when its session is and since when
+/** Needs you: today's content in the wide layout, each line saying when its session is and since when
  * it has been open, and a ✓ that says what it does. The Coach and Squad filters narrow the lines; owners and co-owners assign a line to a coach. */
 export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: SupabaseClient } = {}) {
   const needs = useNeedsYou();
@@ -192,7 +193,7 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
           {progress.status === "loading" && <p className="cal-note" aria-busy="true">Working out who isn’t getting faster…</p>}
           {showing !== null && <p className="cal-note ny-showing">{`Showing: ${showing}`}</p>}
           <div className="ny-totals">
-            {totals(totalsData ?? data, scope(needs.lines), today, { status: progress.status, tally }, true).map((t) => (
+            {totals(totalsData ?? data, scope(needs.lines), today, { status: progress.status, tally }).map((t) => (
               <TotalCard key={t.filter} total={{ ...t, value: t.value === "–" ? "—" : t.value }} picked={filter === t.filter} onPick={() => setFilter(filter === t.filter ? "all" : t.filter)} />
             ))}
           </div>

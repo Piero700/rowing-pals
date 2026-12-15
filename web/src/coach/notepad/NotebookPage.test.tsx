@@ -7,7 +7,6 @@ import type { CoachWorkout, WorkoutPiece } from "../rules/calendarTypes";
 import type { NotepadScore } from "../rules/notepadRules";
 import { targetSplitMs } from "../rules/workoutRules";
 import { NotebookPage } from "./NotebookPage";
-import { VersionProvider } from "../version/VersionContext";
 import { NotebookRowerPage } from "./NotebookRowerPage";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
@@ -142,10 +141,9 @@ describe("a rower's line", () => {
   });
 });
 
-describe("the notebook in the new version", () => {
-  const openVersion = (version: "old" | "new") => {
-    localStorage.setItem("rp.coach.version", version);
-    render(<MemoryRouter><VersionProvider><NotebookPage clubId="c1" now={NOW} runner={runner} /></VersionProvider></MemoryRouter>);
+describe("the notebook", () => {
+  const openVersion = () => {
+    render(<MemoryRouter><NotebookPage clubId="c1" now={NOW} runner={runner} /></MemoryRouter>);
   };
   afterEach(() => localStorage.clear());
 
@@ -159,23 +157,16 @@ describe("the notebook in the new version", () => {
 
   it("pageHasOnePrimaryAction: none", async () => {
     quietPage();
-    openVersion("new");
+    openVersion();
     await screen.findByText("No scores yet for this session");
     expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
   });
 
   it("aPageWithNoScoresSaysSoAndOffersAddScores", async () => {
     quietPage();
-    openVersion("new");
+    openVersion();
     expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add scores" })).toHaveAttribute("href", "/notepad?workout=quiet");
-  });
-
-  it("theOldVersionStillShowsTheTable", async () => {
-    quietPage();
-    openVersion("old");
-    await screen.findByRole("table");
-    expect(screen.queryByText("No scores yet for this session")).toBeNull();
   });
 
   it("aNotYetCellOnATestPageLinksToTheRower", async () => {
@@ -184,19 +175,8 @@ describe("the notebook in the new version", () => {
     wk.linkedSessions.mockResolvedValue([]);
     svc.loadNotepads.mockResolvedValue([{ workoutId: "t1", clubId: "c1", blocks: [], notes: "Windy.", rowerOrder: [] }]);
     svc.loadScoresFor.mockResolvedValue([noted({ workoutId: "t1", userId: "ann", splitMs: 104_600, timeMs: 418_400 })]);
-    openVersion("new");
+    openVersion();
     const cells = await screen.findAllByRole("link", { name: "not yet" });
     expect(cells.map((c) => c.getAttribute("href")).sort()).toEqual(["/rowers/ben", "/rowers/cat"]);
-  });
-
-  it("theOldVersionShowsNotYetAsPlainText", async () => {
-    wk.clubWorkouts.mockResolvedValue([workout("t1", "2026-12-10", { title: "2k test", testKey: "2k", pieces: [{ ...piece, reps: 1 }] })]);
-    wk.workoutAudiences.mockResolvedValue(new Map([["t1", new Set(["ann", "ben", "cat"])]]));
-    wk.linkedSessions.mockResolvedValue([]);
-    svc.loadNotepads.mockResolvedValue([{ workoutId: "t1", clubId: "c1", blocks: [], notes: "Windy.", rowerOrder: [] }]);
-    svc.loadScoresFor.mockResolvedValue([noted({ workoutId: "t1", userId: "ann", splitMs: 104_600, timeMs: 418_400 })]);
-    openVersion("old");
-    expect(await screen.findAllByText("not yet")).toHaveLength(2);
-    expect(screen.queryByRole("link", { name: "not yet" })).toBeNull();
   });
 });

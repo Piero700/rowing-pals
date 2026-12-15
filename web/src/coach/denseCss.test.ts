@@ -97,7 +97,7 @@ function contrast(a: string, b: string): number {
 }
 
 describe("dense CSS guards", () => {
-  it("denseCssIsScopedToNewVersion", () => {
+  it("denseCssIsScopedToTheCoachShell", () => {
     const lists = selectorLists(denseCss());
     expect(lists.length).toBeGreaterThan(0);
     for (const list of lists) {
@@ -105,7 +105,7 @@ describe("dense CSS guards", () => {
     }
   });
 
-  it("sharedTokensAreOnlyTheTwoNewVersions", () => {
+  it("sharedTokensAreOnlyTheCoachAppAndGo", () => {
     const lists = selectorLists(sharedCss());
     expect(lists.length).toBe(2);
     for (const list of lists) expect(splitSelectors(list)).toEqual([".coach-v2", ".go"]);
@@ -118,7 +118,7 @@ describe("dense CSS guards", () => {
       expect(entry).toContain("inter-latin.css");
       expect(entry).toContain("dense-tokens.css");
     }
-    // Both sit under the New version classes, so the Old versions never use Inter or the dense values.
+    // Both sit under the pages' own classes, never on bare elements.
     expect(sharedCss()).not.toMatch(/(^|[\s,}])(body|html|:root)\b/);
   });
 
@@ -149,14 +149,10 @@ describe("dense CSS guards", () => {
   });
 
   it("densePaletteContrast", () => {
-    const css = denseCss();
-    const light = lightMedia(css);
     const shared = sharedCss();
     const palettes: Record<string, Record<string, string>> = {
-      "A dark": colours(shared.slice(0, shared.indexOf("@media"))),
-      "B dark": colours(ruleBody(css, '.coach-v2[data-colours="b"]')),
-      "A light": colours(lightMedia(shared)),
-      "B light": colours(ruleBody(light, '.coach-v2[data-colours="b"]')),
+      dark: colours(shared.slice(0, shared.indexOf("@media"))),
+      light: colours(lightMedia(shared)),
     };
     // Each palette block (dark and light) restates every colour name, so none relies on another block.
     for (const [name, p] of Object.entries(palettes)) {

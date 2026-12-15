@@ -1,4 +1,4 @@
-// The Coach and Squad filters of the new version's Needs you, Calendar and Rowers (decision 125, spec section 9). Pure:
+// The Coach and Squad filters of the Needs you, Calendar and Rowers (decision 125, spec section 9). Pure:
 // the pages read the filter from the address, work out which squads are in view, and filter their own lists with it.
 
 /** `coach` is "all", "me" or a coach's id; `squad` is "all" or a squad's id. */
@@ -54,14 +54,12 @@ export function resolveFilter(f: CoachFilter, coachIds: readonly string[], squad
   };
 }
 
-/** `path` with the Coach and Squad filter (and `version`) of the current address's `search` carried over, so a link inside
+/** `path` with the Coach and Squad filter of the current address's `search` carried over, so a link inside
  * a page keeps the picked filter. Other params of `search` (`session`, `day`) are not copied. */
 export function withFilterQuery(path: string, search: string): string {
   const current = new URLSearchParams(search);
   const [bare, own = ""] = path.split("?");
   const next = filterToParams(new URLSearchParams(own), paramsToFilter(current));
-  const version = current.get("version");
-  if (version !== null) next.set("version", version);
   const text = next.toString();
   return text === "" ? bare : `${bare}?${text}`;
 }

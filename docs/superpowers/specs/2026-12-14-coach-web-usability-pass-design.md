@@ -2,6 +2,8 @@
 
 Date: 2026-12-14. Status: draft for the user's approval.
 
+**Superseded in part by decision 128 (2026-12-15):** the Old version, the New version switch and Colours B are removed; this look is the only one.
+
 ## Why
 
 An external evaluator reviewed rowingpals.com/coach on 14 Dec 2026 ("Rowing Pals Coach Admin Usability Review", the

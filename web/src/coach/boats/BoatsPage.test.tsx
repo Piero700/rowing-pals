@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { createMemoryRouter, Link, RouterProvider, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { at, water } from "../rules/testFixtures";
-import { VersionProvider } from "../version/VersionContext";
 import { BoatsPage } from "./BoatsPage";
 import { boat, member, savedBoat } from "./boatFixtures";
 
@@ -330,11 +329,10 @@ describe("the address", () => {
   });
 });
 
-describe("the new version (dense)", () => {
-  function openIn(version: "old" | "new", path = "/boats") {
-    localStorage.setItem("rp.coach.version", version);
+describe("the dense layout", () => {
+  function openIn(path = "/boats") {
     const router = createMemoryRouter([{ path: "/boats/*", element: <><BoatsPage clubId="c-1" now={NOW} /><Where /></> }], { initialEntries: [path] });
-    return render(<VersionProvider><RouterProvider router={router} /></VersionProvider>);
+    return render(<RouterProvider router={router} />);
   }
   afterEach(() => {
     localStorage.clear();
@@ -342,7 +340,7 @@ describe("the new version (dense)", () => {
   });
 
   it("pageHasOnePrimaryAction", async () => {
-    const { container } = openIn("new");
+    const { container } = openIn();
     expect(await screen.findByText("Morning row")).toBeInTheDocument();
     const primaries = container.querySelectorAll(".d-primary");
     expect(primaries).toHaveLength(1);
@@ -355,7 +353,7 @@ describe("the new version (dense)", () => {
   });
 
   it("theSessionsAndSavedTabsSitInTheToolbarRowUnderTheHeader", async () => {
-    const { container } = openIn("new");
+    const { container } = openIn();
     expect(await screen.findByText("Morning row")).toBeInTheDocument();
     const tabs = screen.getByRole("radiogroup", { name: "Boats" });
     const toolbar = tabs.closest(".bt-toolbar");
@@ -365,14 +363,5 @@ describe("the new version (dense)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));
     expect(screen.getByText("Novice four")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Saved boats" })).toHaveAttribute("aria-checked", "true");
-  });
-
-  it("theOldVersionKeepsItsHeaderAndTabs", async () => {
-    const { container } = openIn("old");
-    expect(await screen.findByText("Morning row")).toBeInTheDocument();
-    expect(container.querySelectorAll(".d-primary")).toHaveLength(0);
-    expect(container.querySelector(".bt-toolbar")).toBeNull();
-    expect(screen.getByRole("radiogroup", { name: "Boats" }).closest(".bt-list")).not.toBeNull();
-    expect(screen.getByRole("link", { name: "New water session" })).toHaveTextContent(/^New water session$/);
   });
 });

@@ -16,7 +16,6 @@ import { isoDay } from "../predictions/predictionHistory";
 import type { RosterData } from "../predictions/rosterData";
 import { predictedTime } from "../rules/coachingRules";
 import { startOfDay } from "../rules/dates";
-import { clickOrTap } from "../shared/display";
 
 export type NeedKind = "notAnswered" | "comingLess" | "notFaster" | "noErgPosts" | "boatUnfinished" | "notCrewed";
 export type NeedFix = "remind" | "openRower" | "seePieces" | "addTestScore" | "crewBoat";
@@ -46,7 +45,7 @@ export interface NeedLine {
   /** The rower's group (its colour); null for a boat. */
   group: RowerGroup | null;
   facts: NeedFact[];
-  /** The new version's context line: the session the line is about (its day and time), and what kind it is. */
+  /** The context line: the session the line is about (its day and time), and what kind it is. */
   aboutDay?: Date;
   aboutKind?: "practice" | "water" | "land";
   /** When the line's reason began, or "never" for a rower with no erg post at all. */
@@ -296,7 +295,7 @@ export interface ProgressTotal {
 }
 
 /** The four totals. "Getting faster" is shown whenever `progress` is given, with "–" and a reason until it has a number. */
-export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date, progress?: ProgressTotal, isNew = false): NeedTotal[] {
+export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date, progress?: ProgressTotal): NeedTotal[] {
   const { audience, answered } = nextWeekAnswers(data);
   const everyone = data.members.filter((m) => audience.has(m.id));
   const said = everyone.filter((m) => answered.has(m.id)).length;
@@ -317,7 +316,7 @@ export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date, prog
     {
       filter: "notAnswered", label: "Answered next week", tone: "normal",
       value: everyone.length === 0 ? "–" : `${said} of ${everyone.length}`,
-      sub: everyone.length === 0 ? "No practices next week" : clickOrTap(isNew, "Click to see who hasn’t", "Tap to see who hasn’t"),
+      sub: everyone.length === 0 ? "No practices next week" : "Click to see who hasn’t",
     },
     {
       filter: "comingLess", label: `Attendance · ${NEEDS.weeks} wks`, tone: under > 0 ? "warn" : "normal",

@@ -20,8 +20,6 @@ import { setupOf } from "../rules/crewPicker";
 import { useWide } from "../shell/useWide";
 import { BOAT_TYPE_HINT, Hint, RIGGING_HINT } from "../shared/Hint";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
-import { clickOrTap } from "../shared/display";
-import { useVersion } from "../version/VersionContext";
 import { BOAT, RACE } from "../tokens";
 import { ColourPicker } from "./ColourPicker";
 import { CrewPicker } from "./CrewPicker";
@@ -66,7 +64,6 @@ function useWidth<T extends HTMLElement>() {
 export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFinished }: CrewBoatPageProps): ReactElement {
   const navigate = useNavigate();
   const wide = useWide();
-  const isNew = useVersion().version === "new";
   const c = useCrewBoat({ clubId, client, mode, withIds, now, runner });
   const [asking, setAsking] = useState(false);
   const inner = useWidth<HTMLDivElement>();
@@ -144,7 +141,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
         </SidewaysBoatStrip>
       </div>
       {sweep && <p className="form-notice">Stroke side’s oars are above the boat, bow side’s below.</p>}
-      <p className="form-notice">{clickOrTap(isNew, "Click", "Tap")} a seat, then a rower. Hold and drag a rower to swap seats. Rowers set their side in their profile.</p>
+      <p className="form-notice">Click a seat, then a rower. Hold and drag a rower to swap seats. Rowers set their side in their profile.</p>
     </div>
   );
 
@@ -161,7 +158,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
   const typeRow = (
     <div className="pe-group">
       <h2 className="pe-heading">Boat type</h2>
-      {isNew && <Hint text={BOAT_TYPE_HINT} />}
+      <Hint text={BOAT_TYPE_HINT} />
       <div className="cb-types" role="group" aria-label="Boat type">
         {BOAT_TYPES.map((t) => (
           <button key={t} type="button" className="pe-chip num" aria-pressed={type === t} onClick={() => c.setType(t)}>{label(t)}</button>
@@ -173,7 +170,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
   const riggingRow = sweep ? (
     <div className="pe-group">
       <h2 className="pe-heading">Rigging</h2>
-      {isNew && <Hint text={RIGGING_HINT} />}
+      <Hint text={RIGGING_HINT} />
       <div className="pe-segments cb-segments" role="radiogroup" aria-label="Rigging">
         {RIGGINGS.map((r) => (
           <button key={r} type="button" role="radio" aria-checked={crew.rigging === r} className="pe-segment" onClick={() => c.setRigging(r)}>
@@ -183,7 +180,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
       </div>
       <p className="form-notice">
         {crew.rigging === "custom"
-          ? `Custom: ${clickOrTap(isNew, "click", "tap")} ⇄ beside an oar to put it on the other side — for a bucket rig or any staggered setup.`
+          ? `Custom: click ⇄ beside an oar to put it on the other side — for a bucket rig or any staggered setup.`
           : "Stroke-rigged: the stroke’s oar is on stroke side, then the seats alternate. Bow-rigged is the other way round."}
       </p>
     </div>
@@ -219,12 +216,12 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
                 onChange={(e) => c.setKeepSaved(e.target.checked)} />
             </GroupedRow>
           </GroupedCard>
-          <p className="form-notice">Add this crew to later sessions {clickOrTap(isNew, "in one click", "in a tap")}.</p>
+          <p className="form-notice">Add this crew to later sessions in one click.</p>
         </div>
       )}
       {c.error && <p className="form-error" role="alert">{c.error}</p>}
       <div className="pe-group">
-        <button type="button" className={isNew ? "form-button d-primary" : "form-button"} disabled={c.saving || c.problem !== null} onClick={() => void c.save()}>Save boat</button>
+        <button type="button" className="form-button d-primary" disabled={c.saving || c.problem !== null} onClick={() => void c.save()}>Save boat</button>
         {c.problem !== null && <p className="form-notice">{c.problem}</p>}
       </div>
       {!c.isNew && (

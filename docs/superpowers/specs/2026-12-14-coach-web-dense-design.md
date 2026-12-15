@@ -2,6 +2,8 @@
 
 Date: 2026-12-14. Status: written for the user's approval.
 
+**Superseded in part by decision 128 (2026-12-15):** the Old version, the New version switch and Colours B are removed; this look is the only one.
+
 ## Intent
 
 The coach web app (rowingpals.com/coach) looks good but feels unpolished. Spacing around controls is inconsistent: the

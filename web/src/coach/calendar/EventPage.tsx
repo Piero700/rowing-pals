@@ -7,7 +7,6 @@ import { eventCounts, eventDays, parseDay, type Counts } from "../rules/calendar
 import { ROWING_SIDE_LABELS, type ClubMember } from "../rules/calendarTypes";
 import { loadEvent, loadEventAnswers, loadMembers, loadSquads } from "./calendarService";
 import { links } from "./calendarLinks";
-import { useVersion } from "../version/VersionContext";
 import type { CalendarEvent } from "./calendarTypes";
 
 /** How many of an answer list show before "and N more" (AnswerListCard.shownAtFirst). */
@@ -57,8 +56,8 @@ function AnswerList({ title, people }: { title: string; people: Person[] }) {
 /** A race or event as its coach sees it (EventView; decision 68): the summary with how many can race, can't and haven't
  * answered, the three lists, Crew boats for this race, and Edit. A coach who rows answers their own on /go. */
 export function EventPage({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
-  // The New version scopes the dense Calendar look to its editors and pages by this class (decision 125).
-  const pageClass = useVersion().version === "new" ? "coach-page pe-page cal-sub-page" : "coach-page pe-page";
+  // This class scopes the dense Calendar look to its editors and pages (decision 125).
+  const pageClass = "coach-page pe-page cal-sub-page";
   const { id } = useParams();
   const [query, setQuery] = useSearchParams();
   const [data, setData] = useState<Loaded | null>(null);

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { vi } from "vitest";
 import { CoachShell } from "./CoachShell";
@@ -8,16 +8,15 @@ vi.mock("./useWide", () => ({ useWide: () => wide }));
 
 // Each page is its own tested screen: here each is a heading, to show the shell routes to it.
 vi.mock("../needs/NeedsYouContext", () => ({ NeedsYouProvider: ({ children }: { children: React.ReactNode }) => children, useNeedsYou: () => ({}) }));
-vi.mock("../needs/NeedsYouPage", () => ({ NeedsYouPage: () => <h1>Needs you</h1> }));
 vi.mock("../needs/v2/NeedsYouPageV2", () => ({ NeedsYouPageV2: () => <h1>Needs you</h1> }));
-vi.mock("../calendar/CalendarPage", () => ({ CalendarPage: () => <h1>Calendar</h1> }));
+vi.mock("../calendar/v2/CalendarPageV2", () => ({ CalendarPageV2: () => <h1>Calendar</h1> }));
 vi.mock("../boats/BoatsPage", () => ({ BoatsPage: () => <h1>Boats</h1> }));
 vi.mock("../workouts/WorkoutsPage", () => ({ WorkoutsPage: () => <h1>Workouts</h1> }));
-vi.mock("../rowers/RowersPage", () => ({ RowersPage: () => <h1>Rowers</h1> }));
+vi.mock("../rowers/v2/RowersPageV2", () => ({ RowersPageV2: () => <h1>Rowers</h1> }));
 vi.mock("../compare/ComparePage", () => ({ ComparePage: () => <h1>Compare</h1> }));
 vi.mock("../announcements/AnnouncementsPage", () => ({ AnnouncementsPage: () => <h1>Announcements</h1> }));
 vi.mock("../notepad/NotebookPage", () => ({ NotebookPage: () => <h1>Notepad</h1> }));
-vi.mock("../club/ClubPage", () => ({ ClubPage: () => <h1>Club</h1> }));
+vi.mock("../club/v2/ClubPageV2", () => ({ ClubPageV2: () => <h1>Club</h1> }));
 
 function open(path = "/", clubName: string | null = "Riverside BC") {
   render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName={clubName} clubId="c-1" /> }], { initialEntries: [path] })} />);
@@ -28,7 +27,7 @@ test("sideBarOrder", () => {
   open();
   const links = within(screen.getByRole("navigation", { name: "Coach" })).getAllByRole("link");
   expect(links.map((l) => l.textContent)).toEqual([
-    "Needs you", "Calendar", "Boats", "Workouts", "Rowers", "Compare", "Announcements", "Notepad", "Club", "SSam",
+    "Needs you", "Club overview", "Calendar", "Boats", "Workouts", "Rowers", "Compare", "Announcements", "Notepad", "Club", "SSam",
   ]);
 });
 
@@ -68,21 +67,20 @@ test("currentLinkHasAriaCurrent", () => {
 test("everyNavItemHasAnSvgIcon", () => {
   wide = false;
   open();
-  const links = within(screen.getByRole("navigation", { name: "Coach" })).getAllByRole("link").slice(0, 9);
+  const links = within(screen.getByRole("navigation", { name: "Coach" })).getAllByRole("link").slice(0, 10);
   for (const l of links) expect(l.querySelector("svg")).not.toBeNull();
 });
 
-test("brandShowsClubNameWhenKnown", () => {
+test("sideBarIsNamedAfterTheClub", () => {
   wide = true;
   open("/", "Riverside BC");
-  expect(screen.getByText("Coach · Riverside BC")).toBeInTheDocument();
+  expect(screen.getByText("Riverside BC")).toBeInTheDocument();
 });
 
-test("brandOmitsSubtitleWhenClubUnknown", () => {
+test("sideBarSaysRowingPalsWithoutAClub", () => {
   wide = true;
   open("/", null);
   expect(screen.getByText("Rowing Pals")).toBeInTheDocument();
-  expect(screen.queryByText(/^Coach ·/)).not.toBeInTheDocument();
 });
 
 test.each([["Riverside BC", "c-1"], [null, null]])("profileOpensWithAndWithoutAClub (%s)", (clubName, clubId) => {
@@ -93,35 +91,15 @@ test.each([["Riverside BC", "c-1"], [null, null]])("profileOpensWithAndWithoutAC
   expect(screen.queryByRole("heading", { level: 1, name: "Needs you" })).toBeNull();
 });
 
-test("coloursSwitchOnlyInNewVersion", () => {
+test("oneLookInTheCoolGreysWithNoSwitches", () => {
   wide = true;
-  window.history.replaceState(null, "", "/?version=old");
-  const { unmount } = render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName="Riverside BC" clubId="c-1" /> }], { initialEntries: ["/"] })} />);
-  expect(screen.queryByRole("radiogroup", { name: "Colours" })).not.toBeInTheDocument();
-  unmount();
-  window.history.replaceState(null, "", "/?version=new");
-  open();
-  const group = screen.getByRole("radiogroup", { name: "Colours" });
-  expect(within(group).getByRole("radio", { name: "A" })).toBeChecked();
-  expect(within(group).getByRole("radio", { name: "B" })).not.toBeChecked();
-  window.history.replaceState(null, "", "/");
-});
-
-test("coloursSwitchSetsDataAttribute", () => {
-  wide = true;
+  // Choices an earlier visit stored, or an old link, change nothing (decision 128).
+  localStorage.setItem("rp.coach.version", "old");
+  localStorage.setItem("rp.coach.colours", "b");
+  open("/?version=old&colours=b");
+  expect(document.querySelector(".coach-shell")).toHaveClass("coach-v2");
+  expect(document.querySelector(".coach-shell")).not.toHaveAttribute("data-colours");
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.queryByRole("radiogroup", { name: "Colours" })).toBeNull();
   localStorage.clear();
-  sessionStorage.clear();
-  window.history.replaceState(null, "", "/?version=old");
-  const { container, unmount } = render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName="Riverside BC" clubId="c-1" /> }], { initialEntries: ["/"] })} />);
-  expect(container.querySelector(".coach-shell")).not.toHaveAttribute("data-colours");
-  unmount();
-  window.history.replaceState(null, "", "/?version=new");
-  sessionStorage.clear();
-  const view = render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName="Riverside BC" clubId="c-1" /> }], { initialEntries: ["/"] })} />);
-  fireEvent.click(screen.getByRole("radio", { name: "B" }));
-  expect(view.container.querySelector(".coach-shell")).toHaveAttribute("data-colours", "b");
-  expect(screen.getByRole("radio", { name: "B" })).toBeChecked();
-  window.history.replaceState(null, "", "/");
-  localStorage.clear();
-  sessionStorage.clear();
 });

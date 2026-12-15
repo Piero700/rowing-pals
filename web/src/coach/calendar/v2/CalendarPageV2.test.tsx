@@ -2,9 +2,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, practice } from "../../rules/testFixtures";
-import { ByVersion } from "../../version/ByVersion";
-import { VersionProvider } from "../../version/VersionContext";
-import { CalendarPage } from "../CalendarPage";
 import type { MonthData } from "../calendarTypes";
 import { CalendarPageV2 } from "./CalendarPageV2";
 
@@ -43,22 +40,19 @@ function Where() {
   return <div data-testid="where">{l.pathname + l.search}</div>;
 }
 function pageFor() {
-  return <ByVersion old={<CalendarPage clubId="c-1" now={NOW} />} new={<CalendarPageV2 clubId="c-1" now={NOW} />} />;
+  return <CalendarPageV2 clubId="c-1" now={NOW} />;
 }
 
-async function open(month: MonthData, version: "old" | "new" = "new", path = "/calendar/2026-12-04") {
-  localStorage.setItem("rp.coach.version", version);
+async function open(month: MonthData, path = "/calendar/2026-12-04") {
   loadMonth.mockResolvedValue(month);
   loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
   render(
-    <VersionProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/calendar/:day" element={pageFor()} />
-        </Routes>
-        <Where />
-      </MemoryRouter>
-    </VersionProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/calendar/:day" element={pageFor()} />
+      </Routes>
+      <Where />
+    </MemoryRouter>,
   );
   await screen.findByRole("heading", { name: "Calendar" });
 }
@@ -177,7 +171,7 @@ describe("CalendarPageV2", () => {
   });
 
   it("aPickedSquadSurvivesNextWeekAndDropsTheSessionPick", async () => {
-    await open(emptyMonth(), "new", "/calendar/2026-12-04?squad=s1&session=x");
+    await open(emptyMonth(), "/calendar/2026-12-04?squad=s1&session=x");
     expect(await screen.findByRole("button", { name: "Squad: Seniors" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-07?squad=s1");
@@ -185,18 +179,10 @@ describe("CalendarPageV2", () => {
   });
 
   it("theMonthArrowsKeepThePickedSquad", async () => {
-    await open(emptyMonth(), "new", "/calendar/2026-12-04?coach=me&squad=s1");
+    await open(emptyMonth(), "/calendar/2026-12-04?coach=me&squad=s1");
     fireEvent.click(screen.getByRole("button", { name: "Month" }));
     fireEvent.click(await screen.findByRole("button", { name: /Next month/ }));
     expect(screen.getByTestId("where")).toHaveTextContent(/\/calendar\/2027-01-01\?coach=me&squad=s1/);
-  });
-
-  it("theOldVersionStillRendersTodaysCalendar", async () => {
-    await open(emptyMonth(), "old");
-    expect(screen.queryByRole("button", { name: "Week" })).not.toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "December 2026" })).toBeInTheDocument();
-    expect(document.querySelector(".cal-page-v2")).toBeNull();
-    expect(document.querySelector(".cal-lines")).toBeNull();
   });
 
   it("pickingASessionOpensItsPanelWithWhosComingAndClosingPushesHistory", async () => {
@@ -214,13 +200,11 @@ describe("CalendarPageV2", () => {
     loadMonth.mockResolvedValue({ ...emptyMonth(), practices: [p], practiceAudiences: { [p.id]: new Set(["a"]) } });
     loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
     render(
-      <VersionProvider>
-        <MemoryRouter initialEntries={[`/calendar/2026-12-04?session=${p.id}`]}>
-          <Routes>
-            <Route path="/calendar/:day" element={<CalendarPageV2 clubId="c-1" now={NOW} editor={<p>The editor</p>} />} />
-          </Routes>
-        </MemoryRouter>
-      </VersionProvider>,
+      <MemoryRouter initialEntries={[`/calendar/2026-12-04?session=${p.id}`]}>
+        <Routes>
+          <Route path="/calendar/:day" element={<CalendarPageV2 clubId="c-1" now={NOW} editor={<p>The editor</p>} />} />
+        </Routes>
+      </MemoryRouter>,
     );
     expect(await screen.findByText("The editor")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Senior men" })).not.toBeInTheDocument();
@@ -262,7 +246,7 @@ describe("CalendarPageV2", () => {
     const rowFor = (name: string) => screen.queryByRole("button", { name: new RegExp(name) });
 
     it("aSquadNarrowsToItsPracticesAndKeepsWholeClubOnes", async () => {
-      await open(sessions(), "new", "/calendar/2026-12-04?squad=s1");
+      await open(sessions(), "/calendar/2026-12-04?squad=s1");
       expect(await screen.findByRole("button", { name: /Erg/ })).toBeInTheDocument();
       expect(rowFor("Club run")).not.toBeNull();
       expect(rowFor("Water")).toBeNull();
@@ -270,14 +254,14 @@ describe("CalendarPageV2", () => {
 
     it("coachMeUsesTheSquadsILookAfter", async () => {
       team.loadSquadCoaches.mockResolvedValue(new Map([["s2", ["u-me"]], ["s1", ["u-sam"]]]));
-      await open(sessions(), "new", "/calendar/2026-12-04?coach=me");
+      await open(sessions(), "/calendar/2026-12-04?coach=me");
       await waitFor(() => expect(rowFor("Erg")).toBeNull());
       expect(rowFor("Water")).not.toBeNull();
       expect(rowFor("Club run")).not.toBeNull();
     });
 
     it("coachMeWithNoSquadCoachesShowsEverythingAndThePrompt", async () => {
-      await open(sessions(), "new", "/calendar/2026-12-04?coach=me");
+      await open(sessions(), "/calendar/2026-12-04?coach=me");
       expect(await screen.findByRole("link", { name: "Club → Squads" })).toHaveAttribute("href", "/club#squads");
       expect(rowFor("Erg")).not.toBeNull();
       expect(rowFor("Water")).not.toBeNull();
@@ -285,21 +269,16 @@ describe("CalendarPageV2", () => {
 
     it("changingTheSquadPushesAndKeepsTheOtherParams", async () => {
       const m = sessions();
-      await open(m, "new", `/calendar/2026-12-04?session=${m.practices[0].id}&version=new`);
+      await open(m, `/calendar/2026-12-04?session=${m.practices[0].id}&x=1`);
       fireEvent.click(screen.getByRole("button", { name: /^Squad: / }));
       fireEvent.click(await screen.findByRole("menuitemradio", { name: "Novices" }));
-      expect(screen.getByTestId("where")).toHaveTextContent(`session=${m.practices[0].id}&version=new&squad=s2`);
+      expect(screen.getByTestId("where")).toHaveTextContent(`session=${m.practices[0].id}&x=1&squad=s2`);
       await waitFor(() => expect(rowFor("Erg")).toBeNull());
-    });
-
-    it("theOldVersionHasNoFilterBar", async () => {
-      await open(sessions(), "old");
-      expect(screen.queryByRole("combobox", { name: "Squad" })).toBeNull();
     });
   });
 });
 
-describe("dense layout (New version)", () => {
+describe("dense layout", () => {
   it("pageHasOnePrimaryAction", async () => {
     await open(emptyMonth());
     const primaries = document.querySelectorAll(".cal-head .d-primary");
@@ -331,7 +310,7 @@ describe("dense layout (New version)", () => {
 
   it("theFilterPromptSitsUnderTheToolbarNotInIt", async () => {
     // No squad has a coach yet and Coach is Me: the prompt shows, on its own line below the one-line toolbar.
-    await open(emptyMonth(), "new", "/calendar/2026-12-04?coach=me");
+    await open(emptyMonth(), "/calendar/2026-12-04?coach=me");
     const prompt = (await screen.findByRole("link", { name: "Club → Squads" })).closest(".cf-prompt") as HTMLElement;
     const bar = document.querySelector(".cal-toolbar") as HTMLElement;
     expect(bar.contains(prompt)).toBe(false);
@@ -363,12 +342,6 @@ describe("dense layout (New version)", () => {
     expect(crumb()).toHaveTextContent("/ December 2026");
   });
 
-  it("theOldCalendarHasNoBreadcrumb", async () => {
-    await open(emptyMonth(), "old");
-    await waitFor(() => expect(loadMonth).toHaveBeenCalled());
-    expect(document.querySelector(".d-crumb")).toBeNull();
-  });
-
   it("theMonthKeepsTheTabsAndFiltersInTheOneToolbar", async () => {
     await open(emptyMonth());
     fireEvent.click(screen.getByRole("button", { name: "Month" }));
@@ -390,25 +363,20 @@ describe("Calendar controls and load errors", () => {
     }
   };
 
-  it.each(["old", "new"] as const)("everyButtonAndLinkOnTheCalendarHasAnAccessibleName (%s)", async (version) => {
-    await open(emptyMonth(), version);
+  it("everyButtonAndLinkOnTheCalendarHasAnAccessibleName", async () => {
+    await open(emptyMonth());
     await waitFor(() => expect(loadMonth).toHaveBeenCalled());
     everyControlIsNamed();
-    if (version === "new") {
-      fireEvent.click(screen.getByRole("button", { name: "Month" }));
-      everyControlIsNamed();
-    }
+    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    everyControlIsNamed();
   });
 
   it("aFailedLoadSaysWhatFailedAndTryAgainLoadsAgain", async () => {
-    localStorage.setItem("rp.coach.version", "new");
     loadMonth.mockRejectedValueOnce(new Error("offline"));
     loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
     loadMonth.mockResolvedValue(emptyMonth());
     render(
-      <VersionProvider>
-        <MemoryRouter initialEntries={["/calendar/2026-12-04"]}><Routes><Route path="/calendar/:day" element={pageFor()} /></Routes></MemoryRouter>
-      </VersionProvider>,
+      <MemoryRouter initialEntries={["/calendar/2026-12-04"]}><Routes><Route path="/calendar/:day" element={pageFor()} /></Routes></MemoryRouter>,
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load the calendar. offline");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));

@@ -1,22 +1,18 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { VersionProvider } from "../version/VersionContext";
 import { CoachFilterBar } from "./CoachFilterBar";
 import { withFilterQuery, type CoachFilter } from "./coachFilter";
 
 const coaches = [{ id: "u-me", name: "Piero" }, { id: "u-sam", name: "Sam" }];
 const squads = [{ id: "s1", name: "Seniors" }, { id: "s2", name: "Novices" }];
 
-function show(version: "old" | "new", filter: CoachFilter = { coach: "all", squad: "all" }) {
-  localStorage.setItem("rp.coach.version", version);
+function show(filter: CoachFilter = { coach: "all", squad: "all" }) {
   const onChange = vi.fn();
   const view = render(
-    <VersionProvider>
-      <MemoryRouter>
-        <CoachFilterBar filter={filter} onChange={onChange} coaches={coaches} squads={squads} squadCoaches={new Map([["s1", ["u-me"]]])} myId="u-me" loaded />
-      </MemoryRouter>
-    </VersionProvider>,
+    <MemoryRouter>
+      <CoachFilterBar filter={filter} onChange={onChange} coaches={coaches} squads={squads} squadCoaches={new Map([["s1", ["u-me"]]])} myId="u-me" loaded />
+    </MemoryRouter>,
   );
   return { onChange, ...view };
 }
@@ -24,8 +20,8 @@ function show(version: "old" | "new", filter: CoachFilter = { coach: "all", squa
 afterEach(() => localStorage.clear());
 
 describe("the Coach and Squad filter", () => {
-  it("newVersionFilterIsChips", () => {
-    const { onChange, rerender } = show("new");
+  it("theFilterIsChips", () => {
+    const { onChange, rerender } = show();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.getByRole("button", { name: "Coach: All" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Squad: All" }));
@@ -35,19 +31,17 @@ describe("the Coach and Squad filter", () => {
     expect(screen.queryByRole("menu")).toBeNull();
 
     rerender(
-      <VersionProvider>
-        <MemoryRouter>
-          <CoachFilterBar filter={{ coach: "all", squad: "s1" }} onChange={onChange} coaches={coaches} squads={squads} squadCoaches={new Map([["s1", ["u-me"]]])} myId="u-me" loaded />
-        </MemoryRouter>
-      </VersionProvider>,
+      <MemoryRouter>
+        <CoachFilterBar filter={{ coach: "all", squad: "s1" }} onChange={onChange} coaches={coaches} squads={squads} squadCoaches={new Map([["s1", ["u-me"]]])} myId="u-me" loaded />
+      </MemoryRouter>,
     );
     expect(screen.getByRole("button", { name: "Squad: Seniors" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear squad" }));
     expect(onChange).toHaveBeenLastCalledWith({ coach: "all", squad: "all" });
   });
 
-  it("newVersionMenuClosesOnEscapeAndOutsideClick", () => {
-    show("new");
+  it("theMenuClosesOnEscapeAndOutsideClick", () => {
+    show();
     const chip = screen.getByRole("button", { name: "Coach: All" });
     fireEvent.click(chip);
     expect(chip).toHaveAttribute("aria-expanded", "true");
@@ -59,7 +53,7 @@ describe("the Coach and Squad filter", () => {
   });
 
   it("clearingAChipFocusesTheChipAndTabClosesTheMenu", () => {
-    const { onChange } = show("new", { coach: "all", squad: "s1" });
+    const { onChange } = show({ coach: "all", squad: "s1" });
     fireEvent.click(screen.getByRole("button", { name: "Clear squad" }));
     expect(onChange).toHaveBeenLastCalledWith({ coach: "all", squad: "all" });
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Squad: Seniors" }));
@@ -68,15 +62,8 @@ describe("the Coach and Squad filter", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("oldVersionFilterStillSelects", () => {
-    show("old");
-    expect(screen.getByRole("combobox", { name: "Coach" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Squad" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Coach: All" })).toBeNull();
-  });
-
   it("chipsKeepFilterInAddress", () => {
-    const { onChange } = show("new", { coach: "all", squad: "s2" });
+    const { onChange } = show({ coach: "all", squad: "s2" });
     fireEvent.click(screen.getByRole("button", { name: "Coach: All" }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Me" }));
     expect(onChange).toHaveBeenCalledWith({ coach: "me", squad: "s2" });
@@ -85,7 +72,7 @@ describe("the Coach and Squad filter", () => {
     const picked = onChange.mock.lastCall?.[0] as CoachFilter;
     expect(Object.keys(picked).sort()).toEqual(["coach", "squad"]);
     expect(picked).toEqual({ coach: "u-sam", squad: "s2" });
-    const search = `?coach=${picked.coach}&squad=${picked.squad}&version=new`;
-    expect(withFilterQuery("/rowers", search)).toBe("/rowers?coach=u-sam&squad=s2&version=new");
+    const search = `?coach=${picked.coach}&squad=${picked.squad}`;
+    expect(withFilterQuery("/rowers", search)).toBe("/rowers?coach=u-sam&squad=s2");
   });
 });

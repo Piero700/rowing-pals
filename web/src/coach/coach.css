@@ -88,18 +88,9 @@
   text-align: center;
 }
 
-.coach-nav-gap {
-  margin-top: var(--space-1);
-}
-
 .coach-sidebar-title {
   font-size: var(--font-body);
   font-weight: var(--weight-title);
-}
-
-.coach-sidebar-subtitle {
-  color: var(--ink-faint);
-  font-size: var(--font-footnote);
 }
 
 .coach-sidebar-icons .coach-nav {
@@ -6403,47 +6394,7 @@
   margin-top: var(--space-1);
 }
 
-/* The version switch in the side bar's foot (decision 125): a quiet grouped-row toggle above the profile link. */
-.coach-version-switch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
-  margin-top: auto;
-  min-height: var(--row-height);
-  padding: 0 var(--space-1);
-  border: var(--hairline) solid var(--surface-line);
-  border-radius: var(--radius-card);
-  background: transparent;
-  color: var(--ink-secondary);
-  font: inherit;
-  font-size: var(--font-subhead);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
-.coach-version-switch + .coach-nav-foot {
-  margin-top: 0;
-}
-
-.coach-version-switch[aria-checked="true"] {
-  color: var(--accent-brand);
-  border-color: var(--accent-brand);
-}
-
-.coach-sidebar-icons .coach-version-switch {
-  justify-content: center;
-}
-
-.coach-version-pill {
-  padding: var(--space-hair) var(--space-1);
-  border-radius: var(--radius-card);
-  background: var(--surface-raised);
-  color: var(--ink-primary);
-  font-size: var(--font-footnote);
-}
-
-/* New version (decision 125) */
+/* The usability pass (decision 125) */
 :root {
   --wide-panel: 440px;
   --wide-list: 480px;
@@ -6530,7 +6481,7 @@
   font: inherit;
 }
 
-/* Calendar, new version: the week agenda, the Week | Month control and the month's taller cells. */
+/* Calendar: the week agenda, the Week | Month control and the month's taller cells. */
 .coach-v2 .cal-view-bar {
   display: flex;
   flex-wrap: wrap;
@@ -6839,7 +6790,7 @@
   flex-direction: column;
 }
 
-/* The line saying who is notified, directly above Save / Post (new version). It may wrap on a narrow window. */
+/* The line saying who is notified, directly above Save / Post. It may wrap on a narrow window. */
 .coach-v2 .pe-save-area {
   display: flex;
   flex-direction: column;
@@ -6859,7 +6810,7 @@
   text-align: start;
 }
 
-/* Rowers, new version: the selected row of the table is marked in brand blue, as the old list's selected card. */
+/* Rowers: the selected row of the table is marked in brand blue. */
 .coach-v2 .rt-row-selected {
   background: var(--surface-raised);
   box-shadow: inset var(--rc-selected-edge) 0 0 var(--accent-brand);
@@ -6874,7 +6825,7 @@
   white-space: normal;
 }
 
-/* Rower page tabs and the line saying what a prediction is made from (new version) */
+/* Rower page tabs and the line saying what a prediction is made from */
 .coach-v2 .rp-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -6946,7 +6897,7 @@
   min-height: var(--row-height);
 }
 
-/* Club, new version: the section index, two columns of cards and the owner's own card. The 1200px breakpoint mirrors
+/* Club: the section index, two columns of cards and the owner's own card. The 1200px breakpoint mirrors
    PANEL_STACK_PX in tokens.ts. */
 :root {
   --club-anchor-offset: var(--space-3);
@@ -7149,7 +7100,7 @@
   min-height: var(--row-height);
 }
 
-/* New version: one icon weight and size everywhere (nav, Calendar, agenda); the bold ticks keep their own weight. */
+/* One icon weight and size everywhere (nav, Calendar, agenda); the bold ticks keep their own weight. */
 .coach-v2 :is(.coach-nav-icon, .cal-icon, .cal-menu-icon, .wa-kind-icon, .cal-chip-icon) {
   stroke-width: var(--icon-stroke);
 }
@@ -7160,7 +7111,7 @@
   height: var(--icon-size);
 }
 
-/* New version: a results row's status chip beside its name link, so the chip can be a link of its own. */
+/* A results row's status chip beside its name link, so the chip can be a link of its own. */
 .coach-v2 .rs-row-line {
   display: flex;
   align-items: center;
@@ -7184,7 +7135,7 @@
   flex-wrap: wrap;
 }
 
-/* New version, remaining pages (task 15): Workouts, Announcements and Boats lists widen to --wide-list; Compare, Attendance,
+/* Remaining pages (task 15): Workouts, Announcements and Boats lists widen to --wide-list; Compare, Attendance,
    Register and Notepad run the window; Who's available's groups sit side by side; Profile is two columns of grouped cards. */
 .coach-v2 .coach-split-list {
   flex: 0 0 var(--wide-list);

@@ -1,4 +1,4 @@
-// The Rowers table's rows and their order (new version). Pure: no DOM, no network.
+// The Rowers table's rows and their order. Pure: no DOM, no network.
 
 import { ROWER_GROUPS, type RowerGroup } from "../../rules/rowerGroup";
 

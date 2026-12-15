@@ -16,8 +16,6 @@ import type { ClubMember, WaterSession } from "../rules/calendarTypes";
 import { SplitView } from "../shell/SplitView";
 import { useWide } from "../shell/useWide";
 import { Breadcrumb } from "../shared/Breadcrumb";
-import { clickOrTap } from "../shared/display";
-import { useVersion } from "../version/VersionContext";
 import { BoatTile } from "./BoatTile";
 import {
   availabilityOf, boatsOfSessions, deleteSavedBoat, deleteSessionBoat, savedBoats as readSavedBoats, sessionsFrom,
@@ -76,7 +74,6 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   const [query] = useSearchParams();
   const found = openFor(location.pathname);
   const wide = useWide();
-  const isNew = useVersion().version === "new";
 
   const [tab, setTab] = useState<Tab>(found?.kind === "saved" ? "saved" : "sessions");
   const [data, setData] = useState<Loaded | null>(null);
@@ -229,7 +226,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
 
   const savedList: ReactNode = (
     <>
-      <p className="form-notice">Crews you put out again and again. Add one to a session {clickOrTap(isNew, "in one click", "in a tap")}, then swap anyone who can’t make it.</p>
+      <p className="form-notice">Crews you put out again and again. Add one to a session in one click, then swap anyone who can’t make it.</p>
       {data && data.saved.length === 0 ? (
         <p className="form-notice">No saved boats yet. Save one here, or turn on Keep in Saved boats when you crew a boat.</p>
       ) : (
@@ -262,10 +259,8 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     </div>
   );
 
-  // The new version puts the tabs in the toolbar row under the header; the old version keeps them at the top of the list.
   const list = (
     <div className="bt-list">
-      {!isNew && tabs}
       {error && (
         <div className="pe-retry">
           <p className="form-error" role="alert">{error}</p>
@@ -322,15 +317,11 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     <section className="coach-page bt-page">
       <div className="bt-head-row">
         <h1>Boats</h1>
-        {isNew && <Breadcrumb context={openTitle} />}
-        {isNew ? (
-          <Link className="cal-pill-button d-primary" to="/boats/new"><CalIcon name="plus" />New water session</Link>
-        ) : (
-          <Link className="cal-pill-button" to="/boats/new">New water session</Link>
-        )}
+        <Breadcrumb context={openTitle} />
+        <Link className="cal-pill-button d-primary" to="/boats/new"><CalIcon name="plus" />New water session</Link>
       </div>
       {/* On a narrow window an open session or boat takes over the page, so the list's tabs go with the list. */}
-      {isNew && (wide || detail === null) && <div className="bt-toolbar">{tabs}</div>}
+      {(wide || detail === null) && <div className="bt-toolbar">{tabs}</div>}
       {asking && (
         <SeriesChoice title={asking.title} message={asking.message}
           choices={[{ label: "Delete", destructive: true, onChoose: () => { const a = asking; setAsking(null); void a.remove(); } }]}

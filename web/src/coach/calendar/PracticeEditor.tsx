@@ -20,7 +20,6 @@ import {
 import { SaveArea } from "./NotifySummaryCard";
 import { changeNotifySummary, practiceNotifySummary, seriesDates } from "./notifySummary";
 import { SeriesChoice } from "./SeriesChoice";
-import { useVersion } from "../version/VersionContext";
 
 const KINDS: PracticeKind[] = ["practice", "weights", "mixed"];
 
@@ -42,9 +41,8 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   const navigate = useNavigate();
   const isNew = id === undefined;
   const supabase = () => client ?? getSupabase();
-  const isNewVersion = useVersion().version === "new";
-  // The New version scopes the dense Calendar look to its editors by this class (decision 125).
-  const pageClass = isNewVersion ? "coach-page pe-page cal-sub-page" : "coach-page pe-page";
+  // This class scopes the dense Calendar look to its editors (decision 125).
+  const pageClass = "coach-page pe-page cal-sub-page";
 
   const [state, setState] = useState<EditorState | null>(null);
   const [initial, setInitial] = useState("");
@@ -131,7 +129,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   const restCount = state.repeats ? seriesDates(state.day, state.repeatUntil).length : 1;
   const changeSummary = (action: "change" | "cancel", practices: number) =>
     // A cancel always notifies (cancel_practice has no reminder switch); a change follows Remind rowers.
-    isNewVersion ? changeNotifySummary({ action, practices, rowers: count, remind: action === "cancel" || state.remind }) : undefined;
+    changeNotifySummary({ action, practices, rowers: count, remind: action === "cancel" || state.remind });
   const summary = practiceNotifySummary({
     remind: state.remind, rowers: count, squadNames, day: state.day, start: state.start,
     repeats: isNew && state.repeats, repeatUntil: state.repeats ? state.repeatUntil : null,

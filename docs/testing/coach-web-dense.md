@@ -1,12 +1,12 @@
-# Coach web app, dense New version: test checklist
+# Coach web app, the dense look: test checklist
 
-Decision 126 in `docs/design/v2-decisions.md`. Spec `docs/superpowers/specs/2026-12-14-coach-web-dense-design.md`,
+Decisions 126 and 128 in `docs/design/v2-decisions.md`. Spec `docs/superpowers/specs/2026-12-14-coach-web-dense-design.md`,
 plan `docs/superpowers/plans/2026-12-14-coach-web-dense.md`. Approved mockup `docs/design/coach-web-dense-mockup.html`.
 
-The **New version** of the coach web app now looks like a desk tool, in the style of Linear: smaller text (Inter, 13 px),
+The coach web app now looks like a desk tool, in the style of Linear: smaller text (Inter, 13 px),
 shorter rows (32 px), a quiet side bar, a header row and a toolbar row on every page, and the filter as small chips.
-Nothing new was added to what the pages do, and no migration is needed. The **Old version** and the rower page
-(`/go`) are unchanged. No iPhone is needed. Everything here runs in a browser on a laptop against the **staging** data.
+Nothing new was added to what the pages do, and no migration is needed. There is one version, in the cool
+blue-greys: the New / Old and Colours A / B switches are gone (decision 128). No iPhone is needed. Everything here runs in a browser on a laptop against the **staging** data.
 
 **What you need**
 
@@ -15,17 +15,11 @@ Nothing new was added to what the pages do, and no migration is needed. The **Ol
   and Netlify has built it.
 - An iPad is optional (section 15).
 
-## How to switch New / Old and Colours A / B
+## How to check
 
 1. Open https://rowingpals.com/coach/ and sign in.
-2. At the **bottom of the side bar** (the left column) find **New version**. Click it so it is **on**.
-   - [ ] A small pill beside it reads **New**. Click it off: the pill reads **Old**. Click it on again.
-3. Directly under it find **Colours** with two buttons, **A** and **B**. They only show in the New version.
-   - [ ] Click **A**: cool blue-greys (the app's own colours). Click **B**: warmer greys, like Linear's. The whole page
-     changes at once and stays that way when you reload.
-4. To compare on one page, open two browser tabs. Add `?colours=a` to the end of the address in the first and `?colours=b`
-   in the second, for example `https://rowingpals.com/coach/calendar?version=new&colours=b`.
-5. **Making the window a different width.** Drag the corner of the browser window to make it narrower or wider. For exact
+   - [ ] The foot of the side bar shows only your name: no **New version** or **Colours** switch.
+2. **Making the window a different width.** Drag the corner of the browser window to make it narrower or wider. For exact
    widths in Chrome: press Cmd+Option+I, click the small phone and tablet icon (top left of the panel), pick
    **Responsive**, and type the width in the first box at the top of the page. Use **1280**, **1920** and **900**. Close
    the panel when you want the real window back.
@@ -40,8 +34,6 @@ Nothing new was added to what the pages do, and no migration is needed. The **Ol
 
 ## Before you start
 
-1. Turn the New version on and pick Colours **A**. Do the sections with A, then do the colour check in section 12 for B.
-
 | Section | What | Minutes |
 |---|---|---|
 | 1 | The side bar and the page shape | 10 |
@@ -55,18 +47,16 @@ Nothing new was added to what the pages do, and no migration is needed. The **Ol
 | 9 | Challenges and Profile | 10 |
 | 10 | The remaining pages | 10 |
 | 11 | Narrow window | 15 |
-| 12 | Colours B | 10 |
 | 13 | Light mode | 10 |
-| 14 | The Old version and the rower page unchanged | 10 |
 | 15 | iPad (optional) | 5 |
 | 16 | Keep or drop | 10 |
 
 ## 1. The side bar and the page shape
 
-Window about 1920 wide, New version on, Colours A.
+Window about 1920 wide.
 
 1. Look at the side bar on the left.
-   - [ ] It is quiet: small text, short rows (smaller than in the Old version), your club's name at the top, and a
+   - [ ] It is quiet: small text, short rows, your club's name at the top, and a
      small grey **Club** label (normal case, not capitals) above Announcements, Notepad and Club.
    - [ ] The page you are on is highlighted. Hover over another row and it lightens.
 2. Click **Calendar**, then **Rowers**, then **Club**.
@@ -142,7 +132,7 @@ Window about 1920 wide, New version on, Colours A.
    - [ ] The header reads **Workouts / ** the open workout's title.
 2. Open a workout's **results**.
    - [ ] They show as a narrow column of rows, label left and value right. The one-line summary that used to sit above
-     them is gone in the New version.
+     them is gone.
    - [ ] The action buttons and a long target line wrap inside that column and do not run off the edge.
 3. Click **Share workout**.
    - [ ] The dialog opens and its button text stays on one line.
@@ -221,19 +211,9 @@ others are reached like this:
 7. Make the window wide again.
    - [ ] The full side bar comes back and the panels sit side by side again.
 
-## 12. Colours B
-
-Click **B** under Colours (see the top). Look at Needs you, Calendar, Rowers and Club.
-
-- [ ] Text is easy to read everywhere, grey text as well. Nothing looks washed out or too dark to read.
-- [ ] The blue button, the picked chip and the highlighted side bar row are still easy to tell apart from the rest.
-- [ ] The warm greys look steady: no page has a patch that is a different grey from the rest of the panel.
-- [ ] Say which you prefer, A or B, in the keep-or-drop list.
-
 ## 13. Light mode
 
-Set your computer to **light** appearance (macOS: Apple menu, System Settings, Appearance, Light). Reload the coach app. Do
-this with **A** first, then **B**.
+Set your computer to **light** appearance (macOS: Apple menu, System Settings, Appearance, Light). Reload the coach app.
 
 - [ ] Every page reads clearly: dark text on a light ground, grey text still readable.
 - [ ] Chips, tabs, the blue button, and the red delete rows are all easy to see.
@@ -241,18 +221,9 @@ this with **A** first, then **B**.
 
 Put your computer back to its usual appearance after.
 
-## 14. The Old version and the rower page unchanged
-
-1. Click **New version** off.
-   - [ ] The pill reads **Old**. Click through Calendar, Rowers, Boats, Workouts, Club and your name at the bottom of the side bar (Profile): they look as they did
-     before this work (big title, tall rows, tall buttons). Nothing from the dense look has leaked in.
-   - [ ] The word "tap" is still used in the Old version where it was.
-2. Open https://rowingpals.com/go in a new tab.
-   - [ ] It looks as before, with its own typeface. It is not in Inter and has no Colours switch.
-
 ## 15. iPad (optional)
 
-On an iPad, open https://rowingpals.com/coach/ with the New version on.
+On an iPad, open https://rowingpals.com/coach/.
 
 - [ ] In portrait the side bar is the thin icon column and **Open menu** works. A tapped list item opens with **Back**.
 - [ ] In landscape the pages sit side by side. Buttons are easy to tap (at least 24 px, even where they look small).
@@ -265,23 +236,17 @@ Staging has no data for these, so they were not looked at in a real browser. Ple
 - A **challenge's own page**.
 - An **erg event's own page**.
 
-## Known, separate (not part of this work)
-
-- A rare crash on the **Boats crewing** page ("React error #185", from the sideways boat strip). If you see a blank page
-  there, reload and tell me what you clicked. It is a separate fix and has not been asked for yet.
-
 ## 16. Keep or drop?
 
 Write **keep** or **drop** beside each. Anything you don't mention I will keep.
 
 **The look**
-- [ ] The **dense New version** as a whole (Inter, 13 px, 32 px rows, quiet side bar).
-- [ ] **Palette A or B** (say which; the loser and the switch are removed in a later task).
+- [ ] The **dense look** as a whole (Inter, 13 px, 32 px rows, quiet side bar).
 - [ ] The **chips filter** (Coach and Squad as small chips).
 - [ ] The **narrow side bar** (icon column with Open menu) and panels with Back under 1024 px.
 
 **Things built beyond the brief, or judgement calls**
-- [ ] Calendar: the **Share week dialog opens over the New Calendar** (it used to show the Old Calendar behind it).
+- [ ] Calendar: the **Share week dialog opens over the Calendar**.
 - [ ] Calendar: the Coach and Squad chips, Week and Month tabs and ‹ This week › arrows are **one toolbar row**.
 - [ ] Rowers table: in narrower windows the **least useful columns hide** (Answered and Side first, then Group), whether
   or not a rower is open, and **long names end in "…"** with the full name on hover.
@@ -291,7 +256,7 @@ Write **keep** or **drop** beside each. Anything you don't mention I will keep.
 - [ ] Profile: **Save is a filled blue button at the foot** of the page.
 - [ ] Club: the section index is a **quiet left column at every width**, and the highlighted section **follows the link
   you clicked**, not where you have scrolled.
-- [ ] **Wording**: in the New version "tap" became "click", and sentences about what a rower does on their phone say "open".
+- [ ] **Wording**: "tap" became "click", and sentences about what a rower does on their phone say "open".
 - [ ] Red **delete rows are red again** in the dense look (a fix along the way, not a feature).
 - [ ] **Narrow windows under 1024 px**: the 48 px icon side bar with **Open menu**, and a page's detail opening over the
   list with a **Back** button.

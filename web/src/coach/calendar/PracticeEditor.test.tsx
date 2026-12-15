@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at, practice } from "../rules/testFixtures";
@@ -21,7 +21,6 @@ const svc = vi.hoisted(() => ({
 }));
 vi.mock("./calendarService", async (importActual) => ({ ...(await importActual<typeof import("./calendarService")>()), ...svc }));
 import { PlanNotSavedError } from "./calendarService";
-import { VersionProvider } from "../version/VersionContext";
 
 const squads = [{ id: "s-1", name: "Senior men", memberIds: ["m1", "m2"] }, { id: "s-2", name: "Novice women", memberIds: ["m3"] }];
 const members = ["m1", "m2", "m3", "m4"].map((id) => ({ id, displayName: id, side: null, gender: null, category: null }));
@@ -325,19 +324,19 @@ describe("the shell", () => {
     }
   });
 
-  it("onAWideWindowTheEditorOpensBesideTheMonth", async () => {
+  it("onAWideWindowTheEditorOpensBesideTheCalendar", async () => {
     const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }],
       { initialEntries: ["/calendar/practice/new?day=2026-12-14"] });
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Starts");
-    expect(await screen.findByText("December 2026")).toBeInTheDocument();
+    expect(await screen.findByText("/ Week of 14 Dec")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Calendar" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "New practice" })).toBeInTheDocument();
     expect(field("Date").value).toBe("2026-12-14");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/calendar/2026-12-14"));
     await waitFor(() => expect(screen.queryByLabelText("Starts")).not.toBeInTheDocument());
-    expect(screen.getByText("December 2026")).toBeInTheDocument();
+    expect(screen.getByText("/ Week of 14 Dec")).toBeInTheDocument();
   });
 
   it("onANarrowWindowTheEditorIsAPageOfItsOwn", async () => {
@@ -346,7 +345,7 @@ describe("the shell", () => {
       { initialEntries: ["/calendar/practice/new?day=2026-12-14"] });
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Starts");
-    expect(screen.queryByText("December 2026")).not.toBeInTheDocument();
+    expect(screen.queryByText("/ Week of 14 Dec")).not.toBeInTheDocument();
   });
 
   it("anotherPracticeNeverShowsOverThePreviousOne", async () => {
@@ -381,30 +380,29 @@ describe("the shell", () => {
       { initialEntries: [links.editPractice("p-1", at(2027, 3, 9, 18))] });
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Starts");
-    expect(await screen.findByText("March 2027")).toBeInTheDocument();
+    expect(await screen.findByText("/ Week of 8 Mar")).toBeInTheDocument();
   });
 
-  it("aPracticeOpenedDirectlySwitchesTheMonthToItsOwn", async () => {
+  it("aPracticeOpenedDirectlySwitchesTheCalendarToItsOwnWeek", async () => {
     svc.loadPractice.mockResolvedValue(practice(at(2027, 3, 9, 18), { id: "p-1" }));
     const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }],
       { initialEntries: ["/calendar/practice/p-1"] });
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Starts");
-    expect(await screen.findByText("March 2027")).toBeInTheDocument();
+    expect(await screen.findByText("/ Week of 8 Mar")).toBeInTheDocument();
     expect(router.state.location.search).toBe("?day=2027-03-09");
   });
 });
 
 describe("who is notified", () => {
-  async function openIn(version: "old" | "new", path = "/calendar/practice/new?day=2026-12-15") {
-    localStorage.setItem("rp.coach.version", version);
+  async function openIn(path = "/calendar/practice/new?day=2026-12-15") {
     const router = createMemoryRouter(
       [{ path: "/calendar/practice/new", element: <PracticeEditor clubId="c-1" /> },
         { path: "/calendar/practice/:id", element: <PracticeEditor clubId="c-1" /> },
         { path: "/calendar/:day", element: <Where /> }],
       { initialEntries: [path] },
     );
-    render(<VersionProvider><RouterProvider router={router} /></VersionProvider>);
+    render(<RouterProvider router={router} />);
     await screen.findByLabelText("Starts");
   }
   const summary = () => document.querySelector(".pe-save-area > .notify-summary") as HTMLElement;
@@ -412,25 +410,11 @@ describe("who is notified", () => {
   async function openSeries() {
     svc.loadPractice.mockResolvedValue(series());
     svc.lastInSeries.mockResolvedValue(practice(at(2027, 1, 25, 18)));
-    await openIn("new", "/calendar/practice/p-1");
+    await openIn("/calendar/practice/p-1");
   }
 
-  it("onlyTheNewVersionMarksTheEditorForTheDenseCalendarLook", async () => {
-    await openIn("new");
-    expect(document.querySelector(".pe-page")).toHaveClass("cal-sub-page");
-    cleanup();
-    await openIn("old");
-    expect(document.querySelector(".pe-page")).not.toHaveClass("cal-sub-page");
-  });
-
-  it("oldVersionShowsNoSummary", async () => {
-    await openIn("old");
-    expect(document.querySelector(".notify-summary")).toBeNull();
-    expect(document.querySelector(".pe-save-area")).toBeNull();
-  });
-
   it("newVersionPutsTheSummaryDirectlyAboveSaveAndFollowsTheReminder", async () => {
-    await openIn("new");
+    await openIn();
     expect(summary()).toHaveTextContent("Notifies 4 rowers (whole club) · Tue 15 Dec 06:30");
     expect(summary().nextElementSibling).toBe(screen.getByRole("button", { name: "Save" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Remind rowers" }));
@@ -438,7 +422,7 @@ describe("who is notified", () => {
   });
 
   it("newVersionCountsTheSeries", async () => {
-    await openIn("new");
+    await openIn();
     fireEvent.click(screen.getByRole("checkbox", { name: "Every week" }));
     fireEvent.change(field("Until"), { target: { value: "2027-03-30" } });
     expect(summary()).toHaveTextContent("every Tuesday until 30 Mar (16 practices)");
@@ -482,14 +466,7 @@ describe("who is notified", () => {
 
   it("anEmptyClubSaysNoOneIsNotified", async () => {
     svc.loadMembers.mockResolvedValue([]);
-    await openIn("new");
+    await openIn();
     expect(summary()).toHaveTextContent("No one is notified");
-  });
-
-  it("oldVersionDialogsHaveNoCounts", async () => {
-    svc.loadPractice.mockResolvedValue(series());
-    await openIn("old", "/calendar/practice/p-1");
-    save();
-    expect(document.querySelector(".notify-summary")).toBeNull();
   });
 });

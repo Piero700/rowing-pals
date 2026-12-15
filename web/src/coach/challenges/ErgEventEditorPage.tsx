@@ -11,7 +11,6 @@ import { fromLocalInput, toLocalInput } from "../rules/announcementRules";
 import { deleteErgEvent, loadErgEvent, saveErgEvent } from "../club/ergEventService";
 import { ergEventProblem, pieceLabel } from "../rules/challengeRules";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
-import { useVersion } from "../version/VersionContext";
 import { leave } from "./leave";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
@@ -43,9 +42,7 @@ const nextHour = (now: Date) => {
  * set), Starts and Ends, then Set or Save; editing adds Delete. `eventId` is null for a new one; the page passes it in. */
 export function ErgEventEditorPage({ eventId, client, now }: { eventId: string | null; client?: SupabaseClient; now?: Date }) {
   const navigate = useNavigate();
-  // The New version styles these pages as dense sub-pages; the Old version keeps its classes.
-  const isNewVersion = useVersion().version === "new";
-  const sub = isNewVersion ? " d-sub-page" : "";
+  const sub = " d-sub-page";
   const isNew = eventId === null;
   const [form, setForm] = useState<Form | null>(null);
   const [initial, setInitial] = useState("");
@@ -150,7 +147,7 @@ export function ErgEventEditorPage({ eventId, client, now }: { eventId: string |
     <section className={`coach-page pe-page${sub}`}>
       <div className="pe-head">
         <h1>{isNew ? "New erg event" : "Erg event"}</h1>
-        <button type="button" className={isNewVersion ? "pe-save d-primary" : "pe-save"} disabled={busy || stopper !== null} onClick={() => void save()}>{isNew ? "Set" : "Save"}</button>
+        <button type="button" className="pe-save d-primary" disabled={busy || stopper !== null} onClick={() => void save()}>{isNew ? "Set" : "Save"}</button>
       </div>
 
       <div className="pe-group">

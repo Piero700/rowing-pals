@@ -7,7 +7,6 @@ import type { RosterData } from "../predictions/rosterData";
 import type { ClubMember, ClubTerm } from "../rules/calendarTypes";
 import { ASOF, ann, ben, prediction, rosterData } from "../rowers/rowersFixtures";
 import type { AttendanceReads } from "../rowers/rowersService";
-import { VersionProvider } from "../version/VersionContext";
 import { ComparePage } from "./ComparePage";
 import type { CompareData } from "./compareService";
 import type { Period } from "./compareRules";
@@ -301,28 +300,22 @@ describe("ComparePage", () => {
     expect(document.getElementById("cmp-breakdown-ann")).toBeNull();
   });
 
-  test("theNewVersionsBreakdownSaysWhatThePredictionIsMadeFromAndTheOldOneDoesNot", async () => {
-    const inVersion = async (version: "old" | "new") => {
-      localStorage.setItem("rp.coach.version", version);
+  test("theBreakdownSaysWhatThePredictionIsMadeFrom", async () => {
+    const openBreakdown = async () => {
       loadCompare.mockResolvedValue(compareData());
       render(
-        <VersionProvider>
-          <MemoryRouter initialEntries={["/compare"]}>
-            <Routes><Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
-          </MemoryRouter>
-        </VersionProvider>,
+        <MemoryRouter initialEntries={["/compare"]}>
+          <Routes><Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
+        </MemoryRouter>,
       );
       await settledTable();
       fireEvent.click(within(row("Ann Archer")).getByRole("button", { name: /Improved, −1\.0 s/ }));
       return document.getElementById("cmp-breakdown-ann") as HTMLElement;
     };
-    const newBreakdown = within(await inVersion("new"));
+    const newBreakdown = within(await openBreakdown());
     fireEvent.click(newBreakdown.getByRole("button", { name: /^On 7 Oct: From \d+ pieces?, .* · High confidence$/ }));
     const hrefs = newBreakdown.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/rowers/ann/post/s1");
-    cleanup();
-    expect(within(await inVersion("old")).queryByText(/^From /)).toBeNull();
-    localStorage.clear();
   });
 
   test("loadingDoesNotBlock", async () => {
@@ -511,21 +504,18 @@ describe("ComparePage", () => {
 });
 
 describe("dense layout", () => {
-  const openIn = (version: "old" | "new") => {
-    localStorage.setItem("rp.coach.version", version);
+  const openIn = () => {
     loadCompare.mockResolvedValue(compareData());
     return render(
-      <VersionProvider>
-        <MemoryRouter initialEntries={["/compare"]}>
-          <Routes><Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
-        </MemoryRouter>
-      </VersionProvider>,
+      <MemoryRouter initialEntries={["/compare"]}>
+        <Routes><Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
+      </MemoryRouter>,
     );
   };
   afterEach(() => localStorage.clear());
 
-  test("theNewVersionPutsThePeriodTabsWithTheFiltersInOneToolbarRow", async () => {
-    const { container } = openIn("new");
+  test("thePagePutsThePeriodTabsWithTheFiltersInOneToolbarRow", async () => {
+    const { container } = openIn();
     await settledTable();
     const header = container.querySelector(".cmp-head") as HTMLElement;
     const bars = container.querySelectorAll(".cmp-toolbar");
@@ -539,17 +529,8 @@ describe("dense layout", () => {
     expect((bars[0] as HTMLElement).firstElementChild).toBe(bar.getByRole("group", { name: "Period" }));
   });
 
-  test("theOldVersionKeepsThePeriodTabsInTheHeader", async () => {
-    const { container } = openIn("old");
-    await settledTable();
-    const header = container.querySelector(".cmp-head") as HTMLElement;
-    expect(within(header).getByRole("group", { name: "Period" })).toBeInTheDocument();
-    expect(container.querySelector(".cmp-toolbar")).toBeNull();
-    expect(container.querySelector(".d-primary")).toBeNull();
-  });
-
   test("pageHasOnePrimaryAction", async () => {
-    const { container } = openIn("new");
+    const { container } = openIn();
     await settledTable();
     // Nothing ticked: no main action yet, and nothing in the header is filled.
     expect(container.querySelectorAll(".d-primary")).toHaveLength(0);
@@ -562,7 +543,7 @@ describe("dense layout", () => {
   });
 
   test("everySortHeadingStaysAButtonAndAnnouncesItsSort", async () => {
-    openIn("new");
+    openIn();
     await settledTable();
     const table = within(screen.getAllByRole("table")[0]);
     const name = table.getByRole("button", { name: /^Rower/ }).closest("th") as HTMLElement;

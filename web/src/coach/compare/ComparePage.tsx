@@ -19,7 +19,6 @@ import { OverTimeChart } from "./OverTimeChart";
 import { PiecesView } from "./PiecesView";
 import { SquadTable, type SortState } from "./SquadTable";
 import { startOfDay } from "../rules/dates";
-import { useVersion } from "../version/VersionContext";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -43,7 +42,6 @@ function datesPeriod(from: string, to: string, today: Date): { period: Period | 
 export function ComparePage(
   { clubId, client, now, runner }: { clubId: string; client?: SupabaseClient; now?: Date; runner?: PredictionRunner },
 ) {
-  const isNew = useVersion().version === "new";
   const [moment] = useState(() => now ?? new Date());
   const today = startOfDay(moment);
   const [params] = useSearchParams();
@@ -145,12 +143,10 @@ export function ComparePage(
           <h1>Compare</h1>
           <p className="cmp-subtitle">Every rower in one table · sort any column · tick rowers to compare or crew</p>
         </div>
-        {/* The New version keeps the title alone in the header; the period's tabs join the filters in the toolbar row. */}
-        {!isNew && periodTabs}
       </header>
 
-      <div className={isNew ? "cmp-filters cmp-toolbar" : "cmp-filters"}>
-        {isNew && periodTabs}
+      <div className="cmp-filters cmp-toolbar">
+        {periodTabs}
         <label className="cmp-field">
           <span className="cmp-field-label">Squad</span>
           <select className="cmp-select" value={activeSquad ?? ""} onChange={(e) => setSquad(e.target.value === "" ? null : e.target.value)}>
@@ -206,7 +202,7 @@ export function ComparePage(
             <strong className="num">{`${tickedRows.length} ticked`}</strong>
             {tickedRows.length > 0 && (
               <>
-                <Link className={isNew ? "cmp-button cmp-button-primary d-primary" : "cmp-button cmp-button-primary"} to={links.crewWith(tickedRows.map((r) => r.id))}>Crew a boat with these</Link>
+                <Link className="cmp-button cmp-button-primary d-primary" to={links.crewWith(tickedRows.map((r) => r.id))}>Crew a boat with these</Link>
                 <a className="cmp-button" href={messageLink(tickedRows.map((r) => r.firstName))} target="_blank" rel="noopener noreferrer">Message them</a>
                 <button type="button" className="cmp-button" onClick={() => setTicked(new Set())}>Clear</button>
               </>

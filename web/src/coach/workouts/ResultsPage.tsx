@@ -17,7 +17,6 @@ import { RowerAvatar } from "../rowers/RowerAvatar";
 import { FlagChip } from "../rowers/FlagChip";
 import { useToday } from "../shared/useToday";
 import { useWide } from "../shell/useWide";
-import { useVersion } from "../version/VersionContext";
 import { counts, resultRows, shownRows, type RepCell, type ResultFilter, type ResultRow } from "./resultsModel";
 import { ShareWorkoutDialog } from "./ShareWorkoutCard";
 import { deleteWorkout, linkedSessions, loadWorkout, workoutAudiences } from "./workoutService";
@@ -39,7 +38,6 @@ export function ResultsPage({
 }) {
   const navigate = useNavigate();
   const wide = useWide();
-  const isNewVersion = useVersion().version === "new";
   const today = useToday(now);
   const [loaded, setLoaded] = useState<{ id: string; value: Loaded } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,40 +116,23 @@ export function ResultsPage({
       )}
       {workout && (
         <>
-          {isNewVersion ? (
-            // New version: the title, then the workout's properties as label-and-value rows (the detail column's pattern).
-            <div className="rs-card">
-              <h2 className="wk-title num rs-title">{workout.title}</h2>
-              <dl className="sp-props">
-                {properties(workout, audienceText(workout, squads, names)).map(([label, value]) => (
-                  <div key={label} className="sp-prop">
-                    <dt className="sp-prop-label">{label}</dt>
-                    <dd className="sp-prop-value num">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="rs-stats">
-                <Stat value={tally.done} label="done" />
-                <Stat value={tally.partly} label="partly" />
-                <Stat value={tally.notYet} label={over ? "absent" : "not yet"} />
-              </div>
-            </div>
-          ) : (
+          {/* The title, then the workout's properties as label-and-value rows (the detail column's pattern). */}
           <div className="rs-card">
-            <div className="rs-card-row">
-              <span className="rs-when num">{whenText(workout)}</span>
-              <span className="wk-chip">{isTestDay(workout) ? "Test" : (workout.zone ?? "UT2")}</span>
-            </div>
             <h2 className="wk-title num rs-title">{workout.title}</h2>
-            <p className="rs-line num">{summaryLine(workout, audienceText(workout, squads, names))}</p>
-            {workout.description && <p className="rs-notes">{workout.description}</p>}
+            <dl className="sp-props">
+              {properties(workout, audienceText(workout, squads, names)).map(([label, value]) => (
+                <div key={label} className="sp-prop">
+                  <dt className="sp-prop-label">{label}</dt>
+                  <dd className="sp-prop-value num">{value}</dd>
+                </div>
+              ))}
+            </dl>
             <div className="rs-stats">
               <Stat value={tally.done} label="done" />
               <Stat value={tally.partly} label="partly" />
               <Stat value={tally.notYet} label={over ? "absent" : "not yet"} />
             </div>
           </div>
-          )}
 
           <div className="wk-actions rs-actions">
             <button type="button" className="cal-pill-button" onClick={() => setSharing(true)}>Share workout</button>
@@ -191,7 +172,7 @@ export function ResultsPage({
   );
 }
 
-/** The New version's property rows: When, Zone (or Test), For, then Rest, Rate and Notes when there are any. */
+/** The property rows: When, Zone (or Test), For, then Rest, Rate and Notes when there are any. */
 function properties(workout: CoachWorkout, audience: string): [string, string][] {
   const pieces = workout.pieces ?? [];
   const rows: [string, string][] = [
@@ -205,17 +186,6 @@ function properties(workout: CoachWorkout, audience: string): [string, string][]
   if (rate !== null) rows.push(["Rate", rate]);
   if (workout.description) rows.push(["Notes", workout.description]);
   return rows;
-}
-
-/** "Senior men, Senior women · rest 5:00 · rate 26–28". */
-function summaryLine(workout: CoachWorkout, audience: string): string {
-  const pieces = workout.pieces ?? [];
-  const parts = [audience];
-  const rest = restText(pieces);
-  if (rest !== null) parts.push(`rest ${rest}`);
-  const rate = rateText(pieces);
-  if (rate !== null) parts.push(`rate ${rate}`);
-  return parts.join(" · ");
 }
 
 function Stat({ value, label }: { value: number; label: string }) {
@@ -236,7 +206,6 @@ function StatusChip({ row }: { row: ResultRow }) {
 }
 
 function RowerResult({ row, hasPieces, wide }: { row: ResultRow; hasPieces: boolean; wide: boolean }) {
-  const isNew = useVersion().version === "new";
   const showsReps = hasPieces && row.status.kind !== "notYet" && row.status.kind !== "absent";
   const who = (
     <>
@@ -248,8 +217,8 @@ function RowerResult({ row, hasPieces, wide }: { row: ResultRow; hasPieces: bool
     </>
   );
   return (
-    <li className="rs-row" id={isNew ? `result-${row.id}` : undefined}>
-      {isNew && row.status.kind === "notYet" ? (
+    <li className="rs-row" id={`result-${row.id}`}>
+      {row.status.kind === "notYet" ? (
         // A link can't sit inside a link: the chip leads to this rower's row, the name still opens the rower.
         <div className="rs-row-line">
           <Link className="rs-row-head" to={links.rower(row.id)}>{who}</Link>

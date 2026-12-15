@@ -39,7 +39,7 @@ function cellText(row: RosterRow, column: RosterColumn, answersLoaded: boolean):
   }
 }
 
-/** The Rowers table (new version): a sortable heading is a button; a row's name opens that rower in the panel. */
+/** The Rowers table: a sortable heading is a button; a row's name opens that rower in the panel. */
 export function RosterTable(
   { rows, sort, onSort, selectedId, answersLoaded = true }: { rows: readonly RosterRow[]; sort: RosterSortState; onSort: (column: RosterColumn) => void; selectedId: string | null; answersLoaded?: boolean },
 ) {

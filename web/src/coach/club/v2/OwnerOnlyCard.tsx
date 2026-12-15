@@ -5,7 +5,7 @@ import { deleteClub, transferClubOwnership, verificationStatus, type ClubPerson,
 import { OwnershipDialogs, type OwnershipAsk } from "../OwnershipDialogs";
 import { VerificationCard } from "../VerificationCard";
 
-/** Club → Owner only (new version): what only the owner can do, apart from the sections, edged in the error colour. Verification,
+/** Club → Owner only: what only the owner can do, apart from the sections, edged in the error colour. Verification,
  * Hand over ownership and Delete club, each asking first with the same questions the Members section asks inline. */
 export function OwnerOnlyCard({ clubName, others, client, onClubGone, onHandedOver }: {
   clubName: string; others: ClubPerson[]; client?: SupabaseClient; onClubGone?: () => void; onHandedOver: () => void;

@@ -10,14 +10,13 @@ import * as nb from "../rules/notebookRules";
 import type { NotebookPage as Page, NotebookRow } from "../rules/notebookRules";
 import { grouped } from "../rules/notepadRules";
 import { rateText, splitTenthsText, whenText } from "../rules/workoutRules";
-import { useVersion } from "../version/VersionContext";
 import { useNotebook } from "./useNotebook";
 
 interface Shown {
   text: string;
   tone?: "faint" | "secondary" | "ahead" | "behind";
   bold?: boolean;
-  /** The cell opens this page (the new version's "not yet": the rower, to chase). */
+  /** The cell opens this page (the "not yet": the rower, to chase). */
   to?: string;
 }
 
@@ -27,7 +26,6 @@ const deltaCell = (delta: number | null): Shown =>
 
 export function NotebookPage({ clubId, client, now, runner }: { clubId: string; client?: SupabaseClient; now?: Date; runner?: PredictionRunner }) {
   const book = useNotebook(clubId, { client, now, runner });
-  const isNew = useVersion().version === "new";
   const [squadId, setSquadId] = useState<string | null>(null);
   const [againstTarget, setAgainstTarget] = useState(false);
   const pages = book.pages(squadId);
@@ -80,14 +78,14 @@ export function NotebookPage({ clubId, client, now, runner }: { clubId: string; 
               </div>
               <button type="button" className="nb-arrow" aria-label="Newer page" title="Newer page" disabled={at >= pages.length - 1} onClick={() => setIndex(at + 1)}>›</button>
             </div>
-            {isNew && pageHasNoScores(page)
+            {pageHasNoScores(page)
               ? (
                 <div className="np-pad np-empty-state">
                   <p className="np-meta">No scores yet for this session</p>
                   <Link className="cal-pill-button" to={links.notepad(page.workout.id)}>Add scores</Link>
                 </div>
               )
-              : <PageTable page={page} againstTarget={againstTarget} linkNotYet={isNew} />}
+              : <PageTable page={page} againstTarget={againstTarget} linkNotYet />}
           </div>
           {page.notes !== "" && (
             <div className="np-block">

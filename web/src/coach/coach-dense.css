@@ -1,8 +1,8 @@
 /*
- * The dense, Linear-style look of the coach web app's New version.
- * Every rule here sits under .coach-v2 (palette B under .coach-v2[data-colours="b"]),
- * so the Old version and /go are untouched. Every dense value is a variable defined once,
- * in the token block below; later rules use only these names.
+ * The coach web app's dense, Linear-style look (decisions 126, 128).
+ * Every rule here sits under .coach-v2, the class on the app's shell, so it wins over the base rules in coach.css and
+ * never reaches /go. Every dense value is a variable defined once, in the token block below; later rules use only
+ * these names.
  */
 
 /* ---- Coach-only tokens (sizes). Colours A, the font, type and spacing are shared: ../dense-tokens.css ---- */
@@ -56,7 +56,7 @@
   --d-photo: 56px;
   --d-disabled: 0.4;
 
-  /* the shared names, redefined to the dense values inside the New version */
+  /* the shared names, redefined to the dense values */
   --font-sans: var(--d-font);
   --font-body: var(--d-text);
   --font-subhead: var(--d-text);
@@ -79,79 +79,6 @@
   font-family: var(--d-font);
   font-size: var(--d-text);
   font-variant-numeric: tabular-nums;
-}
-
-/* ---- Palette B, dark: warmer greys ---- */
-.coach-v2[data-colours="b"] {
-  --d-ground: #111110;
-  --d-card: #171716;
-  --d-raised: #2c2b29;
-  --d-well: #1d1c1b;
-  --d-edge: #2e2d2b;
-  --d-sep: #262523;
-  --d-hover: #21201e;
-  --d-ink: #f6f5f2;
-  --d-sec: #bdbab4;
-  --d-faint: #85827c;
-  --d-nav: #95928b;
-}
-
-/* ---- Light mode, palette B (palette A's light values are in ../dense-tokens.css) ---- */
-@media (prefers-color-scheme: light) {
-  .coach-v2[data-colours="b"] {
-    --d-ground: #f2f0ec;
-    --d-card: #fbfaf8;
-    --d-raised: #e6e3dc;
-    --d-well: #ebe8e2;
-    --d-edge: #d9d5cc;
-    --d-sep: #e4e1da;
-    --d-hover: #ebe8e1;
-    --d-ink: #1b1a17;
-    --d-sec: #4a4740;
-    --d-faint: #5d5a53;
-    --d-nav: #5d5a53;
-  }
-}
-
-/* ---- The Colours A/B switch, under the New version switch ---- */
-.coach-v2 .coach-colours {
-  display: flex;
-  align-items: center;
-  gap: var(--d-gap-2);
-  padding: var(--d-gap-1) var(--d-gap-2);
-  color: var(--d-nav);
-  font-size: var(--d-text-small);
-}
-
-.coach-v2 .coach-colours-label {
-  flex: 1;
-}
-
-.coach-v2 .coach-colours-seg {
-  min-width: var(--d-hit);
-  min-height: var(--d-hit);
-  padding: 0 var(--d-gap-1);
-  border: 0;
-  border-radius: var(--d-radius-seg);
-  background: transparent;
-  color: var(--d-sec);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.coach-v2 .coach-colours-seg[aria-checked="true"] {
-  background: var(--d-raised);
-  color: var(--d-ink);
-}
-
-.coach-v2 .coach-colours-seg:focus-visible {
-  outline: var(--d-hair) solid var(--d-ink);
-  outline-offset: var(--d-hair);
-}
-
-.coach-v2 .coach-colours + .coach-nav-foot {
-  margin-top: 0;
 }
 
 /* ---- The shell: side bar and content panel ---- */
@@ -248,38 +175,6 @@
   background: var(--d-sep);
 }
 
-/* The foot: the version switch, colours and profile link stay quiet. */
-.coach-v2 .coach-version-switch {
-  min-height: var(--d-side-row);
-  padding: 0 var(--d-gap-2);
-  border: 0;
-  border-radius: var(--d-radius-btn);
-  color: var(--d-nav);
-  font-size: var(--d-text);
-  font-weight: 400;
-}
-
-.coach-v2 .coach-version-switch:hover {
-  background: var(--d-hover);
-}
-
-.coach-v2 .coach-version-switch[aria-checked="true"] {
-  color: var(--d-nav);
-}
-
-.coach-v2 .coach-version-switch:focus-visible {
-  outline: var(--d-hair) solid var(--d-ink);
-  outline-offset: calc(-1 * var(--d-hair));
-}
-
-.coach-v2 .coach-version-pill {
-  padding: 0 var(--d-gap-2);
-  border-radius: var(--d-radius-seg);
-  background: var(--d-raised);
-  color: var(--d-ink);
-  font-size: var(--d-text-tiny);
-}
-
 /* ---- The content panel ---- */
 .coach-v2 .coach-main {
   flex: 1;
@@ -317,20 +212,14 @@
 }
 
 .coach-v2 .coach-sidebar-icons .coach-nav,
-.coach-v2 .coach-sidebar-icons .coach-version-switch,
 .coach-v2 .coach-menu-toggle {
   justify-content: center;
   padding: 0;
 }
 
-.coach-v2 .coach-sidebar-open .coach-nav,
-.coach-v2 .coach-sidebar-open .coach-version-switch {
+.coach-v2 .coach-sidebar-open .coach-nav {
   justify-content: flex-start;
   padding: 0 var(--d-gap-2);
-}
-
-.coach-v2 .coach-sidebar-open .coach-version-switch {
-  justify-content: space-between;
 }
 
 .coach-v2 .coach-sidebar-icons .coach-nav {
@@ -383,16 +272,6 @@
   inset: 0;
   z-index: calc(var(--d-z-side) - 1);
   background: transparent;
-}
-
-.coach-v2 .coach-sidebar-icons .coach-colours {
-  flex-direction: column;
-  padding: var(--d-gap-1) 0;
-}
-
-.coach-v2 .coach-sidebar-open .coach-colours {
-  flex-direction: row;
-  padding: var(--d-gap-1) var(--d-gap-2);
 }
 
 /* ==== Shared dense pieces (Task 4): every page builds from these ==== */

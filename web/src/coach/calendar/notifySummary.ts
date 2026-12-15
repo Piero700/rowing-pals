@@ -1,4 +1,4 @@
-// The line above Save, Post or a cancel question that says who gets told (new version). Copy is fixed; counts come from
+// The line above Save, Post or a cancel question that says who gets told. Copy is fixed; counts come from
 // the editor's own audience figures.
 
 import { addDays, dayLabel, shortDay } from "../rules/calendarRules";

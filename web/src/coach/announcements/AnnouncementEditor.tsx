@@ -11,8 +11,6 @@ import { loadMembers } from "../calendar/calendarService";
 import { SaveArea } from "../calendar/NotifySummaryCard";
 import { announcementNotifySummary } from "../calendar/notifySummary";
 import { SeriesChoice } from "../calendar/SeriesChoice";
-import { clickOrTap } from "../shared/display";
-import { useVersion } from "../version/VersionContext";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { deleteAnnouncement, loadAnnouncement, loadAuthorNames, postAnnouncement, updateAnnouncement } from "./announcementService";
 import { useNow } from "./useNow";
@@ -40,8 +38,7 @@ export function AnnouncementEditor(
 ) {
   const isNew = announcementId === null;
   const now = useNow(fixedNow);
-  const isNewVersion = useVersion().version === "new";
-  // The club's rowing members: who an alert reaches. Only the new version says so, so only it asks.
+  // The club's rowing members: who an alert reaches. Asked only for a new announcement.
   const [rowers, setRowers] = useState<number | null>(null);
   const supabase = () => client ?? getSupabase();
 
@@ -91,7 +88,7 @@ export function AnnouncementEditor(
   }, [clubId, announcementId, tries]);
 
   useEffect(() => {
-    if (!isNewVersion || !isNew) return;
+    if (!isNew) return;
     let current = true;
     (async () => {
       try {
@@ -105,7 +102,7 @@ export function AnnouncementEditor(
       current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clubId, isNewVersion, isNew]);
+  }, [clubId, isNew]);
 
   const dirty = state !== null && !finished && snapshot(state) !== initial;
   useUnsavedGuard(dirty);
@@ -119,7 +116,7 @@ export function AnnouncementEditor(
   const title = isNew ? "New announcement" : "Announcement";
   if (!state) {
     return (
-      <section className={isNewVersion ? "coach-page pe-page d-sub-page" : "coach-page pe-page"}>
+      <section className="coach-page pe-page d-sub-page">
         <h1>{title}</h1>
         {loadError ? (
           <>
@@ -172,7 +169,7 @@ export function AnnouncementEditor(
   }
 
   return (
-    <section className={isNewVersion ? "coach-page pe-page d-sub-page" : "coach-page pe-page"}>
+    <section className="coach-page pe-page d-sub-page">
       <div className="pe-head">
         <h1>{title}</h1>
         <SaveArea summary={isNew && rowers !== null ? announcementNotifySummary({ alert: state.sendsAlert, rowers }) : null}>
@@ -192,7 +189,7 @@ export function AnnouncementEditor(
               onChange={(e) => change({ message: e.target.value })} />
           </div>
         </GroupedCard>
-        <p className="form-notice">The heading is all rowers see on their Feed until they {clickOrTap(isNewVersion, "open", "tap")} it.</p>
+        <p className="form-notice">The heading is all rowers see on their Feed until they open it.</p>
       </div>
 
       <div className="pe-group">

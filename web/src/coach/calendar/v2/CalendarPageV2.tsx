@@ -26,7 +26,7 @@ import { nextSessionId, sessionsOnDay, weekAgenda } from "./weekAgenda";
 import { Breadcrumb } from "../../shared/Breadcrumb";
 import { LoadError } from "../../shared/LoadError";
 
-/** The coach's Calendar in the new version (decision 125): the week as an agenda, or the month with its cells listing each
+/** The coach's Calendar (decision 125): the week as an agenda, or the month with its cells listing each
  * session. The chosen day is in the address (`/calendar/2026-12-04`) and the chosen session in `?session=`. `editor`
  * (an editor opened from the Calendar's address) takes the panel's place. */
 export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string; client?: SupabaseClient; now?: Date; editor?: ReactNode }) {
@@ -51,7 +51,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
 
-  // Only the load for the month on show applies (as the old page does).
+  // Only the load for the month on show applies.
   useEffect(() => {
     let current = true;
     const first = parseDay(monthKey);

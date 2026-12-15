@@ -1,11 +1,10 @@
-# Coach web app usability pass (New version vs Old version): test checklist
+# Coach web app usability pass: test checklist
 
 Decision 125 in `docs/design/v2-decisions.md`. Spec `docs/superpowers/specs/2026-12-14-coach-web-usability-pass-design.md`,
 plan `docs/superpowers/plans/2026-12-14-coach-web-usability-pass.md`.
 
-The coach web app now has two versions on the same address and the same data. **Old version** is exactly what you tested
-on 2026-12-14. **New version** is the usability pass. You flip between them with the **New version** switch at the foot of
-the side bar. No iPhone is needed. Everything here runs in a browser on a laptop or an iPad against the **staging** data.
+There is one version of the coach web app: the Old version and the **New version** switch were removed (decision 128). The
+usability pass is simply how the pages are now. No iPhone is needed. Everything here runs in a browser on a laptop or an iPad against the **staging** data.
 
 **What you need**
 
@@ -14,15 +13,10 @@ the side bar. No iPhone is needed. Everything here runs in a browser on a laptop
 - A second account in the same club that is **not** a coach (a rower), for the lines that say "as the rower". Optional.
 - A club with at least two squads and two coaches (or an owner who can make a second member a coach) for sections 10 and 11.
 
-## How to turn the New version on, and compare
+## How to check
 
 1. Open https://rowingpals.com/coach/ and sign in.
-2. At the **bottom of the side bar** (the left column) find **New version**. Click it so it is **on**.
-   - [ ] A small pill beside it reads **New**. Click it off again: the pill reads **Old**.
-3. To see one page both ways at once, open two browser tabs. In the first add `?version=old` to the end of the address; in
-   the second add `?version=new`, for example `https://rowingpals.com/coach/calendar?version=new`. Each tab keeps its
-   choice while you move around in it.
-4. **Checking widths.** In Chrome press Cmd+Option+I, click the small phone and tablet icon (top left of the panel), pick
+2. **Checking widths.** In Chrome press Cmd+Option+I, click the small phone and tablet icon (top left of the panel), pick
    **Responsive**, and type the width in the first box at the top of the page. Use **1280**, **1920** and **2560**. For the
    iPad use **iPad Air** in the list (or **820** wide), or a real iPad. Close the panel when you want the real window back.
 
@@ -32,7 +26,6 @@ once nothing overflows sideways, nothing is cut off, and there are no big empty 
 ## Before you start
 
 1. Run the migration (section 0). Sections 10 and 11 need it.
-2. Turn the New version on (above).
 
 | Section | What | Minutes |
 |---|---|---|
@@ -58,7 +51,7 @@ once nothing overflows sideways, nothing is cut off, and there are no big empty 
 **Done on staging, 2026-12-14** (the user ran it and it worked). The steps stay here for production.
 
 This adds two tables and three functions that remember which coaches look after which squads, and which Needs you lines are
-handed to which coach. It changes no existing data. It is safe to run twice. Without it the New version still opens, but
+handed to which coach. It changes no existing data. It is safe to run twice. Without it the pages still open, but
 **Coaches** on a squad and **Assign to…** say the database update is needed.
 
 1. Open https://supabase.com/dashboard in your browser and click the **staging** project (reference `gdcgqesjzmbctyafdutn`;
@@ -82,11 +75,8 @@ select count(*) from squad_coaches;
 
 ## 1. Wide layout and the side panel
 
-Turn **New version** on.
-
 1. Open **Calendar**, then **Rowers**, **Needs you** and **Club**, one after another, with the window about 1920 wide.
-   - [ ] Content runs the whole window less the side bar, not squeezed to the left. Old version for comparison: switch it
-     off and see the pages cap at a narrow column.
+   - [ ] Content runs the whole window less the side bar, not squeezed to the left.
 2. On **Rowers** click a rower. At 1920 the rower opens in a panel **on the right**.
    - [ ] The list or table keeps growing; the panel stays a fixed width.
 3. Make the window under **1200** wide (or use 1024 in the width box).
@@ -103,7 +93,7 @@ Compare with Old: the same pages at 1920 are narrow and left-aligned.
 
 ## 2. Numbers say what they count
 
-New version on. Look at Rowers, Compare, Workouts, Notepad and Needs you.
+Look at Rowers, Compare, Workouts, Notepad and Needs you.
 
 1. Find a percentage (attendance).
    - [ ] It shows its parts, for example "82% · 9 of 11 since 1 Dec".
@@ -121,7 +111,7 @@ Compare with Old: the same pages show bare numbers and blanks.
 
 ## 3. Calendar: this week as an agenda, and Month
 
-1. Click **Calendar** with New version on.
+1. Click **Calendar**.
    - [ ] It opens on **this week** as seven rows, one per day, each session on one line: time, kind, title, the numbers that can
      come, can't and not answered, the groups SM SW NM NW, and boats. Today is marked.
 2. Click **Previous week**, **This week**, **Next week**.
@@ -175,7 +165,7 @@ Compare with Old: the old editors show no summary, and only new practices show a
 
 ## 6. Needs you
 
-1. Open **Needs you** with New version on.
+1. Open **Needs you**.
    - [ ] Each line says **when** (the session or date it is about, for example "Tue 15 Dec 06:30 water") and **how old**
      ("since Sun" or "today"). Its fix button is still the main action.
 2. Click **Hide until tomorrow** on a line. Hover it first.
@@ -190,7 +180,7 @@ Compare with Old: the old tick has no label, no date, and no "since".
 
 ## 7. Rowers as a table
 
-1. Open **Rowers** with New version on.
+1. Open **Rowers**.
    - [ ] A table: name, group, side, predicted 2k, change, attendance, erg km, answered.
 2. Click each column heading.
    - [ ] It sorts, and sorts back the other way on a second click. **Not set** goes last both ways.
@@ -207,8 +197,8 @@ Compare with Old: the old page is a list with the rower beside it.
 
 1. Open a rower. Look at the row of tabs.
    - [ ] **Overview**, **Training**, **Tests**, **Notes**. Click each: the address changes, for example `/rowers/<id>/tests`.
-2. Open `https://rowingpals.com/coach/rowers/<that id>/tests?version=new` in a **new tab**.
-   - [ ] It opens on the Tests tab in the New version.
+2. Open `https://rowingpals.com/coach/rowers/<that id>/tests` in a **new tab**.
+   - [ ] It opens on the Tests tab.
 3. On Overview find the predicted 2k.
    - [ ] Beside it is a line like "From 6 pieces in the last 30 days · High confidence". A weak band says "rough guess".
    - [ ] Open the explanation: it lists the pieces behind it, each linking to its post or test.
@@ -222,7 +212,7 @@ Compare with Old: the old rower page is one long page and predictions have no so
 
 ## 9. Club page
 
-1. Open **Club** with New version on.
+1. Open **Club**.
    - [ ] A section index: Details, Squads, Members and roles, Season, Tests and challenges. Click each: the page jumps.
 2. At 1920 and 2560.
    - [ ] The cards sit in two columns.
@@ -267,13 +257,12 @@ Needs section 0 done.
 6. A line assigned to a person who is no longer a coach.
    - [ ] "Assigned to <name> (no longer a coach)", and it can be reassigned.
 
-Compare with Old: none of this exists in the old version.
 
 **Sizes:** 1280, 1920 and an iPad.
 
 ## 12. Club overview
 
-1. With New version on, click **Club overview** in the side bar (just under Needs you). Switch to Old: the item is gone.
+1. Click **Club overview** in the side bar (just under Needs you).
 2. At 1920.
    - [ ] Four cards in two columns: **Sessions planned and crewed**, **Who's coming**, **Records up to date**, **Who needs attention**.
    - [ ] Each says its period (next 7 days, last 7 days) and each number opens the page behind it.
@@ -305,7 +294,7 @@ Compare with Old: none of this exists in the old version.
 
 ## 14. The remaining pages use the window
 
-New version on, 1920 wide, then 1280 and 2560.
+1920 wide, then 1280 and 2560.
 
 1. **Workouts**: list on the left at a comfortable width, the opened workout beside it.
 2. **Announcements**, **Boats**: the same.
@@ -322,7 +311,7 @@ New version on, 1920 wide, then 1280 and 2560.
 Write **keep** or **drop** beside each. Anything you don't mention I will keep. When you have chosen, a later task deletes the loser.
 
 **The four new features and the layout**
-- [ ] The **New version** layout itself (whole window, side panel).
+- [ ] The layout itself (whole window, side panel).
 - [ ] **Club overview** page.
 - [ ] **Rower tabs** (Overview, Training, Tests, Notes).
 - [ ] **Coach filters and assignments** (squad coaches, Assign to…).

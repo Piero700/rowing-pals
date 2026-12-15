@@ -2,6 +2,8 @@
 
 Date: 2026-12-15. Status: built (user, 2026-12-15: "just do it"), decision 127. Built without a separate plan. As built, the header's faint breadcrumb shows from 1024 px up only: on a phone the week chips already say it and the header needs the room.
 
+**Superseded in part by decision 128 (2026-12-15):** the Old version, the New version switch and Colours B are removed; this look is the only one.
+
 ## Intent
 
 The user asked to "make rowingpals.com/go have the same look" as the coach web app's dense, Linear-style New version

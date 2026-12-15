@@ -182,23 +182,18 @@ After any change:
 
 ## Current focus
 
-**On `main` (2026-12-15): the rower web page `/go` has the same dense look** (decision 127), behind a **New version** row at
-the foot of its Account page (or `?version=new`); Old stays the default. 15 px text and 44 px taps on a phone, the coach
-app's sizes from 1024 px. Palette A, font and type are shared in `web/src/dense-tokens.css`; `/go`'s layout is
-`web/src/go-dense.css`. No migration. Checklist `docs/testing/go-dense.md`. Earlier:
+**On `main` (2026-12-15): one version of each web page, in the cool greys** (decision 128). The coach web app and `/go` have
+the dense, Linear-style look (decisions 126, 127) at their usual addresses: the Old pages, the New version and Colours A / B
+switches, `?version=` and `?colours=` are gone. **The main website (`marketing/website`) has its own separate look: don't
+change it to match the web apps unless asked.** Coach app: Inter, 13 px text, 32 px rows, a quiet side bar (a 48 px icon
+column with an Open menu button under 1024 px), a header row with a faint "/ …" breadcrumb and a toolbar row, filter chips,
+at most one filled blue main action per page header, a 24 px minimum hit area. `/go`: 15 px text and 44 px taps on a phone,
+the coach app's sizes from 1024 px. Colours, font and type are shared in `web/src/dense-tokens.css`; layouts are
+`web/src/coach/coach-dense.css` (under `.coach-v2`) and `web/src/go.css` (under `.go`). No migration. Checklists
+`docs/testing/coach-web-dense.md`, `docs/testing/go-dense.md`. Earlier:
 
-**On `main` (2026-12-15): the coach web app's New version is dense and Linear-style** (decision 126),
-waiting on the user's browser test after merge. Inter, 13 px text, 32 px rows, a quiet side bar (a 48 px icon column with an
-Open menu button under 1024 px), a header row (the title and a faint "/ …" breadcrumb naming what is open) and a toolbar row on every page, the filter as chips, one filled blue main
-action per page header at most, and a 24 px minimum hit area on this web app only. A **Colours A / B** switch under the
-New version switch (or `?colours=b`) flips the app's cool blue-greys against warmer greys until the user picks one. The Old
-version and `/go` are unchanged. No migration, no new features. Checklist `docs/testing/coach-web-dense.md` (ends with the
-keep-or-drop list). Spec `docs/superpowers/specs/2026-12-14-coach-web-dense-design.md`, plan
-`docs/superpowers/plans/2026-12-14-coach-web-dense.md`. Earlier:
-
-**On `main` (2026-12-14): the coach web app usability pass, as a New version you can compare** (decision 125), waiting on the
-user's browser test. A **New version / Old version** switch at the foot of the coach web app's side bar (or `?version=new`)
-swaps between today's pages and the new ones on the same data: wide layouts, a Calendar agenda with who's coming, "who is
+**On `main` (2026-12-14): the coach web app usability pass** (decision 125), waiting on the
+user's browser test. Wide layouts, a Calendar agenda with who's coming, "who is
 notified" summaries before Save, Needs you with dates and Hide until tomorrow, a sortable Rowers table with rower tabs and
 explained predictions, a Club page with a section index, coach and squad filters with assigned follow-ups, and a Club
 overview. Its migration `docs/migrations/2026-12-14-squad-coaches-and-follow-ups.sql` **was run on staging by the user

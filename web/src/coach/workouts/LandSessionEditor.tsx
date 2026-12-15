@@ -13,7 +13,6 @@ import { dayText, parseDay } from "../rules/calendarRules";
 import type { ClubMember, WorkoutAudience, WorkoutPiece } from "../rules/calendarTypes";
 import { audienceText, pieceDetail, pieceTitle } from "../rules/workoutRules";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
-import { useVersion } from "../version/VersionContext";
 import {
   DEFAULT_START, ZONES, autoTitleOf, newState, problem, recipientCount, snapshot, stateFrom, testsFor, toDraft,
   type EditorState,
@@ -38,8 +37,8 @@ export function LandSessionEditor({ clubId, client, workoutId }: { clubId: strin
   const [query] = useSearchParams();
   const navigate = useNavigate();
   const isNew = id === undefined;
-  // The New version styles its editors as dense sub-pages; the Old version keeps its classes.
-  const pageClass = useVersion().version === "new" ? "coach-page pe-page d-sub-page" : "coach-page pe-page";
+  // Styled as a dense sub-page.
+  const pageClass = "coach-page pe-page d-sub-page";
 
   const [state, setState] = useState<EditorState | null>(null);
   const [initial, setInitial] = useState("");

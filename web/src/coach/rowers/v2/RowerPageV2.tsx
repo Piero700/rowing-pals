@@ -55,7 +55,7 @@ function tabOf(pathname: string): RowerTab | null {
   return first === "test" ? "tests" : null;
 }
 
-/** One rower in the new version (decision 125): Overview, Training, Tests and Notes as links, so each has an address.
+/** One rower (decision 125): Overview, Training, Tests and Notes as links, so each has an address.
  *  The predicted 2k and the Improved card say what they are made from. Everything shown is today's section components. */
 export function RowerPageV2(
   { rower, data, startsOn, asOf, clubId, client, onScoresChanged, runner }:

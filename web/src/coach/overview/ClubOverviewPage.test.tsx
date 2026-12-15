@@ -187,7 +187,7 @@ describe("Club overview page", () => {
     svc.loadMyClubRole.mockResolvedValue({ id: "me", role: "member" });
     svc.loadSquadCoaches.mockResolvedValue(new Map([["sb", ["me"]]]));
     open();
-    await waitFor(() => expect(screen.getByLabelText("Coach")).toHaveValue("me"));
+    await screen.findByRole("button", { name: "Coach: Me" });
     // Me looks after the novices only: one practice-less squad, one flagged rower.
     expect(await card("Who needs attention").findByRole("link", { name: "1 rower flagged" })).toBeInTheDocument();
     expect(card("Who needs attention").queryByRole("link", { name: "2 rowers flagged" })).not.toBeInTheDocument();
@@ -196,7 +196,7 @@ describe("Club overview page", () => {
     svc.loadMyClubRole.mockResolvedValue({ id: "me", role: "owner" });
     open();
     await card("Who needs attention").findByRole("link", { name: "2 rowers flagged" });
-    expect(screen.getByLabelText("Coach")).toHaveValue("all");
+    expect(screen.getByRole("button", { name: "Coach: All" })).toBeInTheDocument();
   });
 
   test("anAddressCoachWinsOverTheMeStartAndChoosingAllStaysAll", async () => {
@@ -204,14 +204,15 @@ describe("Club overview page", () => {
     svc.loadSquadCoaches.mockResolvedValue(new Map([["sb", ["me"]]]));
     open("/club-overview?coach=all");
     await card("Who needs attention").findByRole("link", { name: "2 rowers flagged" });
-    expect(screen.getByLabelText("Coach")).toHaveValue("all");
+    expect(screen.getByRole("button", { name: "Coach: All" })).toBeInTheDocument();
     cleanup();
 
     open();
-    await waitFor(() => expect(screen.getByLabelText("Coach")).toHaveValue("me"));
-    fireEvent.change(screen.getByLabelText("Coach"), { target: { value: "all" } });
+    await screen.findByRole("button", { name: "Coach: Me" });
+    fireEvent.click(screen.getByRole("button", { name: "Coach: Me" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "All" }));
     await card("Who needs attention").findByRole("link", { name: "2 rowers flagged" });
-    expect(screen.getByLabelText("Coach")).toHaveValue("all");
+    expect(screen.getByRole("button", { name: "Coach: All" })).toBeInTheDocument();
   });
 
   test("theSquadFilterNarrowsEveryCardAndTheNeedsYouLinksCarryIt", async () => {

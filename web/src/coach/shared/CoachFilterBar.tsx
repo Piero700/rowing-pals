@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
-import { useVersion } from "../version/VersionContext";
 import { needsPrompt, resolveFilter, type CoachFilter } from "./coachFilter";
 import { LoadError } from "./LoadError";
 import type { Named } from "./useCoachingTeam";
 
 /** "Coach: All / Me / <names>" and "Squad: All / <names>" in a page's header (decision 125). When a coach is picked
  * and no squad has a coach yet, a line says where to set that up instead of leaving the filter doing nothing.
- * The Old version shows two selects; the New version shows the same choices as chips, each opening a small menu. */
+ * Each is a chip opening a small menu. */
 export function CoachFilterBar(
   { filter, onChange, coaches, squads, squadCoaches, myId, loaded, error, onRetry, notes = true }:
   {
@@ -18,34 +17,14 @@ export function CoachFilterBar(
     notes?: boolean;
   },
 ) {
-  const isNewVersion = useVersion().version === "new";
   // An address naming a coach or squad that is gone reads as All once the lists are known.
   const { coach, squad } = resolveFilter(filter, coaches.map((c) => c.id), squads.map((x) => x.id), loaded, myId);
   const coachOptions: Named[] = [{ id: "all", name: "All" }, { id: "me", name: "Me" }, ...coaches.filter((c) => c.id !== myId)];
   const squadOptions: Named[] = [{ id: "all", name: "All" }, ...squads];
   return (
     <div className="cf-bar">
-      {isNewVersion ? (
-        <>
-          <FilterChip label="Coach" value={coach} options={coachOptions} onPick={(id) => onChange({ ...filter, coach: id })} />
-          <FilterChip label="Squad" value={squad} options={squadOptions} onPick={(id) => onChange({ ...filter, squad: id })} />
-        </>
-      ) : (
-        <>
-          <label className="cmp-field">
-            <span className="cmp-field-label">Coach</span>
-            <select className="cmp-select" value={coach} onChange={(e) => onChange({ ...filter, coach: e.target.value })}>
-              {coachOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-          <label className="cmp-field">
-            <span className="cmp-field-label">Squad</span>
-            <select className="cmp-select" value={squad} onChange={(e) => onChange({ ...filter, squad: e.target.value })}>
-              {squadOptions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </label>
-        </>
-      )}
+      <FilterChip label="Coach" value={coach} options={coachOptions} onPick={(id) => onChange({ ...filter, coach: id })} />
+      <FilterChip label="Squad" value={squad} options={squadOptions} onPick={(id) => onChange({ ...filter, squad: id })} />
       {notes && <CoachFilterNotes filter={filter} coaches={coaches} squads={squads} squadCoaches={squadCoaches} myId={myId} loaded={loaded} error={error} onRetry={onRetry} />}
     </div>
   );
@@ -68,8 +47,8 @@ export function CoachFilterNotes(
   );
 }
 
-/** One New-version filter chip: "Squad: All" (dashed, unset) or "Squad: Seniors" with a clear button. Clicking it opens
- * a menu of the same choices the select had; Escape or a click outside closes it. */
+/** One filter chip: "Squad: All" (dashed, unset) or "Squad: Seniors" with a clear button. Clicking it opens
+ * a menu of the choices; Escape or a click outside closes it. */
 function FilterChip({ label, value, options, onPick }: { label: string; value: string; options: Named[]; onPick: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);

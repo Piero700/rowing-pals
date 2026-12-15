@@ -5,7 +5,6 @@ import type { Prediction } from "../../paceEngine";
 import type { RosterData } from "../predictions/rosterData";
 import type { PredictionRunner } from "../predictions/usePredictions";
 import { at, water } from "../rules/testFixtures";
-import { VersionProvider } from "../version/VersionContext";
 import { boat, member, savedBoat } from "./boatFixtures";
 import { CrewBoatPage } from "./CrewBoatPage";
 import type { CrewBoatPageProps } from "./CrewBoatPage";
@@ -81,7 +80,7 @@ describe("the picker", () => {
     svc.boatsOfSessions.mockResolvedValue([boat("b1", "ws-1", ["m0", "m1", "m2", "m3"], { name: "M1 four" })]);
     await open({ mode: { kind: "session", sessionId: "ws-1", boatId: "b1" } });
     expect(screen.getByRole("heading", { name: "Choose a rower" })).toBeInTheDocument();
-    expect(screen.getByText("Tap a seat to choose who sits there.")).toBeInTheDocument();
+    expect(screen.getByText("Click a seat to choose who sits there.")).toBeInTheDocument();
   });
 
   it("pickerOnlyOnceASeatIsChosenWhenNarrow", async () => {
@@ -411,19 +410,18 @@ describe("deleting and loading", () => {
   });
 });
 
-describe("the specialist-word hints in the new version", () => {
+describe("the specialist-word hints", () => {
   const RIGGING = "Rigging: how the boat is set up for each seat (stroke side or bow side).";
   const TYPE = "Boat type: how many rowers, whether it has a cox, and sculling or sweep.";
-  const openVersion = async (version: "old" | "new") => {
-    localStorage.setItem("rp.coach.version", version);
-    const router = createMemoryRouter([{ path: "/", element: <VersionProvider><CrewBoatPage clubId="c-1" runner={runner} mode={{ kind: "session", sessionId: "ws-1", boatId: null }} /></VersionProvider> }]);
+  const openVersion = async () => {
+    const router = createMemoryRouter([{ path: "/", element: <CrewBoatPage clubId="c-1" runner={runner} mode={{ kind: "session", sessionId: "ws-1", boatId: null }} /> }]);
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Boat name");
   };
   afterEach(() => localStorage.clear());
 
   it("rowingAndBoatTypeEachGetOneHintAfterTheirHeading", async () => {
-    await openVersion("new");
+    await openVersion();
     expect(screen.getAllByText(RIGGING)).toHaveLength(1);
     expect(screen.getAllByText(TYPE)).toHaveLength(1);
     expect(screen.getByRole("heading", { name: "Boat type" }).parentElement).toContainElement(screen.getByText(TYPE));
@@ -432,22 +430,15 @@ describe("the specialist-word hints in the new version", () => {
 
   it("hintsHideOnceSevenDaysOfUseAreRecorded", async () => {
     localStorage.setItem("rp.coach.hintDays", JSON.stringify(["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05", "2026-01-06", "2026-01-07"]));
-    await openVersion("new");
-    expect(screen.queryByText(RIGGING)).toBeNull();
-    expect(screen.queryByText(TYPE)).toBeNull();
-  });
-
-  it("theOldVersionHasNoHints", async () => {
-    await openVersion("old");
+    await openVersion();
     expect(screen.queryByText(RIGGING)).toBeNull();
     expect(screen.queryByText(TYPE)).toBeNull();
   });
 });
 
-describe("the new version (dense)", () => {
-  const openVersion = async (version: "old" | "new") => {
-    localStorage.setItem("rp.coach.version", version);
-    const router = createMemoryRouter([{ path: "/", element: <VersionProvider><CrewBoatPage clubId="c-1" runner={runner} mode={{ kind: "session", sessionId: "ws-1", boatId: null }} /></VersionProvider> }]);
+describe("the dense layout", () => {
+  const openVersion = async () => {
+    const router = createMemoryRouter([{ path: "/", element: <CrewBoatPage clubId="c-1" runner={runner} mode={{ kind: "session", sessionId: "ws-1", boatId: null }} /> }]);
     const view = render(<RouterProvider router={router} />);
     await screen.findByLabelText("Boat name");
     return view;
@@ -458,23 +449,17 @@ describe("the new version (dense)", () => {
   });
 
   it("pageHasOnePrimaryAction", async () => {
-    const { container } = await openVersion("new");
+    const { container } = await openVersion();
     const primaries = container.querySelectorAll(".d-primary");
     expect(primaries).toHaveLength(1);
     expect(primaries[0]).toHaveTextContent("Save boat");
   });
 
   it("eachHintSitsRightAboveItsButtons", async () => {
-    await openVersion("new");
+    await openVersion();
     const typeHint = screen.getByText("Boat type: how many rowers, whether it has a cox, and sculling or sweep.");
     expect(typeHint.nextElementSibling).toBe(screen.getByRole("group", { name: "Boat type" }));
     const riggingHint = screen.getByText("Rigging: how the boat is set up for each seat (stroke side or bow side).");
     expect(riggingHint.nextElementSibling).toBe(screen.getByRole("radiogroup", { name: "Rigging" }));
-  });
-
-  it("theOldVersionHasNoPrimaryClass", async () => {
-    const { container } = await openVersion("old");
-    expect(container.querySelectorAll(".d-primary")).toHaveLength(0);
-    expect(screen.getByRole("button", { name: "Save boat" })).toHaveClass("form-button");
   });
 });

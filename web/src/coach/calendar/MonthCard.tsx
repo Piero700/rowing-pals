@@ -1,8 +1,6 @@
 import { dayLabel, dayText, monthTitle, monthGrid, weekStart, weekdayInitials } from "../rules/calendarRules";
 import { visible } from "../rules/rowerCalendarRules";
 import type { RowerDayChipModel } from "../rules/calendarTypes";
-import { clickOrTap } from "../shared/display";
-import { useVersion } from "../version/VersionContext";
 import { CalIcon, type CalIconName } from "./CalIcons";
 import { chipsOn, isAwayFromToday } from "./calendarModel";
 import type { MonthData } from "./calendarTypes";
@@ -15,7 +13,7 @@ interface Props {
   today: Date;
   onSelect: (day: Date) => void;
   onMonth: (by: number) => void;
-  /** The new version's taller cells: when given, each cell lists these lines ("06:30 Water ✓13") in place of the dots and chips. */
+  /** The taller cells: when given, each cell lists these lines ("06:30 Water ✓13") in place of the dots and chips. */
   linesOn?: (day: Date) => string[];
 }
 
@@ -60,7 +58,6 @@ function Chip({ chip, past }: { chip: RowerDayChipModel; past: boolean }) {
 /** The month with the chosen day's week opened (decision 122): the month and its arrows (Today when away from this week),
  * the weekday letters in the club's order, the weeks with one opened into chips, and the key. */
 export function MonthCard({ data, month, selected, today, onSelect, onMonth, linesOn }: Props) {
-  const isNew = useVersion().version === "new";
   const startsOn = data.weekStartsOn;
   const weeks = monthGrid(month, startsOn);
   const openWeek = weekStart(selected, startsOn);
@@ -101,7 +98,7 @@ export function MonthCard({ data, month, selected, today, onSelect, onMonth, lin
         <span className="cal-key-item"><CalIcon name="check" className="cal-key-tick" weight={2.6} />Available</span>
       </div>
       <p className="cal-note">
-        Weeks start on {startsOn === "monday" ? "Monday" : "Sunday"}: change it in Club → Season. {clickOrTap(isNew, "Click", "Tap")} a day to open its week.
+        Weeks start on {startsOn === "monday" ? "Monday" : "Sunday"}: change it in Club → Season. Click a day to open its week.
       </p>
     </div>
   );

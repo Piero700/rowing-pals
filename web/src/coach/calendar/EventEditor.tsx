@@ -8,7 +8,6 @@ import { dayText, parseDay } from "../rules/calendarRules";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { deleteEvent, loadEvent, loadMembers, loadSquads, saveEvent } from "./calendarService";
 import { links } from "./calendarLinks";
-import { useVersion } from "../version/VersionContext";
 import type { Squad } from "./calendarTypes";
 import {
   EVENT_KIND_LABELS, audienceCount, newEventState, problem, snapshot, stateFromEvent, titleFor, toDraft, toggleSquad, withMoreThanOneDay,
@@ -23,8 +22,8 @@ const message = (e: unknown) => (e instanceof Error ? e.message : "");
  * than one day with Last day, Squads (none for the whole club), Ask who can race / come, Note. Editing adds Delete, which
  * asks first. Saving or deleting goes back to the event's day in the Calendar. */
 export function EventEditor({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
-  // The New version scopes the dense Calendar look to its editors and pages by this class (decision 125).
-  const pageClass = useVersion().version === "new" ? "coach-page pe-page cal-sub-page" : "coach-page pe-page";
+  // This class scopes the dense Calendar look to its editors and pages (decision 125).
+  const pageClass = "coach-page pe-page cal-sub-page";
   const { id } = useParams();
   const [query, setQuery] = useSearchParams();
   const navigate = useNavigate();

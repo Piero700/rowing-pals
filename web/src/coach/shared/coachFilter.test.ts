@@ -65,7 +65,7 @@ describe("resolveFilter", () => {
 describe("addressParams", () => {
   test("readsTheDefaultsAndWritesNothingForThem", () => {
     expect(paramsToFilter(new URLSearchParams(""))).toEqual(all);
-    expect(filterToParams(new URLSearchParams("session=x&version=new"), all).toString()).toBe("session=x&version=new");
+    expect(filterToParams(new URLSearchParams("session=x&view=month"), all).toString()).toBe("session=x&view=month");
   });
   test("roundTripsAndKeepsTheOtherParams", () => {
     const next = filterToParams(new URLSearchParams("session=x"), { coach: "me", squad: "s1" });
@@ -76,7 +76,7 @@ describe("addressParams", () => {
 
 describe("withFilterQuery", () => {
   test("copiesTheFilterAndVersionOntoAPathAndLeavesTheRest", () => {
-    expect(withFilterQuery("/rowers/r1", "?coach=me&squad=s1&session=x&version=new")).toBe("/rowers/r1?coach=me&squad=s1&version=new");
+    expect(withFilterQuery("/rowers/r1", "?coach=me&squad=s1&session=x&view=month")).toBe("/rowers/r1?coach=me&squad=s1");
   });
   test("leavesAPathAloneWithNothingToCopyAndMergesWithItsOwnQuery", () => {
     expect(withFilterQuery("/rowers", "?session=x")).toBe("/rowers");

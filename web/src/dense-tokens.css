@@ -1,7 +1,7 @@
 /*
- * The dense look's shared values: palette A (dark and light), the font, the type scale and the spacing scale.
- * Used by the coach web app's New version (.coach-v2) and the rower page (.go), so the two
- * always show the same greys and type. Sizes and palette B stay with each app (coach/coach-dense.css, go.css).
+ * The web pages' shared values: the cool greys (dark and light), the font, the type scale and the spacing scale.
+ * Used by the coach web app (.coach-v2) and the rower page (.go), so the two always show the same greys and
+ * type. Sizes stay with each app (coach/coach-dense.css, go.css).
  */
 
 .coach-v2,

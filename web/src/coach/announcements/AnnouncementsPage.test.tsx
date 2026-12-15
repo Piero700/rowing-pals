@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { at } from "../rules/testFixtures";
-import { VersionProvider } from "../version/VersionContext";
 import { AnnouncementsPage } from "./AnnouncementsPage";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
@@ -101,16 +100,15 @@ describe("Announcements", () => {
   });
 });
 
-describe("Announcements in the new version", () => {
-  function openIn(version: "old" | "new", path = "/announcements") {
-    localStorage.setItem("rp.coach.version", version);
-    const router = createMemoryRouter([{ path: "/announcements/*", element: <VersionProvider><AnnouncementsPage clubId="c-1" now={NOW} /></VersionProvider> }], { initialEntries: [path] });
+describe("Announcements", () => {
+  function openIn(path = "/announcements") {
+    const router = createMemoryRouter([{ path: "/announcements/*", element: <AnnouncementsPage clubId="c-1" now={NOW} /> }], { initialEntries: [path] });
     render(<RouterProvider router={router} />);
   }
   afterEach(() => localStorage.clear());
 
   it("pageHasOnePrimaryAction", async () => {
-    openIn("new", "/announcements/a-live");
+    openIn("/announcements/a-live");
     await screen.findByRole("button", { name: "Save" });
     const primary = (document.querySelector(".an-page .pe-head") as HTMLElement).querySelectorAll(".d-primary");
     expect(primary).toHaveLength(1);
@@ -122,16 +120,8 @@ describe("Announcements in the new version", () => {
   });
 
   it("theEditorIsADenseSubPage", async () => {
-    openIn("new", "/announcements/a-live");
+    openIn("/announcements/a-live");
     await screen.findByRole("button", { name: "Save" });
     expect(document.querySelector(".coach-split-detail .pe-page")).toHaveClass("d-sub-page");
-  });
-
-  it("theOldVersionHasNoPrimaryActionAndNoDenseClasses", async () => {
-    openIn("old", "/announcements/a-live");
-    await screen.findByRole("button", { name: "Save" });
-    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
-    expect(document.querySelector(".an-page")).toBeNull();
-    expect(document.querySelector(".d-sub-page")).toBeNull();
   });
 });

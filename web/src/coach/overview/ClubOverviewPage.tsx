@@ -44,7 +44,7 @@ function combine(sources: { source: Source<unknown>; retry: () => void }[]): { s
   return sources.some((s) => s.source.status === "loading") ? { status: "loading" } : { status: "ready" };
 }
 
-/** The Club overview in the new version: four cards for the next 7 days and the last 7, each number opening the page
+/** The Club overview: four cards for the next 7 days and the last 7, each number opening the page
  * behind it. The Coach and Squad filter narrows every card; a coach who isn't an owner or co-owner starts on "Me" once the
  * club has squad coaches (the address's own `coach` wins). */
 export function ClubOverviewPage({ clubId, client, now }: { clubId: string; client?: SupabaseClient; now?: Date }) {

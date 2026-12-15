@@ -6,7 +6,7 @@ import { CoachShell } from "./CoachShell";
 vi.mock("./useWide", () => ({ useWide: () => true }));
 vi.mock("../needs/needsYouService", () => ({ loadNeedsWeek: () => new Promise(() => {}) }));
 vi.mock("../compare/ComparePage", () => ({ ComparePage: ({ clubId }: { clubId: string }) => <p>Compare page for {clubId}</p> }));
-vi.mock("../rowers/RowersPage", () => ({ RowersPage: ({ clubId, clubName }: { clubId: string; clubName: string }) => <p>Rowers page for {clubId} {clubName}</p> }));
+vi.mock("../rowers/v2/RowersPageV2", () => ({ RowersPageV2: ({ clubId, clubName }: { clubId: string; clubName: string }) => <p>Rowers page for {clubId} {clubName}</p> }));
 
 test.each(["/rowers", "/rowers/ann"])("%s opens the Rowers page for the club", (path) => {
   render(

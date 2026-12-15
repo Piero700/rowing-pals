@@ -116,7 +116,7 @@ describe("totals and filters", () => {
     });
     const result = totals(data, weekLines(data, TODAY), TODAY);
     expect(result.map((t) => [t.filter, t.value, t.sub])).toEqual([
-      ["notAnswered", "1 of 3", "Tap to see who hasn’t"],
+      ["notAnswered", "1 of 3", "Click to see who hasn’t"],
       ["comingLess", "50%", "1 rower under 70%"],
       ["emptySeats", "0", "Water sessions in the next 7 days"],
     ]);

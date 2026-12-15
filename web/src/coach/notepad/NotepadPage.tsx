@@ -12,7 +12,6 @@ import { ErgOrderDialog } from "./ErgOrderDialog";
 import { NotesSection, TableBlock, TextBlock } from "./NotepadBlocks";
 import { NotepadEntryBar } from "./NotepadEntryBar";
 import { ScoresTable, SummaryTable, TestTable } from "./NotepadScores";
-import { useVersion } from "../version/VersionContext";
 import { useNotepad, type Notepad } from "./useNotepad";
 import { useNotepadLeave } from "./useNotepadLeave";
 
@@ -22,7 +21,6 @@ export function NotepadPage({ workoutId, clubId, client }: { workoutId: string; 
   const [everyPiece, setEveryPiece] = useState(false);
   useNotepadLeave(np);
   const workout = np.workout;
-  const isNew = useVersion().version === "new";
   const first = np.rowers[0] ? { rowerId: np.rowers[0].id, rep: 0 } : null;
   const noScores = np.rowers.length > 0 && np.rowers.every((r) => np.reps.every((_, rep) => np.cellAt({ rowerId: r.id, rep }).kind === "empty"));
 
@@ -50,7 +48,7 @@ export function NotepadPage({ workoutId, clubId, client }: { workoutId: string; 
             <p className="np-meta num">{summaryLine(np)}</p>
           </div>
 
-          {isNew && noScores && (
+          {noScores && (
             <div className="np-pad np-empty-state">
               <p className="np-meta">No scores yet for this session</p>
               <button type="button" className="cal-pill-button" onClick={() => first && np.select(first)}>Add scores</button>

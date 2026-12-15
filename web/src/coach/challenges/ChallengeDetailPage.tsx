@@ -7,7 +7,6 @@ import { loadMyClubRole, loadSquads, type ClubSquad } from "../club/clubService"
 import { canSetChallenges, loadChallenge, loadStandings } from "../club/challengeService";
 import { clubTotal, contributors, kindLabel, squadRows, targetRows, type Challenge, type ChallengeStanding } from "../rules/challengeRules";
 import { days, metres, when } from "../rules/challengeText";
-import { useVersion } from "../version/VersionContext";
 import { leave } from "./leave";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
@@ -45,9 +44,7 @@ function PersonRow({ place, name, userId, value, fraction, done, viewerId }: { p
 export function ChallengeDetailPage({ clubId, challengeId, client, now: fixed }: { clubId: string; challengeId: string; client?: SupabaseClient; now?: Date }) {
   const navigate = useNavigate();
   const now = useNow(fixed);
-  // The New version styles these pages as dense sub-pages; the Old version keeps its classes.
-  const isNewVersion = useVersion().version === "new";
-  const sub = isNewVersion ? " d-sub-page" : "";
+  const sub = " d-sub-page";
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [standings, setStandings] = useState<ChallengeStanding[]>([]);
   const [squads, setSquads] = useState<ClubSquad[]>([]);

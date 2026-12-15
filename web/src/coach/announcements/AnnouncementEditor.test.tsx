@@ -3,7 +3,6 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { at } from "../rules/testFixtures";
 import { AnnouncementEditor } from "./AnnouncementEditor";
-import { VersionProvider } from "../version/VersionContext";
 import { loadMembers } from "../calendar/calendarService";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
@@ -179,29 +178,22 @@ describe("an existing announcement", () => {
 });
 
 describe("who is notified", () => {
-  function openIn(version: "old" | "new", failing = false) {
-    localStorage.setItem("rp.coach.version", version);
+  function openIn(failing = false) {
     if (failing) vi.mocked(loadMembers).mockRejectedValue(new Error("offline"));
     else vi.mocked(loadMembers).mockResolvedValue(Array.from({ length: 27 }, (_, i) => ({ id: `m${i}`, displayName: `m${i}`, side: null, gender: null, category: null })));
     const router = createMemoryRouter([{ path: "/", element: <AnnouncementEditor clubId="c-1" announcementId={null} onDone={vi.fn()} now={NOW} /> }]);
-    render(<VersionProvider><RouterProvider router={router} /></VersionProvider>);
+    render(<RouterProvider router={router} />);
   }
 
-  it("oldVersionShowsNoSummary", () => {
-    openIn("old");
-    expect(document.querySelector(".notify-summary")).toBeNull();
-    expect(loadMembers).not.toHaveBeenCalled();
-  });
-
   it("showsNoLineAndNoErrorWhenTheMembersWontLoad", async () => {
-    openIn("new", true);
+    openIn(true);
     await waitFor(() => expect(loadMembers).toHaveBeenCalled());
     expect(document.querySelector(".notify-summary")).toBeNull();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("newVersionSaysWhoGetsTheAlert", async () => {
-    openIn("new");
+    openIn();
     expect(await screen.findByText("Notifies 27 rowers now")).toBeInTheDocument();
     expect(screen.getByText("Notifies 27 rowers now").nextElementSibling).toBe(screen.getByRole("button", { name: "Post" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Send an alert" }));

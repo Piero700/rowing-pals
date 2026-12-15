@@ -16,7 +16,6 @@ import { SplitView } from "../shell/SplitView";
 import { Breadcrumb } from "../shared/Breadcrumb";
 import { useToday } from "../shared/useToday";
 import { useWide } from "../shell/useWide";
-import { useVersion } from "../version/VersionContext";
 import { LandSessionEditor } from "./LandSessionEditor";
 import { WorkoutCard, type WorkoutItem } from "./WorkoutCard";
 import { ResultsPage } from "./ResultsPage";
@@ -47,7 +46,6 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
   const location = useLocation();
   const navigate = useNavigate();
   const wide = useWide();
-  const isNew = useVersion().version === "new";
   const found = openFor(location.pathname);
 
   const [data, setData] = useState<Sections | null>(null);
@@ -171,8 +169,8 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
     <section className="coach-page wk-page">
       <div className="bt-head-row">
         <h1>Workouts</h1>
-        {isNew && <Breadcrumb context={all.find((i) => i.workout.id === openId)?.workout.title} />}
-        <Link className={isNew ? "cal-pill-button d-primary" : "cal-pill-button"} to={links.newWorkout(parseDay(todayText) ?? new Date())}>New land session</Link>
+        <Breadcrumb context={all.find((i) => i.workout.id === openId)?.workout.title} />
+        <Link className="cal-pill-button d-primary" to={links.newWorkout(parseDay(todayText) ?? new Date())}>New land session</Link>
       </div>
       {asking && (
         <SeriesChoice title={`Delete ${asking.workout.title}?`} message="It disappears for everyone it was set for. Sessions already linked to it stay, unlinked."

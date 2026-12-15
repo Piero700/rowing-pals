@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { VersionProvider } from "../version/VersionContext";
 import { ProfilePage } from "./ProfilePage";
 
 const client = { tag: "client" } as never;
@@ -208,17 +207,16 @@ describe("ProfilePage username and leaving", () => {
   });
 });
 
-describe("ProfilePage in the new version", () => {
-  async function openIn(version: "old" | "new") {
-    localStorage.setItem("rp.coach.version", version);
-    const router = createMemoryRouter([{ path: "/profile", element: <VersionProvider><ProfilePage clubName="Tyne RC" /></VersionProvider> }], { initialEntries: ["/profile"] });
+describe("ProfilePage", () => {
+  async function openIn() {
+    const router = createMemoryRouter([{ path: "/profile", element: <ProfilePage clubName="Tyne RC" /> }], { initialEntries: ["/profile"] });
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Name");
   }
   afterEach(() => localStorage.clear());
 
   it("pageHasOnePrimaryAction: Save", async () => {
-    await openIn("new");
+    await openIn();
     const primary = document.querySelectorAll(".d-primary");
     expect(primary).toHaveLength(1);
     expect(primary[0]).toBe(screen.getByRole("button", { name: "Save" }));
@@ -226,16 +224,11 @@ describe("ProfilePage in the new version", () => {
   });
 
   it("aDisabledSaveIsTheDimmedPrimary", async () => {
-    await openIn("new");
+    await openIn();
     // Nothing changed yet: Save is the page's filled action, disabled, so the dense CSS dims it (.d-primary:disabled).
     const save = screen.getByRole("button", { name: "Save" });
     expect(save).toHaveClass("d-primary");
     expect(save).toBeDisabled();
     expect(save.matches(".d-primary:disabled")).toBe(true);
-  });
-
-  it("theOldVersionHasNoPrimaryAction", async () => {
-    await openIn("old");
-    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
   });
 });

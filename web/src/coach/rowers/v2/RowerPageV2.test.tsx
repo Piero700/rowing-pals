@@ -1,9 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { VersionProvider } from "../../version/VersionContext";
 import { makeRower } from "../makeRower";
-import { RowerPage } from "../RowerPage";
 import { ASOF, ann, ben, prediction, predictions, rosterData } from "../rowersFixtures";
 import { RowerPageV2 } from "./RowerPageV2";
 
@@ -34,19 +32,16 @@ function Where() {
   return <p data-testid="where">{l.pathname}</p>;
 }
 
-function open(path: string, version: "old" | "new" = "new", p = high()) {
-  localStorage.setItem("rp.coach.version", version);
+function open(path: string, p = high()) {
   const data = rosterData();
   const card = makeRower(data, predictions({ [ann]: p, [ben]: null }), ann, ASOF, "monday");
   return render(
-    <VersionProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <Where />
-        <Routes>
-          <Route path="/rowers/*" element={<RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" />} />
-        </Routes>
-      </MemoryRouter>
-    </VersionProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <Where />
+      <Routes>
+        <Route path="/rowers/*" element={<RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" />} />
+      </Routes>
+    </MemoryRouter>,
   );
 }
 
@@ -136,17 +131,14 @@ describe("RowerPageV2", () => {
   });
 
   test("aPieceWithoutAPostIsShownUnlinked", async () => {
-    localStorage.setItem("rp.coach.version", "new");
     const data = rosterData();
     data.sessions = [];
     data.declaredBests = [{ id: "d1", user_id: ann, distance_m: 2000, time_ms: 425_000, set_on: "2026-10-01" }];
     const card = makeRower(data, predictions({ [ann]: high(), [ben]: null }), ann, ASOF, "monday");
     render(
-      <VersionProvider>
-        <MemoryRouter initialEntries={["/rowers/ann"]}>
-          <Routes><Route path="/rowers/*" element={<RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" />} /></Routes>
-        </MemoryRouter>
-      </VersionProvider>,
+      <MemoryRouter initialEntries={["/rowers/ann"]}>
+        <Routes><Route path="/rowers/*" element={<RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" />} /></Routes>
+      </MemoryRouter>,
     );
     fireEvent.click(await screen.findByRole("button", { name: /From 1 piece, 1 Oct/ }));
     const list = screen.getByRole("list", { name: "Pieces behind the prediction" });
@@ -156,14 +148,5 @@ describe("RowerPageV2", () => {
   test("notesLinksToTheNotebookPage", async () => {
     open("/rowers/ann/notes");
     expect(await screen.findByRole("link", { name: /notebook/i })).toHaveAttribute("href", "/notepad/notebook/rower/ann");
-  });
-
-  test("theOldRowerPageHasNoExplanation", async () => {
-    const data = rosterData();
-    const card = makeRower(data, predictions({ [ann]: high(), [ben]: null }), ann, ASOF, "monday");
-    render(<MemoryRouter><RowerPage rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" /></MemoryRouter>);
-    await screen.findByText("Posts");
-    expect(screen.queryByText(/pieces?, /)).toBeNull();
-    expect(screen.queryByRole("navigation", { name: "Rower sections" })).toBeNull();
   });
 });

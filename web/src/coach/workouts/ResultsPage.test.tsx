@@ -5,7 +5,6 @@ import type { Prediction } from "../../paceEngine/prediction";
 import type { RosterData } from "../predictions/rosterData";
 import type { CoachWorkout } from "../rules/calendarTypes";
 import { deltaText, rateText, restText, splitTenthsText, targetSplitMs, whenText } from "../rules/workoutRules";
-import { VersionProvider } from "../version/VersionContext";
 import { ResultsPage } from "./ResultsPage";
 
 let wide = true;
@@ -324,16 +323,15 @@ describe("Share workout", () => {
   });
 });
 
-describe("the results page in the new version", () => {
-  const openVersion = (version: "old" | "new") => {
-    localStorage.setItem("rp.coach.version", version);
+describe("the results page", () => {
+  const openVersion = () => {
     svc.loadWorkout.mockResolvedValue(workout({ workoutDate: "2026-12-16" }));
-    render(<MemoryRouter><VersionProvider><ResultsPage workoutId="w1" clubId="c-1" clubName="Riverside BC" now={NOW} runner={runner} onChanged={vi.fn()} /></VersionProvider></MemoryRouter>);
+    render(<MemoryRouter><ResultsPage workoutId="w1" clubId="c-1" clubName="Riverside BC" now={NOW} runner={runner} onChanged={vi.fn()} /></MemoryRouter>);
   };
   afterEach(() => localStorage.clear());
 
   it("aNotYetChipLinksToThatRowersResultsRow", async () => {
-    openVersion("new");
+    openVersion();
     await screen.findByText("Showing 4 of 4.");
     const chips = screen.getAllByRole("link", { name: "Not yet" });
     expect(chips).toHaveLength(2);
@@ -343,7 +341,7 @@ describe("the results page in the new version", () => {
   });
 
   it("showsTheWorkoutsPropertiesAsLabelAndValueRows", async () => {
-    openVersion("new");
+    openVersion();
     await screen.findByText("Showing 4 of 4.");
     const props = document.querySelector(".rs-page .sp-props") as HTMLElement;
     const value = (label: string) => within(props).getByText(label).closest(".sp-prop")?.querySelector(".sp-prop-value")?.textContent;
@@ -357,19 +355,5 @@ describe("the results page in the new version", () => {
     // Done, partly and not yet stay as figures; the page's one filled action is the Workouts header's.
     expect(document.querySelectorAll(".rs-stat")).toHaveLength(3);
     expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
-  });
-
-  it("theOldVersionKeepsItsSummaryLine", async () => {
-    openVersion("old");
-    await screen.findByText("Showing 4 of 4.");
-    expect(document.querySelector(".sp-props")).toBeNull();
-    expect(document.querySelector(".rs-line")).toHaveTextContent(`Whole club · rest ${restText([piece])} · rate ${rateText([piece])}`);
-  });
-
-  it("theOldVersionHasNoChipLinksOrRowIds", async () => {
-    openVersion("old");
-    await screen.findByText("Showing 4 of 4.");
-    expect(screen.queryByRole("link", { name: "Not yet" })).toBeNull();
-    expect(document.getElementById("result-cat")).toBeNull();
   });
 });

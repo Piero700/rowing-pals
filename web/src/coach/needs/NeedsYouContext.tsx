@@ -25,7 +25,7 @@ export interface NeedsYou {
   /** Lines cleared today, oldest first. */
   done: NeedLine[];
   clear: (line: NeedLine) => void;
-  /** The Getting faster tally for only these rowers (the new version's filtered totals). Null while predictions aren't there. */
+  /** The Getting faster tally for only these rowers (the filtered totals). Null while predictions aren't there. */
   tallyFor: (rowerIds: ReadonlySet<string>) => { faster: number; counted: number } | null;
   /** Brings back the line cleared last. */
   undoLast: () => void;

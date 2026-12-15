@@ -3,7 +3,6 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoachWorkout, WorkoutPiece } from "../rules/calendarTypes";
 import type { CoachNotepad, NotepadScore } from "../rules/notepadRules";
-import { VersionProvider } from "../version/VersionContext";
 import { NotepadPage } from "./NotepadPage";
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
@@ -322,22 +321,21 @@ describe("the notepad", () => {
   });
 });
 
-describe("the notepad in the new version", () => {
-  const openVersion = (version: "old" | "new") => {
-    localStorage.setItem("rp.coach.version", version);
-    render(<MemoryRouter><VersionProvider><NotepadPage workoutId="w1" clubId="c1" /></VersionProvider></MemoryRouter>);
+describe("the notepad", () => {
+  const openVersion = () => {
+    render(<MemoryRouter><NotepadPage workoutId="w1" clubId="c1" /></MemoryRouter>);
   };
   afterEach(() => localStorage.clear());
 
   it("pageHasOnePrimaryAction: none", async () => {
-    openVersion("new");
+    openVersion();
     await screen.findByRole("button", { name: "Erg order" });
     expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
   });
 
   it("anEmptySessionSaysSoAndOffersAddScores", async () => {
     wk.linkedSessions.mockResolvedValue([]);
-    openVersion("new");
+    openVersion();
     expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add scores" }));
     expect(box("Ann Archer, piece 1: empty")).toHaveAttribute("aria-pressed", "true");
@@ -346,7 +344,7 @@ describe("the notepad in the new version", () => {
   });
 
   it("aSessionWithAScoreDoesNotSayNoScores", async () => {
-    openVersion("new");
+    openVersion();
     await screen.findByRole("button", { name: "Ben Brook, piece 1: 1:44.0, from their own post" });
     expect(screen.queryByText("No scores yet for this session")).toBeNull();
   });
@@ -354,7 +352,7 @@ describe("the notepad in the new version", () => {
   it("aTestPageAndAManyPiecePageSayNoScoresToo", async () => {
     wk.linkedSessions.mockResolvedValue([]);
     setUp({ w: workout({ title: "2k test", testKey: "2k", pieces: [] }) });
-    openVersion("new");
+    openVersion();
     expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add scores" }));
     expect(screen.getByRole("button", { name: "Time" })).toHaveAttribute("aria-pressed", "true");
@@ -363,16 +361,8 @@ describe("the notepad in the new version", () => {
   it("aManyPiecePageOnTheSummaryViewSaysNoScores", async () => {
     wk.linkedSessions.mockResolvedValue([]);
     setUp({ w: workout({ pieces: [piece({ reps: 8 })] }) });
-    openVersion("new");
+    openVersion();
     expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Summary" })).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("theOldVersionHasNoEmptyState", async () => {
-    wk.linkedSessions.mockResolvedValue([]);
-    openVersion("old");
-    await screen.findByText("Scores");
-    expect(screen.queryByText("No scores yet for this session")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Add scores" })).toBeNull();
   });
 });
