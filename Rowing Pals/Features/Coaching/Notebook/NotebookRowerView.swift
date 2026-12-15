@@ -63,7 +63,7 @@ struct NotebookRowerView: View {
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
     }
 
     /// "Averages are /500m. Tap a session to open its page. Today's session is still being written."

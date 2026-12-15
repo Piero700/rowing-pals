@@ -72,7 +72,7 @@ struct PeopleListView: View {
             }
             await viewModel.load(query: query)
         }
-        .refreshable { await viewModel.load(query: query) }
+        .pullToRefresh { await viewModel.load(query: query) }
     }
 
     /// 52 pt, card fill, 1 pt line, radius 24; a 20 pt search icon inset 14.

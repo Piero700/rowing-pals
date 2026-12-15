@@ -54,7 +54,7 @@ struct ErgEventDetailView: View {
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
         .onReceive(NotificationCenter.default.publisher(for: .challengesChanged)) { _ in
             Task { await viewModel.load() }
         }

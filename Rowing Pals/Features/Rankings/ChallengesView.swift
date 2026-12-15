@@ -81,7 +81,7 @@ struct ChallengesView: View {
         .scrollsToTopOnReselect(reselects) { await viewModel.load() }
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
         .task { await viewModel.load() }
         .onReceive(NotificationCenter.default.publisher(for: .challengesChanged)) { _ in
             Task { await viewModel.load() }

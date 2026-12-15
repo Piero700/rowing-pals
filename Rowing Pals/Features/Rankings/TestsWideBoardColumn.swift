@@ -65,7 +65,7 @@ struct TestsWideBoardColumn: View {
         .scrollIndicators(.hidden)
         .tracksFloatingBar()
         .task { await viewModel.loadInitial() }
-        .refreshable { await viewModel.reload() }
+        .pullToRefresh { await viewModel.reload() }
         // A club joined or left elsewhere changes who's on the My club board.
         .onReceive(NotificationCenter.default.publisher(for: .rowerClubChanged)) { _ in
             Task { await viewModel.reload() }

@@ -53,6 +53,6 @@ struct TestsWideListColumn: View {
         .scrollIndicators(.hidden)
         .scrollsToTopOnReselect(reselects) { ViewerContext.shared.invalidate(); await viewModel.loadOwnPBs() }
         .tracksFloatingBar()
-        .refreshable { ViewerContext.shared.invalidate(); await viewModel.loadOwnPBs() }
+        .pullToRefresh { ViewerContext.shared.invalidate(); await viewModel.loadOwnPBs() }
     }
 }

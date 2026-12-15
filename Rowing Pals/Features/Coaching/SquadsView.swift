@@ -91,6 +91,6 @@ struct SquadsView: View {
         .toolbar(.hidden, for: .navigationBar)
         // Reloads on returning from editing a squad.
         .onAppear { Task { await viewModel.load() } }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
     }
 }

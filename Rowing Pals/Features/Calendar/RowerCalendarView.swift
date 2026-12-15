@@ -67,7 +67,7 @@ struct RowerCalendarView: View {
         .liveDetailRoutes(liveRoutes)
         // Runs at first and again whenever the month changes.
         .task(id: viewModel.month) { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
         .onReceive(NotificationCenter.default.publisher(for: .rowerClubChanged)) { _ in
             Task { await viewModel.load() }
         }

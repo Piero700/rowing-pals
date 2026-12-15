@@ -101,7 +101,7 @@ struct MetresLeaderboardView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .refreshable { ViewerContext.shared.invalidate(); await viewModel.reload() }
+        .pullToRefresh { ViewerContext.shared.invalidate(); await viewModel.reload() }
     }
 
     // MARK: - Wide (decision 118)
@@ -136,7 +136,7 @@ struct MetresLeaderboardView: View {
             .frame(width: Tokens.Wide.rankingsListWidth)
             .scrollsToTopOnReselect(reselects) { ViewerContext.shared.invalidate(); await viewModel.reload() }
             .tracksFloatingBar()
-            .refreshable { ViewerContext.shared.invalidate(); await viewModel.reload() }
+            .pullToRefresh { ViewerContext.shared.invalidate(); await viewModel.reload() }
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.loose) {
                     if viewModel.rankedRows.isEmpty {

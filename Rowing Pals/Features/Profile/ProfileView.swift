@@ -88,7 +88,7 @@ struct ProfileView: View {
         .background(Tokens.Base.ground)
         .ignoresSafeArea(edges: .bottom)
         .task { await viewModel.load() }
-        .refreshable { ViewerContext.shared.invalidate(); await viewModel.load() }
+        .pullToRefresh { ViewerContext.shared.invalidate(); await viewModel.load() }
         // A post deleted here or on its own page leaves the grid and the totals (decision 63).
         // Also after Check your splits: the post's metres and PBs may have moved.
         .onReceive(NotificationCenter.default.publisher(for: .sessionDeleted)

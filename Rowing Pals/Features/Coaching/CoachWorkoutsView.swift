@@ -70,7 +70,7 @@ struct CoachWorkoutsView: View {
         } + [AppRoute.notebook]))
         .task { await workouts.load() }
         .onChange(of: refreshes) { Task { await workouts.load() } }
-        .refreshable { await workouts.load() }
+        .pullToRefresh { await workouts.load() }
     }
 
     @ViewBuilder

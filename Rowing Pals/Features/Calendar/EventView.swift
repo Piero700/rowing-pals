@@ -78,7 +78,7 @@ struct EventView: View {
         .toolbar(.hidden, for: .navigationBar)
         .dismissesKeyboardOnTap()
         .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
         .onReceive(NotificationCenter.default.publisher(for: .calendarChanged)) { _ in
             Task { await viewModel.load() }
         }

@@ -72,6 +72,6 @@ struct CoachCalendarWideView: View {
         }
         .scrollIndicators(.hidden)
         .tracksFloatingBar()
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
     }
 }

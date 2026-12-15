@@ -50,7 +50,7 @@ struct RowerWaterSessionView: View {
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
     }
 
     private func summary(_ session: WaterSession) -> some View {

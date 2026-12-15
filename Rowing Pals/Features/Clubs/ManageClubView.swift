@@ -67,7 +67,7 @@ struct ManageClubView: View {
         .background(Tokens.Base.ground)
         .disabled(viewModel.isWorking)
         .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
         // Live: requests, answers and members appear without leaving the page (decision 26).
         .task {
             for await _ in ClubLiveUpdates.changes() { await viewModel.load() }

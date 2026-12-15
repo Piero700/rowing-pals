@@ -68,7 +68,7 @@ struct CoachBoatsView: View {
         .liveDetailRoutes(viewModel.boatRoutes)
         .task { await viewModel.load() }
         .onChange(of: refreshes) { Task { await viewModel.load() } }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
         .onReceive(NotificationCenter.default.publisher(for: .calendarChanged)) { _ in
             Task { await viewModel.load() }
         }

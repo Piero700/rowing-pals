@@ -67,7 +67,7 @@ struct ClubHubView: View {
         .task {
             for await _ in ClubLiveUpdates.changes() { await viewModel.load() }
         }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await viewModel.load() } }
         }

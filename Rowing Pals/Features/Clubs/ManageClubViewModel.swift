@@ -22,6 +22,8 @@ final class ManageClubViewModel {
     var isLoading = false
     var isWorking = false
     var errorMessage: String?
+    /// The message came from loading, not from a change that was refused, so a load that works clears it.
+    private var isLoadError = false
     /// Set when the club is gone (deleted) or you've left, so the screen closes.
     var isFinished = false
 
@@ -36,6 +38,7 @@ final class ManageClubViewModel {
             myRole = membership.role
             guard let clubId = membership.club?.id, membership.role.canManageMembers else {
                 isFinished = membership.club == nil
+                clearLoadError()
                 return
             }
             async let members = ClubService.members(of: clubId)
@@ -44,9 +47,19 @@ final class ManageClubViewModel {
             async let code = ClubService.inviteCode()
             (self.members, self.requests, self.invitations) = try await (members, requests, invitations)
             inviteCode = try? await code
+            clearLoadError()
+        } catch is CancellationError {
+            // The screen closed or started another load: nothing went wrong.
         } catch {
             errorMessage = error.localizedDescription
+            isLoadError = true
         }
+    }
+
+    private func clearLoadError() {
+        guard isLoadError else { return }
+        errorMessage = nil
+        isLoadError = false
     }
 
     /// Owner first, then co-owners, admins and members — everyone but you, for handing over.
@@ -100,6 +113,7 @@ final class ManageClubViewModel {
     private func perform(_ change: () async throws -> Void) async {
         isWorking = true
         errorMessage = nil
+        isLoadError = false
         defer { isWorking = false }
         do {
             try await change()

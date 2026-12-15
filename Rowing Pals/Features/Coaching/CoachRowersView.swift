@@ -63,7 +63,7 @@ struct CoachRowersView: View {
         .liveDetailRoutes(Set(viewModel.rowers.map { AppRoute.coachRower($0.id) }))
         .task { await viewModel.load() }
         .onChange(of: refreshes) { Task { await viewModel.load() } }
-        .refreshable {
+        .pullToRefresh {
             ViewerContext.shared.invalidate()
             await viewModel.load()
         }

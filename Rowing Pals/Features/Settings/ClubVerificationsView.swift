@@ -51,7 +51,7 @@ struct ClubVerificationsView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
         .alert("Remove the verified tag?", isPresented: Binding(
             get: { removing != nil },
             set: { if !$0 { removing = nil } }

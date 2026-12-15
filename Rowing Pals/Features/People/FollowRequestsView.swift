@@ -44,7 +44,7 @@ struct FollowRequestsView: View {
         .navigationTitle("Follow requests")
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
     }
 
     private func row(_ person: PersonSummary) -> some View {

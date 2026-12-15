@@ -103,7 +103,7 @@ struct TestsView: View {
         .background(Tokens.Base.ground)
         .tracksFloatingBar()
         .ignoresSafeArea(edges: .bottom)
-        .refreshable { ViewerContext.shared.invalidate(); await viewModel.loadOwnPBs() }
+        .pullToRefresh { ViewerContext.shared.invalidate(); await viewModel.loadOwnPBs() }
         .fullScreenCover(item: $selectedTile) { tile in
             TestLeaderboardView(test: tile.test, onDelete: deleteAction(for: tile))
         }

@@ -69,7 +69,7 @@ struct AvailabilityView: View {
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
     }
 
     // MARK: - The week by group (decision 123)

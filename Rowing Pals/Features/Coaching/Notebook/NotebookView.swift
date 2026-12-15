@@ -59,7 +59,7 @@ struct NotebookView: View {
             .padding(.bottom, Tokens.Spacing.group)
         }
         .scrollIndicators(.hidden)
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
     }
 
     private var scoreModeControl: some View {

@@ -111,7 +111,7 @@ struct WorkoutResultsView: View {
         .task { await viewModel.load() }
         // Back from Edit workout: show the saved changes.
         .onAppear { if hasAppeared { Task { await viewModel.load() } }; hasAppeared = true }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
         .alert("Delete \(viewModel.workout?.title ?? "this workout")?", isPresented: $isConfirmingDelete) {
             Button("Delete", role: .destructive) {
                 Task { if await viewModel.delete() { dismiss() } }

@@ -180,7 +180,7 @@ struct FeedView: View {
         .onReceive(NotificationCenter.default.publisher(for: .announcementsChanged)) { _ in
             Task { await announcements.load() }
         }
-        .refreshable {
+        .pullToRefresh {
             await refreshAll()
         }
         .onReceive(NotificationCenter.default.publisher(for: .boatsChanged)) { _ in

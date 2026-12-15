@@ -98,7 +98,7 @@ struct AttendanceTotalsView: View {
         .background(Tokens.Base.ground)
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
         .sheet(isPresented: $isEditingTerms, onDismiss: { Task { await viewModel.reloadTerms() } }) {
             TermsEditorView()
         }

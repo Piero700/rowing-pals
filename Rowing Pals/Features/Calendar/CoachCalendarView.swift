@@ -150,6 +150,6 @@ struct CoachCalendarView: View {
         .scrollIndicators(.hidden)
         .scrollsToTopOnReselect(reselects) { await viewModel.load() }
         .tracksFloatingBar()
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
     }
 }

@@ -89,6 +89,8 @@ Structure that should survive any redesign:
 - **Helper text is marked, not hard-coded (decision 98):** explanatory notes and hints use `.guidance()` (or
   `GuidedText` for an empty state's hint) from `DesignSystem/Guidance.swift`, so they hide after 7 days of use or
   when turned off in Settings. Never mark errors, empty-state facts or anything needed to use a screen.
+- **Pull to refresh is `.pullToRefresh { }`** (`DesignSystem/PullToRefresh.swift`), never `.refreshable`: iOS can cancel a refresh
+  part-way, and the screen then showed that as an error.
 - **Every workout time is typed with `DurationTextField`** (decisions 53, 56): digits only, the colon
   put in as you type.
 - **Wide windows (decision 118, iPhone Duo):** at 700 pt or more (`Tokens.Wide.breakpoint`) **and** with the Duo's
