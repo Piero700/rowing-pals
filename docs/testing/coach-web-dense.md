@@ -66,7 +66,8 @@ Nothing new was added to what the pages do, and no migration is needed. The **Ol
 Window about 1920 wide, New version on, Colours A.
 
 1. Look at the side bar on the left.
-   - [ ] It is quiet: small text, short rows (smaller than in the Old version), group names in small grey capitals.
+   - [ ] It is quiet: small text, short rows (smaller than in the Old version), your club's name at the top, and a
+     small grey **Club** label (normal case, not capitals) above Announcements, Notepad and Club.
    - [ ] The page you are on is highlighted. Hover over another row and it lightens.
 2. Click **Calendar**, then **Rowers**, then **Club**.
    - [ ] Every page has the same shape: a header row at the top with the page's name (and its one blue button, if it has
@@ -87,12 +88,15 @@ Window about 1920 wide, New version on, Colours A.
 ## 3. Calendar
 
 1. Click **Calendar**.
+   - [ ] After the title **Calendar** the header shows a faint **/ Week of** and the week's first day (for example
+     "/ Week of 14 Dec"). Click **Month**: it reads the month, for example "/ December 2026". Click **Week** again.
    - [ ] One toolbar row holds the Coach and Squad chips, the **Week** and **Month** tabs, and the **‹ This week ›**
      arrows (**Previous week**, **This week**, **Next week**). The arrows show in **Week** view only; in Month they are not there. Nothing wraps onto a second line at 1920 or at 1280.
    - [ ] **Week** and **Month** are a joined pair with a thin track round them, and the two halves **do not touch** each other.
-   - [ ] The chips do not touch the content under the toolbar.
+   - [ ] The chips do not touch the content under the toolbar. If a line "Pick the squads you coach in Club → Squads"
+     shows, it sits on its own line **under** the toolbar; the arrows stay at the right end of the toolbar row.
 2. Click **Month**, then **Week** again, then the **‹** and **›** arrows.
-   - [ ] Each works as before; the page does not jump in height.
+   - [ ] Each works as before; the page does not jump in height. The breadcrumb follows the week you move to.
 3. Click a day or a practice to open it.
    - [ ] It opens in a narrow column on the right. Its rows (Place, Squad, Plan and so on) are even, label left and value right.
 4. Click **Share week**.
@@ -113,13 +117,14 @@ Window about 1920 wide, New version on, Colours A.
    - [ ] Those columns drop out in that order and nothing else breaks.
    - [ ] A long name ends in "…". Hover over it and the full name shows.
 4. Click a rower.
-   - [ ] They open in a narrow column on the right. The tabs (Overview, Training, Tests, Notes) are even and do not touch.
+   - [ ] They open in a narrow column on the right, and the header reads **Rowers / ** their name. The tabs (Overview, Training, Tests, Notes) are even and do not touch.
    - [ ] The predictions line says what it is from, as before.
 
 ## 5. Boats and crewing
 
 1. Click **Boats**.
    - [ ] The boats list and the open boat's crewing page sit side by side. Rows are 32 px.
+   - [ ] The header reads **Boats / ** the open boat's name (or the open session's title when you open a session).
 2. Open a boat on a wide window (1920).
    - [ ] **Two** filled blue buttons show at once: **+ New water session** in the list header and **Save boat** in the
      crewing form. (This is the one place there are two. See the keep-or-drop list.)
@@ -134,6 +139,7 @@ Window about 1920 wide, New version on, Colours A.
 
 1. Click **Workouts**, then a workout.
    - [ ] List on the left, the workout in a narrow column on the right.
+   - [ ] The header reads **Workouts / ** the open workout's title.
 2. Open a workout's **results**.
    - [ ] They show as a narrow column of rows, label left and value right. The one-line summary that used to sit above
      them is gone in the New version.
@@ -147,7 +153,7 @@ Window about 1920 wide, New version on, Colours A.
    - [ ] Even rows, one filled blue button at most, hints clear of fields.
 2. Click **Announcements**, then **New announcement**.
    - [ ] The form says who will be notified before **Save**. Its rows are even.
-   - [ ] The list may be empty on staging. If so the empty state reads clearly. (Not checked live, see the end.)
+   - [ ] The list may be empty on staging. If so the empty state reads clearly. (Not checked live: see "Not checked live" after section 15.)
 
 ## 8. Club
 
@@ -157,6 +163,7 @@ Window about 1920 wide, New version on, Colours A.
 2. Click a section in the index.
    - [ ] The page scrolls to it and the **highlighted** section is the one you clicked (it does not flick to another one
      as you scroll).
+   - [ ] The header reads **Club / ** the section you clicked (for example "Club / Squads").
 3. Look at Squads and Members and roles.
    - [ ] Rows are even. Any **delete** or **remove** row is **red** (not white).
 4. Under **Squads** click a squad's row.
@@ -170,7 +177,8 @@ Window about 1920 wide, New version on, Colours A.
    - [ ] Rows even, one filled blue button at most.
 2. Click **your name at the bottom of the side bar** (that is Profile).
    - [ ] **Edit profile** and **Account** read as two cards.
-   - [ ] **Save** is a **filled blue button at the foot** of the page.
+   - [ ] **Save** is a **filled blue button at the foot** of the page. Until you change something it is **dimmed** (paler,
+     and the pointer stays an arrow over it); hovering it does not change it.
 3. Change the display name by one letter, click **Save**, then change it back and save again.
    - [ ] It saves as before.
 
@@ -193,12 +201,14 @@ others are reached like this:
 1. Make the browser window **narrower than about 1000 px** (drag the right edge of the window to the left, or use 900 in
    the width box).
 2. Look at the side bar.
-   - [ ] It shrinks to a thin **icon column**, and an **Open menu** button shows at the top of the page.
+   - [ ] It shrinks to a thin **icon column**, and an **Open menu** button shows at the top of that icon column.
    - [ ] Hover over an icon: its name shows.
 3. Click **Open menu**.
-   - [ ] The full side bar opens over the page.
+   - [ ] The full side bar opens over the page, with your club's name at the top and the small **Club** label above
+     Announcements.
    - [ ] Click a page in it: the page changes and the menu **closes**.
-   - [ ] Open the menu again and press **Esc**: it closes. You can still reach the page behind it.
+   - [ ] Open the menu again and press **Esc**: it closes, and the **Open menu** button is focused again (press Space
+     and the menu opens). You can still reach the page behind it.
 4. Click **Rowers**, then a rower.
    - [ ] The rower opens **over the list** with a **Back** button, not beside it.
    - [ ] Click **Back**: you return to the list where you were.
@@ -206,6 +216,8 @@ others are reached like this:
    - [ ] Each opens its detail with a Back button and nothing is cut off.
 6. Click **Calendar**.
    - [ ] The toolbar may wrap, but the chips, tabs and arrows still do not touch each other.
+   - [ ] At about **800** wide the header row (Calendar / Week of …, and its buttons) stays on **one line**; a long
+     breadcrumb ends in "…" instead.
 7. Make the window wide again.
    - [ ] The full side bar comes back and the panels sit side by side again.
 
@@ -245,6 +257,19 @@ On an iPad, open https://rowingpals.com/coach/ with the New version on.
 - [ ] In portrait the side bar is the thin icon column and **Open menu** works. A tapped list item opens with **Back**.
 - [ ] In landscape the pages sit side by side. Buttons are easy to tap (at least 24 px, even where they look small).
 
+## Not checked live
+
+Staging has no data for these, so they were not looked at in a real browser. Please look if your club has any:
+
+- The **Announcements** list.
+- A **challenge's own page**.
+- An **erg event's own page**.
+
+## Known, separate (not part of this work)
+
+- A rare crash on the **Boats crewing** page ("React error #185", from the sideways boat strip). If you see a blank page
+  there, reload and tell me what you clicked. It is a separate fix and has not been asked for yet.
+
 ## 16. Keep or drop?
 
 Write **keep** or **drop** beside each. Anything you don't mention I will keep.
@@ -271,15 +296,8 @@ Write **keep** or **drop** beside each. Anything you don't mention I will keep.
 - [ ] **Narrow windows under 1024 px**: the 48 px icon side bar with **Open menu**, and a page's detail opening over the
   list with a **Back** button.
 
-## Not checked live
-
-Staging has no data for these, so they were not looked at in a real browser. Please look if your club has any:
-
-- The **Announcements** list.
-- A **challenge's own page**.
-- An **erg event's own page**.
-
-## Known, separate (not part of this work)
-
-- A rare crash on the **Boats crewing** page ("React error #185", from the sideways boat strip). If you see a blank page
-  there, reload and tell me what you clicked. It is a separate fix and has not been asked for yet.
+**Built from the spec during the final review**
+- [ ] The **header breadcrumb**: a faint "/ …" after the page title naming what is open (Calendar: the week or the month;
+  Rowers: the rower; Workouts: the workout; Boats: the boat or session; Club: the section you clicked). None on Needs you,
+  Compare, Club overview, Announcements or Profile.
+- [ ] Profile: a **disabled Save is dimmed** (until something changes), instead of looking like a live blue button.

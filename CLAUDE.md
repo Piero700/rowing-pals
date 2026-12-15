@@ -182,9 +182,9 @@ After any change:
 
 ## Current focus
 
-**On branch `claude/wonderful-knuth-680278` (2026-12-15): the coach web app's New version is dense and Linear-style** (decision 126),
+**On `main` (2026-12-15): the coach web app's New version is dense and Linear-style** (decision 126),
 waiting on the user's browser test after merge. Inter, 13 px text, 32 px rows, a quiet side bar (a 48 px icon column with an
-Open menu button under 1024 px), a header row and a toolbar row on every page, the filter as chips, one filled blue main
+Open menu button under 1024 px), a header row (the title and a faint "/ …" breadcrumb naming what is open) and a toolbar row on every page, the filter as chips, one filled blue main
 action per page header at most, and a 24 px minimum hit area on this web app only. A **Colours A / B** switch under the
 New version switch (or `?colours=b`) flips the app's cool blue-greys against warmer greys until the user picks one. The Old
 version and `/go` are unchanged. No migration, no new features. Checklist `docs/testing/coach-web-dense.md` (ends with the
