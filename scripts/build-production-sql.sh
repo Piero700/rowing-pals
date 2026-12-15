@@ -52,6 +52,7 @@ MIGRATIONS=(
   2026-12-15-web-phase-2.sql
   2026-12-15-attendance-and-crews.sql
   2026-12-15-boat-changed.sql
+  2026-12-15-web-phase-3.sql
 )
 SKIPPED=(2026-11-05-delete-all-clubs.sql)
 

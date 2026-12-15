@@ -13,4 +13,7 @@ mkdir -p ~/pglite-tests && cd ~/pglite-tests && npm install @electric-sql/pglite
 node "/path/to/Rowing Pals/docs/migrations/tests/web-phase-2.test.mjs"
 ```
 
+The Phase 3 rules are in `web-phase-3.test.mjs`, run the same way. Both share `harness.mjs`: the in-memory database, a made-up club and the
+helpers.
+
 Every line should start with `ok`, ending with `All passed.`
