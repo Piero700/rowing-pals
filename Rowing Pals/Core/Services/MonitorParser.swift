@@ -89,10 +89,12 @@ nonisolated struct ParsedMonitorFields {
 nonisolated enum MonitorParser {
     /// A single value read off the screen, with enough position info to
     /// sort it against the other values in its row.
-    private struct Candidate {
+    struct Candidate {
         let text: String
         let x: CGFloat
         let confidence: Float
+        /// The observation it was read in, which may hold other values too.
+        let box: CGRect
     }
 
     static func parse(_ observations: [RecognizedTextObservation]) -> ParsedMonitorFields {
@@ -302,7 +304,7 @@ nonisolated enum MonitorParser {
 
     /// A row's colon-shaped values (time, split) and plain-digit values (meter, rate), each
     /// sorted left to right.
-    private static func byShape(_ candidates: [Candidate]) -> (durations: [Candidate], numbers: [Candidate]) {
+    static func byShape(_ candidates: [Candidate]) -> (durations: [Candidate], numbers: [Candidate]) {
         let durations = candidates.filter { $0.text.contains(":") }.sorted { $0.x < $1.x }
         let numbers = candidates.filter { !$0.text.contains(":") && $0.text.contains { $0.isNumber } }.sorted { $0.x < $1.x }
         return (durations, numbers)
@@ -329,7 +331,7 @@ nonisolated enum MonitorParser {
         if afterSplit.count == 1, let glued = afterSplit.first, let rate = rateBeforeHeartRate(glued.text) {
             let kept = row.numbers.map { candidate in
                 candidate.x == glued.x && candidate.text == glued.text
-                    ? Candidate(text: rate, x: candidate.x, confidence: candidate.confidence)
+                    ? Candidate(text: rate, x: candidate.x, confidence: candidate.confidence, box: candidate.box)
                     : candidate
             }
             return (row.durations, kept)
@@ -507,7 +509,7 @@ nonisolated enum MonitorParser {
     /// "time": on a blurry photo Vision read that word as "ume" (dropped
     /// the leading "t"), while "meter" still came through clean, so
     /// requiring both would have missed the row entirely.
-    private static func isHeaderRow(_ row: [RecognizedTextObservation]) -> Bool {
+    static func isHeaderRow(_ row: [RecognizedTextObservation]) -> Bool {
         row.contains { $0.text.lowercased().contains("meter") }
     }
 
@@ -515,7 +517,7 @@ nonisolated enum MonitorParser {
     /// each word its own observation with slightly different y even within
     /// one printed line (seen up to ~0.004 apart in real samples); real
     /// rows in the table are reliably >0.02 apart. 0.015 sits between them.
-    private static func clusterRows(_ observations: [RecognizedTextObservation]) -> [[RecognizedTextObservation]] {
+    static func clusterRows(_ observations: [RecognizedTextObservation]) -> [[RecognizedTextObservation]] {
         let sorted = observations.sorted { $0.boundingBox.midY > $1.boundingBox.midY }
         var rows: [[RecognizedTextObservation]] = []
         for observation in sorted {
@@ -537,7 +539,7 @@ nonisolated enum MonitorParser {
     /// `splitMergedSplitAndRate`). Each part's x is placed by where its
     /// characters sit in the observation's box, so a merged split and rate
     /// each land near their own column, not both at the box's middle.
-    private static func candidates(in row: [RecognizedTextObservation]) -> [Candidate] {
+    static func candidates(in row: [RecognizedTextObservation]) -> [Candidate] {
         row.flatMap { observation -> [Candidate] in
             let text = observation.text
             let length = CGFloat(max(text.count, 1))
@@ -548,7 +550,7 @@ nonisolated enum MonitorParser {
                 return splitMergedSplitAndRate(String(part)).map { piece in
                     let centre = CGFloat(offset) + CGFloat(piece.count) / 2
                     offset += piece.count
-                    return Candidate(text: piece, x: box.minX + box.width * centre / length, confidence: observation.confidence)
+                    return Candidate(text: piece, x: box.minX + box.width * centre / length, confidence: observation.confidence, box: box)
                 }
             }
         }
@@ -581,44 +583,44 @@ nonisolated enum MonitorParser {
     /// unmistakably the same on-screen value (duplicate reflected rows
     /// with identical everything else) — Vision misreads the decimal
     /// point as a comma often enough that both must be accepted.
-    private static func parseDurationMs(_ text: String) -> Int? {
+    ///
+    /// The point can also go missing altogether: iOS 27.2 reads "1:41.7" as "1:417" (three sample
+    /// photos, 2026-12-15). The monitor always prints two digits of seconds, so a third is the
+    /// tenth. Seconds of 60 or more are a misread, never a value.
+    static func parseDurationMs(_ text: String) -> Int? {
         let cleaned = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         // `omittingEmptySubsequences: false` keeps the empty component
         // before a leading colon, so ":40.7" parses as 2 parts ("", "40.7")
         // rather than collapsing to 1 and falling through to nil.
         let parts = cleaned.split(separator: ":", omittingEmptySubsequences: false)
+        guard (2...3).contains(parts.count), let last = parts.last, let secondsMs = parseSecondsMs(last) else { return nil }
 
-        switch parts.count {
-        case 3:
-            guard let hours = Int(parts[0]), let minutes = Int(parts[1]) else { return nil }
-            let secondsPart = parts[2].split(separator: ".")
-            guard let seconds = Int(secondsPart[0]) else { return nil }
-            let deciseconds = secondsPart.count > 1 ? Int(secondsPart[1]) ?? 0 : 0
-            return ((hours * 3600) + (minutes * 60) + seconds) * 1000 + deciseconds * 100
-
-        case 2:
-            let minutes: Int
-            if parts[0].isEmpty {
-                minutes = 0
-            } else if let parsed = Int(parts[0]) {
-                minutes = parsed
-            } else {
-                return nil
-            }
-            let secondsPart = parts[1].split(separator: ".")
-            guard let seconds = Int(secondsPart[0]) else { return nil }
-            let deciseconds = secondsPart.count > 1 ? Int(secondsPart[1]) ?? 0 : 0
-            return (minutes * 60 + seconds) * 1000 + deciseconds * 100
-
-        default:
-            return nil
+        if parts.count == 3 {
+            guard let hours = Int(parts[0]), let minutes = Int(parts[1]), minutes < 60 else { return nil }
+            return (hours * 3600 + minutes * 60) * 1000 + secondsMs
         }
+        if parts[0].isEmpty { return secondsMs }
+        guard let minutes = Int(parts[0]) else { return nil }
+        return minutes * 60_000 + secondsMs
+    }
+
+    /// "41.7", "41" or "417" → 41.7 s, 41 s, 41.7 s.
+    private static func parseSecondsMs(_ text: Substring) -> Int? {
+        let parts = text.split(separator: ".")
+        guard var digits = parts.first, parts.count <= 2 else { return nil }
+        var tenth = parts.count == 2 ? parts[1] : "0"
+        if parts.count == 1, digits.count == 3 {
+            tenth = digits.suffix(1)
+            digits = digits.prefix(2)
+        }
+        guard let seconds = Int(digits), (0..<60).contains(seconds), tenth.count == 1 else { return nil }
+        return seconds * 1000 + (Int(tenth) ?? 0) * 100
     }
 
     /// "16,000" or "16000" → metres. The comma here is a thousands
     /// separator (unlike the decimal comma in duration fields above) —
     /// stripping to digits-only handles both spellings identically.
-    private static func parseDistanceM(_ text: String) -> Int? {
+    static func parseDistanceM(_ text: String) -> Int? {
         let digitsOnly = text.filter { $0.isNumber }
         guard !digitsOnly.isEmpty else { return nil }
         return Int(digitsOnly)
