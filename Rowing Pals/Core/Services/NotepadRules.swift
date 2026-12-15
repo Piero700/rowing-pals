@@ -421,7 +421,9 @@ nonisolated enum NotepadRules {
     /// The reading to keep of a row seen on two screens: the one whose numbers add up, else the
     /// first; any reading it's missing is taken from the other.
     private static func better(_ first: MonitorRow, _ second: MonitorRow) -> MonitorRow {
-        let secondWins = second.addsUp && !first.addsUp
+        let secondIsWhole = second.timeMs != nil && second.distanceM != nil && second.splitMs != nil
+        let secondWins = (second.addsUp && !first.addsUp)
+            || (first.doesntAddUp && !second.doesntAddUp && secondIsWhole)
         var kept = secondWins ? second : first
         let other = secondWins ? first : second
         kept.timeMs = kept.timeMs ?? other.timeMs

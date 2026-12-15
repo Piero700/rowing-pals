@@ -126,6 +126,8 @@ struct SegmentRowView: View {
                     .textStyle(Typography.statLabel)
                     .foregroundStyle(Tokens.Accent.brand)
             }
+            if segment.totalDoesntAddUp { doubtCaption(DraftSegment.totalCaption) }
+            if let splitsCaption = segment.splitsCaption { doubtCaption(splitsCaption) }
             if !segment.isManual {
                 // Intervals or one piece, asked like the test suggestion (user, 2026-12-13).
                 ReviewIntervalQuestion(segment: $segment)
@@ -226,6 +228,14 @@ struct SegmentRowView: View {
         return "\(count) value\(count == 1 ? "" : "s") read with low confidence — worth a check."
     }
 
+    /// A row of the monitor that doesn't add up, said like a low-confidence reading: never red.
+    private func doubtCaption(_ text: String) -> some View {
+        Text(text)
+            .textStyle(Typography.statLabel)
+            .tabularNumerals()
+            .foregroundStyle(Tokens.Accent.brand)
+    }
+
     @ViewBuilder
     private var thumbnail: some View {
         // A manual piece has no photo, so no strip at all.
@@ -240,7 +250,7 @@ struct SegmentRowView: View {
         _ label: String, placeholder: String, text: Binding<String>, keyboard: UIKeyboardType,
         field: DraftSegment.Field, onCommit: @escaping () -> Void
     ) -> some View {
-        let lowConfidence = segment.lowConfidenceFields.contains(field)
+        let lowConfidence = segment.lowConfidenceFields.contains(field) || (field == .distance && segment.totalDoesntAddUp)
         return VStack(alignment: .leading, spacing: 6) {
             fieldLabel(label)
             TextField(placeholder, text: text, onEditingChanged: { isEditing in
@@ -269,7 +279,8 @@ struct SegmentRowView: View {
                               focus: focusedField, field: field)
                 .textStyle(Typography.bodyV3)
                 .tabularNumerals()
-                .fieldBox(highlighted: segment.lowConfidenceFields.contains(.time), invalid: timeIsUnreadable)
+                .fieldBox(highlighted: segment.lowConfidenceFields.contains(.time) || segment.totalDoesntAddUp,
+                          invalid: timeIsUnreadable)
         }
         // Only typing counts: the text also changes when the average sets the time.
         .onChange(of: timeText) { if focusedField.wrappedValue == field { commitTime(leaving: false) } }

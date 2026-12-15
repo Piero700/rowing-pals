@@ -62,6 +62,9 @@ struct DraftSegment: Identifiable {
     /// tells a photo of the next screen of the same workout from a new piece (decision 104).
     private(set) var readDistanceM: Int?
     private(set) var readTimeMs: Int?
+    /// The total row read off the photo doesn't add up; Review says so while it's as read
+    /// (`totalDoesntAddUp`).
+    private(set) var totalReadDoesntAddUp = false
     /// The rate read off the photo (or as posted), to tell whether the rower changed it.
     private(set) var readRate: Double
     /// A post being edited whose numbers were already changed from the photo's.
@@ -90,15 +93,20 @@ struct DraftSegment: Identifiable {
     /// the total allows (user, 2026-12-11: a 10 × 500m of 5000m has 10 reps, however many rows the
     /// photos seemed to show — a 10 × 500m once posted with 15).
     var readReps: [DraftRep] {
-        let read: [DraftRep] = repRows.compactMap { row in
-            guard let distance = row.distanceM, distance > 0, let time = row.timeMs, time > 0 else { return nil }
-            if let repDistanceM, repDistanceM > 0, distance != repDistanceM { return nil }
-            return DraftRep(distanceM: distance, timeMs: time, rate: row.rate ?? 0)
+        readRepRows.map { DraftRep(distanceM: $0.distanceM ?? 0, timeMs: $0.timeMs ?? 0, rate: $0.rate ?? 0) }
+    }
+
+    /// The monitor rows `readReps` come from, one for one.
+    var readRepRows: [MonitorRow] {
+        let read = repRows.filter { row in
+            guard let distance = row.distanceM, distance > 0, let time = row.timeMs, time > 0 else { return false }
+            if let repDistanceM, repDistanceM > 0, distance != repDistanceM { return false }
+            return true
         }
         guard let expectedRepCount else { return read }
         // More rows than reps: a screen read twice. Drop the repeats before cutting to the count.
         var seen = Set<[Int]>()
-        let kept = read.count > expectedRepCount ? read.filter { seen.insert([$0.distanceM, $0.timeMs]).inserted } : read
+        let kept = read.count > expectedRepCount ? read.filter { seen.insert([$0.distanceM ?? 0, $0.timeMs ?? 0]).inserted } : read
         return Array(kept.prefix(expectedRepCount))
     }
 
@@ -278,6 +286,7 @@ struct DraftSegment: Identifiable {
         repDistanceM = fields.repDistanceM
         readDistanceM = fields.distanceM.value
         readTimeMs = fields.elapsedTimeMs.value
+        totalReadDoesntAddUp = fields.totalDoesntAddUp
         isInterval = fields.isInterval
         let rows = (fields.isInterval ? fields.repRows : fields.splitRows) ?? []
         splitRows = fields.isInterval ? [] : rows

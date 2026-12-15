@@ -24,6 +24,8 @@ nonisolated extension MonitorParser {
 
     /// A table row's time and split, and the sums its monitor could have made with them.
     private struct Sums {
+        /// The row's place among `clusterRows`.
+        let rowIndex: Int
         let time: Candidate
         let split: Candidate
         /// Metres and the time before this row began: the row's own, less the row above's metres (a
@@ -54,6 +56,14 @@ nonisolated extension MonitorParser {
             .insetBy(dx: -0.03, dy: -0.015)
             .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
         return TableArea(region: region, textHeight: heights[heights.count / 2])
+    }
+
+    /// The rows (by their place in `clusterRows`) whose time, metres and split all read but can't all
+    /// be right. A row with a reading missing can't be judged, and isn't here.
+    static func rowsThatDontAddUp(_ observations: [RecognizedTextObservation]) -> Set<Int> {
+        Set(sums(in: observations).filter { row in
+            parseDurationMs(row.time.text) != nil && parseDurationMs(row.split.text) != nil && !row.addUp
+        }.map(\.rowIndex))
     }
 
     /// `observations` with each row that doesn't add up given the time and split read most often
@@ -90,21 +100,26 @@ nonisolated extension MonitorParser {
         let rows = clusterRows(observations)
         guard let headerIndex = rows.firstIndex(where: isHeaderRow) else { return [] }
         var result: [Sums] = []
-        var above: (timeMs: Int?, distanceM: Int)?
-        for row in rows[(headerIndex + 1)...] {
-            let (durations, numbers) = byShape(candidates(in: row))
-            guard durations.count == 2,
-                  let metres = numbers.first(where: { $0.x > durations[0].x && $0.x < durations[1].x }),
-                  let distanceM = parseDistanceM(metres.text)
-            else { continue }
-            var ways = [(distanceM: distanceM, startMs: 0)]
-            if let above {
-                ways.append((distanceM - above.distanceM, 0))
-                if let timeMs = above.timeMs { ways.append((distanceM, timeMs)) }
+        var isPastSummary = false
+        // What read of the row above, even when not all of it did: running totals carry on from it.
+        var above: (timeMs: Int?, distanceM: Int?)?
+        for (index, row) in rows.enumerated().dropFirst(headerIndex + 1) {
+            let all = candidates(in: row)
+            let (durations, numbers) = byShape(all)
+            // The summary is a total, not the row above the first one. It is the first row with four
+            // values (as in `parse`), whether or not they all read.
+            let isSummary = !isPastSummary && all.count >= 4
+            if isSummary { isPastSummary = true }
+            guard durations.count == 2 else { continue }
+            let distanceM = numbers.first { $0.x > durations[0].x && $0.x < durations[1].x }.flatMap { parseDistanceM($0.text) }
+            defer {
+                if isPastSummary, !isSummary { above = (parseDurationMs(durations[0].text), distanceM) }
             }
-            // The summary is a total, not the row above the first one.
-            if !result.isEmpty { above = (parseDurationMs(durations[0].text), distanceM) }
-            result.append(Sums(time: durations[0], split: durations[1], ways: ways))
+            guard let distanceM else { continue }
+            var ways = [(distanceM: distanceM, startMs: 0)]
+            if let metres = above?.distanceM { ways.append((distanceM - metres, 0)) }
+            if let timeMs = above?.timeMs { ways.append((distanceM, timeMs)) }
+            result.append(Sums(rowIndex: index, time: durations[0], split: durations[1], ways: ways))
         }
         return result
     }

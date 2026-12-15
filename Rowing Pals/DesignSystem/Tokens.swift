@@ -586,6 +586,8 @@ enum Tokens {
         static let repFieldSpacing: CGFloat = 6
         /// Inside a rep field's box, each side: four fields share one row.
         static let repFieldPadding: CGFloat = 6
+        /// The outline of a rep's field to check, its monitor row not adding up.
+        static let repFieldHighlight: CGFloat = 2
     }
 
     enum Grouped {

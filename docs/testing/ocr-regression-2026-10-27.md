@@ -243,3 +243,19 @@ Wrong times and splits over the 18 photos on 27.2, and over shrunken copies the 
 It was never worse than one read, on 26.5 either. In the simulator a photo that needs the closer look
 takes about 1 to 1.5 seconds longer; one that adds up takes no longer. No expected value was changed.
 Not measured on a real iPhone.
+
+### At the size the app reads
+
+The app shrinks every photo to 1600 pixels on its longest side before reading it, about the 40% line
+above, so that is the size that counts. Through the app's own `PhotoDownscaler` (2026-12-15), rows
+with a wrong time, metres or split over the 18 photos:
+
+| | One read | With the closer look |
+|---|---|---|
+| iOS 27.2 | 3 | 0 |
+| iOS 26.5 | 1 | 1 |
+
+The one left on 26.5 is IMG_0647's fourth row, 1:02.5 for 1:02.6: 0.1 s is within the monitor's own
+rounding, so no sum can tell. Rows that still don't add up are pointed out on Review (decision 132).
+On these photos that is one row on 27.2 (IMG_0898's fourth, its time right but the split beside it
+misread) and none on 26.5.
