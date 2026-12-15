@@ -31,11 +31,31 @@ begin
   if not practice_is_for_me(p_practice) then raise exception 'That practice isn''t for you.'; end if;
   if now() >= v_row.starts_at then raise exception 'That practice has started: your answer can''t change now.'; end if;
   if p_answer is not null and p_answer not in ('going', 'cant') then raise exception 'Answer Available or Can''t.'; end if;
-  insert into attendance_responses (practice_id, user_id, answer, reason, updated_at)
+  insert into attendance_responses as r (practice_id, user_id, answer, reason, updated_at)
   values (p_practice, auth.uid(), p_answer,
           case when p_answer is not null then nullif(btrim(coalesce(p_reason, '')), '') end, now())
   on conflict (practice_id, user_id) do update
-    set answer = excluded.answer, reason = excluded.reason, updated_at = now();
+    set answer = excluded.answer, updated_at = now(),
+        -- Older iPhone versions send the last answer's words with a new one: a note isn't a reason.
+        reason = case when r.answer is distinct from excluded.answer and r.reason = excluded.reason then null else excluded.reason end;
+end $$;
+
+-- As in 2026-10-16-calendar.sql: checking in counts as Available. A note given with Available stays; a reason for Can't goes.
+create or replace function check_in_practice(p_practice uuid)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_row practices;
+begin
+  select * into v_row from practices where id = p_practice;
+  if v_row.id is null or v_row.cancelled then raise exception 'That practice isn''t on any more.'; end if;
+  if not practice_is_for_me(p_practice) then raise exception 'That practice isn''t for you.'; end if;
+  if now() < v_row.starts_at - interval '30 minutes' then raise exception 'Check-in opens 30 minutes before the start.'; end if;
+  if now() > v_row.ends_at then raise exception 'That practice has finished.'; end if;
+  insert into attendance_responses as r (practice_id, user_id, answer, checked_in_at, updated_at)
+  values (p_practice, auth.uid(), 'going', now(), now())
+  on conflict (practice_id, user_id) do update
+    set answer = 'going', reason = case when r.answer = 'going' then r.reason end, checked_in_at = now(), updated_at = now();
 end $$;
 
 -- As in 2026-10-16-calendar.sql, keeping what was written with Yes too.
@@ -55,9 +75,10 @@ begin
     return;
   end if;
   if p_answer not in ('yes', 'no') then raise exception 'Answer Available or Can''t.'; end if;
-  insert into event_responses (event_id, user_id, answer, reason, updated_at)
+  insert into event_responses as r (event_id, user_id, answer, reason, updated_at)
   values (p_event, auth.uid(), p_answer, nullif(btrim(coalesce(p_reason, '')), ''), now())
-  on conflict (event_id, user_id) do update set answer = excluded.answer, reason = excluded.reason, updated_at = now();
+  on conflict (event_id, user_id) do update set answer = excluded.answer, updated_at = now(),
+    reason = case when r.answer <> excluded.answer and r.reason = excluded.reason then null else excluded.reason end;
 end $$;
 
 -- As in 2026-12-15-web-phase-2.sql, keeping a note with Available. The same answer with no note keeps the rower's own.
@@ -143,27 +164,27 @@ returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
   pr practices;
-  ws water_sessions;
   w coach_workouts;
+  v_tz text := coalesce((select x.time_zone from coach_workouts x where x.practice_id = p_practice), p_time_zone);
   v_id uuid;
   v_workout uuid;
   v_start timestamptz;
   v_end timestamptz;
 begin
   select * into pr from practices where id = p_practice;
-  v_start := ((pr.starts_at at time zone p_time_zone) + p_days * interval '1 day') at time zone p_time_zone;
-  v_end := ((pr.ends_at at time zone p_time_zone) + p_days * interval '1 day') at time zone p_time_zone;
+  v_start := ((pr.starts_at at time zone v_tz) + p_days * interval '1 day') at time zone v_tz;
+  v_end := ((pr.ends_at at time zone v_tz) + p_days * interval '1 day') at time zone v_tz;
   insert into practices (club_id, series_id, starts_at, ends_at, title, place, remind, created_by, kind, plan, rounds, activity)
   values (pr.club_id, p_series, v_start, v_end, pr.title, pr.place, pr.remind, auth.uid(), pr.kind, pr.plan, pr.rounds, pr.activity)
   returning id into v_id;
   insert into practice_squads (practice_id, squad_id) select v_id, squad_id from practice_squads where practice_id = pr.id;
 
-  select * into ws from water_sessions x where x.practice_id = pr.id and x.event_id is null
-  order by (x.starts_at = pr.starts_at) desc, x.created_at, x.id limit 1;
-  if ws.id is not null then
-    insert into water_sessions (club_id, practice_id, title, starts_at, ends_at, meet_at, plan, created_by)
-    values (pr.club_id, v_id, ws.title, v_start, v_end, ws.meet_at, ws.plan, auth.uid());
-  end if;
+  -- Every crew's own time, meeting place and plan; never a race's.
+  insert into water_sessions (club_id, practice_id, title, starts_at, ends_at, meet_at, plan, created_by)
+  select pr.club_id, v_id, x.title,
+    ((x.starts_at at time zone v_tz) + p_days * interval '1 day') at time zone v_tz,
+    ((x.ends_at at time zone v_tz) + p_days * interval '1 day') at time zone v_tz, x.meet_at, x.plan, auth.uid()
+  from water_sessions x where x.practice_id = pr.id and x.event_id is null order by x.created_at, x.id;
 
   select * into w from coach_workouts x where x.practice_id = pr.id;
   if w.id is not null then
@@ -196,6 +217,7 @@ returns int
 language plpgsql security definer set search_path = public as $$
 declare
   v_tz text := coalesce(nullif(p_time_zone, ''), 'Europe/London');
+  v_zone text;
   v_club uuid;
   v_id uuid;
   v_count int := 0;
@@ -210,7 +232,8 @@ begin
   for v_id in select distinct x from unnest(coalesce(p_practices, '{}')) x loop
     select * into pr from practices where id = v_id and club_id = v_club;
     if pr.id is null or pr.cancelled then raise exception 'One of those sessions isn''t on any more. Open the list again.'; end if;
-    if ((pr.starts_at at time zone v_tz) + interval '7 days') at time zone v_tz <= now() then
+    v_zone := coalesce((select x.time_zone from coach_workouts x where x.practice_id = v_id), v_tz);
+    if ((pr.starts_at at time zone v_zone) + interval '7 days') at time zone v_zone <= now() then
       raise exception '% can''t be copied: its new time has passed.', coalesce(pr.title, 'A session');
     end if;
     perform copy_practice(v_id, 7, null, v_tz);
@@ -240,6 +263,7 @@ declare
   v_target practices;
   v_days int;
   v_start timestamptz;
+  v_moved uuid[] := '{}';
 begin
   select * into v_row from practices where id = p_practice;
   if v_row.id is null or v_row.cancelled then raise exception 'That session isn''t on any more.'; end if;
@@ -266,8 +290,24 @@ begin
       ends_at = ((ends_at at time zone v_tz) + v_days * interval '1 day') at time zone v_tz
     where id = v_target.id;
     update coach_workouts set workout_date = workout_date + v_days where practice_id = v_target.id;
+    v_moved := v_moved || v_target.id;
   end loop;
-  perform notify_practice(p_practice, 'practice_changed');
+  -- As notify_practice, once each: a later one in the series can be for a squad the first isn't.
+  begin
+    insert into notifications (recipient_id, actor_id, kind, club_id, practice_id)
+    select distinct on (a.id) a.id, auth.uid(), 'practice_changed', pr.club_id, pr.id
+    from practices pr
+    cross join lateral practice_audience(pr.id) as a(id)
+    where pr.id = any(v_moved) and a.id <> auth.uid()
+      and not exists (
+        select 1 from blocks b
+        where (b.blocker_id = a.id and b.blocked_id = auth.uid()) or (b.blocker_id = auth.uid() and b.blocked_id = a.id)
+      )
+    order by a.id, pr.starts_at;
+  exception when others then
+    -- An alert problem must never stop the move.
+    raise warning 'practice alerts: %', sqlerrm;
+  end;
 end $$;
 
 -- The same for an erg session that doesn't ask rowers. Nobody is alerted: nobody had answered.
@@ -334,7 +374,7 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
   foreach f in array array[
-    'respond_practice(uuid, text, text)', 'respond_event(uuid, text, text)', 'coach_respond_practice(uuid, uuid, text, text)',
+    'respond_practice(uuid, text, text)', 'check_in_practice(uuid)', 'respond_event(uuid, text, text)', 'coach_respond_practice(uuid, uuid, text, text)',
     'session_coming(uuid[])', 'copy_sessions_to_next_week(uuid[], uuid[], text)', 'move_session(uuid, date, boolean, text)',
     'move_workout(uuid, date)', 'repeat_session(uuid, date, text)'
   ] loop

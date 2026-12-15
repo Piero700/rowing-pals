@@ -104,6 +104,9 @@ final class RowerPracticeViewModel {
         do {
             try await CalendarService.checkIn(to: practiceId)
             checkedInAt = Date()
+            // As the database keeps it: a note stays, a reason for Can’t goes.
+            savedReason = CalendarRules.note(savedReason, from: answer, to: .going) ?? ""
+            reason = CalendarRules.note(reason, from: answer, to: .going) ?? ""
             answer = .going
             NotificationCenter.default.post(name: .practiceAnswered, object: nil)
         } catch {

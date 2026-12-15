@@ -9,6 +9,7 @@ const respond = vi.fn();
 vi.mock("./weekService", () => ({
   load: (...args: unknown[]) => load(...args),
   respond: (...args: unknown[]) => respond(...args),
+  MovedError: class MovedError extends Error {},
   respondEvent: vi.fn(),
   checkIn: vi.fn(),
 }));
@@ -120,12 +121,12 @@ test("Available is one click, then a note can be added, changed and is sent with
   load.mockResolvedValueOnce(full()).mockResolvedValueOnce(full({ myAnswers: answered("going") })).mockResolvedValue(full({ myAnswers: answered("going", "First hour") }));
   render(<WeekScreen isCoach={false} />);
   fireEvent.click(await screen.findByRole("button", { name: "Available" }));
-  expect(respond).toHaveBeenLastCalledWith({}, "Outing", "going", undefined);
+  expect(respond).toHaveBeenLastCalledWith({}, "Outing", "going", undefined, expect.any(Date));
   fireEvent.click(await screen.findByRole("button", { name: "Add a note" }));
   expect(screen.getByText("Only coaches see this.")).toBeInTheDocument();
   fireEvent.change(screen.getByRole("textbox", { name: "Note (optional)" }), { target: { value: "First hour" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  expect(respond).toHaveBeenLastCalledWith({}, "Outing", "going", "First hour");
+  expect(respond).toHaveBeenLastCalledWith({}, "Outing", "going", "First hour", expect.any(Date));
   expect(await screen.findByText("“First hour”")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Edit note" })).toBeInTheDocument();
 });
@@ -173,4 +174,52 @@ test("a race weeks ahead is under Coming up with its date, and can be answered",
   expect(screen.getByText("Sat 23 Jan · Boston")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Add a note" })).toBeInTheDocument();
+});
+
+test("a note that can’t be saved stays in its box to try again", async () => {
+  respond.mockReset().mockRejectedValue({ code: "57014", message: "timeout" });
+  load.mockResolvedValue(full({ myAnswers: answered("going") }));
+  render(<WeekScreen isCoach={false} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Add a note" }));
+  const box = screen.getByRole("textbox", { name: "Note (optional)" });
+  expect(box).toHaveFocus();
+  fireEvent.change(box, { target: { value: "First hour" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Couldn’t save that. Try again.")).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Note (optional)" })).toHaveValue("First hour");
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Note (optional)" }), { key: "Escape" });
+  expect(screen.getByRole("button", { name: "Add a note" })).toHaveFocus();
+});
+
+test("only one box is open at a time", async () => {
+  load.mockResolvedValue(full({ myAnswers: answered("going") }));
+  render(<WeekScreen isCoach={false} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Add a note" }));
+  fireEvent.click(screen.getByRole("button", { name: "Can’t" }));
+  expect(screen.getAllByRole("textbox")).toHaveLength(1);
+  expect(screen.getByRole("textbox", { name: "Reason (optional)" })).toBeInTheDocument();
+});
+
+test("a save that ends after a change of week leaves the week on show", async () => {
+  let finish = () => {};
+  respond.mockReset().mockImplementation(() => new Promise<void>((done) => (finish = done)));
+  load.mockReset().mockImplementation(async (_c: unknown, which: string) => week(which === "next" ? "Next one" : "This one"));
+  render(<WeekScreen isCoach={false} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Available" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Next week" }));
+  await screen.findByText("Next one");
+  await act(async () => finish());
+  expect(screen.getByText("Next one")).toBeInTheDocument();
+  expect(screen.queryByText("This one")).not.toBeInTheDocument();
+});
+
+test("an answer for a session that has moved to another day isn’t kept, and says so", async () => {
+  const { MovedError } = await import("./weekService");
+  respond.mockReset().mockRejectedValue(new MovedError());
+  load.mockReset().mockResolvedValue(week("A session"));
+  render(<WeekScreen isCoach={false} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Available" }));
+  expect(await screen.findByText(/^A session has moved to another day/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Available" })).toHaveAttribute("aria-pressed", "false");
+  expect(load).toHaveBeenCalledTimes(2);
 });

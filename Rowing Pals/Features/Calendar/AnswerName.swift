@@ -10,7 +10,7 @@ struct AnswerName: View {
     let person: AnswerListCard.Person
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.line) {
             Text(person.member.displayName)
                 .textStyle(Typography.rowTitle)
                 .foregroundStyle(Tokens.Ink.primary)

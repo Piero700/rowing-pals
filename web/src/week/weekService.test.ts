@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { expect, test } from "vitest";
 import { comingText, namesText } from "./coming";
-import { load } from "./weekService";
+import { load, MovedError, respond } from "./weekService";
 
 type Result = { data: unknown; error: unknown };
 const ok = (data: unknown): Result => ({ data, error: null });
@@ -53,4 +53,11 @@ test("the words for who is coming", () => {
   expect(comingText({ going: 11, cant: 2, names: [] })).toBe("11 coming · 2 can’t");
   expect(comingText({ going: 1, cant: 0, names: ["Jack"] })).toBe("1 coming");
   expect(namesText({ going: 2, cant: 0, names: ["Jack", "Tom"] })).toBe("Jack, Tom");
+});
+
+test("an answer is only sent while the session is on the day it was given for", async () => {
+  const seen = new Date(2026, 11, 17, 6, 30);
+  await expect(respond(client({ my_practices: ok([{ id: "p" }]) }), "p", "going", undefined, seen)).resolves.toBeUndefined();
+  await expect(respond(client({ my_practices: ok([]) }), "p", "going", undefined, seen)).rejects.toBeInstanceOf(MovedError);
+  await expect(respond(client({ my_practices: { data: null, error: new TypeError("Failed to fetch") } }), "p", "going", undefined, seen)).rejects.toBeInstanceOf(TypeError);
 });

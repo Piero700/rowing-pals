@@ -161,8 +161,16 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
 
 const clean = (reason?: string) => (reason?.trim() ? reason.trim() : null);
 
-/** Available or Can't (each with an optional note), or null to clear. */
-export async function respond(client: SupabaseClient, practiceId: string, answer: PracticeAnswer | null, reason?: string): Promise<void> {
+/** The session moved to another day after the page was read. */
+export class MovedError extends Error {}
+
+/** Available or Can't (each with an optional note), or null to clear. `seen` is the start the rower answered for: an answer
+ * for one day is never counted for another (decision 133). */
+export async function respond(client: SupabaseClient, practiceId: string, answer: PracticeAnswer | null, reason: string | undefined, seen: Date): Promise<void> {
+  const [y, m, d] = [seen.getFullYear(), seen.getMonth(), seen.getDate()];
+  const there = await client.rpc("my_practices", { p_from: new Date(y, m, d).toISOString(), p_to: new Date(y, m, d + 1).toISOString() });
+  if (there.error) throw there.error;
+  if (!((there.data ?? []) as Row[]).some((r) => r.id === practiceId)) throw new MovedError();
   const { error } = await client.rpc("respond_practice", { p_practice: practiceId, p_answer: answer, p_reason: clean(reason) });
   if (error) throw error;
 }

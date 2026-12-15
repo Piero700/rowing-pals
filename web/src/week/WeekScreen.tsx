@@ -8,7 +8,7 @@ import { DayCard } from "./DayCard";
 import { type Pending, WAITING, withPending } from "./pending";
 import { isOffline, saveErrorMessage } from "./saveErrorMessage";
 import { WeekSkeleton } from "./WeekSkeleton";
-import { checkIn, load, respond, respondEvent } from "./weekService";
+import { checkIn, load, MovedError, respond, respondEvent } from "./weekService";
 
 type Which = "this" | "next";
 
@@ -30,6 +30,7 @@ export function WeekScreen({
   const [failed, setFailed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<Record<string, Pending>>({});
+  const [moved, setMoved] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
 
@@ -55,6 +56,10 @@ export function WeekScreen({
     [onSessionExpired],
   );
 
+  // A save that ends after a change of week reads the week now on show.
+  const onShow = useRef(which);
+  onShow.current = which;
+
   useEffect(() => {
     setData(null);
     setErrors({});
@@ -76,8 +81,9 @@ export function WeekScreen({
       return rest;
     });
 
-  const run = async (id: string, action: () => Promise<void>, keep?: Pending) => {
+  const run = async (id: string, action: () => Promise<void>, keep?: Pending): Promise<boolean> => {
     setBusyId(id);
+    setMoved(null);
     setErrors((e) => {
       const { [id]: _drop, ...rest } = e;
       return rest;
@@ -85,26 +91,36 @@ export function WeekScreen({
     try {
       await action();
       drop(id);
-      await refresh(which);
+      await refresh(onShow.current);
+      return true;
     } catch (err) {
       if (isSessionExpired(err) && onSessionExpired) {
         onSessionExpired();
-        return;
+        return false;
       }
       if (keep && isOffline(err)) {
         setPending((p) => ({ ...p, [id]: keep }));
-        return;
+        return true;
       }
       drop(id);
+      if (err instanceof MovedError) {
+        setMoved("A session has moved to another day, so your answer wasn’t saved. Find it on its new day and answer again.");
+        await refresh(onShow.current);
+        return false;
+      }
       setErrors((e) => ({ ...e, [id]: saveErrorMessage(err) }));
+      return false;
     } finally {
       setBusyId(null);
     }
   };
 
   const send = (id: string, p: Pending) =>
-    run(id, () => (p.kind === "practice" ? respond(getSupabase(), id, p.answer, p.reason) : respondEvent(getSupabase(), id, p.answer, p.reason)), p);
-  const onPractice = (id: string, answer: PracticeAnswer | null, reason?: string) => send(id, { kind: "practice", answer, reason });
+    run(id, () => (p.kind === "practice" ? respond(getSupabase(), id, p.answer, p.reason, p.startsAt) : respondEvent(getSupabase(), id, p.answer, p.reason)), p);
+  const onPractice = (id: string, answer: PracticeAnswer | null, reason?: string) => {
+    const seen = pending[id]?.kind === "practice" ? (pending[id] as Extract<Pending, { kind: "practice" }>).startsAt : data?.practices.find((p) => p.id === id)?.startsAt;
+    return seen ? send(id, { kind: "practice", answer, reason, startsAt: seen }) : Promise.resolve(false);
+  };
   const onEvent = (id: string, answer: EventAnswer | null, reason?: string) => send(id, { kind: "event", answer, reason });
 
   // Back online: send what was kept, one at a time. The listener is set once and reads the latest answers through the ref.
@@ -162,6 +178,7 @@ export function WeekScreen({
         <div aria-busy="true"><WeekSkeleton /></div>
       ) : (
         <>
+          {moved && <p className="form-error" role="alert">{moved}</p>}
           <Announcements notices={shown.announcements ?? []} now={now} />
           {days.length === 0 && <p className="form-notice">Nothing scheduled.</p>}
           {days.map((d) => (

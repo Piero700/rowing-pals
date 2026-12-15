@@ -7,7 +7,7 @@ export function ComingUp({ data, errors, busyId, onEvent }: {
   data: WeekData;
   errors: Record<string, string>;
   busyId: string | null;
-  onEvent: (id: string, answer: EventAnswer | null, reason?: string) => void;
+  onEvent: (id: string, answer: EventAnswer | null, reason?: string) => Promise<boolean>;
 }) {
   const events = data.comingUp ?? [];
   if (events.length === 0) return null;

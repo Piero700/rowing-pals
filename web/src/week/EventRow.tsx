@@ -30,7 +30,7 @@ export function EventRow({
   notes?: boolean;
   error: string | null;
   busy: boolean;
-  onAnswer: (answer: EventAnswer | null, reason?: string) => void;
+  onAnswer: (answer: EventAnswer | null, reason?: string) => Promise<boolean>;
 }) {
   const { event } = item;
   const [askingReason, setAskingReason] = useState(false);
@@ -55,7 +55,7 @@ export function EventRow({
               type="button"
               aria-pressed={item.answer === "yes"}
               disabled={busy || over}
-              onClick={() => onAnswer(item.answer === "yes" ? null : "yes")}
+              onClick={() => void onAnswer(item.answer === "yes" ? null : "yes")}
             >
               Yes
             </button>
@@ -64,12 +64,12 @@ export function EventRow({
               type="button"
               aria-pressed={item.answer === "no"}
               disabled={busy || over}
-              onClick={() => (item.answer === "no" ? onAnswer(null) : setAskingReason(true))}
+              onClick={() => (item.answer === "no" ? void onAnswer(null) : setAskingReason(true))}
             >
               No
             </button>
           </div>
-          {notes && item.answer === "yes" && !over && (
+          {notes && item.answer === "yes" && !over && !askingReason && (
             <AnswerNote title={`Note about ${event.name}`} note={item.reason} busy={busy} onSave={(note) => onAnswer("yes", note)} />
           )}
           {over && <p className="week-sub week-closed">This event is over.</p>}
@@ -80,7 +80,7 @@ export function EventRow({
               onCancel={() => setAskingReason(false)}
               onSave={(reason) => {
                 setAskingReason(false);
-                onAnswer("no", reason);
+                void onAnswer("no", reason);
               }}
             />
           )}

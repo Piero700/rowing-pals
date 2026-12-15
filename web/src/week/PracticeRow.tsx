@@ -23,7 +23,7 @@ export function PracticeRow({
   notes?: boolean;
   error: string | null;
   busy: boolean;
-  onAnswer: (answer: PracticeAnswer | null, reason?: string) => void;
+  onAnswer: (answer: PracticeAnswer | null, reason?: string) => Promise<boolean>;
   onCheckIn: () => void;
 }) {
   const { practice } = item;
@@ -60,7 +60,7 @@ export function PracticeRow({
               type="button"
               aria-pressed={item.answer === "going"}
               disabled={busy || started}
-              onClick={() => onAnswer(item.answer === "going" ? null : "going")}
+              onClick={() => void onAnswer(item.answer === "going" ? null : "going")}
             >
               Available
             </button>
@@ -69,7 +69,7 @@ export function PracticeRow({
               type="button"
               aria-pressed={item.answer === "cant"}
               disabled={busy || started}
-              onClick={() => (item.answer === "cant" ? onAnswer(null) : setAskingReason(true))}
+              onClick={() => (item.answer === "cant" ? void onAnswer(null) : setAskingReason(true))}
             >
               Can’t
             </button>
@@ -84,7 +84,7 @@ export function PracticeRow({
             )}
           </div>
           <div className="week-foot">
-            {notes && item.answer === "going" && !started && (
+            {notes && item.answer === "going" && !started && !askingReason && (
               <AnswerNote title={`Note about ${title}`} note={item.reason} busy={busy} onSave={(note) => onAnswer("going", note)} />
             )}
             {item.coming && <ComingLine coming={item.coming} />}
@@ -97,7 +97,7 @@ export function PracticeRow({
               onCancel={() => setAskingReason(false)}
               onSave={(reason) => {
                 setAskingReason(false);
-                onAnswer("cant", reason);
+                void onAnswer("cant", reason);
               }}
             />
           )}

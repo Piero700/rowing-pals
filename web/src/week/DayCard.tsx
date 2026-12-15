@@ -28,9 +28,9 @@ export function DayCard({
   notes: boolean;
   errors: Record<string, string>;
   busyId: string | null;
-  onPractice: (id: string, answer: PracticeAnswer | null, reason?: string) => void;
+  onPractice: (id: string, answer: PracticeAnswer | null, reason?: string) => Promise<boolean>;
   onCheckIn: (id: string) => void;
-  onEvent: (id: string, answer: EventAnswer | null, reason?: string) => void;
+  onEvent: (id: string, answer: EventAnswer | null, reason?: string) => Promise<boolean>;
 }) {
   return (
     <section className="week-day">

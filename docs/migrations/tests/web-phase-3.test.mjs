@@ -36,6 +36,27 @@ await test("a note is kept with Available and with Can't, and goes with the answ
   await note(JACK, p, "going", null);
   eq(await answerOf(p, JACK), { answer: "going", reason: null });
 });
+await test("checking in keeps a note and drops a reason", async () => {
+  const p = await outing();
+  await note(JACK, p, "going", "First hour");
+  await note(TOM, p, "cant", "Ill");
+  await sql("update practices set starts_at = now() + interval '10 minutes', ends_at = now() + interval '2 hours' where id = $1", [p]);
+  // That moved the day, so they answer again.
+  await note(JACK, p, "going", "First hour");
+  await note(TOM, p, "cant", "Ill");
+  await call(JACK, "check_in_practice($1)", [p]);
+  await call(TOM, "check_in_practice($1)", [p]);
+  eq([await answerOf(p, JACK), await answerOf(p, TOM)], [{ answer: "going", reason: "First hour" }, { answer: "going", reason: null }]);
+});
+await test("an older iPhone sending the note as the reason for Can't doesn't keep it", async () => {
+  const p = await outing();
+  await note(JACK, p, "going", "First hour");
+  await note(JACK, p, "cant", "First hour");
+  eq(await answerOf(p, JACK), { answer: "cant", reason: null });
+  await note(JACK, p, "cant", "Ill");
+  await note(JACK, p, "cant", "Ill");
+  eq((await answerOf(p, JACK)).reason, "Ill");
+});
 await test("a note is kept with Yes to a race", async () => {
   const e = uid(301);
   await sql("insert into club_events (id, club_id, kind, name, first_day, last_day) values ($1,$2,'race','BUCS',$3,$3)", [e, CLUB, dayOf(40)]);
@@ -217,6 +238,34 @@ await test("moving one of a series leaves the rest; moving the rest moves them a
   await move(ids[1], dayOf(13), true);
   eq(await days(), [dayOf(6), dayOf(13), dayOf(20)]);
   eq(await alerts("practice_changed"), 6);
+});
+await test("moving the rest of a series tells everyone in it once, whichever of them they're in", async () => {
+  const p = await outing(5, { squads: [SENIORS] });
+  await repeat(p, dayOf(5 + 14));
+  const [, later] = await sql("select id from practices where series_id = (select series_id from practices where id = $1) order by starts_at", [p]);
+  await sql("update practice_squads set squad_id = $1 where practice_id = $2", [NOVICES, later.id]);
+  await sql("delete from notifications");
+  await move(p, dayOf(6), true);
+  const told = await sql("select recipient_id, count(*)::int n from notifications where kind = 'practice_changed' group by 1");
+  eq(told.every((t) => t.n === 1), true);
+  eq(told.some((t) => t.recipient_id === TOM) && told.some((t) => t.recipient_id === JACK), true);
+});
+await test("copying an outing takes each crew's own time and plan", async () => {
+  const p = await outing();
+  await sql(`insert into water_sessions (club_id, practice_id, title, starts_at, ends_at, plan, created_by)
+    select club_id, id, 'Second wave', starts_at + interval '1 hour', ends_at + interval '1 hour', 'Starts', $2 from practices where id = $1`, [p, COACH]);
+  const before = await count("water_sessions");
+  await copy([p]);
+  eq(await count("water_sessions"), before + 2);
+  const wave = await one("select w.plan, (w.starts_at - pr.starts_at)::text gap from water_sessions w join practices pr on pr.id = w.practice_id where w.title = 'Second wave' and w.practice_id <> $1", [p]);
+  eq(wave, { plan: "Starts", gap: "01:00:00" });
+});
+await test("an erg session that asks is copied in its own time zone", async () => {
+  const p = await saveErg(null, { ask: true, date: dayOf(5) });
+  const id = (await one("select practice_id from coach_workouts where practice_id is not null order by created_at desc limit 1")).practice_id;
+  await call(COACH, "copy_sessions_to_next_week($1::uuid[], $2::uuid[], $3)", [[id], [], "America/New_York"]);
+  const two = await sql("select to_char(pr.starts_at at time zone w.time_zone, 'HH24:MI') t, to_char(w.start_time, 'HH24:MI') s from practices pr join coach_workouts w on w.practice_id = pr.id");
+  eq(two.every((x) => x.t === x.s), true);
 });
 await test("a session that asks moves its erg session; one that doesn't moves alone", async () => {
   const w = await saveErg(null, { date: dayOf(5) });
