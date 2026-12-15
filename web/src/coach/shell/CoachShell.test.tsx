@@ -24,8 +24,9 @@ test("sideBarOrder", () => {
   open();
   const links = within(screen.getByRole("navigation", { name: "Coach" })).getAllByRole("link");
   expect(links.map((l) => l.textContent)).toEqual([
-    "This week", "Rowers", "Boats", "Sessions & results", "Announcements", "Club", "SSam",
+    "This week", "Rowers", "Boats", "Sessions & results", "Announcements", "Club", "Rower page", "SSam",
   ]);
+  expect(screen.getByRole("link", { name: "Rower page" })).toHaveAttribute("href", "/go/");
 });
 
 test("narrowShowsIconsOnly", () => {

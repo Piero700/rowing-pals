@@ -2218,8 +2218,8 @@ You need a coach account and a rower account (not a coach), both on staging, and
 2. Click **Coach tools**.
    - [ ] The whole page reloads and you land on https://rowingpals.com/coach/ (the address bar shows `/coach/`), already signed in, on
      **Needs you**. You are not asked to sign in again.
-3. Press the browser's **Back** button.
-   - [ ] You are back on **Your week**.
+3. Click **Rower page** at the bottom of the side bar, just above your name.
+   - [ ] You are back on **Your week**, still signed in.
 4. Sign out of `/go` (**Account**, then **Sign out**), then sign in as the **rower**.
    - [ ] **Your week** has no **Coach tools** anywhere.
 5. In the same window, type https://rowingpals.com/coach/ in the address bar.

@@ -68,7 +68,12 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
           </Link>
         </Fragment>
       ))}
-      <NavLink to="/profile" className="coach-nav coach-nav-foot" title={showNames ? undefined : name} onClick={overlay ? closeMenu : undefined}>
+      {/* A plain link, as Coach tools on /go is: the rower page is a separate build, so the browser loads it afresh. */}
+      <a href="/go/" className="coach-nav coach-nav-foot" title={showNames ? undefined : "Rower page"}>
+        <NavIcon name="switchMode" />
+        <span className={labelClass}>Rower page</span>
+      </a>
+      <NavLink to="/profile" className="coach-nav" title={showNames ? undefined : name} onClick={overlay ? closeMenu : undefined}>
         <span className="coach-avatar" aria-hidden="true">
           {name.slice(0, 1).toUpperCase()}
         </span>
