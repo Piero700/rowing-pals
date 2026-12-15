@@ -60,6 +60,9 @@
   --d-radius-tag: 4px;
   --d-month-cell: 88px;
   --d-menu-wide: 360px;
+  --d-col-min: 72px;
+  --d-name-min: 140px;
+  --d-avatar-lg: 40px;
   --d-brand: var(--accent-brand);
 
   /* type */
@@ -95,6 +98,9 @@
   --ink-primary: var(--d-ink);
   --ink-secondary: var(--d-sec);
   --ink-faint: var(--d-faint);
+  --cmp-column-min: var(--d-col-min);
+  --cmp-name-min: var(--d-name-min);
+  --cmp-table-min: 0;
 
   font-family: var(--d-font);
   font-size: var(--d-text);
@@ -505,6 +511,7 @@
 
 .coach-v2 .cal-head-button:focus-visible,
 .coach-v2 .d-primary:focus-visible,
+.coach-v2 :is(.cmp-button, .cmp-pill, .cmp-name, .cmp-improved, .cmp-add-test, .rp-add-score, .rp-test, .rp-note, .pe-explain-toggle, .pe-explain-piece, .cmp-tick):focus-visible,
 .coach-v2 :is(.cal-page-v2, .av-page, .att-page, .reg-page, .cal-sub-page) :is(.cal-text-button, .cal-pill-button, .cal-icon-button, .wa-session, .cal-menu-item, .sp-boats, .pe-back, .pe-save, .pe-text-button, .pe-chip, .pe-segment, .reg-save):focus-visible {
   outline: var(--d-hair) solid var(--d-ink);
   outline-offset: var(--d-hair);
@@ -535,7 +542,7 @@
 }
 
 /* ---- View tabs: a well track with a 2 px inset; the picked segment is raised ---- */
-.coach-v2 .cal-segment {
+.coach-v2 :is(.cal-segment, .cmp-period) {
   display: inline-flex;
   gap: var(--d-track-inset);
   padding: var(--d-track-inset);
@@ -545,7 +552,7 @@
   overflow: visible;
 }
 
-.coach-v2 .cal-segment-button {
+.coach-v2 :is(.cal-segment-button, .cmp-seg) {
   position: relative;
   min-height: calc(var(--d-btn) - 2 * var(--d-track-inset));
   padding: 0 var(--d-gap-3);
@@ -560,20 +567,20 @@
 }
 
 /* The segment looks 22 px tall; its hit area reaches the track's edge (26 px). */
-.coach-v2 .cal-segment-button::before {
+.coach-v2 :is(.cal-segment-button, .cmp-seg)::before {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--d-track-inset)) 0;
 }
 
-.coach-v2 .cal-segment-button[aria-pressed="true"] {
+.coach-v2 :is(.cal-segment-button, .cmp-seg)[aria-pressed="true"] {
   background: var(--d-raised);
   box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
   color: var(--d-ink);
   font-weight: 500;
 }
 
-.coach-v2 .cal-segment-button:focus-visible {
+.coach-v2 :is(.cal-segment-button, .cmp-seg, .rp-tab):focus-visible {
   outline: var(--d-hair) solid var(--d-ink);
   outline-offset: var(--d-hair);
 }
@@ -735,12 +742,20 @@
 
 .coach-v2 .cmp-table thead tr {
   background: transparent;
-  border-bottom: var(--d-hair) solid var(--d-sep);
 }
 
+.coach-v2 .cmp-table thead :is(th, td) {
+  box-shadow: inset 0 calc(-1 * var(--d-hair)) 0 var(--d-sep);
+}
+
+/* A row is exactly 32 px: its hairline is an inset shadow on the cells, not a border that adds to the height. */
 .coach-v2 .cmp-row {
   height: var(--d-row);
-  border-top: var(--d-hair) solid var(--d-sep);
+  border: 0;
+}
+
+.coach-v2 .cmp-table tbody tr + tr > :is(th, td) {
+  box-shadow: inset 0 var(--d-hair) 0 var(--d-sep);
 }
 
 .coach-v2 .cmp-td {
@@ -768,6 +783,13 @@
 .coach-v2 .list-panel-list .cmp-row[aria-current="true"],
 .coach-v2 .list-panel-list .rt-row-selected {
   background: var(--d-hover);
+}
+
+.coach-v2 .list-panel-list .rt-row-selected > :first-child {
+  box-shadow: inset var(--d-select-bar) 0 0 var(--d-brand), inset 0 var(--d-hair) 0 var(--d-sep);
+}
+
+.coach-v2 .list-panel-list .rt-row-selected:first-child > :first-child {
   box-shadow: inset var(--d-select-bar) 0 0 var(--d-brand);
 }
 
@@ -1927,4 +1949,434 @@
   flex: 0 0 var(--d-hit);
   width: var(--d-hit);
   height: var(--d-hit);
+}
+
+/* ==== Rowers and Compare (Task 7) ==== */
+
+/* ---- The table: sentence-case 12 px headings, 32 px rows, names at 500, figures at 400 ---- */
+.coach-v2 .cmp-th,
+.coach-v2 .cmp-pieces-table .cmp-th {
+  padding: 0;
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.coach-v2 .cmp-pieces-table .cmp-th {
+  padding: 0 var(--d-gap-2);
+}
+
+.coach-v2 .cmp-sort {
+  line-height: 1.2;
+  min-height: var(--d-row);
+  height: var(--d-row);
+  padding: 0 var(--d-gap-2);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.coach-v2 .cmp-sort:hover {
+  color: var(--d-ink);
+}
+
+.coach-v2 .cmp-sort:focus-visible {
+  outline: var(--d-hair) solid var(--d-ink);
+  outline-offset: calc(-1 * var(--d-hair));
+}
+
+.coach-v2 .cmp-table :is(.cmp-name, .cmp-improved, .cmp-add-test, .cmp-tick):focus-visible,
+.coach-v2 .cmp-table .cmp-tick-label:focus-within {
+  outline-offset: calc(-1 * var(--d-hair));
+}
+
+.coach-v2 .cmp-name-cell {
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-2);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .cmp-name {
+  min-height: var(--d-row);
+  line-height: var(--d-row);
+}
+
+.coach-v2 .cmp-td {
+  font-weight: 400;
+}
+
+.coach-v2 .cmp-dot {
+  width: var(--d-gap-2);
+  height: var(--d-gap-2);
+}
+
+.coach-v2 :is(.cmp-tag, .cmp-part) {
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+.coach-v2 .cmp-add-test {
+  min-height: var(--d-hit);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .cmp-improved {
+  min-height: var(--d-hit);
+}
+
+.coach-v2 .cmp-tick-label {
+  min-width: var(--d-row);
+  min-height: var(--d-row);
+}
+
+.coach-v2 .cmp-tick {
+  width: var(--d-icon);
+  height: var(--d-icon);
+}
+
+.coach-v2 .cmp-tick-cell {
+  width: var(--d-row);
+}
+
+.coach-v2 .cmp-row-ticked {
+  background: var(--d-hover);
+}
+
+.coach-v2 .cmp-breakdown-row td {
+  padding: var(--d-gap-1) var(--d-gap-2) var(--d-gap-2) var(--d-gap-6);
+}
+
+.coach-v2 .cmp-breakdown-title {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .cmp-breakdown-list {
+  font-size: var(--d-text);
+}
+
+/* A cell never wraps: a table that outgrows its card scrolls inside it, so every row stays 32 px. */
+.coach-v2 .rt-table .cmp-td,
+.coach-v2 .rt-table .cmp-td.rt-words {
+  white-space: nowrap;
+}
+
+.coach-v2 .rt-row {
+  cursor: pointer;
+}
+
+/* ---- Rowers: header, filters, a note under the table ---- */
+.coach-v2 .rr-list .rc-centre {
+  text-align: start;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .rr-list .cmp-card {
+  margin-bottom: var(--d-gap-2);
+}
+
+/* The list and a rower's page: a hairline between them, the rower's page a 288 px column. A post or a PB history keeps the wide panel. */
+.coach-v2 .rr-page .list-panel-side {
+  gap: 0;
+}
+
+.coach-v2 .rr-page .list-panel-side:has(> .list-panel-panel > .rp-page-v2) {
+  grid-template-columns: minmax(var(--d-list-min), 1fr) var(--d-detail);
+}
+
+.coach-v2 .rr-page .list-panel-side > .list-panel-list {
+  min-width: 0;
+  padding-right: var(--d-gap-4);
+}
+
+.coach-v2 .rr-page .list-panel-side > .list-panel-panel {
+  align-self: stretch;
+  min-width: 0;
+  padding: var(--d-gap-3) 0 var(--d-gap-3) var(--d-gap-4);
+  border-left: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .rr-page .list-panel-stack > .list-panel-panel {
+  padding-top: var(--d-gap-3);
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+/* On a narrow window the panel opens over the page: it starts to the right of the 48 px side bar, not under it. */
+.coach-v2 .rr-page .list-panel-overlay {
+  padding: var(--d-gap-3) var(--d-gap-4) var(--d-gap-3) calc(var(--d-side-narrow) + var(--d-gap-4));
+  background: var(--d-ground);
+}
+
+.coach-v2 .rr-page .list-panel-back {
+  min-height: var(--d-btn);
+  margin-bottom: var(--d-gap-2);
+  color: var(--d-brand);
+  font-size: var(--d-text);
+}
+
+/* ---- A rower's page: tabs as view tabs, then rows of 28 px ---- */
+.coach-v2 .rp-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--d-track-inset);
+  margin-bottom: var(--d-gap-3);
+  padding: var(--d-track-inset);
+  border: 0;
+  border-radius: var(--d-radius-track);
+  background: var(--d-well);
+}
+
+.coach-v2 .rp-tab {
+  position: relative;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: calc(var(--d-btn) - 2 * var(--d-track-inset));
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-seg);
+  color: var(--d-sec);
+  font-size: var(--d-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.coach-v2 .rp-tab::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--d-track-inset)) 0;
+}
+
+.coach-v2 .rp-tab:hover {
+  color: var(--d-ink);
+}
+
+.coach-v2 .rp-tab[aria-current="page"] {
+  background: var(--d-raised);
+  box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
+  color: var(--d-ink);
+}
+
+.coach-v2 .rp-identity {
+  align-items: flex-start;
+  gap: var(--d-gap-1);
+  padding-top: 0;
+}
+
+.coach-v2 .rp-identity .rc-avatar-large {
+  flex-basis: var(--d-avatar-lg);
+  width: var(--d-avatar-lg);
+  height: var(--d-avatar-lg);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .rp-name {
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+  text-align: start;
+}
+
+.coach-v2 .rp-chips {
+  justify-content: flex-start;
+}
+
+.coach-v2 .rp-card {
+  padding: var(--d-gap-2) var(--d-gap-3);
+}
+
+.coach-v2 .rp-flag {
+  margin-top: var(--d-gap-2);
+  padding: var(--d-gap-2) var(--d-gap-3);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .rp-week {
+  gap: var(--d-gap-2);
+  margin-top: var(--d-gap-2);
+}
+
+.coach-v2 .rp-stat-value {
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .rp-section-head .rc-section {
+  margin: var(--d-gap-3) 0 var(--d-gap-1);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+  text-transform: none;
+}
+
+.coach-v2 .rp-attendance {
+  align-items: center;
+  min-height: var(--d-prop-row);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .rp-test {
+  min-height: var(--d-prop-row);
+  padding: var(--d-gap-1) 0;
+}
+
+.coach-v2 .rp-test-value {
+  font-size: var(--d-text);
+}
+
+.coach-v2 .rp-note {
+  min-height: var(--d-prop-row);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .rp-add-score {
+  min-height: var(--d-hit);
+  font-size: var(--d-text);
+}
+
+/* ---- What a prediction is made from: faint 12 px text, the pieces in 28 px rows ---- */
+.coach-v2 .pe-explain {
+  margin: var(--d-gap-1) 0 0;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .pe-explain-toggle {
+  gap: var(--d-gap-1);
+  min-height: var(--d-hit);
+  border: 0;
+  background: transparent;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .pe-explain-toggle:hover {
+  color: var(--d-sec);
+}
+
+.coach-v2 .pe-explain-toggle .rc-meta {
+  color: inherit;
+  font-size: inherit;
+}
+
+.coach-v2 .pe-explain-piece {
+  min-height: var(--d-prop-row);
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+/* ---- Compare: the title alone in the header; the period tabs and filters in the toolbar ---- */
+.coach-v2 .cmp-page {
+  gap: var(--d-gap-3);
+}
+
+.coach-v2 .cmp-head {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-header);
+  border-bottom: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .cmp-head-text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--d-gap-2);
+  min-width: 0;
+}
+
+.coach-v2 .cmp-head h1,
+.coach-v2 .coach-page.cmp-page .cmp-head h1 {
+  margin: 0;
+}
+
+.coach-v2 .cmp-subtitle {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .cmp-filters {
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-toolbar);
+}
+
+.coach-v2 .cmp-field-label {
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .cmp-actions {
+  gap: var(--d-gap-2);
+  min-height: var(--d-btn);
+  font-size: var(--d-text);
+}
+
+.coach-v2 .cmp-button:not(.d-primary) {
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .cmp-button:not(.d-primary):hover {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .cmp-button.d-primary {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.coach-v2 .cmp-section {
+  padding: var(--d-gap-2) var(--d-gap-3);
+}
+
+.coach-v2 .cmp-section-title {
+  min-width: 0;
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.coach-v2 .cmp-choices-label,
+.coach-v2 .cmp-legend {
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .cmp-pill {
+  min-height: var(--d-chip);
+  height: var(--d-chip);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-well);
+  color: var(--d-sec);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+.coach-v2 .cmp-pill[aria-pressed="true"] {
+  background: var(--d-raised);
+  box-shadow: 0 0 0 var(--d-hair) var(--d-edge);
+  color: var(--d-ink);
+}
+
+.coach-v2 .cmp-pieces-title {
+  font-size: var(--d-text);
+  font-weight: 500;
 }

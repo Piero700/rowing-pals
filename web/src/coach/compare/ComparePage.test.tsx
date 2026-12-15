@@ -509,3 +509,65 @@ describe("ComparePage", () => {
     await settledTable();
   });
 });
+
+describe("dense layout", () => {
+  const openIn = (version: "old" | "new") => {
+    localStorage.setItem("rp.coach.version", version);
+    loadCompare.mockResolvedValue(compareData());
+    return render(
+      <VersionProvider>
+        <MemoryRouter initialEntries={["/compare"]}>
+          <Routes><Route path="/compare" element={<ComparePage clubId="c-1" now={ASOF} runner={runner} />} /></Routes>
+        </MemoryRouter>
+      </VersionProvider>,
+    );
+  };
+  afterEach(() => localStorage.clear());
+
+  test("theNewVersionPutsThePeriodTabsWithTheFiltersInOneToolbarRow", async () => {
+    const { container } = openIn("new");
+    await settledTable();
+    const header = container.querySelector(".cmp-head") as HTMLElement;
+    const bars = container.querySelectorAll(".cmp-toolbar");
+    expect(bars).toHaveLength(1);
+    expect(within(header).queryByRole("group", { name: "Period" })).toBeNull();
+    expect(within(header).getByRole("heading", { name: "Compare" })).toBeInTheDocument();
+    const bar = within(bars[0] as HTMLElement);
+    expect(bar.getByRole("group", { name: "Period" })).toBeInTheDocument();
+    expect(bar.getByRole("combobox", { name: "Squad" })).toBeInTheDocument();
+    // The Period tabs come first in the row.
+    expect((bars[0] as HTMLElement).firstElementChild).toBe(bar.getByRole("group", { name: "Period" }));
+  });
+
+  test("theOldVersionKeepsThePeriodTabsInTheHeader", async () => {
+    const { container } = openIn("old");
+    await settledTable();
+    const header = container.querySelector(".cmp-head") as HTMLElement;
+    expect(within(header).getByRole("group", { name: "Period" })).toBeInTheDocument();
+    expect(container.querySelector(".cmp-toolbar")).toBeNull();
+    expect(container.querySelector(".d-primary")).toBeNull();
+  });
+
+  test("pageHasOnePrimaryAction", async () => {
+    const { container } = openIn("new");
+    await settledTable();
+    // Nothing ticked: no main action yet, and nothing in the header is filled.
+    expect(container.querySelectorAll(".d-primary")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick Ann Archer" }));
+    const primaries = container.querySelectorAll(".d-primary");
+    expect(primaries).toHaveLength(1);
+    expect(primaries[0]).toHaveTextContent("Crew a boat with these");
+    expect(screen.getByRole("link", { name: "Message them" })).not.toHaveClass("d-primary");
+    expect(screen.getByRole("button", { name: "Clear" })).not.toHaveClass("d-primary");
+  });
+
+  test("everySortHeadingStaysAButtonAndAnnouncesItsSort", async () => {
+    openIn("new");
+    await settledTable();
+    const table = within(screen.getAllByRole("table")[0]);
+    const name = table.getByRole("button", { name: /^Rower/ }).closest("th") as HTMLElement;
+    expect(name).toHaveAttribute("aria-sort", "ascending");
+    fireEvent.click(table.getByRole("button", { name: /^Rower/ }));
+    expect(name).toHaveAttribute("aria-sort", "descending");
+  });
+});

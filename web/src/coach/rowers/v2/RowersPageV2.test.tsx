@@ -257,4 +257,24 @@ describe("RowersPageV2", () => {
     open("new", "/rowers/nobody");
     expect(await screen.findByText("That rower isn’t in your club.")).toBeInTheDocument();
   });
+
+  test("pageHasOnePrimaryAction", async () => {
+    open("new");
+    await screen.findByRole("table");
+    // Rowers has no main action: the header's Squads link and everything else is quiet.
+    expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
+    expect(screen.getByRole("link", { name: "Squads" })).toHaveClass("cal-head-button");
+    expect(document.querySelectorAll(".cal-head")).toHaveLength(1);
+  });
+
+  test("everySortableHeadingIsAButtonAndTheSortIsAnnounced", async () => {
+    open("new");
+    await screen.findByRole("table");
+    const headers = screen.getAllByRole("columnheader");
+    for (const th of headers) expect(within(th).getByRole("button")).toBeInTheDocument();
+    expect(headers[0]).toHaveAttribute("aria-sort", "ascending");
+    fireEvent.click(within(headers[0]).getByRole("button"));
+    expect(screen.getAllByRole("columnheader")[0]).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getAllByRole("columnheader").filter((h) => h.hasAttribute("aria-sort"))).toHaveLength(1);
+  });
 });
