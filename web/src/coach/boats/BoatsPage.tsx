@@ -15,6 +15,7 @@ import { dayLabel, parseDay } from "../rules/calendarRules";
 import type { ClubMember, WaterSession } from "../rules/calendarTypes";
 import { SplitView } from "../shell/SplitView";
 import { useWide } from "../shell/useWide";
+import { Breadcrumb } from "../shared/Breadcrumb";
 import { clickOrTap } from "../shared/display";
 import { useVersion } from "../version/VersionContext";
 import { BoatTile } from "./BoatTile";
@@ -291,6 +292,12 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     navigate(`${links.waterSession(id)}${withIds.length > 0 ? `?with=${withIds.join(",")}` : ""}`, { replace: true });
   };
 
+  // The open session, boat or saved boat, for the header's breadcrumb.
+  let openTitle: string | null = null;
+  if (open.kind === "session") openTitle = data?.sessions.find((s) => s.id === open.id)?.title ?? null;
+  else if (open.kind === "boat") openTitle = data?.boats.get(open.sessionId)?.find((b) => b.id === open.boatId)?.name ?? null;
+  else if (open.kind === "saved") openTitle = data?.saved.find((b) => b.id === open.id)?.name ?? null;
+
   let detail: ReactNode = null;
   if (open.kind === "session") {
     detail = <WaterSessionPage key={made.current?.id === open.id ? made.current.key : open.id} clubId={clubId} client={client} sessionId={open.id} withIds={withIds} onChanged={onChanged} />;
@@ -315,6 +322,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     <section className="coach-page bt-page">
       <div className="bt-head-row">
         <h1>Boats</h1>
+        {isNew && <Breadcrumb context={openTitle} />}
         {isNew ? (
           <Link className="cal-pill-button d-primary" to="/boats/new"><CalIcon name="plus" />New water session</Link>
         ) : (

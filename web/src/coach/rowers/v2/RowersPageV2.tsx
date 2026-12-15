@@ -12,6 +12,7 @@ import { type PredictionRunner, usePredictions } from "../../predictions/usePred
 import type { WeekStart } from "../../rules/calendarRules";
 import type { NextWeekData } from "../../calendar/calendarTypes";
 import { startOfDay } from "../../rules/dates";
+import { Breadcrumb } from "../../shared/Breadcrumb";
 import { CoachFilterBar } from "../../shared/CoachFilterBar";
 import { filterRowers, resolveFilter, squadsInView } from "../../shared/coachFilter";
 import { useCoachFilter, useFilterPath } from "../../shared/useCoachFilter";
@@ -123,10 +124,13 @@ export function RowersPageV2(
   const onSort = (column: RosterColumn) =>
     setSort((s) => (s.by === column ? { by: column, dir: s.dir === "asc" ? "desc" : "asc" } : { by: column, dir: firstDirection(column) }));
 
+  // The open rower's name, for the header's breadcrumb.
+  const openName = openId && loaded && !holding ? loaded.compare.data.profiles.find((p) => p.id === openId)?.display_name ?? null : null;
   const list = (
     <div className="rr-list">
       <div className="cal-head">
         <h1>Rowers</h1>
+        <Breadcrumb context={openName} />
         <Link className="cal-head-button" to="/club#squads">Squads</Link>
       </div>
       {error !== null && (

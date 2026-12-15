@@ -13,6 +13,7 @@ import { loadMembers, loadSquads } from "../calendar/calendarService";
 import { SeriesChoice } from "../calendar/SeriesChoice";
 import { audienceText, section, statuses } from "../rules/workoutRules";
 import { SplitView } from "../shell/SplitView";
+import { Breadcrumb } from "../shared/Breadcrumb";
 import { useToday } from "../shared/useToday";
 import { useWide } from "../shell/useWide";
 import { useVersion } from "../version/VersionContext";
@@ -170,6 +171,7 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
     <section className="coach-page wk-page">
       <div className="bt-head-row">
         <h1>Workouts</h1>
+        {isNew && <Breadcrumb context={all.find((i) => i.workout.id === openId)?.workout.title} />}
         <Link className={isNew ? "cal-pill-button d-primary" : "cal-pill-button"} to={links.newWorkout(parseDay(todayText) ?? new Date())}>New land session</Link>
       </div>
       {asking && (

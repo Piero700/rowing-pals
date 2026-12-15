@@ -225,6 +225,15 @@ describe("ProfilePage in the new version", () => {
     expect(screen.getByRole("button", { name: "Change photo" })).not.toHaveClass("d-primary");
   });
 
+  it("aDisabledSaveIsTheDimmedPrimary", async () => {
+    await openIn("new");
+    // Nothing changed yet: Save is the page's filled action, disabled, so the dense CSS dims it (.d-primary:disabled).
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toHaveClass("d-primary");
+    expect(save).toBeDisabled();
+    expect(save.matches(".d-primary:disabled")).toBe(true);
+  });
+
   it("theOldVersionHasNoPrimaryAction", async () => {
     await openIn("old");
     expect(document.querySelectorAll(".d-primary")).toHaveLength(0);

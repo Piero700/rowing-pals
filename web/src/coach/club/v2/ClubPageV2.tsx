@@ -7,6 +7,7 @@ import { ClubTestsSection } from "../ClubTestsSection";
 import { MembersSection } from "../MembersSection";
 import { SeasonSection } from "../SeasonSection";
 import { SquadsSection } from "../SquadsSection";
+import { Breadcrumb } from "../../shared/Breadcrumb";
 import { loadClubMembers, loadMyClubRole, type ClubPerson } from "../clubService";
 import { OwnerOnlyCard } from "./OwnerOnlyCard";
 import { SquadCoachesList } from "./SquadCoachesList";
@@ -19,7 +20,7 @@ const SECTIONS = [
   { id: "tests", label: "Tests and challenges" },
 ] as const;
 
-/** Club, new version: a section index (sticky beside the cards on a wide window, a row above them on a narrow one), the
+/** Club, new version: a section index (a sticky column on the left of the cards, at every width), the
  * sections as cards in two columns, and last, for the owner only, Owner only (Verification, Hand over ownership, Delete
  * club) apart from everything else. Sections load their own data and show their own errors. */
 export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged }: { clubId: string; clubName?: string | null; onClubGone?: () => void; onClubChanged?: () => void }) {
@@ -59,7 +60,10 @@ export function ClubPageV2({ clubId, clubName = null, onClubGone, onClubChanged 
 
   return (
     <section className="coach-page club-page club-page-v2">
-      <h1>Club</h1>
+      <div className="club-v2-head">
+        <h1>Club</h1>
+        <Breadcrumb context={SECTIONS.find((s) => `#${s.id}` === hash)?.label} />
+      </div>
       <div className="club-v2-layout">
         <nav className="club-index" aria-label="Club sections">
           {SECTIONS.map((s) => (

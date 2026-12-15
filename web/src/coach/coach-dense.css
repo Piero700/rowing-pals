@@ -67,6 +67,7 @@
   --d-swatch: 18px;
   --d-when: 112px;
   --d-photo: 56px;
+  --d-disabled: 0.4;
   --d-brand: var(--accent-brand);
   --d-error: var(--error);
 
@@ -197,11 +198,6 @@
 
 .coach-v2 .coach-colours + .coach-nav-foot {
   margin-top: 0;
-}
-
-.coach-v2 .coach-sidebar-icons .coach-colours {
-  flex-direction: column;
-  padding: var(--d-gap-1) 0;
 }
 
 /* ---- The shell: side bar and content panel ---- */
@@ -475,6 +471,20 @@
   font-weight: 600;
 }
 
+/* The breadcrumb after the title: a faint "/ Week of 14 Dec". It takes the room left between the title and the actions,
+ * so it ends in an ellipsis rather than wrapping the header row. */
+.coach-v2 .d-crumb {
+  display: inline-block;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--d-faint);
+  font-size: var(--d-text);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .coach-v2 .pe-head h1 {
   margin: 0;
   font-size: var(--d-detail-title);
@@ -538,6 +548,14 @@
   color: var(--d-ground);
   font-size: var(--d-text);
   font-weight: 600;
+}
+
+/* A disabled main action (Profile's Save before anything changes) is dimmed, and hovering it changes nothing. */
+.coach-v2 .d-primary:disabled,
+.coach-v2 .d-primary:disabled:hover {
+  opacity: var(--d-disabled);
+  cursor: default;
+  background: var(--d-brand);
 }
 
 /* ---- Toolbar row: the filter chips and the view tabs, with a gap before the content ---- */
@@ -624,7 +642,6 @@
   height: 100%;
   border: 0;
   background: transparent;
-  color: inherit;
   font: inherit;
   font-size: var(--d-text);
   cursor: pointer;
@@ -642,6 +659,7 @@
 .coach-v2 .cf-chip-button {
   padding: 0 var(--d-gap-2);
   border-radius: var(--d-radius-btn);
+  color: inherit;
 }
 
 .coach-v2 .cf-chip-set .cf-chip-button {
@@ -729,9 +747,10 @@
   gap: var(--d-gap-2);
 }
 
+/* A field's label (Compare's Squad, From, To) is small text, 12 px. */
 .coach-v2 .cmp-field-label {
   color: var(--d-sec);
-  font-size: var(--d-text);
+  font-size: var(--d-text-small);
 }
 
 .coach-v2 .cmp-select {
@@ -1365,11 +1384,11 @@
 /* ---- Toolbar: one row of the view tabs, the Coach and Squad chips, and the paging at the right end ---- */
 .coach-v2 .cal-toolbar {
   justify-content: flex-start;
-  margin-bottom: var(--d-gap-1);
+  margin-bottom: var(--d-gap-3);
   border-bottom: var(--d-hair) solid var(--d-sep);
 }
 
-/* The filter's own bar lends its chips (and its prompt) to the toolbar row. */
+/* The filter's own bar lends its chips to the toolbar row; its load error and prompt sit on their own line below it. */
 .coach-v2 .cal-toolbar .cf-bar {
   display: contents;
 }
@@ -1414,6 +1433,11 @@
   color: var(--d-faint);
   font-size: var(--d-text-small);
   font-weight: 500;
+}
+
+/* The toolbar's 12 px gap is the space above the first day; its heading adds none. */
+.coach-v2 .cal-page-v2 .wa-day:first-child .wa-day-label {
+  padding-top: 0;
 }
 
 .coach-v2 .cal-page-v2 .wa-day-today .wa-day-label {
@@ -1996,12 +2020,15 @@
 /* ---- The table: sentence-case 12 px headings, 32 px rows, names at 500, figures at 400 ---- */
 .coach-v2 .cmp-th,
 .coach-v2 .cmp-pieces-table .cmp-th {
-  padding: 0;
   color: var(--d-sec);
   font-size: var(--d-text-small);
   font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
+}
+
+.coach-v2 .cmp-th {
+  padding: 0;
 }
 
 .coach-v2 .cmp-pieces-table .cmp-th {
@@ -2356,10 +2383,6 @@
   align-items: center;
   gap: var(--d-gap-2);
   min-height: var(--d-toolbar);
-}
-
-.coach-v2 .cmp-field-label {
-  font-size: var(--d-text-small);
 }
 
 .coach-v2 .cmp-actions {
@@ -3467,12 +3490,18 @@
 }
 
 /* ---- Club: the title as the header row; a quiet section index on the left; sections as panels ---- */
-.coach-v2 :is(.club-page-v2, .pf-page) > h1 {
+.coach-v2 .club-page-v2 > .club-v2-head,
+.coach-v2 .pf-page > h1 {
   display: flex;
   align-items: center;
+  gap: var(--d-gap-2);
   min-height: var(--d-header);
   margin: 0 0 var(--d-gap-3);
   border-bottom: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .club-page-v2 .club-v2-head h1 {
+  margin: 0;
 }
 
 .coach-v2 .club-page-v2 .club-v2-layout {

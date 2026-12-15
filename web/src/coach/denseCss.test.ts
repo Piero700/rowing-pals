@@ -108,6 +108,30 @@ describe("dense CSS guards", () => {
     expect(coachEntry).toContain("inter-latin.css");
   });
 
+  it("interIsPreloadedInTheCoachAppWithItsLicence", () => {
+    const html = sourceOf("../../coach/index.html");
+    expect(html).toMatch(/<link rel="preload" as="font" type="font\/woff2" crossorigin href="[^"]*inter-latin-wght-normal\.woff2"/);
+    // The same file the @font-face loads, so Vite gives both the one hashed URL.
+    expect(sourceOf("./inter-latin.css")).toContain("inter-latin-wght-normal.woff2");
+    expect(sourceOf("../../coach/public/assets/Inter-LICENSE.txt")).toContain("SIL Open Font License");
+    expect(sourceOf("../../index.html")).not.toMatch(/inter/i);
+  });
+
+  it("disabledPrimaryIsDimmed", () => {
+    const css = denseCss();
+    expect(ruleBody(css, ".coach-v2")).toMatch(/--d-disabled:\s*0?\.\d+;/);
+    const lists = selectorLists(css);
+    const disabled = lists.find((l) => splitSelectors(l).includes(".coach-v2 .d-primary:disabled"));
+    expect(disabled, "a rule for a disabled .d-primary").toBeTruthy();
+    const sels = splitSelectors(disabled!);
+    // Hovering a disabled main action changes nothing: the same rule covers it.
+    expect(sels).toContain(".coach-v2 .d-primary:disabled:hover");
+    const body = ruleBody(css, disabled!);
+    expect(body).toMatch(/opacity:\s*var\(--d-disabled\);/);
+    expect(body).toMatch(/cursor:\s*default;/);
+    expect(body).toMatch(/background:\s*var\(--d-brand\);/);
+  });
+
   it("densePaletteContrast", () => {
     const css = denseCss();
     const light = lightMedia(css);

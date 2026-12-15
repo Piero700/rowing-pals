@@ -2,10 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../../lib/supabase";
-import { addDays, dayText, parseDay, time, weekStart } from "../../rules/calendarRules";
+import { addDays, dayText, monthTitle, parseDay, shortDay, time, weekStart } from "../../rules/calendarRules";
 import type { ClubMember } from "../../rules/calendarTypes";
 import { startOfDay } from "../../rules/dates";
-import { CoachFilterBar } from "../../shared/CoachFilterBar";
+import { CoachFilterBar, CoachFilterNotes } from "../../shared/CoachFilterBar";
 import { filterPractices, resolveFilter, squadsInView, withFilterQuery } from "../../shared/coachFilter";
 import { useCoachFilter } from "../../shared/useCoachFilter";
 import { useCoachingTeam } from "../../shared/useCoachingTeam";
@@ -23,6 +23,7 @@ import { readCalendarView, storeCalendarView, type CalendarView } from "./calend
 import { SessionPanel } from "./SessionPanel";
 import { WeekAgenda } from "./WeekAgendaList";
 import { nextSessionId, sessionsOnDay, weekAgenda } from "./weekAgenda";
+import { Breadcrumb } from "../../shared/Breadcrumb";
 import { LoadError } from "../../shared/LoadError";
 
 /** The coach's Calendar in the new version (decision 125): the week as an agenda, or the month with its cells listing each
@@ -148,7 +149,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
       <CoachFilterBar
         filter={coachFilter} onChange={setCoachFilter} coaches={team.coaches} squads={team.squads.map((x) => ({ id: x.id, name: x.name }))}
         squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready}
-        error={team.error} onRetry={team.reload}
+        error={team.error} onRetry={team.reload} notes={false}
       />
       {view === "week" && (
         <div className="cal-week-nav">
@@ -177,6 +178,7 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
     <section className="coach-page cal-page cal-page-v2">
       <div className="cal-head">
         <h1>Calendar</h1>
+        <Breadcrumb context={view === "week" ? `Week of ${shortDay(openWeek)}` : monthTitle(month)} />
         <div className="cal-head-actions">
           <Link className="cal-head-button" to={links.shareWeek}>
             <CalIcon name="share" />
@@ -194,6 +196,11 @@ export function CalendarPageV2({ clubId, client, now, editor }: { clubId: string
         </div>
       </div>
       {toolbar}
+      {/* The filter's load error and squads prompt sit on their own line under the toolbar, which stays one line. */}
+      <CoachFilterNotes
+        filter={coachFilter} coaches={team.coaches} squads={team.squads.map((x) => ({ id: x.id, name: x.name }))}
+        squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready} error={team.error} onRetry={team.reload}
+      />
       <ListPanel list={list} panel={editor ?? sessionPanel} panelLabel="Session" onClose={closePanel} />
     </section>
   );

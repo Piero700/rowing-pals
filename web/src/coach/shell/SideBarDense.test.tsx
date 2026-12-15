@@ -73,3 +73,41 @@ it("oldVersionWideSideBarUnchanged", () => {
   expect(nav.querySelector(".coach-nav-gap")).not.toBeNull();
   expect(within(nav).getByText("Coach · Riverside BC")).toBeInTheDocument();
 });
+
+it("narrowMenuOpenShowsClubNameAndGroup", () => {
+  wide = false;
+  const nav = open("new");
+  expect(within(nav).queryByText("Riverside BC")).toBeNull();
+  fireEvent.click(within(nav).getByRole("button", { name: "Open menu" }));
+  expect(within(nav).getByText("Riverside BC")).toBeInTheDocument();
+  const group = nav.querySelector(".coach-nav-group") as HTMLElement;
+  expect(group).toHaveTextContent("Club");
+  expect(nav.querySelector(".coach-nav-sep")).toBeNull();
+});
+
+it("escapeReturnsFocusToMenuToggle", () => {
+  wide = false;
+  const nav = open("new");
+  const toggle = within(nav).getByRole("button", { name: "Open menu" });
+  fireEvent.click(toggle);
+  const link = within(nav).getByRole("link", { name: /Calendar/ });
+  link.focus();
+  expect(document.activeElement).toBe(link);
+  fireEvent.keyDown(link, { key: "Escape" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(document.activeElement).toBe(toggle);
+});
+
+it("escapeHandledElsewhereLeavesMenuOpen", () => {
+  wide = false;
+  const nav = open("new");
+  const toggle = within(nav).getByRole("button", { name: "Open menu" });
+  fireEvent.click(toggle);
+  // A chip menu (or any other control) that closes itself on Escape marks the key as handled.
+  const chipMenu = document.createElement("div");
+  chipMenu.addEventListener("keydown", (e) => e.preventDefault());
+  document.body.appendChild(chipMenu);
+  fireEvent.keyDown(chipMenu, { key: "Escape" });
+  chipMenu.remove();
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+});

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useNeedsYou } from "../needs/NeedsYouContext";
 import { useVersion } from "../version/VersionContext";
@@ -32,11 +32,15 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
   const { version, setVersion, colours, setColours } = useVersion();
   const isNew = version === "new";
   const [menuOpen, setMenuOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   const overlay = isNew && !wide && menuOpen;
   useEffect(() => {
     if (!overlay) return;
+    // Escape closes the menu and gives focus back to its toggle, unless something inside (a chip menu) already handled it.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setMenuOpen(false);
+      toggle.current?.focus();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -52,11 +56,11 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
   const bar = (
     <nav className={navClass} aria-label="Coach">
       {isNew && !wide && (
-        <button type="button" className="coach-menu-toggle" aria-label="Open menu" aria-expanded={menuOpen} title="Open menu" onClick={() => setMenuOpen((v) => !v)}>
+        <button ref={toggle} type="button" className="coach-menu-toggle" aria-label="Open menu" aria-expanded={menuOpen} title="Open menu" onClick={() => setMenuOpen((v) => !v)}>
           <NavIcon name="menu" />
         </button>
       )}
-      {wide && (
+      {showNames && (
         <div className="coach-sidebar-brand">
           {isNew ? (
             <div className="coach-sidebar-title">{clubName ?? "Rowing Pals"}</div>
@@ -70,7 +74,7 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
       )}
       {items.map((item) => (
         <Fragment key={item.to}>
-          {isNew && item.gapBefore && (wide ? <div className="coach-nav-group">Club</div> : <div className="coach-nav-sep" aria-hidden="true" />)}
+          {isNew && item.gapBefore && (showNames ? <div className="coach-nav-group">Club</div> : <div className="coach-nav-sep" aria-hidden="true" />)}
           <NavLink to={item.to} end={item.end} className={item.gapBefore && !isNew ? "coach-nav coach-nav-gap" : "coach-nav"} title={showNames ? undefined : item.label} onClick={overlay ? closeMenu : undefined}>
             <NavIcon name={item.icon} />
             <span className={labelClass}>{item.label}</span>

@@ -9,8 +9,14 @@ import type { Named } from "./useCoachingTeam";
  * and no squad has a coach yet, a line says where to set that up instead of leaving the filter doing nothing.
  * The Old version shows two selects; the New version shows the same choices as chips, each opening a small menu. */
 export function CoachFilterBar(
-  { filter, onChange, coaches, squads, squadCoaches, myId, loaded, error, onRetry }:
-  { error?: string | null; onRetry?: () => void; filter: CoachFilter; onChange: (f: CoachFilter) => void; coaches: Named[]; squads: Named[]; squadCoaches: Map<string, string[]>; myId: string; loaded: boolean },
+  { filter, onChange, coaches, squads, squadCoaches, myId, loaded, error, onRetry, notes = true }:
+  {
+    error?: string | null; onRetry?: () => void; filter: CoachFilter; onChange: (f: CoachFilter) => void; coaches: Named[]; squads: Named[];
+    squadCoaches: Map<string, string[]>; myId: string; loaded: boolean;
+    /** false: the load error and the squads prompt are left out, for the page to show with `CoachFilterNotes` (the
+     * Calendar's one-line toolbar puts them on their own line below it). */
+    notes?: boolean;
+  },
 ) {
   const isNewVersion = useVersion().version === "new";
   // An address naming a coach or squad that is gone reads as All once the lists are known.
@@ -40,11 +46,25 @@ export function CoachFilterBar(
           </label>
         </>
       )}
+      {notes && <CoachFilterNotes filter={filter} coaches={coaches} squads={squads} squadCoaches={squadCoaches} myId={myId} loaded={loaded} error={error} onRetry={onRetry} />}
+    </div>
+  );
+}
+
+/** The filter's load error and its "Pick the squads you coach" prompt, which `CoachFilterBar` shows after its controls
+ * unless a page places them itself. */
+export function CoachFilterNotes(
+  { filter, coaches, squads, squadCoaches, myId, loaded, error, onRetry }:
+  { error?: string | null; onRetry?: () => void; filter: CoachFilter; coaches: Named[]; squads: Named[]; squadCoaches: Map<string, string[]>; myId: string; loaded: boolean },
+) {
+  const { coach } = resolveFilter(filter, coaches.map((c) => c.id), squads.map((x) => x.id), loaded, myId);
+  return (
+    <>
       {error && <LoadError what="coaches and squads" detail={error} onRetry={onRetry ?? (() => {})} />}
       {loaded && needsPrompt({ ...filter, coach }, squadCoaches) && (
         <p className="cal-note cf-prompt">Pick the squads you coach in <Link to="/club#squads">Club → Squads</Link></p>
       )}
-    </div>
+    </>
   );
 }
 

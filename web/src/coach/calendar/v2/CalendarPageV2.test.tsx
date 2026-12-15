@@ -329,6 +329,46 @@ describe("dense layout (New version)", () => {
     expect(bar.querySelector(".cf-bar")).not.toBeNull();
   });
 
+  it("theFilterPromptSitsUnderTheToolbarNotInIt", async () => {
+    // No squad has a coach yet and Coach is Me: the prompt shows, on its own line below the one-line toolbar.
+    await open(emptyMonth(), "new", "/calendar/2026-12-04?coach=me");
+    const prompt = (await screen.findByRole("link", { name: "Club → Squads" })).closest(".cf-prompt") as HTMLElement;
+    const bar = document.querySelector(".cal-toolbar") as HTMLElement;
+    expect(bar.contains(prompt)).toBe(false);
+    expect(bar.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bar.lastElementChild).toHaveClass("cal-week-nav");
+    expect(within(bar).getByRole("button", { name: /^Coach: / })).toBeInTheDocument();
+  });
+
+  it("aFiltersLoadErrorSitsUnderTheToolbarNotInIt", async () => {
+    team.loadSquads.mockRejectedValue(new Error("offline"));
+    await open(emptyMonth());
+    const error = (await screen.findByText(/Couldn’t load coaches and squads/)).closest(".cal-error-row") as HTMLElement;
+    const bar = document.querySelector(".cal-toolbar") as HTMLElement;
+    expect(bar.contains(error)).toBe(false);
+    expect(bar.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bar.lastElementChild).toHaveClass("cal-week-nav");
+  });
+
+  it("theHeaderBreadcrumbNamesTheWeekOrTheMonth", async () => {
+    await open(emptyMonth());
+    const head = document.querySelector(".cal-head") as HTMLElement;
+    const crumb = () => head.querySelector(".d-crumb") as HTMLElement;
+    // Friday 4 December 2026: the week opens on Monday 30 November.
+    await waitFor(() => expect(crumb()).toHaveTextContent("/ Week of 30 Nov"));
+    expect(crumb().previousElementSibling).toBe(within(head).getByRole("heading", { name: "Calendar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    await waitFor(() => expect(crumb()).toHaveTextContent("/ Week of 7 Dec"));
+    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    expect(crumb()).toHaveTextContent("/ December 2026");
+  });
+
+  it("theOldCalendarHasNoBreadcrumb", async () => {
+    await open(emptyMonth(), "old");
+    await waitFor(() => expect(loadMonth).toHaveBeenCalled());
+    expect(document.querySelector(".d-crumb")).toBeNull();
+  });
+
   it("theMonthKeepsTheTabsAndFiltersInTheOneToolbar", async () => {
     await open(emptyMonth());
     fireEvent.click(screen.getByRole("button", { name: "Month" }));
