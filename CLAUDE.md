@@ -207,8 +207,8 @@ on staging by the user**; without it a changed boat says Not published). **Part 
 results page and the Notepad as one table (`ResultsTable.tsx` on `notepad/useNotepad.ts`; a post wins over a typed score) with the typing bar under it;
 on a standard test day typed times become test times only by **Save test times** (`useTestTimes.ts`, `testTimes.ts`, `record_test_times`), which lists who
 changes first; `/workouts` is Sessions & results (`sessionList.ts`, `useSessionList.ts`: erg and gym sessions, squad and rower filters); PB history and a
-rower's tests include entered times (`rowers/enteredTests.ts`). The Notepad and Notebook pages are gone (old addresses redirect). No migration. **Not on rowingpals.com yet:**
-Netlify's free credits ran out (300 a month, 15 a build; back 2027-01-03), so it skipped the build; batch pushes that touch `web/`. Part 7 and
+rower's tests include entered times (`rowers/enteredTests.ts`). The Notepad and Notebook pages are gone (old addresses redirect). No migration. **Netlify credits:**
+each live web update costs 15 of 1,000 a month and the user wants them spared, so push `web/` changes to `main` once per finished batch. Part 7 and
 Phase 3 not started.
 Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, and 3 to 7, not yet
 run by the user). Database tests: `docs/migrations/tests/`. Earlier:
