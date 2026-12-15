@@ -21,7 +21,15 @@ export function NotepadEntryBar({ np }: { np: Notepad }) {
   const editing = useRef<string | null>(null);
   const spot = selection ? spotKey(selection) : null;
   useEffect(() => {
-    if (spot !== null) editing.current = spot;
+    if (spot !== null) {
+      editing.current = spot;
+      // The bar covers the foot of the page and the names cover the table's left: the box has to show clear of both.
+      const box = document.querySelector<HTMLElement>(`[data-spot="${spot}"]`);
+      if (!box) return;
+      box.style.scrollMarginBottom = `${(bar.current?.offsetHeight ?? 0) * 1.1}px`;
+      box.style.scrollMarginLeft = `${box.closest("tr")?.querySelector<HTMLElement>(".np-name")?.offsetWidth ?? 0}px`;
+      box.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    }
     else if (editing.current !== null) {
       document.querySelector<HTMLElement>(`[data-spot="${editing.current}"]`)?.focus();
       editing.current = null;

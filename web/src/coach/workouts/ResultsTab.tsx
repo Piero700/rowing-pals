@@ -135,6 +135,7 @@ export function ResultsTab({
               cell: (id) => <CountsCell tests={tests} rowerId={id} name={np.rowers.find((r) => r.id === id)?.name ?? ""} />,
             } : undefined} />
           {tests.active && <TestTimesBar tests={tests} />}
+          {tests.noPiece && <p className="np-meta">{`These can’t count as their ${tests.test?.label}: the session needs exactly one piece that is the test. Change its pieces with Edit.`}</p>}
         </>
       )}
 

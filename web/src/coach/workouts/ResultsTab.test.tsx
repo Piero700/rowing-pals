@@ -11,7 +11,7 @@ import { ResultsTab } from "./ResultsTab";
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const wk = vi.hoisted(() => ({ loadWorkout: vi.fn(), workoutAudiences: vi.fn(), linkedSessions: vi.fn() }));
 vi.mock("./workoutService", async (importActual) => ({ ...(await importActual<object>()), ...wk }));
-const cal = vi.hoisted(() => ({ loadMembers: vi.fn(), loadSquads: vi.fn() }));
+const cal = vi.hoisted(() => ({ loadMembers: vi.fn(), loadSquads: vi.fn(), coachesNotRowing: vi.fn() }));
 vi.mock("../calendar/calendarService", async (importActual) => ({ ...(await importActual<object>()), ...cal }));
 const svc = vi.hoisted(() => ({
   loadNotepad: vi.fn(), loadScores: vi.fn(), loadPostedSplits: vi.fn(), savePage: vi.fn(), saveScore: vi.fn(), deleteScore: vi.fn(),
@@ -59,6 +59,7 @@ beforeEach(() => {
   ]);
   cal.loadMembers.mockResolvedValue(members());
   cal.loadSquads.mockResolvedValue([]);
+  cal.coachesNotRowing.mockResolvedValue(new Set());
   for (const f of [svc.savePage, svc.saveScore, svc.deleteScore, tt.recordTestTimes, pic.sharePicture]) f.mockResolvedValue(undefined);
   roster.loadRosterData.mockImplementation(async () => rosterData());
   tt.loadStandings.mockResolvedValue(new Map());
@@ -69,6 +70,28 @@ beforeEach(() => {
 });
 
 describe("the results table", () => {
+  it("leaves out a coach who doesn't row, unless they took part", async () => {
+    cal.coachesNotRowing.mockResolvedValue(new Set(["ann", "cat", "dan"]));
+    setUp({ scores: [score({ userId: "cat" })] });
+    await open();
+    expect(names()).toEqual(["Ann Archer", "Ben Brook", "Cat Cole"]);
+  });
+
+  it("a load that began before a score was saved doesn't take the score away", async () => {
+    await open();
+    let answer!: (s: NotepadScore[]) => void;
+    svc.loadScores.mockReturnValueOnce(new Promise<NotepadScore[]>((r) => { answer = r; }));
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    await waitFor(() => expect(svc.loadScores).toHaveBeenCalledTimes(2));
+    fireEvent.click(box(/^Cat Cole, piece 1/));
+    type("Split", "144.6");
+    fireEvent.click(within(bar()).getByRole("button", { name: /^Next/ }));
+    await waitFor(() => expect(svc.saveScore).toHaveBeenCalledTimes(1));
+    await act(async () => { await Promise.resolve(); });
+    await act(async () => { answer([]); await new Promise((r) => setTimeout(r, 0)); });
+    expect(box("Cat Cole, piece 1: 1:44.6, typed by a coach")).toBeInTheDocument();
+  });
+
   it("rowers down, reps across, then each average and the squad's", async () => {
     await open();
     expect(names()).toEqual(["Ann Archer", "Ben Brook", "Cat Cole", "Dan Dale"]);

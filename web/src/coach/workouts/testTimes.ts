@@ -65,7 +65,7 @@ export const savedFrom = (standing: Standing | undefined, workoutId: string): En
   standing?.entered.filter((e) => e.workoutId === workoutId).at(-1) ?? null;
 
 export interface TestChange {
-  /** Their latest result before this one. */
+  /** Their latest result before this one, typed or photographed: what their level was. */
   was: TestResult | null;
   /** Their best before this one. */
   best: TestResult | null;
@@ -79,7 +79,7 @@ export interface TestChange {
 export function testChange(test: StandardTest, result: TestResult, day: string, workoutId: string, standing: Standing): TestChange {
   const entered = standing.entered.filter((e) => e.workoutId !== workoutId);
   const others = [
-    ...entered.map((e) => ({ result: e as TestResult, at: new Date(`${e.setOn}T00:00:00`).getTime() })),
+    ...entered.map((e) => ({ result: e as TestResult, at: new Date(`${e.setOn}T23:59:59`).getTime() })),
     ...standing.photos.map((p) => ({ result: p as TestResult, at: new Date(p.setAt).getTime() })),
   ];
   const was = others.reduce<(typeof others)[number] | null>((a, b) => (a === null || b.at >= a.at ? b : a), null)?.result ?? null;

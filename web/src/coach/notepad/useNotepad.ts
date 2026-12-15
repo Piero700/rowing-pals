@@ -6,14 +6,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "../../lib/supabase";
-import { loadMembers, loadSquads } from "../calendar/calendarService";
+import { coachesNotRowing, loadMembers, loadSquads } from "../calendar/calendarService";
 import type { CoachWorkout, WorkoutPiece } from "../rules/calendarTypes";
 import * as rules from "../rules/notepadRules";
 import type { Cell, EntryMode, NotepadBlock, NotepadScore, Spot, StandardTest } from "../rules/notepadRules";
 import { rowOf, type NotebookPage } from "../rules/notebookRules";
 import { audienceText, rowedReps, splitTenthsText, type RowedRep } from "../rules/workoutRules";
 import { testRep as testRepOf } from "../workouts/testTimes";
-import { linkedSessions, loadWorkout, workoutAudiences } from "../workouts/workoutService";
+import { linkedSessions, loadWorkout, rowingAudience, workoutAudiences } from "../workouts/workoutService";
 import {
   deleteScore, loadNotepad, loadPostedSplits, loadScores, savePage as savePageRpc, saveScore,
 } from "./notepadService";
@@ -98,6 +98,9 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   // Score saves and deletes still on their way, by box: leaving waits for them, and a reload keeps what they show.
   const inFlight = useRef(new Set<Promise<string | null>>());
   const inFlightKeys = useRef(new Map<string, number>());
+  // When each box's last save settled, against when a load began: an answer read before that save is older than the box.
+  const clock = useRef(0);
+  const settled = useRef(new Map<string, number>());
   // The page text a save is sending right now, if any.
   const sending = useRef<string | null>(null);
 
@@ -105,18 +108,19 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
   useEffect(() => {
     let current = true;
     setLoadError(null);
+    const began = ++clock.current;
     (async () => {
       try {
         const c = db();
         const workout = await loadWorkout(c, workoutId);
-        const [audiences, sessions, members, squads, page, scores, splits] = await Promise.all([
+        const [audiences, sessions, members, squads, page, scores, coaches, splits] = await Promise.all([
           workoutAudiences(c, [workoutId]), linkedSessions(c, [workoutId]), loadMembers(c, clubId), loadSquads(c, clubId),
-          loadNotepad(c, workoutId), loadScores(c, workoutId),
+          loadNotepad(c, workoutId), loadScores(c, workoutId), coachesNotRowing(c, clubId),
           // Posted 500m splits are extra: if they can't be read, the page still opens.
           loadPostedSplits(c, workoutId).catch(() => new Map<string, number[]>()),
         ]);
         if (!current) return;
-        const audience = audiences.get(workoutId) ?? new Set<string>();
+        const audience = rowingAudience(workout, audiences.get(workoutId) ?? new Set(), coaches, [...sessions, ...scores].map((x) => x.userId));
         const inWorkout = members.filter((m) => audience.has(m.id));
         const pieces = rules.piecesOfWorkout(workout);
         const posted = new Map<string, (RowedRep | null)[]>();
@@ -130,10 +134,12 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
           id: workoutId, workout, test: rules.testOf(workout), reps: rules.reps(pieces), people, posted, postedSplits: splits, squads: squadNames,
           audienceText: audienceText(workout, squadNames, Object.fromEntries(members.map((m) => [m.id, m.displayName]))),
         });
-        // A box whose save is still on its way keeps what it shows, so a score just put in never vanishes.
+        // A box saved since this load began, or whose save is still on its way, keeps what it shows: a score just put in
+        // never vanishes.
+        const newer = new Set([...inFlightKeys.current.keys(), ...[...settled.current].filter(([, at]) => at > began).map(([key]) => key)]);
         const server = new Map(scores.map((s) => [rules.spotKey({ rowerId: s.userId, rep: s.pieceIndex }), s]));
         setNoted((shown) => {
-          for (const key of inFlightKeys.current.keys()) {
+          for (const key of newer) {
             const mine = shown.get(key);
             if (mine) server.set(key, mine);
             else server.delete(key);
@@ -245,6 +251,7 @@ export function useNotepad(workoutId: string, clubId: string, client?: SupabaseC
     inFlightKeys.current.set(key, (inFlightKeys.current.get(key) ?? 0) + 1);
     const done = work.finally(() => {
       inFlight.current.delete(done);
+      settled.current.set(key, ++clock.current);
       const left = (inFlightKeys.current.get(key) ?? 1) - 1;
       if (left > 0) inFlightKeys.current.set(key, left);
       else inFlightKeys.current.delete(key);

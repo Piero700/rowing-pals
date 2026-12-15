@@ -10,6 +10,7 @@ Decision 130 in `docs/design/v2-decisions.md`. Phase 2 comes in seven parts; eac
 | 4 | The Add menu and its forms | 20 |
 | 5 | One page per session | 25 |
 | 6 | Crewing | 25 |
+| 7 | Results, test times, and Sessions & results | 25 |
 
 ## 1. The database update
 
@@ -171,7 +172,7 @@ If the page looks like the old one, hold **Shift** and click the browser's reloa
 ### 3.1 The side bar
 
 - [ ] It reads **This week · Rowers · Boats · Sessions & results · Announcements · Club**, with your name at the foot.
-- [ ] **Rowers** has **Attendance** and **Compare** at the top right. **Sessions & results** has **Notebook** at the top right.
+- [ ] **Rowers** has **Attendance** and **Compare** at the top right.
 - [ ] Type `rowingpals.com/coach/club-overview` in the address bar and press Return: it opens This week.
 
 ### 3.2 The week
@@ -364,7 +365,7 @@ club. If a session still opens the old pages, hold **Shift** and click the brows
 1. Make a weekly outing. Open the first one and click **Cancel session**.
    - [ ] It offers **This session only** and **This and the rest of the series**, and says how many rowers are told.
 2. Open an erg session you don't need and click **Delete**.
-   - [ ] It says its notepad and scores go with it.
+   - [ ] It says its scores and notes go with it.
 
 ### 5.7 Keep or drop
 
@@ -379,8 +380,8 @@ Things I decided that you didn't ask for in words. Tell me any you want changed.
 - [ ] An older plain session has no Boats tab until you choose **Plan boats for this session** on Who's available.
 - [ ] Two rowers with the same name get their category after it in the **@** list, so a note can't go to the wrong one.
 
-**Known limit:** an erg session's note is the same text as **Notes** on its notepad. The website checks for another coach's words before it saves there,
-except when you sign out with the notepad open and something still unsaved. The iPhone app doesn't check: it saves the whole notepad. A coach typing in an iPhone notepad that was opened earlier can still write over a newer note. Outings' and gym
+**Known limit:** an erg session's note is the same text as **Notes** on its iPhone notepad. The website checks for another coach's words before it saves
+there. The iPhone app doesn't check: it saves the whole notepad. A coach typing in an iPhone notepad that was opened earlier can still write over a newer note. Outings' and gym
 sessions' notes are not affected.
 
 ## 6. Crewing
@@ -468,3 +469,92 @@ Things I decided that you didn't ask for in words. Tell me any you want changed.
 - [ ] A line under the boat says who is off their usual side.
 - [ ] Opening a boat scrolls the page down to it, so the list of rowers is in view.
 - [ ] **Boats** opens on the list of outings. It used to open today's first boat beside it.
+
+## 7. Results, test times, and Sessions & results
+
+There is nothing to run in Supabase for this one. You need a coach signed in at https://rowingpals.com/coach/ and an erg session from today or earlier with
+at least three rowers. Use made-up rowers where you can: 7.3 puts times on the 2k board.
+
+### 7.1 One table
+
+1. Click **Sessions & results** in the side bar, then an erg session under **Past**.
+   - [ ] It opens on **Results**: rowers down, pieces across, then **Average**, with **Squad average** at the bottom.
+   - [ ] A number from a rower's own post has a filled dot. One a coach typed has a ring.
+2. Click **vs target**, then **Splits**.
+   - [ ] **vs target** shows **−** for faster than target and **+** for slower.
+3. Click **Done**, then **Not done**, then **All**.
+   - [ ] Only those rowers show each time.
+4. Click **Erg order**, move a rower, then click **Done**.
+   - [ ] The rows are in the new order, and still are after you reload the page.
+
+### 7.2 Typing scores
+
+1. Click an empty box in the table.
+   - [ ] The typing bar opens at the bottom and stays there as you scroll.
+2. Type a split and click **Next**.
+   - [ ] It is saved, and the bar moves to the next rower who hasn't posted that piece.
+3. Click **Sat out** for that rower.
+   - [ ] Their box says **out**.
+4. Click a number with a filled dot.
+   - [ ] It says the post is used, and there is nothing to type in.
+5. Click an empty box, type half a score, then click **This week**.
+   - [ ] It asks before you lose it.
+
+### 7.3 Counts as their 2k
+
+1. Click **Sessions & results**, then **New erg session**. Tick **Test day**, choose **2k** under **Test**, choose today and at
+   least three rowers, then click **Save**. Open its **Results**.
+2. Click the first rower's box. Type their **Time** and click **Next**. Give one rower a time faster than their 2k PB, one a time slower than theirs, and for
+   the third click **Split** and type only a split.
+   - [ ] The first two have **Counts as their 2k** ticked. The third says **Needs a time**.
+3. Open the **2k** board in the iPhone app.
+   - [ ] Nothing has changed yet.
+4. Back on the website, click **Save test times**.
+   - [ ] It lists each rower and what changes, such as **was 6:31.0: new PB** and **was 6:35.0: current level, PB stays 6:35.0**.
+5. Click **Save**.
+   - [ ] Both rowers say **Saved**.
+   - [ ] On the iPhone, the 2k board has both new times marked **ENTERED**, the slower one too.
+6. On the website click **Rowers**, the rower with the slower time, **Tests**, then **2k**.
+   - [ ] **Current personal best** is still their older, faster time.
+   - [ ] **Every result** has the new time at the top as **Current level · Entered**.
+
+### 7.4 Sessions & results
+
+1. Click **Sessions & results**.
+   - [ ] **Coming up** has the soonest first and **Past** the newest first. Gym sessions are there too.
+   - [ ] Each has who it's for, how many are done, the squad's average, how far off target, and who noted it.
+2. Click **Rower: All** and choose someone.
+   - [ ] The numbers are now theirs, with how many erg sessions they've done, their average against target and their fastest piece.
+3. Click the **×** on that choice.
+   - [ ] Everyone is back.
+
+### 7.5 Share results
+
+1. Open an erg session three or more rowers have done and click **Share results**.
+   - [ ] The picture has the squad's average for each piece and nobody's name.
+2. Do the same for one that fewer than three have done.
+   - [ ] The picture has the session and no averages.
+
+### 7.6 Keep or drop
+
+Things I decided that you didn't ask for in words. Tell me any you want changed.
+
+- [ ] The website uses a rower's post over a number you typed. The iPhone's notepad still shows the typed one.
+- [ ] A number typed before the rower posted is kept underneath, with **Clear the typed one** to remove it.
+- [ ] **Next** skips rowers who have already posted that piece.
+- [ ] The old Notepad's **Notes** box is now only on the session's **Notes** tab. Extra text and tables stay under the results.
+- [ ] With more than four pieces the table also shows each rower's **Best** and **Fade**, as the Notepad did.
+- [ ] The **Counts as their 2k** ticks aren't remembered. They are all on again when you come back, until a time is saved.
+- [ ] The ticks don't show until the day of the test.
+- [ ] Leaving a test day with times not yet on the board doesn't ask. The scores are kept, and **Save test times** is there when you come back.
+- [ ] A coach who doesn't row isn't listed in the results, unless they posted, have a score or were chosen by name.
+- [ ] If you change a time after saving it, the old one stays on the board, and the row says **Saved as …**, until you click **Save test times** again.
+- [ ] A test time dated before one the rower already has goes into their history only.
+- [ ] The shared picture leaves averages out with fewer than three rowers, as it would give away one person's split.
+- [ ] PB history lists every result. It used to list only PBs.
+- [ ] **Past** shows 50 sessions, then **Show more**.
+- [ ] Deleting is on the session's own page. The bin and the **Open notepad** button in the list are gone.
+- [ ] Old Notepad and Notebook links open the session's results or **Sessions & results**.
+
+**Known limits:** in a 4, 30 or 60 minute test, a rower who covers exactly 500, 1,000, 2,000, 5,000, 6,000 or 10,000 m can't be saved, because the board would
+take it for that distance's own test. The row says so.

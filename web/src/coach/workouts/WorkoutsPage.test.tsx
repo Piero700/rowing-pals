@@ -8,7 +8,7 @@ import { WorkoutsPage } from "./WorkoutsPage";
 
 vi.mock("../shell/useWide", () => ({ useWide: () => true }));
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
-const cal = vi.hoisted(() => ({ loadSquads: vi.fn(), loadMembers: vi.fn(), loadGymSessions: vi.fn() }));
+const cal = vi.hoisted(() => ({ loadSquads: vi.fn(), loadMembers: vi.fn(), loadGymSessions: vi.fn(), coachesNotRowing: vi.fn() }));
 vi.mock("../calendar/calendarService", async (actual) => ({ ...(await actual<object>()), ...cal }));
 const wk = vi.hoisted(() => ({ clubWorkouts: vi.fn(), workoutAudiences: vi.fn(), linkedSessions: vi.fn(), loadWorkout: vi.fn(), saveErgSession: vi.fn() }));
 vi.mock("./workoutService", async (actual) => ({ ...(await actual<object>()), ...wk }));
@@ -44,6 +44,7 @@ beforeEach(() => {
   cal.loadSquads.mockResolvedValue([{ id: "sq-m", name: "Senior men", memberIds: ["ben"] }, { id: "sq-w", name: "Senior women", memberIds: ["ann"] }]);
   cal.loadMembers.mockResolvedValue(members());
   cal.loadGymSessions.mockResolvedValue([gym]);
+  cal.coachesNotRowing.mockResolvedValue(new Set());
   wk.clubWorkouts.mockResolvedValue(workouts);
   wk.workoutAudiences.mockResolvedValue(new Map(workouts.map((w) => [w.id, new Set(w.id === "test" ? ["ann"] : ["ann", "ben"])])));
   wk.linkedSessions.mockResolvedValue([{ userId: "ann", workoutId: "w1", segments: [0, 1, 2, 3].map((i) => seg(i, 101_000)) }]);
@@ -64,6 +65,17 @@ describe("Sessions & results", () => {
     expect(within(rows("Past")[0]).getByRole("link")).toHaveAttribute("href", "/session/g1");
     expect(within(rows("Past")[1]).getByRole("link")).toHaveAttribute("href", "/session/erg/w1?tab=results");
     expect(within(rows("Coming up")[0]).getByRole("link")).toHaveAttribute("href", "/session/p-9?tab=results");
+  });
+
+  it("a coach who doesn't row isn't counted or offered, and unread notes don't empty the list", async () => {
+    cal.coachesNotRowing.mockResolvedValue(new Set(["ben", "cat"]));
+    notes.noteWriters.mockRejectedValue(new Error("no such table"));
+    wk.linkedSessions.mockResolvedValue([{ userId: "ann", workoutId: "w1", segments: [0, 1, 2, 3].map((i) => seg(i, 101_000)) }]);
+    pad.loadScoresFor.mockResolvedValue([]);
+    await open();
+    await screen.findByRole("table", { name: "Past" });
+    expect(cells(rows("Past")[1])[1]).toBe("1 of 1");
+    expect(titles("Past")[0]).toBe("Weights");
   });
 
   it("who it's for, how many are done, the squad's average, against target and who noted it", async () => {

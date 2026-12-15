@@ -88,18 +88,24 @@ export function useTestTimes(np: Notepad, today: string, client?: SupabaseClient
 
   /** Waits for every typed score to be in, reads what each rower has now, and lists the changes. */
   async function review() {
+    const typing = (n: Notepad) => `Finish the score you’re typing first: press ${n.nextTitle.startsWith("Next") ? "Next" : n.nextTitle}.`;
     if (np.hasTyped) {
-      setError(`Finish the score you’re typing first: press ${np.nextTitle.startsWith("Next") ? "Next" : np.nextTitle}.`);
+      setError(typing(np));
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const failed = await np.saveBeforeLeaving();
-      if (failed !== null) throw new Error(failed);
       const now = await read();
       setStandings(now);
+      // After the read, not before it: a score put in meanwhile has to be in as well.
+      const failed = await np.saveBeforeLeaving();
+      if (failed !== null) throw new Error(failed);
       const n = latest.current;
+      if (n.hasTyped) {
+        setError(typing(n));
+        return;
+      }
       setPending(n.rowers.flatMap((r): PendingTime[] => {
         const t = rowerTest(n, r.id, now.by);
         if (!t.counts || t.cell.kind !== "ready" || !n.test || !n.workout) return [];
@@ -137,7 +143,7 @@ export function useTestTimes(np: Notepad, today: string, client?: SupabaseClient
   }
 
   return {
-    active, test, ready: fresh !== null, loadError, retry: () => setTries((n) => n + 1), error, busy, of,
+    active, test, noPiece: test !== null && testRep === null, ready: fresh !== null, loadError, retry: () => setTries((n) => n + 1), error, busy, of,
     open: open.map((r) => r.id), toSave, setCounts, review, pending, save,
     cancel: () => { setPending(null); setError(null); },
   };

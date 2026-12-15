@@ -102,6 +102,15 @@ export async function workoutAudiences(client: SupabaseClient, workoutIds: strin
   return new Map(Object.entries(await audiences(client, "workout_audiences", "p_workouts", "workout_id", workoutIds)));
 }
 
+/** Who each workout is for without the coaches who don't row (decision 129), keeping one who was chosen by name, or who
+ *  `took` part: posted for it or was given a score. */
+export function rowingAudience(
+  workout: CoachWorkout, audience: ReadonlySet<string>, coaches: ReadonlySet<string>, took: Iterable<string>,
+): Set<string> {
+  const kept = new Set([...took, ...(workout.rowerIds ?? [])]);
+  return new Set([...audience].filter((id) => !coaches.has(id) || kept.has(id)));
+}
+
 /** Every session linked to these workouts, with its pieces. */
 export async function linkedSessions(client: SupabaseClient, workoutIds: string[]): Promise<LinkedSession[]> {
   const rows = await pagedIn(client, "sessions", linkedColumns, "workout_id", workoutIds, ["id"]);

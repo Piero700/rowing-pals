@@ -61,6 +61,10 @@ describe("what saving changes", () => {
     const photo = { entered: [entered(398_000, "2026-10-01")], photos: [{ ...time(389_000), setAt: "2026-11-20T09:00:00Z" }] };
     expect(says(394_000, photo)).toBe("was 6:29.0: current level, PB stays 6:29.0");
   });
+  it("typed counts after a photograph of the same day", () => {
+    const standing = { entered: [entered(400_000, "2026-12-01")], photos: [{ ...time(391_000), setAt: "2026-12-01T09:00:00" }] };
+    expect(says(402_000, standing)).toBe("was 6:40.0: current level, PB stays 6:31.0");
+  });
   it("the same time again is no PB", () => {
     expect(says(395_000, { entered: [entered(395_000, "2026-10-01")], photos: [] })).toBe("was 6:35.0: current level, the same as their PB");
   });

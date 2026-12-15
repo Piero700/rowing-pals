@@ -203,8 +203,13 @@ pages are these tabs, old addresses redirect, and a race has its boats on its ow
 on the hull and names are tags; the list has everyone invited (Available, No answer, Can't, Already in a boat); a boat opens in its outing or race
 (`?outing=&boat=`, `CrewBoatPage` with `inside`; never mounted together with `WaterSessionPage`, as only one leave guard works); Save as crew and Use;
 Not published / Published / Changed since published from `session_boats.last_sent_at` (`docs/migrations/2026-12-15-boat-changed.sql`, **not yet run
-on staging by the user**; without it a changed boat says Not published). Parts 6 and 7 and Phase 3 not started.
-Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, 3, 4, 5 and 6 not yet
+on staging by the user**; without it a changed boat says Not published). **Part 6, Results, is on `main`:** the Results tab (`workouts/ResultsTab.tsx`) is the old
+results page and the Notepad as one table (`ResultsTable.tsx` on `notepad/useNotepad.ts`; a post wins over a typed score) with the typing bar under it;
+on a standard test day typed times become test times only by **Save test times** (`useTestTimes.ts`, `testTimes.ts`, `record_test_times`), which lists who
+changes first; `/workouts` is Sessions & results (`sessionList.ts`, `useSessionList.ts`: erg and gym sessions, squad and rower filters); PB history and a
+rower's tests include entered times (`rowers/enteredTests.ts`). The Notepad and Notebook pages are gone (old addresses redirect). No migration. Part 7 and
+Phase 3 not started.
+Checklist `docs/testing/web-review-phase-2.md` (sections 2.3 on, and 3 to 7, not yet
 run by the user). Database tests: `docs/migrations/tests/`. Earlier:
 
 **On `main` (2026-12-15): the web review, Phase 1** (decision 129), for the coach web app and `/go`: the app's icons, one set

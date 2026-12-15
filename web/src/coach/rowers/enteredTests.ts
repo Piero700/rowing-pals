@@ -28,10 +28,11 @@ export function mergeEntered(history: readonly EnteredTest[], current: readonly 
     .sort((a, b) => a.setOn.localeCompare(b.setOn) || new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
 }
 
-/** As a photographed result reads, so a rower's history and tests take both. Only its day is known: it counts from the start of it. */
+/** As a photographed result reads, so a rower's history and tests take both. Only its day is known:
+ *  it goes after that day's photographs, as the database makes the last one typed the rower's current time. */
 export const asResult = (e: EnteredTest): ResultRow & RowerTestRow => ({
   id: e.id, user_id: e.userId, distance_key: e.key, distance_m: e.distanceM, time_ms: e.timeMs,
-  split_ms: e.distanceM > 0 ? Math.round((e.timeMs * 500) / e.distanceM) : 0, set_at: `${e.setOn}T00:00:00`, entered: true,
+  split_ms: e.distanceM > 0 ? Math.round((e.timeMs * 500) / e.distanceM) : 0, set_at: `${e.setOn}T23:59:59`, entered: true,
 });
 
 /** Every typed-in standard test time of these rowers, oldest first. */

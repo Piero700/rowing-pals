@@ -3,14 +3,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { getSupabase } from "../../lib/supabase";
-import { loadGymSessions, loadMembers, loadSquads } from "../calendar/calendarService";
+import { coachesNotRowing, loadGymSessions, loadMembers, loadSquads } from "../calendar/calendarService";
 import { loadNotepads, loadScoresFor } from "../notepad/notepadService";
 import { piecesOfWorkout } from "../rules/notepadRules";
 import { audienceText } from "../rules/workoutRules";
 import { noteWriters } from "../session/sessionService";
 import { useToday } from "../shared/useToday";
 import type { SessionListData } from "./sessionList";
-import { clubWorkouts, linkedSessions, workoutAudiences } from "./workoutService";
+import { clubWorkouts, linkedSessions, rowingAudience, workoutAudiences } from "./workoutService";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -27,16 +27,22 @@ function groupBy<T>(all: readonly T[], key: (t: T) => string): Map<string, T[]> 
 async function load(db: SupabaseClient, clubId: string, today: string): Promise<SessionListData> {
   const [workouts, gyms, members, squads] = await Promise.all([clubWorkouts(db, clubId), loadGymSessions(db, clubId), loadMembers(db, clubId), loadSquads(db, clubId)]);
   const ids = workouts.map((w) => w.id);
-  const [audiences, sessions, notepads, scores, writers] = await Promise.all([
-    workoutAudiences(db, ids), linkedSessions(db, ids), loadNotepads(db, ids), loadScoresFor(db, ids), noteWriters(db, gyms.map((g) => g.id)),
+  const [audiences, sessions, notepads, scores, coaches, writers] = await Promise.all([
+    workoutAudiences(db, ids), linkedSessions(db, ids), loadNotepads(db, ids), loadScoresFor(db, ids), coachesNotRowing(db, clubId),
+    // Who noted a gym session is extra: if it can't be read, the list still opens.
+    noteWriters(db, gyms.map((g) => g.id)).catch(() => new Map<string, string>()),
   ]);
   const squadNames = Object.fromEntries(squads.map((s) => [s.id, s.name]));
   const names = Object.fromEntries(members.map((m) => [m.id, m.displayName]));
   const pageOf = new Map(notepads.map((p) => [p.workoutId, p]));
   const sessionsOf = groupBy(sessions, (s) => s.workoutId ?? "");
   const scoresOf = groupBy(scores, (s) => s.workoutId);
+  const audienceOf = new Map(workouts.map((w) => [w.id, rowingAudience(
+    w, audiences.get(w.id) ?? new Set(), coaches, [...(sessionsOf.get(w.id) ?? []), ...(scoresOf.get(w.id) ?? [])].map((x) => x.userId),
+  )]));
+  const rowing = new Set([...audienceOf.values()].flatMap((a) => [...a]));
   return {
-    today, squads, rowers: members.map((m) => ({ id: m.id, name: m.displayName })),
+    today, squads, rowers: members.filter((m) => !coaches.has(m.id) || rowing.has(m.id)).map((m) => ({ id: m.id, name: m.displayName })),
     ergs: workouts.map((workout) => {
       const notepad = pageOf.get(workout.id) ?? null;
       const mine = scoresOf.get(workout.id) ?? [];
@@ -47,7 +53,7 @@ async function load(db: SupabaseClient, clubId: string, today: string): Promise<
         who: audienceText({ ...workout, testKey: undefined }, squadNames, names),
         notedBy: [...new Set([...mine.map((s) => s.updatedBy), ...wrote].filter((id): id is string => typeof id === "string"))],
         source: {
-          workout, pieces: piecesOfWorkout(workout), audience: audiences.get(workout.id) ?? new Set<string>(),
+          workout, pieces: piecesOfWorkout(workout), audience: audienceOf.get(workout.id)!,
           sessions: sessionsOf.get(workout.id) ?? [], notepad, scores: mine,
         },
       };
