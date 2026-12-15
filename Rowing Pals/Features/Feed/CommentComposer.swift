@@ -25,7 +25,7 @@ struct CommentComposer: View {
             Button(action: send) {
                 RPIconView(icon: .send)
                     .textStyle(Typography.buttonGlyph)
-                    .foregroundStyle(Tokens.Base.dark)
+                    .foregroundStyle(Tokens.Ink.onBrand)
                     .frame(width: Tokens.Size.sendButton, height: Tokens.Size.sendButton)
                     .background {
                         Circle().fill(isEmpty ? Tokens.Accent.brand.opacity(0.4) : Tokens.Accent.brand)

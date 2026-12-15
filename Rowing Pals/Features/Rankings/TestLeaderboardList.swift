@@ -89,7 +89,7 @@ struct TestLeaderboardList: View {
                     if row.isRecentPB {
                         Text("PB")
                             .textStyle(Typography.tag)
-                            .foregroundStyle(Tokens.Base.dark)
+                            .foregroundStyle(Tokens.Ink.onBrand)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 2)
                             .background {

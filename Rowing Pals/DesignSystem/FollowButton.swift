@@ -69,7 +69,7 @@ struct FollowButton: View {
         Button(action: action) {
             Text(label)
                 .font(.system(size: compact ? 11.5 : 13.5, weight: .bold))
-                .foregroundStyle(isProminent ? Tokens.Base.dark : Tokens.Ink.primary)
+                .foregroundStyle(isProminent ? Tokens.Ink.onBrand : Tokens.Ink.primary)
                 .padding(.horizontal, compact ? 12 : 16)
                 .padding(.vertical, compact ? 8 : 9)
                 .background {
