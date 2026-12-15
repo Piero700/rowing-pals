@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // Tables and functions come from docs/migrations/2026-12-14-squad-coaches-and-follow-ups.sql. Until that has run,
 // the loads give empty maps (so the pages still open) and the writes say the database needs updating.
 
-/** One Needs you item assigned to a coach. */
+/** One Needs doing line assigned to a coach. */
 export interface FollowUpAssignment {
   coachId: string;
   assignedAt: Date;
@@ -16,21 +16,21 @@ interface DatabaseError {
 }
 
 /** Postgres "undefined table", and PostgREST's "could not find the table in the schema cache". */
-const missingTableCodes = new Set(["42P01", "PGRST205"]);
+export const missingTableCodes = new Set(["42P01", "PGRST205"]);
 /** PostgREST's "could not find the function", and Postgres "undefined function". */
 const missingFunctionCodes = new Set(["PGRST202", "42883"]);
 
 const needsUpdate = "This needs the latest database update. Ask the club owner to run it.";
 
-const codeOf = (error: unknown) => (error as DatabaseError | null)?.code;
+export const codeOf = (error: unknown) => (error as DatabaseError | null)?.code;
 
-function failure(error: unknown): Error {
+export function failure(error: unknown): Error {
   if (error instanceof Error) return error;
   const text = (error as DatabaseError | null)?.message;
   return new Error(typeof text === "string" ? text : "Something went wrong.");
 }
 
-async function call(client: SupabaseClient, fn: string, args: Record<string, unknown>): Promise<void> {
+export async function call(client: SupabaseClient, fn: string, args: Record<string, unknown>): Promise<void> {
   const { error } = await client.rpc(fn, args);
   if (!error) return;
   if (missingFunctionCodes.has(codeOf(error) as string)) throw new Error(needsUpdate);
@@ -60,7 +60,7 @@ export async function loadSquadCoaches(client: SupabaseClient, clubId: string): 
 export const setSquadCoaches = (client: SupabaseClient, squadId: string, coachIds: string[]): Promise<void> =>
   call(client, "set_squad_coaches", { p_squad_id: squadId, p_coach_ids: coachIds });
 
-/** The club's assigned follow-ups: Needs you item key → who has it and since when. */
+/** The club's assigned follow-ups: Needs doing item key → who has it and since when. */
 export async function loadFollowUps(client: SupabaseClient, clubId: string): Promise<Map<string, FollowUpAssignment>> {
   const { data, error } = await client
     .from("follow_up_assignments")
@@ -80,7 +80,7 @@ export async function loadFollowUps(client: SupabaseClient, clubId: string): Pro
   return map;
 }
 
-/** Assigns a Needs you item to a coach (owner and co-owners only), replacing any earlier assignment. */
+/** Assigns a Needs doing line to a coach (owner and co-owners only), replacing any earlier assignment. */
 export const assignFollowUp = (client: SupabaseClient, clubId: string, itemKey: string, coachId: string): Promise<void> =>
   call(client, "assign_follow_up", { p_club_id: clubId, p_item_key: itemKey, p_coach_id: coachId });
 

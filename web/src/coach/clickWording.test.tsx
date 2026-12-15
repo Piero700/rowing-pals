@@ -8,7 +8,6 @@ import { AddMenu } from "./calendar/AddMenu";
 import { MonthCard } from "./calendar/MonthCard";
 import type { MonthData } from "./calendar/calendarTypes";
 import { AnnouncementsPage } from "./announcements/AnnouncementsPage";
-import { totals } from "./needs/needsYouRules";
 import { member, nextWeekFor, TODAY, weekData } from "./needs/testData";
 import { at } from "./rules/testFixtures";
 
@@ -55,10 +54,5 @@ describe("theCoachAppSaysClickNotTap", () => {
   it("month card", () => {
     const { container } = show(<MonthCard data={MONTH} month={at(2026, 12, 1, 0, 0)} selected={at(2026, 12, 14, 0, 0)} today={at(2026, 12, 14, 0, 0)} onSelect={() => {}} onMonth={() => {}} />);
     expect(container.textContent).not.toMatch(TAP);
-  });
-  it("needs totals", () => {
-    const data = weekData({ members: [member("ben", "Ben Carter")], nextWeek: nextWeekFor(["ben"]).nextWeek });
-    const sub = totals(data, [], TODAY).find((t) => t.filter === "notAnswered")?.sub;
-    expect(sub).toBe("Click to see who hasn’t");
   });
 });

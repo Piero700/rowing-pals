@@ -4,9 +4,12 @@ import type { Prediction } from "../../paceEngine/prediction";
 import type { SquadPredictions } from "../predictions/computePredictions";
 import type { RosterData, RosterProfile, UserSessionRow } from "../predictions/rosterData";
 import {
-  boatLines, FILTERS, fasterTally, isAmber, linesFor, lineText, registerLines, nextWeekDays, progressDays, progressLines, totals, weekLines, type ProgressInput,
+  answerLines, attendanceLines, boatLines, fasterTally, isAmber, lineText, registerLines, progressDays, progressLines, weekName, type NeedLine, type NeedsWeekData,
+  type ProgressInput,
 } from "./needsYouRules";
 import { mark, member, nextWeekFor, pastFour, TODAY, weekData } from "./testData";
+
+const weekLines = (data: NeedsWeekData, now: Date): NeedLine[] => [...answerLines(data, now), ...attendanceLines(data, now)];
 
 describe("not answered", () => {
   test("notAnsweredOnlyIfInAudience", () => {
@@ -117,51 +120,49 @@ describe("coming less", () => {
   });
 });
 
-describe("totals and filters", () => {
-  test("totalsCountAnsweredAndClubAttendance", () => {
-    const past = pastFour();
-    const { nextWeek } = nextWeekFor(["ben", "tom", "amy"], [["tom", "going"]]);
-    const data = weekData({
-      members: [member("ben", "Ben Carter"), member("tom", "Tom Ashworth"), member("amy", "Amy Moss", "F")], nextWeek, practices: past,
-      marks: [...past.map((p) => mark(p, "tom", "present")), ...past.map((p) => mark(p, "amy", "absent"))],
-    });
-    const result = totals(data, weekLines(data, TODAY), TODAY);
-    expect(result.map((t) => [t.filter, t.value, t.sub])).toEqual([
-      ["notAnswered", "1 of 3", "Click to see who hasn’t"],
-      ["comingLess", "50%", "1 rower under 70%"],
-      ["emptySeats", "0", "Outings in the next 7 days"],
-    ]);
+describe("which week", () => {
+  test("weeksAreNamedFromToday", () => {
+    const name = (day: number, month = 12, year = 2026) => weekName(at(year, month, day), TODAY, "monday");
+    expect([name(7), name(14), name(30, 11), name(21), name(4, 1, 2027)]).toEqual(["this week", "next week", "last week", "the week of 21 Dec", "the week of 4 Jan"]);
   });
 
-  test("totalsStateNothingMadeUpWithNoData", () => {
-    expect(totals(weekData(), [], TODAY).map((t) => [t.value, t.sub])).toEqual([["–", "No sessions next week"], ["–", "0 rowers under 70%"], ["0", "Outings in the next 7 days"]]);
-  });
-
-  test("filtersShowTheirLinesAndEveryChipIsLive", () => {
-    const past = pastFour();
+  test("aLineForEachWeekAndOnlyWhileASessionIsAhead", () => {
+    const evening = practice(at(2026, 12, 13, 18));
+    const gone = practice(at(2026, 12, 8, 6, 30));
     const { nextWeek } = nextWeekFor(["ben"]);
-    const data = weekData({ members: [member("ben", "Ben Carter")], nextWeek, practices: past, marks: past.map((p) => mark(p, "ben", "absent")) });
-    const lines = weekLines(data, TODAY);
-    expect(linesFor(lines, "all")).toHaveLength(2);
-    expect(linesFor(lines, "notAnswered").map((l) => l.kind)).toEqual(["notAnswered"]);
-    expect(linesFor(lines, "comingLess").map((l) => l.kind)).toEqual(["comingLess"]);
-    expect(FILTERS.filter((f) => f.live).map((f) => f.id)).toEqual(["all", "notAnswered", "comingLess", "notImproving", "emptySeats", "registers"]);
+    const asks = { [evening.id]: new Set(["ben", "tom"]), [gone.id]: new Set(["ben", "tom", "sam"]) };
+    const data = weekData({
+      members: [member("ben", "Ben"), member("tom", "Tom"), member("sam", "Sam")], nextWeek,
+      shownWeek: { practices: [gone, evening], audiences: asks, responses: { [evening.id]: [{ practiceId: evening.id, userId: "tom", answer: "going", reason: null, checkedInAt: null }] } },
+    });
+    const lines = answerLines(data, TODAY);
+    // Tom has answered what is still ahead, and Sam's only session has gone: neither is chased.
+    expect(lines.map((l) => [l.rowerId, l.week?.name, l.key])).toEqual([
+      ["ben", "this week", "notAnswered:2026-12-07:ben"], ["ben", "next week", "notAnswered:2026-12-14:ben"],
+    ]);
+    expect(lines[0].aboutDay).toEqual(evening.startsAt);
+  });
+
+  test("theStampChangesWithTheAnswerSoATickLapses", () => {
+    const first = practice(at(2026, 12, 15, 6, 30));
+    const second = practice(at(2026, 12, 17, 6, 30));
+    const said = (ids: string[]) => answerLines(weekData({
+      members: [member("ben", "Ben")],
+      nextWeek: {
+        practices: [first, second], audiences: { [first.id]: new Set(["ben"]), [second.id]: new Set(["ben"]) },
+        responses: Object.fromEntries(ids.map((id) => [id, [{ practiceId: id, userId: "ben", answer: "going" as const, reason: null, checkedInAt: null }]])),
+      },
+    }), TODAY).map((l) => l.stamp);
+    expect(said([])).toEqual(["0 of 2"]);
+    expect(said([first.id])).toEqual(["1 of 2"]);
   });
 });
 
-describe("next week", () => {
+describe("under half", () => {
   test("amberUnderHalf", () => {
     expect(isAmber(7, 16)).toBe(true);
     expect(isAmber(8, 16)).toBe(false);
     expect(isAmber(0, 0)).toBe(false);
-  });
-
-  test("sevenDaysFromNextMondayWithTimesAndCounts", () => {
-    const { practice: p, nextWeek } = nextWeekFor(["a", "b", "c", "d"], [["a", "going"], ["b", "cant"]], "Water");
-    const days = nextWeekDays(weekData({ nextWeek }), TODAY);
-    expect(days.map((d) => d.label)).toEqual(["Mon 14 Dec", "Tue 15 Dec", "Wed 16 Dec", "Thu 17 Dec", "Fri 18 Dec", "Sat 19 Dec", "Sun 20 Dec"]);
-    expect(days[1].practices).toEqual([{ id: p.id, time: "06:30", title: "Water", available: 1, audience: 4, amber: true }]);
-    expect(days[0].practices).toEqual([]);
   });
 });
 
@@ -173,7 +174,7 @@ describe("boat lines", () => {
   });
   const lines = (sessions: ReturnType<typeof session>[], boats: ReturnType<typeof boat>[]) => boatLines(weekData({ water: { sessions, boats } }), TODAY);
 
-  test("boatLinesNextSevenDays", () => {
+  test("boatLinesThisWeekAndTheNext", () => {
     const s = session("s1", at(2026, 12, 14, 6, 30));
     // An empty seat, and a full boat not sent, are both unfinished; a full, sent boat is finished.
     expect(lines([s], [boat("a", "s1", 3)]).map((l) => [l.kind, l.boatId, l.emptySeats])).toEqual([["boatUnfinished", "a", 1]]);
@@ -181,21 +182,21 @@ describe("boat lines", () => {
     expect(lines([s], [boat("a", "s1", 4)])).toEqual([]);
     // No boats: not crewed.
     expect(lines([s], []).map((l) => [l.kind, l.sessionId, l.text, l.fix])).toEqual([["notCrewed", "s1", "Not crewed yet", "crewBoat"]]);
-    // Today counts; day 8 (the 20th) does not.
+    // Today to the end of next week.
     expect(lines([session("t", at(2026, 12, 13, 18))], []).length).toBe(1);
-    expect(lines([session("last", at(2026, 12, 19, 23, 0))], []).length).toBe(1);
-    expect(lines([session("late", at(2026, 12, 20, 6, 30))], [])).toEqual([]);
+    expect(lines([session("last", at(2026, 12, 20, 23, 0))], []).length).toBe(1);
+    expect(lines([session("late", at(2026, 12, 21, 6, 30))], [])).toEqual([]);
     expect(lines([session("past", at(2026, 12, 12, 6, 30))], [])).toEqual([]);
   });
 
-  test("boatsToFinishTotalAndEmptySeatsChip", () => {
-    const a = session("s1", at(2026, 12, 14, 6, 30));
-    const b = session("s2", at(2026, 12, 15, 6, 30));
-    const ls = lines([a, b], [boat("x", "s1", 2), boat("y", "s1", 1)]);
-    const t = totals(weekData({ water: { sessions: [a, b], boats: [] } }), ls, TODAY).find((x) => x.filter === "emptySeats");
-    expect(t?.value).toBe("2"); // s1 (two boats, one session) and s2 (not crewed)
-    expect(FILTERS.find((f) => f.id === "emptySeats")?.live).toBe(true);
-    expect(linesFor(ls, "emptySeats").length).toBe(3);
+  test("anOutingNobodyHasPlannedBoatsForIsNotCrewedOnce", () => {
+    const p = practice(at(2026, 12, 15, 6, 30), { title: "Water", activity: "water" });
+    const erg = practice(at(2026, 12, 16, 6, 30), { title: "Ergs", activity: "erg" });
+    const nextWeek = { practices: [p, erg], audiences: {}, responses: {} };
+    expect(boatLines(weekData({ nextWeek }), TODAY).map((l) => [l.kind, l.practiceId, l.sessionId, l.key])).toEqual([["notCrewed", p.id, undefined, `notCrewed:${p.id}`]]);
+    // Once it has an outing of its own the line keeps its key, so who it's assigned to stays.
+    const s = { ...session("s1", p.startsAt), practiceId: p.id };
+    expect(boatLines(weekData({ nextWeek, water: { sessions: [s], boats: [] } }), TODAY).map((l) => [l.sessionId, l.key])).toEqual([["s1", `notCrewed:${p.id}`]]);
   });
 });
 
@@ -324,12 +325,6 @@ describe("progress lines", () => {
     ]);
     const i = input({ roster: roster({ profiles, sessions: profiles.map((p) => erg(p.id, "2026-12-10")) }), predictions });
     expect(fasterTally(i, TODAY)).toEqual({ faster: 1, counted: 2 });
-    const lines = progressLines(i, TODAY);
-    const card = (progress: Parameters<typeof totals>[3]) => totals(weekData(), lines, TODAY, progress).find((t) => t.filter === "notImproving");
-    expect(card({ status: "ready", tally: fasterTally(i, TODAY) })).toMatchObject({ label: "2k trend · 4 wks", value: "1 of 2", tone: "warn" });
-    expect(card({ status: "loading", tally: null })).toMatchObject({ value: "–", sub: "Working out predictions…" });
-    expect(card({ status: "noPredictions", tally: null })).toMatchObject({ value: "–", sub: "Couldn’t be worked out" });
-    expect(totals(weekData(), [], TODAY).find((t) => t.filter === "notImproving")).toBeUndefined();
   });
 
   test("fasterTallyIsNullWithoutPredictions", () => {
@@ -390,5 +385,12 @@ describe("registers nobody took", () => {
   test("oneMarkIsARegister", () => {
     const p = ended(at(2026, 12, 12, 8));
     expect(registerLines(weekData({ practices: [p], marks: [mark(p, "ben", "absent")] }), TODAY)).toEqual([]);
+  });
+
+  test("lastWeekOnShowListsItsOwnRegistersAndNotOlderOnes", () => {
+    const last = ended(at(2026, 12, 2, 8));
+    const older = ended(at(2026, 11, 25, 8));
+    const data = weekData({ from: at(2026, 11, 30), practices: [last, older], shownWeek: { practices: [last], audiences: {}, responses: {} } });
+    expect(registerLines(data, TODAY).map((l) => l.sessionId)).toEqual([last.id]);
   });
 });

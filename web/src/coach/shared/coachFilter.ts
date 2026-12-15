@@ -1,4 +1,4 @@
-// The Coach and Squad filters of the Needs you, Calendar and Rowers (decision 125, spec section 9). Pure:
+// The Coach and Squad filters of This week and Rowers (decision 125, spec section 9). Pure:
 // the pages read the filter from the address, work out which squads are in view, and filter their own lists with it.
 
 /** `coach` is "all", "me" or a coach's id; `squad` is "all" or a squad's id. */

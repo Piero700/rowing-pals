@@ -143,7 +143,7 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
   return (
     <section className={pageClass}>
       <div className="pe-head">
-        <Link className="pe-back" to={links.day(state.firstDay)} aria-label="Back to the Calendar">‹ Calendar</Link>
+        <Link className="pe-back" to={links.day(state.firstDay)} aria-label="Back to the week">‹ Week</Link>
         <h1>{titleFor(isNew, state.kind)}</h1>
         <button type="button" className="pe-save" disabled={busy || stopper !== null} onClick={() => void save()}>{isNew ? "Add" : "Save"}</button>
       </div>

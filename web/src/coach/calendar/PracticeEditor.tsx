@@ -187,7 +187,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   return (
     <section className={pageClass}>
       <div className="pe-head">
-        <Link className="pe-back" to={links.day(state.day)} aria-label="Back to the Calendar">‹ Calendar</Link>
+        <Link className="pe-back" to={links.day(state.day)} aria-label="Back to the week">‹ Week</Link>
         <h1>{isNew ? words.newTitle : words.editTitle}</h1>
         <SaveArea summary={summary}>
           <button type="button" className="pe-save" disabled={busy || stopper !== null || planFailure !== null}

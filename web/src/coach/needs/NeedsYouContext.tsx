@@ -5,10 +5,26 @@ import { NEEDS } from "../tokens";
 import { defaultRunner, usePredictions, type PredictionRunner } from "../predictions/usePredictions";
 import type { RosterData } from "../predictions/rosterData";
 import {
-  boatLines, fasterTally, progressDays, progressLines, registerLines, weekLines, type NeedLine, type NeedsWeekData, type ProgressStatus, type ProgressTotal,
+  answerLines, attendanceLines, boatLines, fasterTally, progressDays, progressLines, registerLines, type NeedLine, type NeedsWeekData, type ProgressStatus,
 } from "./needsYouRules";
 import { loadNeedsProgress, loadNeedsWeek } from "./needsYouService";
+import { loadFollowUpsDone, setFollowUpsDone, type FollowUpDone } from "./followUpDoneService";
+import { needsDoing, type NeedsDoing } from "./needsDoing";
+import { squadAttendance, squadErgMetres } from "./squadTotals";
+import { dayText, parseDay, type Totals } from "../rules/calendarRules";
 import { startOfDay } from "../rules/dates";
+import { resolveFilter, squadsInView, type CoachFilter } from "../shared/coachFilter";
+import { useCoachFilter } from "../shared/useCoachFilter";
+import { useCoachingTeam, type CoachingTeam } from "../shared/useCoachingTeam";
+
+/** What "Squad · last 4 weeks" shows for the rowers in view; a part is null until it is known, or if it can't be. */
+export interface SquadTotals {
+  rowers: number;
+  attendance: Totals;
+  ergMetres: number | null;
+  /** Of the rowers with a prediction at both ends, how many are faster. */
+  trend: { faster: number; counted: number } | null;
+}
 
 export interface NeedsYou {
   /** Null until the first load answers, and with no club. */
@@ -16,26 +32,51 @@ export interface NeedsYou {
   error: string | null;
   today: Date;
   /** How the progress lines (no faster, no erg posts) stand, and a note when they are held or partly missing. */
-  progress: ProgressTotal & { note: string | null };
-  /** Every line whose reason is true now. */
-  lines: NeedLine[];
-  /** The same lines, null until loaded (the side bar's count). */
-  open: NeedLine[] | null;
-  /** The Getting faster tally for only these rowers (the filtered totals). Null while predictions aren't there. */
-  tallyFor: (rowerIds: ReadonlySet<string>) => { faster: number; counted: number } | null;
+  progress: { status: ProgressStatus; note: string | null };
+  /** Every line whose reason is true now, for the week on show and the next; null until they are loaded. */
+  lines: NeedLine[] | null;
+  /** The club's coaches, squads and assignments, read once for the shell. */
+  team: CoachingTeam;
+  done: ReadonlyMap<string, FollowUpDone>;
+  /** Ticks lines for every coach, or brings them back. Throws the database's own words. */
+  tick: (lines: readonly NeedLine[], done: boolean) => Promise<void>;
+  /** The four-week totals of these rowers (everyone's for null). */
+  totalsFor: (rowerIds: ReadonlySet<string> | null) => SquadTotals | null;
+  /** The week the lines are about: the one holding this day, or this week for null. */
+  showWeek: (day: Date | null) => void;
   /** Loads again unless the data is fresh. `force` loads regardless (Try again). */
   refresh: (force?: boolean) => void;
 }
 
+const NO_TEAM: CoachingTeam = {
+  ready: false, myId: "", canManage: false, coaches: [], people: new Map(), squads: [], squadCoaches: new Map(), followUps: new Map(), squadsOf: () => [], error: null, reload: () => {},
+};
+
 const NONE: NeedsYou = {
-  data: null, error: null, today: new Date(), progress: { status: "loading", tally: null, note: null }, lines: [], open: null, refresh: () => {}, tallyFor: () => null,
+  data: null, error: null, today: new Date(), progress: { status: "loading", note: null }, lines: null, team: NO_TEAM, done: new Map(), tick: async () => {},
+  totalsFor: () => null, showWeek: () => {}, refresh: () => {},
 };
 
 const Ctx = createContext<NeedsYou>(NONE);
 export const useNeedsYou = (): NeedsYou => useContext(Ctx);
 
+/** The address's filter as it applies, and Needs doing under it: what the page lists and the side bar counts. */
+export function useNeedsDoing(): { filter: CoachFilter; view: Set<string> | null; doing: NeedsDoing | null } {
+  const { lines, team, done } = useNeedsYou();
+  const [asked] = useCoachFilter();
+  const filter = useMemo(
+    () => resolveFilter(asked, team.coaches.map((c) => c.id), team.squads.map((x) => x.id), team.ready, team.myId),
+    [asked, team],
+  );
+  const view = useMemo(() => squadsInView(filter, team.squadCoaches, team.myId), [filter, team]);
+  const doing = useMemo(
+    () => (lines && team.ready ? needsDoing({ lines, view, pickedSquad: filter.squad !== "all", squadsOf: team.squadsOf, followUps: team.followUps, done, myId: team.myId }) : null),
+    [lines, view, filter, team, done],
+  );
+  return { filter, view, doing };
+}
 
-/** Loads Needs you's data once for the whole shell, so the side bar's count and the home page agree. Only the answer to
+/** Loads This week's lines once for the whole shell, so the side bar's number and the page agree. Only the answer to
  * the latest request applies. */
 export function NeedsYouProvider(
   { clubId, client, now, runner = defaultRunner, children }:
@@ -53,8 +94,25 @@ export function NeedsYouProvider(
   const request = useRef(0);
   const loadedAt = useRef<number | null>(null);
   const inFlight = useRef(false);
+  const team = useCoachingTeam(clubId, client);
+  const [done, setDone] = useState<ReadonlyMap<string, FollowUpDone>>(new Map());
+  const doneRequest = useRef(0);
+  // The week on show as "YYYY-MM-DD", or null for this one; the page showing another week says so.
+  const [shown, setShown] = useState<string | null>(null);
 
-  const load = useCallback(() => {
+  const loadDone = useCallback(async () => {
+    if (!clubId) return;
+    const mine = ++doneRequest.current;
+    try {
+      const found = await loadFollowUpsDone(client ?? getSupabase(), clubId);
+      if (mine === doneRequest.current) setDone(found);
+    } catch (e) {
+      // Without the ticks every line shows: more to look at, never something hidden.
+      console.warn("What’s been ticked off couldn’t be read:", e instanceof Error ? e.message : e);
+    }
+  }, [client, clubId]);
+
+  const loadProgress = useCallback(() => {
     if (!clubId) return;
     const progressMine = ++progressRequest.current;
     setRosterError(null);
@@ -69,12 +127,17 @@ export function NeedsYouProvider(
         }
       }
     })();
+  }, [client, clubId, now]);
+
+  const loadWeek = useCallback(() => {
+    if (!clubId) return;
+    void loadDone();
     const mine = ++request.current;
     setError(null);
     inFlight.current = true;
     (async () => {
       try {
-        const loaded = await loadNeedsWeek(client ?? getSupabase(), clubId, now ?? new Date());
+        const loaded = await loadNeedsWeek(client ?? getSupabase(), clubId, now ?? new Date(), shown === null ? null : parseDay(shown));
         if (mine !== request.current) return;
         inFlight.current = false;
         loadedAt.current = Date.now();
@@ -82,23 +145,56 @@ export function NeedsYouProvider(
       } catch (e) {
         if (mine === request.current) inFlight.current = false;
         if (mine === request.current) setData(null);
-        if (mine === request.current) setError(`Couldn’t load This week. ${e instanceof Error ? e.message : ""}`.trim());
+        if (mine === request.current) setError(e instanceof Error ? e.message : "");
       }
     })();
-  }, [client, clubId, now]);
+  }, [client, clubId, now, shown, loadDone]);
+
+  const load = useCallback(() => {
+    loadProgress();
+    loadWeek();
+  }, [loadProgress, loadWeek]);
 
   useEffect(() => {
-    setData(null);
     setRoster(null);
     setHeld(null);
-    loadedAt.current = null;
-    inFlight.current = false;
-    load();
+    loadProgress();
     return () => {
-      request.current += 1;
       progressRequest.current += 1;
     };
-  }, [load]);
+  }, [loadProgress]);
+
+  // Another week's lines are never shown as this one's: the old ones go before the new ones come.
+  useEffect(() => {
+    setData(null);
+    loadedAt.current = null;
+    inFlight.current = false;
+    loadWeek();
+    return () => {
+      request.current += 1;
+      doneRequest.current += 1;
+    };
+  }, [loadWeek]);
+
+  const showWeek = useCallback((day: Date | null) => setShown(day === null ? null : dayText(day)), []);
+
+  const tick = useCallback(async (lines: readonly NeedLine[], on: boolean) => {
+    if (!clubId) return;
+    try {
+      await setFollowUpsDone(client ?? getSupabase(), clubId, lines, on);
+      setDone((current) => {
+        const next = new Map(current);
+        for (const l of lines) {
+          if (on) next.set(l.key, { facts: l.stamp, doneBy: null });
+          else next.delete(l.key);
+        }
+        return next;
+      });
+    } finally {
+      // Read back either way: part of a group may have been ticked before one failed.
+      await loadDone();
+    }
+  }, [client, clubId, loadDone]);
 
   /** Moves "today" on when the local day has changed (a tab left open past midnight). True if it did. */
   const syncDay = useCallback((): boolean => {
@@ -140,38 +236,44 @@ export function NeedsYouProvider(
   }, [settled, roster, predictions, predictionError]);
   const progress = useMemo<NeedsYou["progress"]>(() => {
     if (rosterError !== null) {
-      return { status: "failed", tally: null, note: `Couldn’t work out the 2k trends or who has no erg posts. ${rosterError}`.trim() };
+      return { status: "failed", note: `Couldn’t work out the 2k trends or who has no erg posts. ${rosterError}`.trim() };
     }
-    if (!data || held === null) return { status: "loading", tally: null, note: null };
+    if (!data || held === null) return { status: "loading", note: null };
     const scores = held.roster.declaredBestsFailed ? "Test scores couldn’t be read, so No erg posts is hidden." : null;
     if (held.predictionError !== null) {
       const note = `Predictions couldn’t be worked out, so the 2k trends aren’t shown. ${held.predictionError}`.trim();
-      return { status: "noPredictions", tally: null, note: scores ? `${note} ${scores}` : note };
+      return { status: "noPredictions", note: scores ? `${note} ${scores}` : note };
     }
-    const note = scores;
-    return { status: "ready", tally: fasterTally({ roster: held.roster, members: data.members, predictions: held.predictions }, today), note };
-  }, [data, held, rosterError, today]);
+    return { status: "ready", note: scores };
+  }, [data, held, rosterError]);
 
   const lines = useMemo(() => {
-    if (!data) return [];
+    if (!data) return null;
+    const moment = now ?? new Date();
     // Progress lines wait for the predictions; if the run failed, the line that needs none is still made.
     const input = held !== null && (progress.status === "ready" || progress.status === "noPredictions")
       ? progressLines({ roster: held.roster, members: data.members, predictions: progress.status === "ready" ? held.predictions : null }, today) : [];
-    return [...weekLines(data, today), ...registerLines(data, now ?? new Date()), ...input, ...boatLines(data, today)];
+    return [...registerLines(data, moment), ...boatLines(data, today), ...answerLines(data, moment), ...attendanceLines(data, today), ...input];
   }, [data, held, progress.status, today, now]);
-  const value = useMemo<NeedsYou>(() => {
+
+  const totalsFor = useCallback((rowerIds: ReadonlySet<string> | null): SquadTotals | null => {
+    if (!data) return null;
+    const members = rowerIds === null ? data.members : data.members.filter((m) => rowerIds.has(m.id));
+    const ids = new Set(members.map((m) => m.id));
+    const known = rosterError === null ? held : null;
     return {
-      data, error, today, progress, lines, open: data ? lines : null,
-      refresh,
-      tallyFor: (ids) => {
-        if (!data || held === null || progress.status !== "ready") return null;
-        return fasterTally({
-          roster: { ...held.roster, profiles: held.roster.profiles.filter((p) => ids.has(p.id)) },
-          members: data.members.filter((m) => ids.has(m.id)), predictions: held.predictions,
-        }, today);
-      },
+      rowers: members.length,
+      attendance: squadAttendance(data, ids, today),
+      ergMetres: known && squadErgMetres(known.roster, ids, today),
+      trend: known && progress.status === "ready"
+        ? fasterTally({ roster: { ...known.roster, profiles: known.roster.profiles.filter((p) => ids.has(p.id)) }, members, predictions: known.predictions }, today) : null,
     };
-  }, [data, error, held, lines, progress, refresh, today]);
+  }, [data, held, rosterError, progress.status, today]);
+
+  const value = useMemo<NeedsYou>(
+    () => ({ data, error, today, progress, lines, team, done, tick, totalsFor, showWeek, refresh }),
+    [data, error, today, progress, lines, team, done, tick, totalsFor, showWeek, refresh],
+  );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -27,7 +27,7 @@ export function NotepadPage({ workoutId, clubId, client }: { workoutId: string; 
   return (
     <section className="coach-page np-page">
       <div className="pe-head">
-        <Link className="pe-back" to={links.workouts}>‹ Erg sessions</Link>
+        <Link className="pe-back" to={links.workouts}>‹ Sessions &amp; results</Link>
         <h1>Notepad</h1>
         {np.rowers.length > 0 && <button type="button" className="cal-pill-button" onClick={() => setOrdering(true)}>Erg order</button>}
       </div>

@@ -90,7 +90,7 @@ export function RegisterPage({ client }: { client?: SupabaseClient }) {
   return (
     <section className="coach-page reg-page">
       <div className="pe-head">
-        <Link className="pe-back" to={practice ? links.day(practice.startsAt) : "/calendar"}>Calendar</Link>
+        <Link className="pe-back" to={practice ? links.day(practice.startsAt) : "/"}>‹ Week</Link>
         <h1>Register</h1>
       </div>
       {error && (

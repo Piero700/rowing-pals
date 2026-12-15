@@ -142,6 +142,7 @@ function decodePractice(r: Json): Practice {
     remind: typeof r.remind === "boolean" ? r.remind : true,
     cancelled: typeof r.cancelled === "boolean" ? r.cancelled : false,
     createdBy: optStr(r.created_by),
+    activity: r.activity === "water" || r.activity === "erg" ? r.activity : null,
     squadIds: squads.map((s) => str(s, "squad_id")),
     ...planColumns(r),
   };
@@ -256,7 +257,7 @@ export function decodeWorkout(r: Json): CoachWorkout {
   const targets = (r.coach_workout_targets as Json[] | null) ?? [];
   const ids = (key: string) => targets.map((t) => optStr(t[key])).filter((id): id is string => id !== null);
   return {
-    id: str(r, "id"), clubId: str(r, "club_id"), createdBy: optStr(r.created_by), title: str(r, "title"),
+    id: str(r, "id"), clubId: str(r, "club_id"), practiceId: optStr(r.practice_id), createdBy: optStr(r.created_by), title: str(r, "title"),
     workoutDate: str(r, "workout_date"), startTime: optStr(r.start_time), description: optStr(r.description),
     zone: optStr(r.zone), testKey: optStr(r.test_key), pieces: decodePieces(r.pieces), audience: decodeAudience(r.audience),
     squadIds: ids("squad_id"), rowerIds: ids("user_id"),
@@ -358,6 +359,10 @@ export async function loadNextWeek(client: SupabaseClient, clubId: string, weekS
   const from = addDays(weekStart(now, weekStartsOn), 7);
   return practicesWithAnswers(client, clubId, from, addDays(from, 7));
 }
+
+/** The seven days from `from`: their practices, who each is for and who answered (This week's Needs doing). */
+export const loadWeekAnswers = (client: SupabaseClient, clubId: string, from: Date): Promise<NextWeekData> =>
+  practicesWithAnswers(client, clubId, from, addDays(from, 7));
 
 /** The week Who's available shows: this one, the next, or the one holding a day. */
 export type AvailabilityWeek = "this" | "next" | Date;

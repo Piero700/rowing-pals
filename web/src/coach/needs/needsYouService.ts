@@ -1,31 +1,34 @@
-// Reads what Needs you's week lines are worked out from, through the Calendar's own reads: no new query.
+// Reads what Needs doing's lines are worked out from, through the Calendar's own reads: no new query.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addDays } from "../rules/calendarRules";
+import { addDays, weekStart } from "../rules/calendarRules";
+import { startOfDay } from "../rules/dates";
 import { boatsOfSessions, sessionsBetween } from "../boats/boatService";
-import { coachesNotRowing, loadClubPractices, loadMarksFor, loadMembers, loadNextWeek, loadWeekStart } from "../calendar/calendarService";
+import { coachesNotRowing, loadClubPractices, loadMarksFor, loadMembers, loadWeekAnswers, loadWeekStart } from "../calendar/calendarService";
 import { loadRosterData, type RosterData } from "../predictions/rosterData";
 import { NEEDS } from "../tokens";
 import { progressDays, type NeedsWeekData } from "./needsYouRules";
 
-/** The club's rowers (not its coaches, unless they're in a squad), next week's answers, the last four weeks' practices with the register's marks, and the water
- * sessions of the next seven days with their boats (the boats service's own reads). A database
- * error is thrown with the database's own message. */
-export async function loadNeedsWeek(client: SupabaseClient, clubId: string, now: Date = new Date()): Promise<NeedsWeekData> {
+/** The club's rowers (not its coaches, unless they're in a squad), the answers of the week holding `week` (this one when
+ * null) and of the one after, the last four weeks' practices, the register's marks for all of those that have started, and
+ * the two weeks' outings with their boats. A database error is thrown with the database's own message. */
+export async function loadNeedsWeek(client: SupabaseClient, clubId: string, now: Date = new Date(), week: Date | null = null): Promise<NeedsWeekData> {
   const weekStartsOn = await loadWeekStart(client, clubId);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const from = addDays(today, 1 - NEEDS.weeks * 7);
-  const [members, coaches, nextWeek, practices] = await Promise.all([
+  const today = startOfDay(now);
+  const from = weekStart(week ?? today, weekStartsOn);
+  const [members, coaches, shownWeek, nextWeek, practices, sessions] = await Promise.all([
     loadMembers(client, clubId),
     coachesNotRowing(client, clubId),
-    loadNextWeek(client, clubId, weekStartsOn, now),
-    loadClubPractices(client, clubId, from, addDays(today, 1)),
+    loadWeekAnswers(client, clubId, from),
+    loadWeekAnswers(client, clubId, addDays(from, 7)),
+    loadClubPractices(client, clubId, addDays(today, 1 - NEEDS.weeks * 7), addDays(today, 1)),
+    sessionsBetween(client, clubId, from, addDays(from, 14)),
   ]);
-  const [marks, sessions] = await Promise.all([
-    loadMarksFor(client, practices.filter((p) => !p.cancelled).map((p) => p.id)),
-    sessionsBetween(client, clubId, today, addDays(today, NEEDS.boatDays)),
+  const started = [...practices, ...shownWeek.practices, ...nextWeek.practices].filter((p) => !p.cancelled && p.startsAt <= now).map((p) => p.id);
+  const [marks, boats] = await Promise.all([
+    loadMarksFor(client, [...new Set(started)]),
+    boatsOfSessions(client, sessions.map((s) => s.id)),
   ]);
-  const boats = await boatsOfSessions(client, sessions.map((s) => s.id));
-  return { weekStartsOn, members: members.filter((m) => !coaches.has(m.id)), nextWeek, practices, marks, water: { sessions, boats } };
+  return { weekStartsOn, from, members: members.filter((m) => !coaches.has(m.id)), shownWeek, nextWeek, practices, marks, water: { sessions, boats } };
 }
 
 /** What the progress lines need: the club's roster and sessions read from four weeks ago (the EARLIEST day predictions are

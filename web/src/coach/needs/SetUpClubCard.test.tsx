@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { SetUpClubCard } from "./SetUpClubCard";
 
 const { loadTerms, loadWeekStart } = vi.hoisted(() => ({ loadTerms: vi.fn(), loadWeekStart: vi.fn() }));
-vi.mock("../../calendar/calendarService", () => ({ loadTerms, loadWeekStart }));
+vi.mock("../calendar/calendarService", () => ({ loadTerms, loadWeekStart }));
 const open = async (hasSquads: boolean) => {
   render(<MemoryRouter><SetUpClubCard clubId="c-1" hasSquads={hasSquads} client={{} as SupabaseClient} /></MemoryRouter>);
   await act(async () => {});

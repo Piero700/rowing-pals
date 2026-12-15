@@ -23,9 +23,13 @@ export const waterSessionsOn = (m: MonthData, day: Date): WaterSession[] =>
 /** The boats planned for `practice`, shown inside its card. */
 export const waterIn = (m: MonthData, practice: Practice): WaterSession[] => waterPlannedFor(practice, m.waterSessions);
 
-/** Land sessions set inside `practice`'s time, shown inside its card. */
+/** The erg sessions shown inside `practice`'s card: the one that is its plan (decision 130), and any on their own set
+ * inside its time. */
 export const workoutsIn = (m: MonthData, practice: Practice): CoachWorkout[] =>
-  practice.cancelled ? [] : workoutsInside(practice, m.workouts);
+  practice.cancelled ? [] : [
+    ...m.workouts.filter((w) => w.practiceId === practice.id),
+    ...workoutsInside(practice, m.workouts.filter((w) => !w.practiceId)),
+  ];
 
 /** Whether `practice`'s card holds boats or land sessions. */
 export const hasInside = (m: MonthData, practice: Practice): boolean =>
@@ -55,9 +59,12 @@ export function boatsLine(m: MonthData, session: Pick<WaterSession, "id">): stri
 }
 
 /** "Whole club", or the squads' names. */
-export function squadText(m: MonthData, practice: Practice): string {
-  if (practice.squadIds.length === 0) return "Whole club";
-  const names = practice.squadIds.map((id) => m.squadNames[id]).filter((n): n is string => !!n).sort((a, b) => a.localeCompare(b));
+export const squadText = (m: MonthData, practice: Pick<Practice, "squadIds">): string => squadNames(m, practice.squadIds);
+
+/** "Whole club" for no squads, else their names in order. */
+export function squadNames(m: Pick<MonthData, "squadNames">, squadIds: readonly string[]): string {
+  if (squadIds.length === 0) return "Whole club";
+  const names = squadIds.map((id) => m.squadNames[id]).filter((n): n is string => !!n).sort((a, b) => a.localeCompare(b));
   return names.length === 0 ? "Squads" : names.join(", ");
 }
 

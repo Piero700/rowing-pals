@@ -4,7 +4,7 @@ import { lineContext } from "./needsContext";
 import type { NeedLine } from "./needsYouRules";
 
 const MON = at(2026, 12, 14, 12);
-const line = (o: Partial<NeedLine>): NeedLine => ({ kind: "notAnswered", text: "t", fix: "remind", key: "k", name: "n", group: null, facts: [], ...o });
+const line = (o: Partial<NeedLine>): NeedLine => ({ kind: "notAnswered", text: "t", fix: "remind", key: "k", stamp: "s", name: "n", group: null, facts: [], ...o });
 
 describe("lineContext", () => {
   test("aSessionLineSaysDayTimeAndKind", () => {

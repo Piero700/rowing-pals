@@ -5,8 +5,8 @@ import { CoachShell } from "./CoachShell";
 
 let wide = true;
 vi.mock("./useWide", () => ({ useWide: () => wide }));
-vi.mock("../needs/NeedsYouContext", () => ({ NeedsYouProvider: ({ children }: { children: React.ReactNode }) => children, useNeedsYou: () => ({}) }));
-vi.mock("../needs/v2/NeedsYouPageV2", () => ({ NeedsYouPageV2: () => <h1>This week</h1> }));
+vi.mock("../needs/NeedsYouContext", () => ({ NeedsYouProvider: ({ children }: { children: React.ReactNode }) => children, useNeedsDoing: () => ({ doing: null }) }));
+vi.mock("../calendar/v2/WeekPage", () => ({ WeekPage: () => <h1>This week</h1> }));
 
 beforeEach(() => localStorage.clear());
 
@@ -19,7 +19,7 @@ it.each([true, false])("everySideBarButtonAndLinkHasAnAccessibleName (wide %s)",
   open();
   const nav = screen.getByRole("navigation", { name: "Coach" });
   const controls = [...nav.querySelectorAll("a, button")];
-  expect(controls.length).toBeGreaterThan(8);
+  expect(controls.length).toBeGreaterThan(6);
   for (const control of controls) expect(control).toHaveAccessibleName();
   // Icon-only (narrow) controls also carry a tooltip; wide ones show their text.
   for (const control of controls) {

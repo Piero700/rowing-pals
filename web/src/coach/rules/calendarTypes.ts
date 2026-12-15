@@ -50,6 +50,8 @@ export interface Practice {
   /** The squads it's for; empty for the whole club. */
   squadIds: string[];
   kind: PracticeKind;
+  /** Outing or erg, as the database keeps it (decision 130); null or missing goes by the title. */
+  activity?: "water" | "erg" | null;
   plan: PlanItem[];
   /** How many times the whole plan is done (a mixed session's rounds); 1 otherwise. */
   rounds: number;
@@ -85,6 +87,8 @@ export type WorkoutAudience = "club" | "squads" | "rowers";
 export interface CoachWorkout {
   id: string;
   clubId: string;
+  /** The session it is the plan of (decision 130); null or missing for one on its own. */
+  practiceId?: string | null;
   /** Who set it; null when not read or the coach has gone. */
   createdBy?: string | null;
   title: string;

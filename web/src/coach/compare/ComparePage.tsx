@@ -46,7 +46,7 @@ export function ComparePage(
   const today = startOfDay(moment);
   const [params] = useSearchParams();
   const withId = params.get("with");
-  // Needs you's "See pieces" comes with ?pieces=1: the page opens scrolled to Pieces (once the table is there).
+  // Needs doing's "See pieces" comes with ?pieces=1: the page opens scrolled to Pieces (once the table is there).
   const wantPieces = params.get("pieces") === "1";
 
   const [choice, setChoice] = useState<PeriodChoice>("weeks");
@@ -138,6 +138,7 @@ export function ComparePage(
 
   return (
     <section className="coach-page cmp-page">
+      <Link className="pe-back" to="/rowers">‹ Rowers</Link>
       <header className="cmp-head">
         <div className="cmp-head-text">
           <h1>Compare</h1>

@@ -136,7 +136,7 @@ export function WhosAvailablePage({ clubId, client, now }: { clubId: string; cli
         <h1>Who’s available</h1>
         <div className="cal-head-actions">
           <Link className="cal-head-button" to={links.shareWeek}>Share week</Link>
-          <Link className="cal-head-button" to={keep(week ? links.day(week.days[0]) : "/calendar")}>Calendar</Link>
+          <Link className="cal-head-button" to={keep(week ? links.day(week.days[0]) : "/")}>Week</Link>
         </div>
       </div>
       <div className="av-weeks" role="group" aria-label="Week">
@@ -158,7 +158,7 @@ export function WhosAvailablePage({ clubId, client, now }: { clubId: string; cli
       {!week && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
       {week && model && (
         week.practices.length === 0 ? (
-          <p className="cal-note">No sessions this week yet. Add them from the Calendar.</p>
+          <p className="cal-note">No sessions this week yet. Add them from the week.</p>
         ) : (
           <>
             <div className="av-groups">

@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getSupabase } from "../../../lib/supabase";
-import { loadTerms, loadWeekStart } from "../../calendar/calendarService";
-import type { WeekStart } from "../../rules/calendarTypes";
+import { getSupabase } from "../../lib/supabase";
+import { loadTerms, loadWeekStart } from "../calendar/calendarService";
+import type { WeekStart } from "../rules/calendarTypes";
 
 /** "Set up your club": what an owner still has to do in a new club. Gone once there are terms and squads. The week always
  * has a first day (Monday unless changed), so that row says which and never keeps the card up by itself. */

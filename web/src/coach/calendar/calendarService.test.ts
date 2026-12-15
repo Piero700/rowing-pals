@@ -449,7 +449,7 @@ describe("erg sessions, squads and next week", () => {
   it("monthReadsLandSessionsForTheDaysShown", async () => {
     const f = fake({ clubs: [{ week_starts_on: "monday" }], coach_workouts: [workoutRow] });
     const month = await loadMonth(f.client, "c-1", new Date(2026, 11, 1));
-    expect(month.workouts).toEqual([{ id: "k-1", clubId: "c-1", createdBy: null, description: null, rowerIds: [], title: "Steady 6k", workoutDate: "2026-12-02", startTime: "06:30:00", zone: "UT2", testKey: null, pieces: [], audience: "club", squadIds: [] }]);
+    expect(month.workouts).toEqual([{ id: "k-1", clubId: "c-1", practiceId: null, createdBy: null, description: null, rowerIds: [], title: "Steady 6k", workoutDate: "2026-12-02", startTime: "06:30:00", zone: "UT2", testKey: null, pieces: [], audience: "club", squadIds: [] }]);
   });
 
   it("monthReadsAWorkoutsPiecesAudienceAndSquads", async () => {

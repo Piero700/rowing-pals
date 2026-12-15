@@ -65,7 +65,7 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
   return (
     <section className={pageClass}>
       <div className="pe-head">
-        <Link className="pe-back" to={links.day(back)} aria-label="Back to the Calendar">‹ Calendar</Link>
+        <Link className="pe-back" to={links.day(back)} aria-label="Back to the week">‹ Week</Link>
         <h1>{event ? (isRace ? "Race" : "Event") : ""}</h1>
       </div>
       {error && (

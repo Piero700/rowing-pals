@@ -22,7 +22,7 @@ function Choices({ label, value, other, onPick }: { label: string; value: Measur
 /**
  * Any two measures against each other, one dot per rower in their group's colour with their first name beside it (the
  * V3 board). Tapping a dot ticks the rower; ticked dots are larger and ringed. The four corners are named only for
- * attendance against Getting faster (either way round), split on the lines Needs you and the table use. Every dot's
+ * attendance against Getting faster (either way round), split on the lines Needs doing and the table use. Every dot's
  * tap target and the text keep their size on screen however big the chart is drawn.
  */
 export function CompareChart(

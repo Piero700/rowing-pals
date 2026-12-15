@@ -1,0 +1,280 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { getSupabase } from "../../../lib/supabase";
+import { NeedsDoingList } from "../../needs/NeedsDoingList";
+import { useNeedsDoing, useNeedsYou } from "../../needs/NeedsYouContext";
+import { weekName } from "../../needs/needsYouRules";
+import { SetUpClubCard } from "../../needs/SetUpClubCard";
+import { SquadTotalsCard } from "../../needs/SquadTotalsCard";
+import { addDays, dayText, monthTitle, parseDay, weekStart } from "../../rules/calendarRules";
+import type { ClubMember } from "../../rules/calendarTypes";
+import { startOfDay } from "../../rules/dates";
+import { Breadcrumb } from "../../shared/Breadcrumb";
+import { CoachFilterBar, CoachFilterNotes } from "../../shared/CoachFilterBar";
+import { filterPractices, withFilterQuery } from "../../shared/coachFilter";
+import { periodText } from "../../shared/display";
+import { LoadError } from "../../shared/LoadError";
+import { useCoachFilter } from "../../shared/useCoachFilter";
+import { ListPanel } from "../../shell/ListPanel";
+import { useWindowWidth } from "../../shell/useWindowWidth";
+import { PANEL_STACK_PX } from "../../tokens";
+import { AddMenu } from "../AddMenu";
+import { BelowMonth } from "../BelowMonth";
+import { CalIcon } from "../CalIcons";
+import { links } from "../calendarLinks";
+import { loadMarksFor, loadMembers, loadMonth, loadNextWeek } from "../calendarService";
+import type { MonthData, NextWeekData } from "../calendarTypes";
+import { MonthCard } from "../MonthCard";
+import { SessionPanel } from "./SessionPanel";
+import { sessionsOnDay, weekAgenda, type AgendaContext } from "./weekAgenda";
+import { WeekAgenda } from "./WeekAgendaList";
+import { WeekBoard } from "./WeekBoard";
+
+const message = (e: unknown) => (e instanceof Error ? e.message : "");
+
+/** The month with only what is for the squads in view: whole-club sessions stay, and the outings and erg sessions that
+ * belong to a session that drops out go with it, or they would stand alone. */
+function inSquads(data: MonthData, view: Set<string> | null): MonthData {
+  if (view === null) return data;
+  const practices = filterPractices(data.practices, view);
+  const kept = new Set(practices.map((p) => p.id));
+  const dropped = new Set(data.practices.filter((p) => !kept.has(p.id)).map((p) => p.id));
+  const stays = (x: { practiceId?: string | null }) => !x.practiceId || !dropped.has(x.practiceId);
+  return { ...data, practices, waterSessions: data.waterSessions.filter(stays), workouts: data.workouts.filter(stays) };
+}
+
+/** The home (decision 130): the week as seven day columns with Needs doing and the squad's last four weeks under it, or the
+ * month. The chosen day is in the address (`/calendar/2026-12-04`), as are `?view=month` and the session open
+ * (`?session=`). An open session, or an `editor` opened from a Calendar address, sits beside the day list at 1200 px and
+ * wider; below that it is the page. */
+export function WeekPage({ clubId, client, now, editor }: { clubId: string; client?: SupabaseClient; now?: Date; editor?: ReactNode }) {
+  const navigate = useNavigate();
+  const params = useParams();
+  const [query, setQuery] = useSearchParams();
+  const wide = useWindowWidth() >= PANEL_STACK_PX;
+  const { data: needsData, team, today: needsToday, error: needsError, refresh, showWeek } = useNeedsYou();
+  const { view: inView, doing } = useNeedsDoing();
+  const [coachFilter, setCoachFilter] = useCoachFilter();
+  const today = useMemo(() => startOfDay(now ?? needsToday), [now, needsToday]);
+  const dayParam = params.day ?? (editor ? query.get("day") : null);
+  const selected = useMemo(() => (dayParam ? parseDay(dayParam) : null) ?? today, [dayParam, today]);
+  const month = new Date(selected.getFullYear(), selected.getMonth(), 1);
+  const monthKey = dayText(month);
+  const view = query.get("view") === "month" ? "month" : "week";
+
+  const [data, setData] = useState<MonthData | null>(null);
+  const [nextWeek, setNextWeek] = useState<NextWeekData | null>(null);
+  const [members, setMembers] = useState<ClubMember[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
+
+  // Only the load for the month on show applies. A week is always inside the month of any of its days: the month is read
+  // in whole weeks.
+  useEffect(() => {
+    let current = true;
+    const first = parseDay(monthKey);
+    if (!first) return;
+    setData(null);
+    setError(null);
+    (async () => {
+      try {
+        const supabase = client ?? getSupabase();
+        const [loaded, people] = await Promise.all([
+          loadMonth(supabase, clubId, first),
+          // The groups are extra: without the members every answer counts as Not set.
+          loadMembers(supabase, clubId).catch(() => [] as ClubMember[]),
+        ]);
+        if (!current) return;
+        setData(loaded);
+        setMembers(people);
+      } catch (e) {
+        if (current) setError(message(e));
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [client, clubId, monthKey, tries]);
+
+  const startsOn = data?.weekStartsOn ?? "monday";
+  const openWeek = weekStart(selected, startsOn);
+  const openWeekTime = openWeek.getTime();
+  const isThisWeek = weekStart(today, startsOn).getTime() === openWeekTime;
+
+  // The month's "next week" card, only where it shows.
+  const needsNext = view === "month" && data !== null;
+  useEffect(() => {
+    if (!needsNext) return;
+    let current = true;
+    (async () => {
+      try {
+        const found = await loadNextWeek(client ?? getSupabase(), clubId, startsOn, now ?? new Date());
+        if (current) setNextWeek(found);
+      } catch (e) {
+        console.warn("Next week’s answers couldn’t be read:", message(e));
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [needsNext, client, clubId, startsOn, now]);
+
+  // Which of the week's sessions have a register. Until that is known (or if it can't be read) a card says nothing of it.
+  const [marked, setMarked] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    setMarked(null);
+    if (!data) return;
+    let current = true;
+    const [from, to, moment] = [new Date(openWeekTime), addDays(new Date(openWeekTime), 7), now ?? new Date()];
+    const started = data.practices.filter((p) => !p.cancelled && p.startsAt >= from && p.startsAt < to && p.startsAt <= moment).map((p) => p.id);
+    (async () => {
+      try {
+        const marks = await loadMarksFor(client ?? getSupabase(), started);
+        if (current) setMarked(new Set(marks.map((m) => m.practiceId)));
+      } catch (e) {
+        console.warn("The week’s registers couldn’t be read:", message(e));
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [client, data, openWeekTime, now]);
+
+  // The lines follow the week on show, and go back to this week when the page is left.
+  useEffect(() => {
+    if (data) showWeek(isThisWeek || view === "month" ? null : new Date(openWeekTime));
+  }, [data, isThisWeek, view, openWeekTime, showWeek]);
+  useEffect(() => () => showWeek(null), [showWeek]);
+  // Coming back to the page asks for what has changed since; the first visit is already loading.
+  const onOpen = useRef({ again: needsData !== null, refresh, reload: team.reload });
+  useEffect(() => {
+    if (!onOpen.current.again) return;
+    onOpen.current.refresh();
+    onOpen.current.reload();
+  }, []);
+
+  const shown = useMemo(() => data && inSquads(data, inView), [data, inView]);
+  const context = useMemo<AgendaContext>(() => ({ now: now ?? new Date(), marked }), [now, marked]);
+  const days = useMemo(() => (shown ? weekAgenda(new Date(openWeekTime), shown, today, members, context) : []), [shown, openWeekTime, today, members, context]);
+
+  const goTo = (day: Date) => navigate(withFilterQuery(`${links.day(day)}${view === "month" ? "?view=month" : ""}`, query.toString()));
+  /** A day of the month opens its week. */
+  const openWeekOf = (day: Date) => navigate(withFilterQuery(links.day(day), query.toString()));
+  const change = (name: string, value: string | null) => {
+    const q = new URLSearchParams(query);
+    if (value === null) q.delete(name);
+    else q.set(name, value);
+    setQuery(q);
+  };
+  const showMonth = (by: number) => {
+    const moved = new Date(month.getFullYear(), month.getMonth() + by, 1);
+    const inMoved = today.getFullYear() === moved.getFullYear() && today.getMonth() === moved.getMonth();
+    goTo(inMoved ? today : moved);
+  };
+
+  const openId = query.get("session");
+  const known = !!data && !!openId && [data.practices, data.events, data.workouts, data.waterSessions].some((list) => list.some((x) => x.id === openId));
+  const session = data && openId && known && !editor ? <SessionPanel id={openId} data={data} members={members} today={today} client={client} /> : null;
+  const closeSession = () => change("session", null);
+
+  const top = useRef<HTMLElement>(null);
+  const asPage = session !== null && !wide;
+  useEffect(() => {
+    if (asPage) top.current?.scrollIntoView?.({ block: "start" });
+  }, [asPage]);
+  if (asPage) {
+    return (
+      <section ref={top} className="coach-page cal-page cal-page-v2">
+        <div className="cal-head">
+          <button type="button" className="cal-text-button" onClick={closeSession}>‹ {view === "month" ? "Month" : "Week"}</button>
+        </div>
+        {session}
+      </section>
+    );
+  }
+
+  const name = weekName(openWeek, today, startsOn);
+  const title = view === "month" ? monthTitle(month) : `${name.charAt(0).toUpperCase()}${name.slice(1)}`.replace(/^The week/, "Week");
+  const squads = team.squads.map((x) => ({ id: x.id, name: x.name }));
+  const filterProps = {
+    filter: coachFilter, coaches: team.coaches, squads, squadCoaches: team.squadCoaches, myId: team.myId, loaded: team.ready, error: team.error, onRetry: team.reload,
+  };
+  const panel = editor ?? (session && (
+    <>
+      <button type="button" className="cal-text-button sp-close" onClick={closeSession}>Close</button>
+      {session}
+    </>
+  ));
+
+  const list = (
+    <>
+      {error !== null && <LoadError what="the week" detail={error} onRetry={() => setTries(tries + 1)} />}
+      {!data && error === null && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {data && view === "week" && (wide && !panel
+        ? <WeekBoard days={days} onPick={(id) => change("session", id)} />
+        : <WeekAgenda days={days} selectedId={openId} onPick={(id) => change("session", id)} />)}
+      {data && view === "month" && (
+        <MonthCard data={shown ?? data} month={month} selected={selected} today={today} onSelect={openWeekOf} onMonth={showMonth}
+          sessionsOn={(day) => (shown ? sessionsOnDay(day, shown, members).filter((s) => !s.cancelled) : [])} />
+      )}
+      {view === "month" && <BelowMonth clubId={clubId} client={client} now={now} data={data} nextWeek={nextWeek} today={today} />}
+    </>
+  );
+  // Lines for another week are never shown under this one while the new ones load.
+  const doingThisWeek = needsData && dayText(needsData.from) === dayText(openWeek) ? doing : null;
+
+  return (
+    <section ref={top} className="coach-page cal-page cal-page-v2">
+      <div className="cal-head">
+        <h1>{title}</h1>
+        <Breadcrumb context={view === "week" ? periodText(openWeek, addDays(openWeek, 6)) : null} />
+        <div className="cal-head-actions">
+          <Link className="cal-head-button" to={withFilterQuery(links.availableWeek(openWeek), query.toString())}>
+            <CalIcon name="peopleCheck" />
+            Who’s available
+          </Link>
+          <Link className="cal-head-button" to={links.shareWeek}>
+            <CalIcon name="share" />
+            Share week
+          </Link>
+          <AddMenu day={selected} primary />
+        </div>
+      </div>
+      <div className="cal-view-bar cal-toolbar">
+        <div className="cal-segment" role="group" aria-label="View">
+          {(["week", "month"] as const).map((v) => (
+            <button key={v} type="button" className="cal-segment-button" aria-pressed={view === v} onClick={() => change("view", v === "month" ? v : null)}>
+              {v === "week" ? "Week" : "Month"}
+            </button>
+          ))}
+        </div>
+        <CoachFilterBar {...filterProps} onChange={setCoachFilter} notes={false} />
+        {view === "week" && (
+          <div className="cal-week-nav">
+            <button type="button" className="cal-text-button cal-page-arrow" aria-label="Previous week" title="Previous week" onClick={() => goTo(addDays(openWeek, -7))}>‹</button>
+            <button type="button" className="cal-text-button" aria-current={isThisWeek ? "true" : undefined} onClick={() => goTo(today)}>Today</button>
+            <button type="button" className="cal-text-button cal-page-arrow" aria-label="Next week" title="Next week" onClick={() => goTo(addDays(openWeek, 7))}>›</button>
+          </div>
+        )}
+      </div>
+      <CoachFilterNotes {...filterProps} />
+      {view === "week" && !panel && team.ready && team.error === null && team.canManage && (
+        <SetUpClubCard clubId={clubId} hasSquads={team.squads.length > 0} client={client} />
+      )}
+      <ListPanel list={list} panel={panel} panelLabel="Session" onClose={closeSession} />
+      {view === "week" && !editor && (
+        <div className="nd-row">
+          {needsError !== null
+            ? <LoadError what="what needs doing" detail={needsError} onRetry={() => refresh(true)} />
+            : (
+              <>
+                <NeedsDoingList clubId={clubId} doing={doingThisWeek} client={client} />
+                <SquadTotalsCard view={inView} />
+              </>
+            )}
+        </div>
+      )}
+    </section>
+  );
+}

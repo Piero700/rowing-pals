@@ -11,7 +11,7 @@ export function FixButton({ line, mine = false }: { line: NeedLine; mine?: boole
   if (line.fix === "remind" && mine) return <a className="ny-fix" href="/go/">Answer</a>;
   if (line.fix === "remind") {
     return (
-      <a className="ny-fix" href={remindLink(firstName(line.name))} target="_blank" rel="noopener noreferrer">
+      <a className="ny-fix" href={remindLink(firstName(line.name), line.week?.name)} target="_blank" rel="noopener noreferrer">
         {FIX_LABELS.remind}
       </a>
     );
@@ -20,6 +20,7 @@ export function FixButton({ line, mine = false }: { line: NeedLine; mine?: boole
   if (line.fix === "openRower" && line.rowerId) return <Link className="ny-fix" to={links.rower(line.rowerId)}>{FIX_LABELS.openRower}</Link>;
   if (line.fix === "seePieces" && line.rowerId) return <Link className="ny-fix" to={links.comparePieces(line.rowerId)}>{FIX_LABELS.seePieces}</Link>;
   if (line.fix === "addTestScore" && line.rowerId) return <Link className="ny-fix" to={links.newTestScore(line.rowerId)}>{FIX_LABELS.addTestScore}</Link>;
+  if (line.fix === "crewBoat" && line.practiceId) return <Link className="ny-fix" to={links.planBoats(line.practiceId)}>{FIX_LABELS.crewBoat}</Link>;
   if (line.fix === "crewBoat" && line.sessionId) {
     // A boat with an empty seat opens its crewing; a boat only unsent, or no boats yet, opens the session (Send, Add boat).
     const to = line.boatId && (line.emptySeats ?? 0) > 0

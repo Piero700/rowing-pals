@@ -5,8 +5,9 @@ import { at, practice } from "../rules/testFixtures";
 import { CoachShell } from "../shell/CoachShell";
 import { PracticeEditor } from "./PracticeEditor";
 
-let wide = true;
-vi.mock("../shell/useWide", () => ({ useWide: () => wide }));
+vi.mock("../shell/useWide", () => ({ useWide: () => true }));
+/** 1200 px is where an editor sits beside the week. */
+const withWidth = (w: number) => Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: w });
 
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const guard = vi.hoisted(() => vi.fn());
@@ -50,7 +51,7 @@ beforeEach(() => {
   svc.loadMembers.mockResolvedValue(members);
   svc.lastInSeries.mockResolvedValue(null);
   svc.savePracticeWithPlan.mockResolvedValue("p-new");
-  wide = true;
+  withWidth(1400);
   svc.loadMonth.mockResolvedValue({
     weekStartsOn: "monday", from: at(2026, 11, 30), to: at(2027, 1, 4), practices: [], practiceAudiences: {}, responses: {},
     events: [], eventAudiences: {}, eventResponses: {}, waterSessions: [], waterBoats: {}, terms: [], workouts: [], squadNames: {},
@@ -302,7 +303,7 @@ describe("leaving", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const router = await open("/calendar/practice/new?day=2026-12-14");
     fireEvent.change(field("Place"), { target: { value: "Boathouse" } });
-    fireEvent.click(screen.getByRole("link", { name: "Back to the Calendar" }));
+    fireEvent.click(screen.getByRole("link", { name: "Back to the week" }));
     expect(confirm).toHaveBeenCalledWith("Leave without saving?");
     expect(router.state.location.pathname).toBe("/calendar/practice/new");
     confirm.mockRestore();
@@ -324,28 +325,27 @@ describe("the shell", () => {
     }
   });
 
-  it("onAWideWindowTheEditorOpensBesideTheCalendar", async () => {
+  it("onAWideWindowTheEditorOpensBesideTheWeek", async () => {
     const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }],
       { initialEntries: ["/calendar/practice/new?day=2026-12-14"] });
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Starts");
-    expect(await screen.findByText("/ Week of 14 Dec")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Calendar" })).toBeInTheDocument();
+    expect(await screen.findByText("/ 14–20 Dec")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "New session" })).toBeInTheDocument();
     expect(field("Date").value).toBe("2026-12-14");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/calendar/2026-12-14"));
     await waitFor(() => expect(screen.queryByLabelText("Starts")).not.toBeInTheDocument());
-    expect(screen.getByText("/ Week of 14 Dec")).toBeInTheDocument();
+    expect(screen.getByText("/ 14–20 Dec")).toBeInTheDocument();
   });
 
   it("onANarrowWindowTheEditorIsAPageOfItsOwn", async () => {
-    wide = false;
+    withWidth(1100);
     const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }],
       { initialEntries: ["/calendar/practice/new?day=2026-12-14"] });
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Starts");
-    expect(screen.queryByText("/ Week of 14 Dec")).not.toBeInTheDocument();
+    expect(screen.queryByText("/ 14–20 Dec")).not.toBeInTheDocument();
   });
 
   it("anotherPracticeNeverShowsOverThePreviousOne", async () => {
@@ -380,7 +380,7 @@ describe("the shell", () => {
       { initialEntries: [links.editPractice("p-1", at(2027, 3, 9, 18))] });
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Starts");
-    expect(await screen.findByText("/ Week of 8 Mar")).toBeInTheDocument();
+    expect(await screen.findByText("/ 8–14 Mar")).toBeInTheDocument();
   });
 
   it("aPracticeOpenedDirectlySwitchesTheCalendarToItsOwnWeek", async () => {
@@ -389,7 +389,7 @@ describe("the shell", () => {
       { initialEntries: ["/calendar/practice/p-1"] });
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Starts");
-    expect(await screen.findByText("/ Week of 8 Mar")).toBeInTheDocument();
+    expect(await screen.findByText("/ 8–14 Mar")).toBeInTheDocument();
     expect(router.state.location.search).toBe("?day=2027-03-09");
   });
 });

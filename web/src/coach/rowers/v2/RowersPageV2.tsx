@@ -131,6 +131,8 @@ export function RowersPageV2(
       <div className="cal-head">
         <h1>Rowers</h1>
         <Breadcrumb context={openName} />
+        <Link className="cal-head-button" to={links.attendance}>Attendance</Link>
+        <Link className="cal-head-button" to="/compare">Compare</Link>
         <Link className="cal-head-button" to="/club#squads">Squads</Link>
       </div>
       {error !== null && (

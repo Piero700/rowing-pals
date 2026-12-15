@@ -1,7 +1,11 @@
 // The register's rows and what Save sends (RegisterViewModel.load and .save), as plain functions.
 import { lastChange, registerLine, startingMark, time } from "../rules/calendarRules";
-import type { ClubMember, RegisterMark } from "../rules/calendarTypes";
+import type { ClubMember, Practice, RegisterMark } from "../rules/calendarTypes";
+import { NEEDS } from "../tokens";
 import type { RegisterData } from "./calendarTypes";
+
+/** Whether a session's register should have been taken by `now`: two hours after its end (decision 129). */
+export const registerDue = (p: Pick<Practice, "endsAt">, now: Date): boolean => now.getTime() >= p.endsAt.getTime() + NEEDS.registerAfterMs;
 
 export const MARK_ORDER: RegisterMark[] = ["present", "late", "absent", "excused"];
 export const MARK_LABEL: Record<RegisterMark, string> = { present: "Present", late: "Late", absent: "Absent", excused: "Excused" };

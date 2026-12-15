@@ -1,7 +1,7 @@
 /** Numbers the coach web app's code needs (the stylesheet has its own copies in tokens.css). */
 export const WIDE_MIN_PX = 1024;
 
-/** Needs you's thresholds (spec §2.2; the V1 board's), changed here and nowhere else. */
+/** Needs doing's thresholds (spec §2.2; the V1 board's), changed here and nowhere else. */
 export const NEEDS = {
   /** A rower under this share of practices attended is a "coming less" line. */
   attendanceBelow: 0.7,
@@ -13,8 +13,6 @@ export const NEEDS = {
   weeks: 4,
   /** A rower with no erg session in this many days (and no declared best) is a "No erg posts" line. */
   noErgDays: 90,
-  /** How far ahead a water session still needs a crew, in days (Phase 2). */
-  boatDays: 7,
   /** How far back a register nobody took is still asked for, in days, and how long after the session ends. */
   registerDays: 7,
   registerAfterMs: 2 * 60 * 60 * 1000,

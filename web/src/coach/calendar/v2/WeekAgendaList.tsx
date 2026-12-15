@@ -1,12 +1,9 @@
 import { dayLabel, time } from "../../rules/calendarRules";
 import type { RowerGroup } from "../../rules/rowerGroup";
-import { CalIcon, type CalIconName } from "../CalIcons";
+import { AddMenu } from "../AddMenu";
+import { CalIcon } from "../CalIcons";
+import { LOOK } from "./sessionLook";
 import type { AgendaDay, AgendaSession } from "./weekAgenda";
-
-const LOOK: Record<AgendaSession["look"], { icon: CalIconName; name: string }> = {
-  session: { icon: "stopwatch", name: "Session" }, erg: { icon: "stopwatch", name: "Erg session" }, gym: { icon: "dumbbell", name: "Gym session" },
-  outing: { icon: "water", name: "Outing" }, race: { icon: "flag", name: "Race" }, event: { icon: "calendar", name: "Event" },
-};
 
 /** The four groups' pills; Not set shows only when someone is in it (decision 123). */
 const PILLS: { group: RowerGroup; label: string }[] = [
@@ -43,21 +40,26 @@ function Row({ session, selected, onPick }: { session: AgendaSession; selected: 
         </span>
       )}
       {!session.cancelled && <Pills groups={session.groups} />}
+      {session.state && <span className={`wa-state wb-state-${session.state.tone} num`}>{session.state.text}</span>}
       {session.boats.length > 0 && <span className="wa-boats">{session.boats.join(", ")}</span>}
     </button>
   );
 }
 
-/** Seven day rows from the club's week start: each session one row, today marked, an empty day reading "Nothing on". */
+/** Seven day rows from the club's week start: each session one row, today marked with a + on each, an empty day
+ * reading "Nothing on". */
 export function WeekAgenda({ days, selectedId, onPick }: { days: AgendaDay[]; selectedId: string | null; onPick: (id: string) => void }) {
   return (
     <div className="wa">
       {days.map((d) => (
         <section key={d.day.getTime()} className={d.isToday ? "wa-day wa-day-today" : "wa-day"} aria-label={dayLabel(d.day)}>
-          <h3 className="wa-day-label">
-            <span className="num">{dayLabel(d.day)}</span>
-            {d.isToday && <span className="wa-today"> · Today</span>}
-          </h3>
+          <div className="wa-day-head">
+            <h3 className="wa-day-label">
+              <span className="num">{dayLabel(d.day)}</span>
+              {d.isToday && <span className="wa-today"> · Today</span>}
+            </h3>
+            <AddMenu day={d.day} compact />
+          </div>
           <div className="wa-sessions">
             {d.sessions.length === 0 && <p className="wa-empty">Nothing on</p>}
             {d.sessions.map((s) => <Row key={s.id} session={s} selected={s.id === selectedId} onPick={onPick} />)}

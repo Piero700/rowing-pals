@@ -1,4 +1,4 @@
-// The new Needs you's context line under each need: when the session is, and since when the reason has been true.
+// The context beside each line of Needs doing: when the session is, and since when the reason has been true.
 import { dayLabel, time } from "../rules/calendarRules";
 import { startOfDay } from "../rules/dates";
 import type { NeedLine } from "./needsYouRules";

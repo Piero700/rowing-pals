@@ -1,25 +1,24 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
-import { useNeedsYou } from "../needs/NeedsYouContext";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { useFilterPath } from "../shared/useCoachFilter";
+import { useNeedsDoing } from "../needs/NeedsYouContext";
 import { NavIcon, type NavIconName } from "./NavIcons";
 
-export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: boolean; gapBefore?: boolean }[] = [
-  { to: "/", label: "This week", icon: "needs", end: true },
-  { to: "/club-overview", label: "Club overview", icon: "overview" },
-  { to: "/calendar", label: "Calendar", icon: "calendar" },
-  { to: "/boats", label: "Boats", icon: "boat" },
-  { to: "/workouts", label: "Erg sessions", icon: "stopwatch" },
-  { to: "/rowers", label: "Rowers", icon: "people" },
-  { to: "/compare", label: "Compare", icon: "rankings" },
-  { to: "/announcements", label: "Announcements", icon: "megaphone", gapBefore: true },
-  { to: "/notepad", label: "Notepad", icon: "pencil" },
-  { to: "/club", label: "Club", icon: "club" },
+export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; gapBefore?: boolean; /** The addresses it is lit on. */ on: RegExp }[] = [
+  { to: "/", label: "This week", icon: "calendar", on: /^\/($|calendar(?!\/attendance))/ },
+  { to: "/rowers", label: "Rowers", icon: "people", on: /^\/(rowers|compare|calendar\/attendance)/ },
+  { to: "/boats", label: "Boats", icon: "boat", on: /^\/boats/ },
+  { to: "/workouts", label: "Sessions & results", icon: "stopwatch", on: /^\/(workouts|notepad)/ },
+  { to: "/announcements", label: "Announcements", icon: "megaphone", gapBefore: true, on: /^\/announcements/ },
+  { to: "/club", label: "Club", icon: "club", on: /^\/(club|challenges)/ },
 ];
 
 /** The coach's side bar: full names when wide, icons only (names still read aloud) when narrow.
  * A narrow window also gets an "Open menu" toggle that opens the names over the content. */
 export function SideBar({ name, clubName, wide }: { name: string; clubName: string | null; wide: boolean }) {
-  const open = useNeedsYou().open?.length ?? 0;
+  const open = useNeedsDoing().doing?.open.length ?? 0;
+  const { pathname } = useLocation();
+  const keepFilter = useFilterPath();
   const [menuOpen, setMenuOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const overlay = !wide && menuOpen;
@@ -56,13 +55,17 @@ export function SideBar({ name, clubName, wide }: { name: string; clubName: stri
       {NAV_ITEMS.map((item) => (
         <Fragment key={item.to}>
           {item.gapBefore && (showNames ? <div className="coach-nav-group">Club</div> : <div className="coach-nav-sep" aria-hidden="true" />)}
-          <NavLink to={item.to} end={item.end} className="coach-nav" title={showNames ? undefined : item.label} onClick={overlay ? closeMenu : undefined}>
+          {/* This week keeps the filter, so the number beside it is the number the page opens with. */}
+          <Link
+            to={item.to === "/" ? keepFilter("/") : item.to} className={item.on.test(pathname) ? "coach-nav active" : "coach-nav"}
+            aria-current={item.on.test(pathname) ? "page" : undefined} title={showNames ? undefined : item.label} onClick={overlay ? closeMenu : undefined}
+          >
             <NavIcon name={item.icon} />
             <span className={labelClass}>{item.label}</span>
             {item.to === "/" && open > 0 && (
-              <span className="coach-nav-badge num" aria-label={`${open} open`}>{open}</span>
+              <span className="coach-nav-badge num" aria-label={`${open} to do`}>{open}</span>
             )}
-          </NavLink>
+          </Link>
         </Fragment>
       ))}
       <NavLink to="/profile" className="coach-nav coach-nav-foot" title={showNames ? undefined : name} onClick={overlay ? closeMenu : undefined}>

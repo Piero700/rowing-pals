@@ -5,9 +5,9 @@ import { CoachShell } from "./CoachShell";
 
 let wide = true;
 vi.mock("./useWide", () => ({ useWide: () => wide }));
-vi.mock("../needs/NeedsYouContext", () => ({ NeedsYouProvider: ({ children }: { children: React.ReactNode }) => children, useNeedsYou: () => ({}) }));
-vi.mock("../needs/v2/NeedsYouPageV2", () => ({ NeedsYouPageV2: () => <h1>This week</h1> }));
-vi.mock("../calendar/v2/CalendarPageV2", () => ({ CalendarPageV2: () => <h1>Calendar</h1> }));
+vi.mock("../needs/NeedsYouContext", () => ({ NeedsYouProvider: ({ children }: { children: React.ReactNode }) => children, useNeedsDoing: () => ({ doing: null }) }));
+vi.mock("../rowers/v2/RowersPageV2", () => ({ RowersPageV2: () => <h1>Rowers page</h1> }));
+vi.mock("../calendar/v2/WeekPage", () => ({ WeekPage: () => <h1>This week</h1> }));
 
 beforeEach(() => localStorage.clear());
 
@@ -21,15 +21,15 @@ it("narrowSideBarOpensAndCloses", () => {
   const nav = open();
   const toggle = within(nav).getByRole("button", { name: "Open menu" });
   expect(toggle).toHaveAttribute("aria-expanded", "false");
-  expect(within(nav).getByText("Calendar")).toHaveClass("coach-visually-hidden");
+  expect(within(nav).getByText("Rowers")).toHaveClass("coach-visually-hidden");
 
   fireEvent.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "true");
-  expect(within(nav).getByText("Calendar")).not.toHaveClass("coach-visually-hidden");
+  expect(within(nav).getByText("Rowers")).not.toHaveClass("coach-visually-hidden");
 
-  fireEvent.click(within(nav).getByRole("link", { name: /Calendar/ }));
+  fireEvent.click(within(nav).getByRole("link", { name: /Rowers/ }));
   expect(toggle).toHaveAttribute("aria-expanded", "false");
-  expect(within(nav).getByText("Calendar")).toHaveClass("coach-visually-hidden");
+  expect(within(nav).getByText("Rowers")).toHaveClass("coach-visually-hidden");
 
   fireEvent.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -69,7 +69,7 @@ it("escapeReturnsFocusToMenuToggle", () => {
   const nav = open();
   const toggle = within(nav).getByRole("button", { name: "Open menu" });
   fireEvent.click(toggle);
-  const link = within(nav).getByRole("link", { name: /Calendar/ });
+  const link = within(nav).getByRole("link", { name: /Rowers/ });
   link.focus();
   expect(document.activeElement).toBe(link);
   fireEvent.keyDown(link, { key: "Escape" });

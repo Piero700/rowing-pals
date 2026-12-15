@@ -19,7 +19,13 @@ const KINDS: { icon: CalIconName; title: string; detail: string; to: (day: Date)
 
 /** Add on a day of the coach's Calendar (CoachCalendarAdd; decisions 68, 116): a practice, a weights or mixed session, an announcement, a challenge, an erg event, a land
  * session, a water session, a race or regatta, or another event. Each leads to its editor. */
-export function AddMenu({ day, primary = false }: { day: Date; primary?: boolean }) {
+export function AddMenu({ day, primary = false, compact = false, opens = "left" }: {
+  day: Date; primary?: boolean;
+  /** Just a + (each day of the week has one); its name says the day. */
+  compact?: boolean;
+  /** Which way the menu reaches from the button: it must stay in the window. */
+  opens?: "left" | "right";
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -39,12 +45,16 @@ export function AddMenu({ day, primary = false }: { day: Date; primary?: boolean
 
   return (
     <div className="cal-add" ref={root}>
-      <button type="button" className={primary ? "cal-pill-button d-primary" : "cal-pill-button"} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        type="button" className={compact ? "cal-add-day" : primary ? "cal-pill-button d-primary" : "cal-pill-button"}
+        aria-label={compact ? `Add to ${dayLabel(day)}` : undefined} title={compact ? `Add to ${dayLabel(day)}` : undefined}
+        aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
+      >
         <CalIcon name="plus" />
-        Add
+        {!compact && "Add"}
       </button>
       {open && (
-        <div className="cal-menu" role="menu" aria-label={`Add to ${dayLabel(day)}`}>
+        <div className={opens === "right" ? "cal-menu cal-menu-right" : "cal-menu"} role="menu" aria-label={`Add to ${dayLabel(day)}`}>
           <p className="cal-menu-heading num">Add to {dayLabel(day)}</p>
           {KINDS.map((k) => (
             <Link key={k.title} className="cal-menu-item" role="menuitem" to={k.to(day)} onClick={() => setOpen(false)}>

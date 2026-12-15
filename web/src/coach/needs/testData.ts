@@ -1,4 +1,4 @@
-// Builders for Needs you's tests. Today is Sunday 13 December 2026, so next week is Mon 14 – Sun 20 December.
+// Builders for Needs doing's tests. Today is Sunday 13 December 2026, so this week is Mon 7 – Sun 13 and next week is Mon 14 – Sun 20 December.
 import type { AttendanceMark, ClubMember, Practice, PracticeResponse, RegisterMark } from "../rules/calendarTypes";
 import { at, practice } from "../rules/testFixtures";
 import type { NeedsWeekData } from "./needsYouRules";
@@ -22,7 +22,7 @@ export const pastFour = (): Practice[] => [at(2026, 11, 18, 6, 30), at(2026, 11,
 
 export function weekData(o: Partial<NeedsWeekData> = {}): NeedsWeekData {
   return {
-    weekStartsOn: "monday", members: [], nextWeek: { practices: [], audiences: {}, responses: {} }, practices: [], marks: [], water: { sessions: [], boats: [] }, ...o,
+    weekStartsOn: "monday", from: at(2026, 12, 7), members: [], shownWeek: { practices: [], audiences: {}, responses: {} }, nextWeek: { practices: [], audiences: {}, responses: {} }, practices: [], marks: [], water: { sessions: [], boats: [] }, ...o,
   };
 }
 

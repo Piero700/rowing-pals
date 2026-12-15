@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Navigate, Route, Routes, useParams, useSearchParams } from "react-router-dom";
 import { AnnouncementsPage } from "../announcements/AnnouncementsPage";
 import { AttendancePage } from "../calendar/AttendancePage";
-import { CalendarPageV2 } from "../calendar/v2/CalendarPageV2";
+import { WeekPage } from "../calendar/v2/WeekPage";
 import { EventEditor } from "../calendar/EventEditor";
 import { EventPage } from "../calendar/EventPage";
 import { PracticeEditor } from "../calendar/PracticeEditor";
@@ -16,8 +16,6 @@ import { ComparePage } from "../compare/ComparePage";
 import { WorkoutsPage } from "../workouts/WorkoutsPage";
 import { RowersPageV2 } from "../rowers/v2/RowersPageV2";
 import { NeedsYouProvider } from "../needs/NeedsYouContext";
-import { NeedsYouPageV2 } from "../needs/v2/NeedsYouPageV2";
-import { ClubOverviewPage } from "../overview/ClubOverviewPage";
 import { NotebookPage } from "../notepad/NotebookPage";
 import { NotebookRowerPage } from "../notepad/NotebookRowerPage";
 import { NotepadPage } from "../notepad/NotepadPage";
@@ -26,15 +24,18 @@ import { Announcer } from "../shared/announce";
 import { usePageTitle } from "./pageTitle";
 import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
+import { PANEL_STACK_PX } from "../tokens";
 
-/** An editor on a Calendar address: in the Calendar's right column beside the month on a wide window, a page of its own
- * on a narrow one. The editor is keyed by what it edits, so one practice never shows over another. The race and event
+/** An editor on a Calendar address: beside This week's day list where there is room for both (1200 px), a page of its own
+ * below that. The editor is keyed by what it edits, so one practice never shows over another. The race and event
  * editor and page take the same slot. */
-function InCalendarSlot({ clubId, wide, children }: { clubId: string; wide: boolean; children: (key: string) => ReactNode }) {
+function InCalendarSlot({ clubId, children }: { clubId: string; children: (key: string) => ReactNode }) {
   const key = useParams().id ?? "new";
   const editor = children(key);
-  if (!wide) return <>{editor}</>;
-  return <CalendarPageV2 clubId={clubId} editor={editor} />;
+  // Decided when it opens: turning an iPad with a form half filled must not swap the page under it and lose what's typed.
+  const [beside] = useState(() => window.innerWidth >= PANEL_STACK_PX);
+  if (!beside) return <>{editor}</>;
+  return <WeekPage clubId={clubId} editor={editor} />;
 }
 
 /** `/notepad?workout=<id>` is that workout's notepad, keyed by it; `/notepad` alone opens the Notebook of past pages. */
@@ -61,14 +62,14 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
           <Route path="/profile" element={<ProfilePage clubName={clubName} onSignedOut={onSignedOut} />} />
           {clubId && (
             <>
-              <Route path="/" element={<NeedsYouPageV2 clubId={clubId} />} />
-              <Route path="/club-overview" element={<ClubOverviewPage clubId={clubId} />} />
-              <Route path="/calendar" element={<CalendarPageV2 clubId={clubId} />} />
-              <Route path="/calendar/practice/new" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
-              <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
-              <Route path="/calendar/event/new" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <EventEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
-              <Route path="/calendar/event/:id/edit" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <EventEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
-              <Route path="/calendar/event/:id" element={<InCalendarSlot clubId={clubId} wide={wide}>{(k) => <EventPage key={k} clubId={clubId} />}</InCalendarSlot>} />
+              <Route path="/" element={<WeekPage clubId={clubId} />} />
+              <Route path="/club-overview" element={<Navigate to="/" replace />} />
+              <Route path="/calendar" element={<WeekPage clubId={clubId} />} />
+              <Route path="/calendar/practice/new" element={<InCalendarSlot clubId={clubId}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
+              <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
+              <Route path="/calendar/event/new" element={<InCalendarSlot clubId={clubId}>{(k) => <EventEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
+              <Route path="/calendar/event/:id/edit" element={<InCalendarSlot clubId={clubId}>{(k) => <EventEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
+              <Route path="/calendar/event/:id" element={<InCalendarSlot clubId={clubId}>{(k) => <EventPage key={k} clubId={clubId} />}</InCalendarSlot>} />
               <Route path="/calendar/available" element={<WhosAvailablePage clubId={clubId} />} />
               <Route path="/calendar/share" element={<ShareWeekPage clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/attendance" element={<AttendancePage clubId={clubId} />} />
@@ -83,7 +84,7 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
               <Route path="/club" element={<ClubPageV2 clubId={clubId} clubName={clubName} onClubGone={onClubChanged} onClubChanged={onClubChanged} />} />
               <Route path="/challenges/*" element={<ChallengesPage clubId={clubId} />} />
               <Route path="/calendar/register/:id" element={<RegisterPage />} />
-              <Route path="/calendar/:day" element={<CalendarPageV2 clubId={clubId} />} />
+              <Route path="/calendar/:day" element={<WeekPage clubId={clubId} />} />
             </>
           )}
           <Route path="*" element={<Navigate to="/" replace />} />

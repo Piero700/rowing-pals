@@ -40,7 +40,7 @@ export function NotebookPage({ clubId, client, now, runner }: { clubId: string; 
   return (
     <section className="coach-page np-page">
       <div className="pe-head">
-        <Link className="pe-back" to={links.workouts}>‹ Erg sessions</Link>
+        <Link className="pe-back" to={links.workouts}>‹ Sessions &amp; results</Link>
         <h1>Notebook</h1>
         <label className="np-squad">
           <span id={squadLabel} className="coach-visually-hidden">Squad</span>

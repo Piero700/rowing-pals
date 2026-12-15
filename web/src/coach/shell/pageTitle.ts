@@ -6,7 +6,6 @@ const APP = "Rowing Pals Coach";
 /** Each address's page, the more exact ones first. */
 const PAGES: [RegExp, string][] = [
   [/^\/$/, "This week"],
-  [/^\/club-overview/, "Club overview"],
   [/^\/calendar\/practice\/new/, "New session"],
   [/^\/calendar\/practice\//, "Session"],
   [/^\/calendar\/event\/new/, "New race or event"],
@@ -15,9 +14,9 @@ const PAGES: [RegExp, string][] = [
   [/^\/calendar\/share/, "Share week"],
   [/^\/calendar\/attendance/, "Attendance"],
   [/^\/calendar\/register\//, "Register"],
-  [/^\/calendar/, "Calendar"],
+  [/^\/calendar/, "This week"],
   [/^\/boats/, "Boats"],
-  [/^\/workouts/, "Erg sessions"],
+  [/^\/workouts/, "Sessions & results"],
   [/^\/rowers/, "Rowers"],
   [/^\/compare/, "Compare"],
   [/^\/announcements/, "Announcements"],
@@ -28,7 +27,7 @@ const PAGES: [RegExp, string][] = [
   [/^\/profile/, "Profile"],
 ];
 
-/** "Calendar · Rowing Pals Coach". */
+/** "Boats · Rowing Pals Coach". */
 export function pageTitle(pathname: string): string {
   const page = PAGES.find(([address]) => address.test(pathname))?.[1];
   return page ? `${page} · ${APP}` : APP;

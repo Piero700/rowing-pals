@@ -4,9 +4,12 @@ export const ANSWER_LINK = "rowingpals.com/go";
 
 const whatsApp = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
+/** "this week", "next week", or "in the week of 4 Jan". */
+const askedWeek = (week: string) => (week.startsWith("the ") ? `in ${week}` : week);
+
 /** `https://wa.me/?text=` and "Hi Ben, can you say which practices you can make next week? rowingpals.com/go". */
-export const remindLink = (first: string): string =>
-  whatsApp(`Hi${first ? ` ${first}` : ""}, can you say which sessions you can make next week? ${ANSWER_LINK}`);
+export const remindLink = (first: string, week = "next week"): string =>
+  whatsApp(`Hi${first ? ` ${first}` : ""}, can you say which sessions you can make ${askedWeek(week)}? ${ANSWER_LINK}`);
 
 /** "Ben", "Ben and Tom", "Ben, Tom and Sam". */
 export function joinNames(names: string[]): string {
@@ -15,9 +18,9 @@ export function joinNames(names: string[]): string {
 }
 
 /** Remind all: one message for the squad's group chat with everyone's first name in it. */
-export const remindAllLink = (firsts: string[]): string => {
+export const remindAllLink = (firsts: string[], week = "next week"): string => {
   const names = joinNames(firsts.filter(Boolean));
-  return whatsApp(`Hi${names ? ` ${names}` : ""}, can you say which sessions you can make next week? ${ANSWER_LINK}`);
+  return whatsApp(`Hi${names ? ` ${names}` : ""}, can you say which sessions you can make ${askedWeek(week)}? ${ANSWER_LINK}`);
 };
 
 /** A race's own reminder: "Hi Ben and Tom, can you say if you can race at Norwich Head on Sat 14 Nov? rowingpals.com/go". */

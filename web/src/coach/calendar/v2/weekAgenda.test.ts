@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ClubMember } from "../../rules/calendarTypes";
 import { at, practice, water } from "../../rules/testFixtures";
 import type { MonthData } from "../calendarTypes";
-import { nextSessionId, weekAgenda } from "./weekAgenda";
+import { weekAgenda } from "./weekAgenda";
 
 const empty = (): MonthData => ({
   weekStartsOn: "monday", from: at(2026, 11, 30), to: at(2027, 1, 4), practices: [], practiceAudiences: {}, responses: {},
@@ -110,19 +110,5 @@ describe("weekAgenda", () => {
     const early = practice(at(2026, 12, 8, 6, 30), { title: "Early" });
     const [a, b] = weekAgenda(MONDAY, { ...empty(), practices: [late, early] }, TODAY)[1].sessions;
     expect([a.title, b.title]).toEqual(["Early", "Late"]);
-  });
-});
-
-describe("nextSessionId", () => {
-  const m = (): MonthData => ({ ...empty(), practices: [practice(at(2026, 12, 8, 6, 30)), practice(at(2026, 12, 9, 6, 30))] });
-  it("picksTheFirstSessionStartingAtOrAfterNow", () => {
-    const data = m();
-    const days = weekAgenda(MONDAY, data, TODAY);
-    expect(nextSessionId(days, at(2026, 12, 8, 6, 30))).toBe(data.practices[0].id);
-    expect(nextSessionId(days, at(2026, 12, 8, 6, 31))).toBe(data.practices[1].id);
-  });
-  it("isNullWhenNothingIsLeft", () => {
-    expect(nextSessionId(weekAgenda(MONDAY, m(), TODAY), at(2026, 12, 20))).toBeNull();
-    expect(nextSessionId(weekAgenda(MONDAY, empty(), TODAY), TODAY)).toBeNull();
   });
 });

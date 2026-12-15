@@ -30,7 +30,7 @@ export const links = {
   post: (id: string, sessionId: string) => `/rowers/${id}/post/${sessionId}`,
   /** Compare with this rower ticked (Compare). */
   compareWith: (id: string) => `/compare?with=${id}`,
-  /** Compare with this rower ticked and the page scrolled to Pieces (Needs you's See pieces). */
+  /** Compare with this rower ticked and the page scrolled to Pieces (Needs doing's See pieces). */
   comparePieces: (id: string) => `/compare?with=${id}&pieces=1`,
   /** A rower's test score form. */
   newTestScore: (id: string) => `/rowers/${id}/test/new`,

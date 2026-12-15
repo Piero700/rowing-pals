@@ -158,7 +158,7 @@ export function AttendancePage({ clubId, client, now }: { clubId: string; client
   return (
     <section className="coach-page att-page">
       <div className="pe-head">
-        <Link className="pe-back" to="/calendar">‹ Calendar</Link>
+        <Link className="pe-back" to="/rowers">‹ Rowers</Link>
         <h1>Attendance</h1>
       </div>
       <GroupedCard>

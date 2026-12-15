@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { dayText } from "../rules/calendarRules";
 
 /** The viewer's local day as "YYYY-MM-DD". It moves on when the tab becomes visible or gains focus on a new day (a tab left
- * open past midnight), as Needs you's day roll-over does. `now` fixes the clock for a screen's tests. */
+ * open past midnight), as Needs doing's day roll-over does. `now` fixes the clock for a screen's tests. */
 export function useToday(now?: Date): string {
   const read = () => dayText(now ?? new Date());
   const [today, setToday] = useState(read);

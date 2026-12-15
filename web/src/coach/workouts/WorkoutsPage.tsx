@@ -148,7 +148,6 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
         <>
           <div className="bt-section">
             <h2 className="pe-heading">Past</h2>
-            <Link className="wk-notebook" to={links.notebook}>Notebook ›</Link>
           </div>
           {data.past.map((i) => card(i, false))}
         </>
@@ -168,8 +167,9 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
   return (
     <section className="coach-page wk-page">
       <div className="bt-head-row">
-        <h1>Erg sessions</h1>
+        <h1>Sessions &amp; results</h1>
         <Breadcrumb context={all.find((i) => i.workout.id === openId)?.workout.title} />
+        <Link className="cal-head-button" to={links.notebook}>Notebook</Link>
         <Link className="cal-pill-button d-primary" to={links.newWorkout(parseDay(todayText) ?? new Date())}>New erg session</Link>
       </div>
       {asking && (

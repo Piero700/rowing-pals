@@ -5,11 +5,12 @@ import { getSupabase } from "../../../lib/supabase";
 import { boatsOfSessions, type SessionBoat } from "../../boats/boatService";
 import { seatName } from "../../rules/boatRules";
 import { isCoxed } from "../../rules/boatType";
-import { dayLabel, dayText, eventDays, parseDay, time } from "../../rules/calendarRules";
+import { dayLabel, dayText, eventDays, parseDay, time, weekStart } from "../../rules/calendarRules";
 import type { ClubMember } from "../../rules/calendarTypes";
 import { summary } from "../../rules/planRules";
 import { ROWER_GROUPS, GROUP_NAMES } from "../../rules/rowerGroup";
 import { workoutStart } from "../../rules/practiceFold";
+import { weekName } from "../../needs/needsYouRules";
 import { remindAllLink } from "../../needs/remind";
 import { links } from "../calendarLinks";
 import { EventAnswers, EventStats } from "../EventAnswers";
@@ -25,7 +26,7 @@ const MARK: Record<ComingRow["mark"], { symbol: string; text: string }> = {
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 
-function Columns({ rows, members }: { rows: ReturnType<typeof whosComing>; members: ClubMember[] }) {
+function Columns({ rows, members, week }: { rows: ReturnType<typeof whosComing>; members: ClubMember[]; week: string | null }) {
   const groups = ROWER_GROUPS.filter((g) => g !== "notSet" || rows.notSet.length > 0);
   const unanswered = ROWER_GROUPS.flatMap((g) => rows[g]).filter((r) => r.mark === "none");
   // Someone with no member record has no name to greet; they still count.
@@ -36,9 +37,9 @@ function Columns({ rows, members }: { rows: ReturnType<typeof whosComing>; membe
       {unanswered.length > 0 && (
         <p className="sp-unanswered">
           <span className="num">{`${unanswered.length} not answered`}</span>{" "}
-          <a className="cal-text-button" href={remindAllLink(firsts)} target="_blank" rel="noopener noreferrer">
+          {week !== null && <a className="cal-text-button" href={remindAllLink(firsts, week)} target="_blank" rel="noopener noreferrer">
             <span className="num">{`Remind the ${unanswered.length}`}</span>
-          </a>
+          </a>}
         </p>
       )}
       <div className="sp-groups">
@@ -141,7 +142,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
           <Link className="cal-head-button" to={links.editPractice(p.id, p.startsAt)}>Edit</Link>
           {canRegister && <Link className="cal-head-button" to={links.register(p.id)}>Take the register</Link>}
         </div>
-        {!p.cancelled && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this session.</p> : <Columns rows={rows} members={members} />)}
+        {!p.cancelled && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this session.</p> : <Columns rows={rows} members={members} week={p.startsAt < today ? null : weekName(weekStart(p.startsAt, data.weekStartsOn), today, data.weekStartsOn)} />)}
         {boats.map((s) => (
           <Link key={s.id} className="sp-boats" to={links.waterSession(s.id)}>
             <span className="sp-boats-title">Boats</span>

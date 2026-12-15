@@ -22,7 +22,7 @@ export function periodOf(from: Date, to: Date): Period {
   return { from: startOfDay(from), to: startOfDay(to) };
 }
 
-/** The last `weeks` weeks to `today`, today included (the same window as Needs you's attendance). */
+/** The last `weeks` weeks to `today`, today included (the same window as Needs doing's attendance). */
 export function lastWeeks(weeks: number, today: Date): Period {
   return periodOf(addDays(startOfDay(today), 1 - weeks * 7), today);
 }
@@ -43,7 +43,7 @@ export function splitOf(prediction: Prediction | null): number | null {
 }
 
 /** True when the rower has an erg session on or before `lastDay` among the loaded sessions (Compare loads from 90 days
- *  before its period's start, so that is its window). Compare's "No erg posts" and Needs you's "No faster" both use this. */
+ *  before its period's start, so that is its window). Compare's "No erg posts" and Needs doing's "No faster" both use this. */
 export function hasErgPosts(sessions: readonly { user_id: string; session_date: string }[], userId: string, lastDay: string): boolean {
   return sessions.some((s) => s.user_id === userId && s.session_date <= lastDay);
 }
@@ -128,7 +128,7 @@ export const QUADRANT_NAMES: Record<Quadrant, string> = {
   push: "Attendance low, 2k not coming down",
 };
 
-/** Attendance (0 to 1) splits at NEEDS.attendanceBelow, the line Needs you's "coming less" uses (under it is missing);
+/** Attendance (0 to 1) splits at NEEDS.attendanceBelow, the line Needs doing's "coming less" uses (under it is missing);
  *  Improved splits at NEEDS.fasterBy, the line that makes it green (at it or below is faster). */
 export function quadrant(attendance: number, improvedBy: number): Quadrant {
   const coming = attendance >= NEEDS.attendanceBelow;

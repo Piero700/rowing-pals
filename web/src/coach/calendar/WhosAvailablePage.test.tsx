@@ -203,7 +203,7 @@ describe("the page", () => {
   it("theWeekInTheAddressIsTheWeekShown", async () => {
     await open(undefined, undefined, "?week=2026-12-09");
     expect(loadAvailabilityWeek).toHaveBeenCalledWith(expect.anything(), "c-1", new Date(2026, 11, 9), NOW);
-    expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute("href", "/calendar/2026-12-07");
+    expect(screen.getByRole("link", { name: "Week" })).toHaveAttribute("href", "/calendar/2026-12-07");
   });
 
   it("theSquadInTheAddressNarrowsThePeopleAndTheCaption", async () => {
