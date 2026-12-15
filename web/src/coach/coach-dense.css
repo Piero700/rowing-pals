@@ -2078,14 +2078,13 @@
   white-space: nowrap;
 }
 
-.coach-v2 .rt-table .cmp-name-cell {
+.coach-v2 .rt-table .cmp-name {
+  display: inline-block;
   max-width: var(--d-name-max);
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.coach-v2 .rt-table .cmp-name {
-  max-width: 100%;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 
 .coach-v2 .rr-list {
