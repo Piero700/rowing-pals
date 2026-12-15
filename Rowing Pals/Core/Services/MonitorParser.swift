@@ -38,6 +38,8 @@ nonisolated struct ParsedMonitorFields {
     /// An interval workout's reps as read off this screen, summary left out (decision 104): each
     /// rep counts on the test leaderboards on its own. Nil for a continuous piece.
     var repRows: [MonitorRow]? = nil
+    /// The summary row's time, metres and split can't all be right: one was misread.
+    var totalDoesntAddUp = false
 
     /// Whether the screen shows an interval workout: a rep count or rest in the title, or a rep
     /// distance read from it.
@@ -148,7 +150,8 @@ nonisolated enum MonitorParser {
                 ?? repDistance(fromAmbiguousTitle: title, totalDistanceM: distance.value, rowNumbers: rowNumbers),
             // A rest row under the reps ("r50", "r3:00 15") is only ever on an interval workout, so it
             // tells one apart even when the title didn't read (user, 2026-12-13: "r700").
-            isIntervalWorkout: isIntervalTitle(title) || rowsBelow.contains(where: isRestRow)
+            isIntervalWorkout: isIntervalTitle(title) || rowsBelow.contains(where: isRestRow),
+            totalDoesntAddUp: rowsThatDontAddUp(observations).contains(headerIndex + 1 + summaryIndex)
         )
     }
 
@@ -218,18 +221,23 @@ nonisolated enum MonitorParser {
         guard let summaryIndex = tableRows.firstIndex(where: { candidates(in: $0).count >= 4 }) else { return [] }
 
         let summary = parse(observations)
+        let doubtful = rowsThatDontAddUp(observations)
         var result = [MonitorRow(
             timeMs: summary.elapsedTimeMs.value,
             distanceM: summary.distanceM.value,
             splitMs: summary.splitMs.value,
             rate: summary.rate.value.map { Int($0) },
-            isSummary: true
+            isSummary: true,
+            doesntAddUp: summary.totalDoesntAddUp
         )]
 
         let rowsBelow = tableRows[(summaryIndex + 1)...]
         let columns = columnCentres(from: rowsBelow)
-        for row in rowsBelow {
-            if let interval = intervalRow(candidates(in: row), columns: columns) {
+        for (index, row) in zip(rowsBelow.indices, rowsBelow) {
+            if var interval = intervalRow(candidates(in: row), columns: columns) {
+                // Judged on what was read: a split changed to match its time (`correctedSplit`) adds
+                // up now, but the time may be the misread one.
+                interval.doesntAddUp = doubtful.contains(headerIndex + 1 + index)
                 result.append(interval)
             }
         }

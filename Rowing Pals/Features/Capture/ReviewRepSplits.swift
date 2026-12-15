@@ -41,10 +41,19 @@ struct ReviewRepSplits: View {
             .accessibilityLabel("Rep splits, \(segment.reps.count) reps")
             .accessibilityHint(isOpen ? "Hides the reps" : "Shows every rep so you can correct it")
 
+            // Said whether the reps are open or not, so a doubtful one isn't missed.
+            if let caption = segment.repsCaption {
+                Text(caption)
+                    .textStyle(Typography.statLabel)
+                    .tabularNumerals()
+                    .foregroundStyle(Tokens.Accent.brand)
+            }
+
             if isOpen {
+                let doubtful = segment.doubtfulReps
                 ReviewRepTableHeader()
                 ForEach(Array(segment.reps.enumerated()), id: \.offset) { index, rep in
-                    ReviewRepRow(number: index + 1, rep: rep) { corrected in
+                    ReviewRepRow(number: index + 1, rep: rep, isDoubtful: doubtful.contains(index)) { corrected in
                         segment.setRep(index, to: corrected)
                     }
                 }

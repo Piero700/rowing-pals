@@ -18,6 +18,9 @@ nonisolated struct MonitorRow: Equatable {
     var number: Int?
     /// The total row directly under the header, not an interval.
     var isSummary = false
+    /// The time, metres and split read off this row can't all be right, even allowing for running
+    /// totals (`MonitorParser.rowsThatDontAddUp`): one was misread, and Review says so.
+    var doesntAddUp = false
 
     /// Whether split × metres ÷ 500 comes to the time, as the monitor's own sums do (it truncates
     /// the split to the tenth, so the time may run up to 0.1 s per 500 m over, plus its own tenth).
