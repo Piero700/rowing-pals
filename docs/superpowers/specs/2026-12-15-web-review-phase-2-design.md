@@ -1,6 +1,6 @@
 # Web review, Phase 2: one page per session (decision 130)
 
-Date: 2026-12-15. Status: draft for the user's approval. Follows decision 129 (Phase 1). Source: section C1–C6 and W-21
+Date: 2026-12-15. Status: **approved by the user, 2026-12-15**, with decision 4 below. Follows decision 129 (Phase 1). Source: section C1–C6 and W-21
 of `docs/reviews/2026-12-15-web-review/`. The user's go-ahead: "start phase 2".
 
 ## Why
@@ -20,6 +20,9 @@ app's code; losing or overwriting data a rower or coach entered; half-finished p
    exist are converted without alerts. Race boats stay with their race.
 2. **An erg session has a switch, "Ask rowers if they can come", on by default.**
 3. **A note about a rower is read by every coach in the club and never by the rower.**
+4. **The newest test time is the rower's current level, even when it is slower than the one before, but a slower time is
+   never a new PB.** (User's words: "a slower test time should replace a better one as that is what your current level is at,
+   but it should not count as a new pb".)
 
 ## Approaches
 
@@ -37,7 +40,8 @@ Delivery: **seven parts, each tested and merged on its own**, in the order below
   `set_practice_plan` refuses others. So what a session *is* goes in a **new column**, never a new kind.
 - `save_water_session` already links a water session to a practice at the same time. The iPhone draws a linked one
   inside its practice (`PracticeFold`), and one whose practice is cancelled on its own.
-- `coach_set_declared_best` **replaces a rower's best even with a slower time**. The Results switch must not use it as is.
+- `coach_set_declared_best` replaces a rower's entered time even with a slower one, which is what decision 4 wants, but **the
+  faster time is then gone**. It has to be kept somewhere to stay the PB.
 - The iPhone reads announcements straight from the table, so a read policy limits a squad's notice with no app change.
 - The app has no phone numbers: Remind opens WhatsApp. "Reminded" therefore means "a coach opened the reminder".
 
@@ -61,7 +65,8 @@ Delivery: **seven parts, each tested and merged on its own**, in the order below
 | `follow_up_done(club_id, item_key, done_by, done_at)` | ✓ on a Needs doing line, shared by all coaches. It stores the line's facts beside today's key, so a changed line comes back and its Assign to… is kept |
 | `session_notes(practice_id, text, updated_by, updated_at)` | Notes on an outing or gym session; erg sessions keep `coach_notepads.notes`. A save names the version it started from. If another coach saved since, nothing is overwritten: the page shows both texts to merge |
 | `rower_notes(id, club_id, rower_id, author_id, practice_id, workout_id, text, created_at, updated_at)` | Read policy: the club's coaches, **except the rower the note is about**, so a coach who also rows never sees notes on themselves. Edit and delete: the author, or an owner or co-owner |
-| `record_test_times(workout, rows)` | For a test-day session, sets a rower's entered best **only if it is better** than the entered one they have; returns what happened per rower |
+| `entered_test_history(id, user_id, distance_key, distance_m, time_ms, set_on, entered_by, workout_id, created_at)` | Every entered test time a coach saves, and the one it replaced. Coaches of the club and the rower can read it |
+| `record_test_times(workout, rows)`, and `coach_set_declared_best` changed the same way | The newest time by date becomes the rower's entered time (board, predictions, 2k now), faster or slower. The old one goes to the history first. A time dated before the current one goes only to the history. Returns, per rower, whether it is a PB |
 | `announcement_squads` and `post_announcement` / `update_announcement` with squads | A stored `audience` (`club` or `squads`) decides, never the lack of rows. If its last squad is deleted, only coaches still see it. Read policy: its squads' members, the club's coaches and managers. Alerts go to the same people. The old signatures stay for the iPhone, and an edit from it keeps the squads |
 
 **Rules that keep things together**
@@ -156,8 +161,9 @@ squads, place, Edit, Cancel.
   and tables stay, under the results.
 - **Counts as their 2k.** On a test-day session each typed time has a switch, on by default, with one for everybody. A
   distance test needs a **time**, a timed test (4, 30 or 60 minutes) needs **metres**; never a split. **Nothing goes on a board until the coach clicks Save test times**, which first lists who will
-  change: "Jack 6:28, was 6:31" and "Sam 6:40: slower than 6:35, stays as it is".
-- It compares with the rower's entered best only. A photographed result is separate and is never touched.
+  change: "Jack 6:28, was 6:31: new PB" and "Sam 6:40, was 6:35: current level, PB stays 6:35".
+- **PB** is the best of everything the rower has: entered times, the history and photographed results. PB history shows the
+  slower test too, without the PB mark. A photographed result is separate and is never touched.
 - Standard tests only. A club's own test has no entered board, so the switch isn't shown.
 - **Sessions & results** lists erg and gym sessions: Coming up and Past, with squad average, against target, and who
   noted. A rower filter replaces the Notebook's pages. The side bar's Notepad goes.
@@ -181,7 +187,7 @@ board, session page and share picture use the same counts. Every new setting get
 
 ## Calls made after the reviewer's check (for the user to see)
 
-Rules 1 to 5; the coach who rows; both texts kept when two coaches write notes at once; a deleted squad's notice hidden rather than
+The iPhone's own Your bests shows the current entered time, so it can show the slower one; the web shows both. Rules 1 to 5; the coach who rows; both texts kept when two coaches write notes at once; a deleted squad's notice hidden rather than
 shown to all; titles up to 80 characters; timed tests by metres.
 
 ## Not in this phase
@@ -195,9 +201,9 @@ Each part: unit tests first, the whole suite, then a browser check with made-up 
 light and dark, mouse and finger. The migration is run twice on a throwaway local Postgres, with tests for: no alert on
 conversion; an iPhone-style save makes one outing; moving or deleting keeps the pair together, from either side; switching Ask off alerts nobody; a deleted squad's notice stays
 hidden; a coach who rows can't read notes on themselves; two coaches' notes are never overwritten; a rower can't read notes about
-them; a slower test time changes nothing; a squad's announcement is hidden from others. Checklist:
+them; a slower test time becomes the current one and the faster one stays the PB; a squad's announcement is hidden from others. Checklist:
 `docs/testing/web-review-phase-2.md`, one section per part.
 
 **Accept:** Wednesday's outing is checked, crewed, registered and noted without leaving its page. A fresh eight takes 14
-clicks or fewer. Twelve 2k times typed are on the 2k board as Entered, and no better time is lost. A note typed for Jack
+clicks or fewer. Twelve 2k times typed are on the 2k board as Entered, a slower one is the rower's current level, and their PB is unchanged. A note typed for Jack
 shows on Jack's page and not on Jack's phone. No chart lacks numbers on its axes.
