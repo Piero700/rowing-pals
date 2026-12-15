@@ -472,7 +472,16 @@ Things I decided that you didn't ask for in words. Tell me any you want changed.
 
 ## 7. Results, test times, and Sessions & results
 
-There is nothing to run in Supabase for this one. You need a coach signed in at https://rowingpals.com/coach/ and an erg session from today or earlier with
+**Not on rowingpals.com yet (15 December 2026):** Netlify's free plan ran out of credits after 20 builds this month, so it skipped this one. The credits
+come back on 3 January 2027. Then: https://app.netlify.com, the `earnest-lokum-3b10a8` project, **Deploys**, **Trigger deploy**, **Deploy site**.
+Until then, test it on your Mac at http://localhost:5174/coach/ (staging data, the same sign-in). Open the Terminal app, paste this, press **Return**, and
+leave the window open while you test:
+
+```bash
+cd "/Users/piero/Documents/Rowing app/Rowing Pals/.claude/worktrees/wonderful-knuth-680278/web" && npx vite -c vite.coach.config.ts --mode staging --port 5174
+```
+
+There is nothing to run in Supabase for this one. You need a coach signed in and an erg session from today or earlier with
 at least three rowers. Use made-up rowers where you can: 7.3 puts times on the 2k board.
 
 ### 7.1 One table
