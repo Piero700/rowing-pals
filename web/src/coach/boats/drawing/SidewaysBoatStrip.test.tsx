@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SidewaysBoatStrip } from "./SidewaysBoatStrip";
 
@@ -40,5 +42,29 @@ describe("the sideways strip", () => {
     rerender(<SidewaysBoatStrip><div style={{ width: 900 }} /></SidewaysBoatStrip>);
     expect(container.querySelector(".rb-strip-bar")).not.toBeNull();
     expect(scroller).toHaveAttribute("tabindex", "0");
+  });
+
+  // The crash on the crewing page (React #185) when the boat type became an eight: the watcher's measurement was
+  // still waiting when the page redrew straight away, so every redraw measured again from the stale size and the
+  // strip kept redrawing itself until React stopped it.
+  it("aBoatThatGrowsWhileTheWatcherIsWaitingSettlesInsteadOfLooping", async () => {
+    let bump: () => void = () => {};
+    function Page() {
+      const [n, setN] = useState(0);
+      bump = () => setN((v) => v + 1);
+      return <SidewaysBoatStrip>{(width) => <div data-n={n} data-width={width} />}</SidewaysBoatStrip>;
+    }
+    const { container } = render(<Page />);
+    const scroller = container.querySelector(".rb-strip-scroll") as HTMLElement;
+    sizes(scroller, 606, 606);
+    act(() => callback());
+    // The boat grows; the watcher reports it (a normal update, not yet drawn) and the page redraws at once.
+    sizes(scroller, 630, 606);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    callback();
+    expect(() => flushSync(bump)).not.toThrow();
+    await act(async () => {});
+    errors.mockRestore();
+    expect(container.querySelector(".rb-strip-bar")).not.toBeNull();
   });
 });

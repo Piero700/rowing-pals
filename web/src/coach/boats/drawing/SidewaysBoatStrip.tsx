@@ -30,13 +30,18 @@ export function SidewaysBoatStrip({ children, centreOn = null }: SidewaysBoatStr
   const centred = useRef(false);
   const [scroll, setScroll] = useState<Scroll>({ offset: 0, content: 0, container: 0 });
 
+  // Compared against the last size measured, not inside a state updater: React replays updaters from an older state
+  // while the watcher's update waits, so "same as before?" there was never true and the strip redrew itself forever
+  // (React #185). Nothing changed, nothing is queued.
+  const measured = useRef<Scroll>(scroll);
   const measure = useCallback(() => {
     const el = scroller.current;
     if (!el) return;
-    setScroll((old) => {
-      const next = { offset: el.scrollLeft, content: el.scrollWidth, container: el.clientWidth };
-      return old.offset === next.offset && old.content === next.content && old.container === next.container ? old : next;
-    });
+    const next = { offset: el.scrollLeft, content: el.scrollWidth, container: el.clientWidth };
+    const last = measured.current;
+    if (last.offset === next.offset && last.content === next.content && last.container === next.container) return;
+    measured.current = next;
+    setScroll(next);
   }, []);
 
   // Watches the scroller and the boat in it, so a boat that changes size (a new type) updates what overflows.
