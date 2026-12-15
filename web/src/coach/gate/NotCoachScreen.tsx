@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FormError } from "../../auth/FormBits";
+import { AuthPage } from "../../auth/AuthPage";
 import { messageFor } from "../../auth/authService";
 import { getSupabase } from "../../lib/supabase";
 import { makeMeCoach } from "./gateService";
@@ -22,21 +23,21 @@ export function NotCoachScreen({ canMakeMeCoach, onDone }: { canMakeMeCoach: boo
   }
 
   return (
-    <main className="form-page">
-      <h1>The coach pages are for your club’s coaches.</h1>
-      {canMakeMeCoach ? (
+    <AuthPage
+      title="The coach pages are for your club’s coaches."
+      note={canMakeMeCoach ? undefined : "Ask your club’s owner to make you a coach."}
+    >
+      {canMakeMeCoach && (
         <>
-          <button className="form-link" type="button" disabled={busy} onClick={make}>
+          <button className="form-button" type="button" disabled={busy} onClick={make}>
             Make me a coach
           </button>
           <FormError message={error} />
         </>
-      ) : (
-        <p className="form-notice">Ask your club’s owner to make you a coach.</p>
       )}
       <a className="form-link" href="/go/">
         Go to the rower page
       </a>
-    </main>
+    </AuthPage>
   );
 }

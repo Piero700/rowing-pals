@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { FormError, FormNotice } from "../auth/FormBits";
+import { AuthPage } from "../auth/AuthPage";
 import { messageFor } from "../auth/authService";
 import { getSupabase } from "../lib/supabase";
 import { normalised, problem } from "../rules/username";
@@ -46,12 +47,10 @@ export function UsernameScreen({ onDone }: { onDone: () => void }) {
 
   const note = issue ?? (free === null ? null : free ? `@${normalised(text)} is free.` : "That username is taken. Try another.");
   return (
-    <main className="form-page">
-      <h1>Choose a username</h1>
-      <p className="form-notice">
-        It shows as @username on your profile, people can find you by it, and you can sign in with it instead of your email.
-      </p>
-      <div className="form-gap" />
+    <AuthPage
+      title="Choose a username"
+      note="It shows as @username on your profile, people can find you by it, and you can sign in with it instead of your email."
+    >
       <form onSubmit={submit}>
         <section className="setup-field">
           <span className="setup-at">@</span>
@@ -68,11 +67,10 @@ export function UsernameScreen({ onDone }: { onDone: () => void }) {
         </section>
         {issue || free === false ? <FormError message={note} /> : <FormNotice message={note ?? "Letters, numbers, full stops and underscores; 3 to 20 characters."} />}
         <FormError message={error} />
-        <div className="form-gap" />
         <button className="form-button" type="submit" disabled={busy || !text || issue !== null || free === false}>
           Continue
         </button>
       </form>
-    </main>
+    </AuthPage>
   );
 }

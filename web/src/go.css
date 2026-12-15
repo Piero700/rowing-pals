@@ -160,8 +160,7 @@
 }
 
 /* ---- Cards, rows and fields ---- */
-.go .grouped-row,
-.go .setup-field {
+.go .grouped-row {
   padding: 0 var(--d-gap-3);
 }
 
@@ -191,8 +190,7 @@
   padding: 0;
 }
 
-.go .grouped-row:focus-within,
-.go .setup-field:focus-within {
+.go .grouped-row:focus-within {
   background: var(--d-hover);
 }
 

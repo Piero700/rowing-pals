@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { FormError, InputRow } from "../auth/FormBits";
+import { AuthPage } from "../auth/AuthPage";
 import { messageFor } from "../auth/authService";
 import { GroupedCard } from "../components/GroupedCard";
 import { getSupabase } from "../lib/supabase";
@@ -44,12 +45,10 @@ export function BirthDateScreen({ onDone, onDeleted }: { onDone: () => void; onD
   }
 
   return (
-    <main className="form-page">
-      <h1>Your date of birth</h1>
-      <p className="form-notice">
-        Rowing Pals is for people 13 and over. Only you and your club’s coaches can see it, and under 18 your account starts private.
-      </p>
-      <div className="form-gap" />
+    <AuthPage
+      title="Your date of birth"
+      note="Rowing Pals is for people 13 and over. Only you and your club’s coaches can see it, and under 18 your account starts private."
+    >
       <form onSubmit={submit}>
         <GroupedCard>
           <InputRow
@@ -76,11 +75,10 @@ export function BirthDateScreen({ onDone, onDeleted }: { onDone: () => void; onD
             </button>
           </div>
         )}
-        <div className="form-gap" />
         <button className="form-button" type="submit" disabled={busy || !date}>
           Continue
         </button>
       </form>
-    </main>
+    </AuthPage>
   );
 }

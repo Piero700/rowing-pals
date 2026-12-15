@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { FormError, FormNotice, InputRow } from "../../auth/FormBits";
+import { AuthPage } from "../../auth/AuthPage";
 import { messageFor } from "../../auth/authService";
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
@@ -66,10 +67,7 @@ export function CreateClubScreen({ onDone, onCancel }: { onDone: () => void; onC
   }
 
   return (
-    <main className="form-page">
-      <h1>Create a club</h1>
-      <p className="form-notice">Start your crew. You’ll become the club owner.</p>
-      <div className="form-gap" />
+    <AuthPage title="Create a club" note="Start your crew. You’ll become the club owner.">
       <form onSubmit={submit}>
         <GroupedCard>
           <InputRow label="Club name" value={name} maxLength={maxLength} placeholder="Your club name" onChange={(e) => setName(e.target.value)} />
@@ -106,10 +104,9 @@ export function CreateClubScreen({ onDone, onCancel }: { onDone: () => void; onC
         <FormNotice message={policyNote(policy)} />
         {taken && <p className="form-error" role="alert">{takenMessage(name)}</p>}
         <FormError message={error} />
-        <div className="form-gap" />
         <button className="form-button" type="submit" disabled={!canCreate}>Create</button>
       </form>
       <button className="form-link" type="button" onClick={onCancel}>Back</button>
-    </main>
+    </AuthPage>
   );
 }

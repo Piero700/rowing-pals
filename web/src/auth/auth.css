@@ -1,5 +1,6 @@
 /*
- * The signed-out screens (sign in, create account, code, reset) on /go and /coach: one centred column in the web apps'
+ * The signed-out screens (sign in, create account, code, reset) and the steps after a new account (username, date of
+ * birth, club, waiting, the coach gate) on /go and /coach: one centred column in the web apps'
  * look (decision 128). Colours and font come from dense-tokens.css. Loaded after each app's own stylesheet, and every rule
  * starts main.auth-page, so neither app's form styles change it.
  */
@@ -105,8 +106,77 @@ main.auth-page .grouped-field {
   font-size: var(--a-input);
 }
 
+main.auth-page .grouped-input::placeholder,
 main.auth-page .grouped-field::placeholder {
   color: var(--d-faint);
+}
+
+/* The @ sits in the box, before the name being typed. */
+main.auth-page .setup-field {
+  gap: var(--d-gap-1);
+  padding: 0 var(--d-gap-3);
+  border: var(--a-hair) solid var(--d-edge);
+}
+
+main.auth-page .setup-field:focus-within {
+  background: var(--d-hover);
+}
+
+main.auth-page .setup-at {
+  color: var(--d-faint);
+  font-size: var(--a-input);
+}
+
+main.auth-page textarea.grouped-field {
+  padding: var(--d-gap-3) 0;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+main.auth-page .grouped-row input[type="checkbox"] {
+  width: var(--a-tick);
+  height: var(--a-tick);
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--d-brand);
+}
+
+main.auth-page .form-gap {
+  height: var(--d-gap-4);
+}
+
+/* A club found by the search: its name, then its facts on the line below. */
+main.auth-page .grouped-button {
+  min-height: var(--a-row);
+  padding: var(--d-gap-2) var(--d-gap-3);
+  cursor: pointer;
+}
+
+main.auth-page .grouped-button + .grouped-button {
+  border-top: var(--a-hair) solid var(--d-sep);
+}
+
+main.auth-page .grouped-button:disabled {
+  cursor: default;
+}
+
+main.auth-page .club-name,
+main.auth-page .club-facts {
+  display: block;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+main.auth-page .club-name {
+  color: var(--d-ink);
+  font-size: var(--d-text);
+  font-weight: 500;
+}
+
+main.auth-page .club-facts {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+  font-variant-numeric: tabular-nums;
 }
 
 main.auth-page .form-error,
@@ -192,6 +262,20 @@ main.auth-page .form-link {
   cursor: pointer;
 }
 
+main.auth-page a.form-link {
+  width: fit-content;
+  text-decoration: none;
+}
+
+main.auth-page .form-link-destructive {
+  color: var(--d-error);
+}
+
+main.auth-page .form-link:disabled {
+  color: var(--d-sec);
+  cursor: default;
+}
+
 /* "New to Rowing Pals? Create account": words, then the link, on one line. */
 main.auth-page .auth-switch {
   display: flex;
@@ -242,7 +326,8 @@ main.auth-page .auth-agree input {
 
 /* ---- Hover (a mouse only) and keyboard focus ---- */
 @media (hover: hover) {
-  main.auth-page .form-link:hover,
+  main.auth-page .form-link:not(:disabled):hover,
+  main.auth-page .grouped-button:not(:disabled):hover,
   main.auth-page .auth-google:hover {
     background: var(--d-hover);
   }
@@ -254,6 +339,8 @@ main.auth-page :focus-visible {
 }
 
 /* The card clips what sticks out, so a field's ring is drawn inside it. */
-main.auth-page .grouped-row :focus-visible {
+main.auth-page .grouped-row :focus-visible,
+main.auth-page .grouped-button:focus-visible,
+main.auth-page .setup-field :focus-visible {
   outline-offset: calc(-1 * var(--a-ring));
 }

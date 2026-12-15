@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { FormError, FormNotice, FieldRow } from "../auth/FormBits";
+import { AuthPage } from "../auth/AuthPage";
 import { messageFor } from "../auth/authService";
 import { GroupedCard } from "../components/GroupedCard";
-import { GroupedRow } from "../components/GroupedRow";
 import { getSupabase } from "../lib/supabase";
 import { clubForCode, joinClub, joinWithCode, searchClubs, type ClubResult } from "./setupService";
 
@@ -67,35 +67,33 @@ export function JoinClubScreen({ onDone, onCreateClub }: { onDone: () => void; o
   }
 
   return (
-    <main className="form-page">
-      <h1>Find your club</h1>
-      <p className="form-notice">Search for your club to join it, or enter an invite code from a club admin.</p>
-      <div className="form-gap" />
+    <AuthPage title="Find your club" note="Search for your club to join it, or enter an invite code from a club admin.">
       <GroupedCard>
         <FieldRow label="Search clubs" value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="none" autoCorrect="off" />
       </GroupedCard>
-      <div className="form-gap" />
+      {results.length > 0 && <div className="form-gap" />}
       {results.length > 0 && (
         <GroupedCard>
           {results.map((club) => (
             <button key={club.id} className="grouped-button" type="button" disabled={busy} onClick={() => join(club)}>
-              <GroupedRow label={club.name}>
+              <span className="club-name">{club.name}</span>{" "}
+              <span className="club-facts">
                 {[club.location, `${club.memberCount} ${club.memberCount === 1 ? "member" : "members"}`, policyNote(club)]
                   .filter(Boolean)
                   .join(" · ")}
-              </GroupedRow>
+              </span>
             </button>
           ))}
         </GroupedCard>
       )}
       {results.length === 0 && searched !== null && searched !== "" && <FormNotice message="No clubs found." />}
       <div className="form-gap" />
+      <div className="auth-or">or</div>
       <form onSubmit={submitCode}>
         <GroupedCard>
           <FieldRow label="Invite code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="none" autoCorrect="off" />
         </GroupedCard>
         <FormError message={error} />
-        <div className="form-gap" />
         <button className="form-button" type="submit" disabled={busy || !code.trim()}>
           Join with code
         </button>
@@ -105,6 +103,6 @@ export function JoinClubScreen({ onDone, onCreateClub }: { onDone: () => void; o
           Create a club
         </button>
       )}
-    </main>
+    </AuthPage>
   );
 }

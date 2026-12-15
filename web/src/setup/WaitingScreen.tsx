@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FormError } from "../auth/FormBits";
+import { AuthPage } from "../auth/AuthPage";
 import { messageFor } from "../auth/authService";
 import { getSupabase } from "../lib/supabase";
 import { cancelRequest } from "./setupService";
@@ -21,20 +22,17 @@ export function WaitingScreen({ clubName, onDone }: { clubName: string | null; o
   }
 
   return (
-    <main className="form-page">
-      <h1>Waiting for approval</h1>
-      <p className="form-notice">
-        {clubName ? `${clubName} needs an admin to approve your request.` : "Your club needs an admin to approve your request."} You’ll
-        be in as soon as they do.
-      </p>
+    <AuthPage
+      title="Waiting for approval"
+      note={`${clubName ?? "Your club"} needs an admin to approve your request. You’ll be in as soon as they do.`}
+    >
       <FormError message={error} />
-      <div className="form-gap" />
       <button className="form-button" type="button" onClick={onDone}>
         Check again
       </button>
       <button className="form-link" type="button" disabled={busy} onClick={cancel}>
         Cancel request
       </button>
-    </main>
+    </AuthPage>
   );
 }
