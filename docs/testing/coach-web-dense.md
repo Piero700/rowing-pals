@@ -77,7 +77,8 @@ Window about 1920 wide, New version on, Colours A.
 
 ## 2. Needs you
 
-1. Click **Needs you**.
+1. Click **Needs you**. Its header holds **Add** (filled blue) and **Share week** (quiet).
+   - [ ] **Add** is the only filled blue button.
    - [ ] The Coach and Squad filters are small chips, not tall boxes. They do not touch the list below.
    - [ ] Rows are even. Each row's dates and the **Hide until tomorrow** link sit clear of the text.
 2. Click a chip to change the filter.
@@ -87,13 +88,13 @@ Window about 1920 wide, New version on, Colours A.
 
 1. Click **Calendar**.
    - [ ] One toolbar row holds the Coach and Squad chips, the **Week** and **Month** tabs, and the **‹ This week ›**
-     arrows. Nothing wraps onto a second line at 1920 or at 1280.
+     arrows (**Previous week**, **This week**, **Next week**). The arrows show in **Week** view only; in Month they are not there. Nothing wraps onto a second line at 1920 or at 1280.
    - [ ] **Week** and **Month** are a joined pair with a thin track round them, and the two halves **do not touch** each other.
    - [ ] The chips do not touch the content under the toolbar.
 2. Click **Month**, then **Week** again, then the **‹** and **›** arrows.
    - [ ] Each works as before; the page does not jump in height.
 3. Click a day or a practice to open it.
-   - [ ] It opens in a narrow column on the right. Its rows (Time, Where and so on) are even, label left and value right.
+   - [ ] It opens in a narrow column on the right. Its rows (Place, Squad, Plan and so on) are even, label left and value right.
 4. Click **Share week**.
    - [ ] The button's text stays on **one line** (it does not wrap).
    - [ ] The dialog opens over the **New** Calendar (not the Old one behind it).
@@ -107,8 +108,9 @@ Window about 1920 wide, New version on, Colours A.
    - [ ] A table with 32 px rows, sticky column headings, the chips filter above it.
 2. Click a column heading.
    - [ ] It sorts, and the arrow shows which way.
-3. Make the window about 1100 wide.
-   - [ ] **Answered** and **Side** drop out of the table first. At about 1000 wide **Group** drops too.
+3. Make the window narrower until **Answered next week** and **Side** disappear, then narrower still until **Group** goes
+   (the table decides by its own width, so it happens at different window widths depending on whether a rower is open).
+   - [ ] Those columns drop out in that order and nothing else breaks.
    - [ ] A long name ends in "…". Hover over it and the full name shows.
 4. Click a rower.
    - [ ] They open in a narrow column on the right. The tabs (Overview, Training, Tests, Notes) are even and do not touch.
@@ -124,7 +126,7 @@ Window about 1920 wide, New version on, Colours A.
 3. Look at the boat drawing.
    - [ ] It is drawn as before. An eight still scrolls sideways inside its own strip, not the whole page.
 4. Open a **water session** (from + New water session, or an existing one).
-   - [ ] **Save session** and **Send** are quiet text buttons here. There is no filled blue button on this page.
+   - [ ] **Save session** and **Send** (it reads "Send to N rowers") are quiet text buttons here. There is no filled blue button on this page.
 5. Hints under **Boat type** and **Rigging**.
    - [ ] They are clear of their buttons.
 
@@ -150,21 +152,23 @@ Window about 1920 wide, New version on, Colours A.
 ## 8. Club
 
 1. Click **Club**.
-   - [ ] A quiet **section index** sits as a column on the **left** of the page, at every width (it no longer jumps above
+   - [ ] A quiet **section index** (Details, Squads, Members and roles, Season, Tests and challenges) sits as a column on the **left** of the page, at every width (it no longer jumps above
      the cards when the window is narrower than 1200).
 2. Click a section in the index.
    - [ ] The page scrolls to it and the **highlighted** section is the one you clicked (it does not flick to another one
      as you scroll).
-3. Look at Members, Squads, Invitations.
+3. Look at Squads and Members and roles.
    - [ ] Rows are even. Any **delete** or **remove** row is **red** (not white).
-4. Click **Edit squad** or **Invite**.
-   - [ ] The form's hints and buttons do not touch.
+4. Under **Squads** click a squad's row.
+   - [ ] The **Edit squad** form opens and its hints and buttons do not touch.
+5. Close it. Under **Members and roles** click **Invite a rower**.
+   - [ ] The form's hints and buttons do not touch. Close it, then look at the rows under **Invited · N** (if any): even.
 
 ## 9. Challenges and Profile
 
-1. Click **Club**, find **Challenges**, and open the Challenges page if your club has one.
+1. Click **Club**, find **Tests and challenges**, and open a challenge from it if your club has one.
    - [ ] Rows even, one filled blue button at most.
-2. Click **Profile**.
+2. Click **your name at the bottom of the side bar** (that is Profile).
    - [ ] **Edit profile** and **Account** read as two cards.
    - [ ] **Save** is a **filled blue button at the foot** of the page.
 3. Change the display name by one letter, click **Save**, then change it back and save again.
@@ -172,8 +176,13 @@ Window about 1920 wide, New version on, Colours A.
 
 ## 10. The remaining pages
 
-Click each in turn and use "What to look for on every page" at the top: **Compare**, **Who's available**,
-**Attendance**, **Register**, **Season**, **Races**, **Club overview**.
+Open each and use "What to look for on every page" at the top. **Compare** and **Club overview** are in the side bar. The
+others are reached like this:
+
+- **Who's available** and **Attendance**: header links on **Calendar**.
+- **Register**: **Calendar**, click a practice, then **Take the register** in its panel.
+- **Season**: a section of **Club**.
+- **Races**: a section on the **Who's available** page.
 
 - [ ] Compare's table spans the window and its rows are even.
 - [ ] Who's available groups sit side by side when there is room.
@@ -223,7 +232,7 @@ Put your computer back to its usual appearance after.
 ## 14. The Old version and the rower page unchanged
 
 1. Click **New version** off.
-   - [ ] The pill reads **Old**. Click through Calendar, Rowers, Boats, Workouts, Club and Profile: they look as they did
+   - [ ] The pill reads **Old**. Click through Calendar, Rowers, Boats, Workouts, Club and your name at the bottom of the side bar (Profile): they look as they did
      before this work (big title, tall rows, tall buttons). Nothing from the dense look has leaked in.
    - [ ] The word "tap" is still used in the Old version where it was.
 2. Open https://rowingpals.com/go in a new tab.
