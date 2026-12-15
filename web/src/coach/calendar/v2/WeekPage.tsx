@@ -199,7 +199,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
   const planning = usePlanning(client);
   const [copying, setCopying] = useState(false);
   const [moving, setMoving] = useState<{ target: MoveTarget; to?: Date } | null>(null);
-  const body = useRef<HTMLDivElement>(null);
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
   const moment = () => now ?? new Date();
   const canMove = (id: string) => planning && !!data && moveTarget(id, data, moment(), marked) !== null;
   const dragging = useDragToDay(body, {
@@ -377,7 +377,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
       {view === "week" && !panel && team.ready && team.error === null && team.canManage && (
         <SetUpClubCard clubId={clubId} hasSquads={team.squads.length > 0} client={client} />
       )}
-      <ListPanel list={<div ref={body} className="wk-body">{list}</div>} panel={panel} panelLabel="Session" onClose={closeSession} />
+      <ListPanel list={<div ref={setBody} className="wk-body">{list}</div>} panel={panel} panelLabel="Session" onClose={closeSession} />
       {dragging && (
         <div className="wk-ghost" aria-hidden="true" style={{ left: dragging.x, top: dragging.y }}>
           <strong>{data && moveTarget(dragging.id, data, moment(), marked)?.title}</strong>

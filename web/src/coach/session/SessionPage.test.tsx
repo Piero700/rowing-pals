@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,9 +21,10 @@ const boatsOfSessions = vi.hoisted(() => vi.fn());
 const plan = vi.hoisted(() => ({ planningReady: vi.fn(), moveSession: vi.fn() }));
 vi.mock("../calendar/plan/planService", () => plan);
 vi.mock("../boats/boatService", async (actual) => ({ ...(await actual<object>()), boatsOfSessions }));
+const boatsOpened = vi.hoisted(() => vi.fn());
 // Each has its own tests.
 vi.mock("../boats/CrewBoatPage", () => ({ CrewBoatPage: (p: { mode: object; back: string; withIds: string[] }) => <div data-testid="crewing">{JSON.stringify([p.mode, p.back, p.withIds])}</div> }));
-vi.mock("../boats/WaterSessionPage", () => ({ WaterSessionPage: (p: { sessionId: string | null; withIds: string[] }) => <div data-testid="boats">{JSON.stringify([p.sessionId, p.withIds])}</div> }));
+vi.mock("../boats/WaterSessionPage", () => ({ WaterSessionPage: (p: { sessionId: string | null; withIds: string[] }) => { useEffect(() => void boatsOpened(), []); return <div data-testid="boats">{JSON.stringify([p.sessionId, p.withIds])}</div>; } }));
 vi.mock("../calendar/RegisterTab", () => ({ RegisterTab: () => <div>The register</div> }));
 vi.mock("../workouts/ResultsTab", () => ({ ResultsTab: (p: { workoutId: string; named?: boolean }) => <div data-testid="results">{JSON.stringify([p.workoutId, p.named ?? false])}</div> }));
 const refresh = vi.hoisted(() => vi.fn());
@@ -296,6 +298,25 @@ describe("Move to… (decision 133)", () => {
   it("isNotThereOnceItHasStarted", async () => {
     await open(session(), { now: AFTER });
     await waitFor(() => expect(plan.planningReady).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Move to…" })).toBeNull();
+  });
+
+  it("onTheBoatsTabReadsTheBoatsAgainForTheNewDay", async () => {
+    boatsOpened.mockReset();
+    await open(session(), { path: "/session/p-1?tab=boats" });
+    expect(boatsOpened).toHaveBeenCalledTimes(1);
+    fireEvent.click(await screen.findByRole("button", { name: "Move to…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Move Steady" });
+    fireEvent.change(within(dialog).getByLabelText("New day"), { target: { value: "2026-12-18" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+    await waitFor(() => expect(boatsOpened).toHaveBeenCalledTimes(2));
+  });
+
+  it("isNotThereWithABoatOpen", async () => {
+    await open(session({}, { waters: [water(START, { id: "ws-1", practiceId: "p-1" })] }), { path: "/session/p-1?tab=boats&outing=ws-1&boat=b" });
+    await waitFor(() => expect(plan.planningReady).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.getByTestId("crewing")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Move to…" })).toBeNull();
   });
 });

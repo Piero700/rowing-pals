@@ -330,6 +330,8 @@ begin
     raise exception 'That time has passed. Choose a later day.';
   end if;
   update coach_workouts set workout_date = p_day where id = w.id;
+  -- So the reminder goes out again for the new day.
+  delete from notifications where workout_id = w.id and kind = 'workout_reminder';
 end $$;
 
 -- Every week from now on: the weeks after an outing or gym session until a day, each with the same plan, as one series with

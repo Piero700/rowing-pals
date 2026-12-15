@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useId, useRef, useState } from "react";
 import { getSupabase } from "../../../lib/supabase";
+import { isOffline } from "../../../week/saveErrorMessage";
 import { dayLabel, dayText, parseDay, time } from "../../rules/calendarRules";
 import { countText } from "../../shared/display";
 import { useDialog } from "../../shared/useDialog";
@@ -51,7 +52,7 @@ export function MoveDialog({ target, to, now, client, onMoved, onClose }: {
     setBusy(true);
     setError(null);
     moveSession(client ?? getSupabase(), target, day, rest).then(() => onMoved(day), (e) => {
-      setError(`It didn’t move. ${message(e)}`.trim());
+      setError(isOffline(e) ? "Couldn’t reach Rowing Pals, so it may have moved. Check the week before trying again." : `It didn’t move. ${message(e)}`.trim());
       setBusy(false);
     });
   }

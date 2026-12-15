@@ -638,6 +638,30 @@ describe("planning a week (decision 133)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("lettingGoAfterEscapeIsNotAClick", async () => {
+    await open(withOuting());
+    await waitFor(() => expect(card()).toHaveClass("wk-movable"));
+    dropOn("2026-12-06");
+    pointer(card(), "pointerdown", 10, 10);
+    pointer(window, "pointermove", 60, 10);
+    fireEvent.keyDown(window, { key: "Escape" });
+    pointer(card(), "pointerup", 12, 10);
+    fireEvent.click(card().querySelector("button") ?? card());
+    expect(screen.getByTestId("where")).not.toHaveTextContent("session=");
+  });
+
+  it("stillDragsAfterASessionWasTheWholePage", async () => {
+    withWidth(1024);
+    await open(withOuting(), "/calendar/2026-12-05?session=p-1");
+    fireEvent.click(await screen.findByRole("button", { name: /Week$/ }));
+    await waitFor(() => expect(card()).toHaveClass("wk-movable"));
+    dropOn("2026-12-06");
+    pointer(card(), "pointerdown", 10, 10);
+    pointer(window, "pointermove", 60, 10);
+    pointer(window, "pointerup", 60, 10);
+    expect(await screen.findByRole("dialog", { name: "Move to Sun 6 Dec?" })).toBeInTheDocument();
+  });
+
   it("aFingerScrollsUnlessItHoldsFirst", async () => {
     await open(withOuting());
     await waitFor(() => expect(card()).toHaveClass("wk-movable"));

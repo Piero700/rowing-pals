@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { parseDay } from "../../rules/calendarRules";
 
 /** A mouse drags once it has moved this far; a finger after being held this long without moving (it scrolls otherwise). */
@@ -28,8 +28,8 @@ const scrollerOf = (el: Element | null): Element => {
 };
 
 /** Dragging a session to another day of the week (decision 133). Sessions carry `data-session` and days `data-drop-day`
- * inside `root`. A drag never counts as a click, and Escape lets go. Move to… on the session does the same without a drag. */
-export function useDragToDay(root: RefObject<HTMLElement | null>, options: {
+ * inside `el`, the element itself, since the page takes it away and puts it back. A drag never counts as a click, and Escape lets go. Move to… on the session does the same without a drag. */
+export function useDragToDay(el: HTMLElement | null, options: {
   enabled: boolean;
   canMove: (id: string) => boolean;
   canDrop: (id: string, day: Date) => boolean;
@@ -40,10 +40,11 @@ export function useDragToDay(root: RefObject<HTMLElement | null>, options: {
   latest.current = options;
 
   useEffect(() => {
-    const el = root.current;
     if (!el || !options.enabled) return;
     let start: { id: string; pointer: number; x: number; y: number; touch: boolean; timer?: ReturnType<typeof setTimeout> } | null = null;
     let drag: Dragging | null = null;
+    /** Escape let go with the button still down: the click that follows isn't one either. */
+    let escaped: { pointer: number; touch: boolean } | null = null;
     let frame = 0;
     let scroller: Element | null = null;
 
@@ -85,6 +86,7 @@ export function useDragToDay(root: RefObject<HTMLElement | null>, options: {
     };
 
     const down = (e: PointerEvent) => {
+      escaped = null;
       if (start) {
         // A second finger: a pinch or a scroll, not a drag.
         stop();
@@ -110,13 +112,8 @@ export function useDragToDay(root: RefObject<HTMLElement | null>, options: {
         at(start.id, e.clientX, e.clientY);
       }
     };
-    const up = (e: PointerEvent) => {
-      if (!start || e.pointerId !== start.pointer) return;
-      const done = drag;
-      const late = start.touch ? LATE_CLICK_MS : 0;
-      stop();
-      if (!done) return;
-      // The click that follows letting go isn't a click on the session.
+    /** The click that follows letting go isn't a click on the session. */
+    const noClick = (touch: boolean) => {
       const swallow = (c: Event) => {
         c.preventDefault();
         c.stopPropagation();
@@ -128,13 +125,27 @@ export function useDragToDay(root: RefObject<HTMLElement | null>, options: {
       };
       // A new press is a new click.
       window.addEventListener("pointerdown", letGo, { capture: true });
-      setTimeout(letGo, late);
+      setTimeout(letGo, touch ? LATE_CLICK_MS : 0);
+    };
+    const up = (e: PointerEvent) => {
+      if (escaped?.pointer === e.pointerId) {
+        noClick(escaped.touch);
+        escaped = null;
+        return;
+      }
+      if (!start || e.pointerId !== start.pointer) return;
+      const done = drag;
+      const { touch } = start;
+      stop();
+      if (!done) return;
+      noClick(touch);
       const day = done.over ? parseDay(done.over) : null;
       if (day) latest.current.onDrop(done.id, day);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || !drag) return;
       e.preventDefault();
+      if (start) escaped = { pointer: start.pointer, touch: start.touch };
       stop();
     };
     // While a held session is dragged, the finger moves it and not the page, and the browser's own long-press menu stays shut.
@@ -167,7 +178,7 @@ export function useDragToDay(root: RefObject<HTMLElement | null>, options: {
       el.removeEventListener("contextmenu", menu);
       el.removeEventListener("dragstart", native);
     };
-  }, [root, options.enabled]);
+  }, [el, options.enabled]);
 
   return dragging;
 }

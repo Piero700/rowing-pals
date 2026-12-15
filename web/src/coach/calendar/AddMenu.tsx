@@ -37,6 +37,7 @@ export function AddMenu({ day, primary = false, compact = false, opens = "left",
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -55,7 +56,7 @@ export function AddMenu({ day, primary = false, compact = false, opens = "left",
   return (
     <div className="cal-add" ref={root}>
       <button
-        type="button" className={compact ? "cal-add-day" : primary ? "cal-pill-button d-primary" : "cal-pill-button"}
+        ref={button} type="button" className={compact ? "cal-add-day" : primary ? "cal-pill-button d-primary" : "cal-pill-button"}
         aria-label={compact ? `Add to ${dayLabel(day)}` : undefined} title={compact ? `Add to ${dayLabel(day)}` : undefined}
         aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
       >
@@ -84,6 +85,8 @@ export function AddMenu({ day, primary = false, compact = false, opens = "left",
             <div className="cal-menu-group" role="group" aria-label="Week">
               <p className="cal-menu-label" aria-hidden="true">Week</p>
               <button type="button" className="cal-menu-item" role="menuitem" onClick={() => {
+                // The keyboard comes back here when the box closes: this item will be gone.
+                button.current?.focus();
                 setOpen(false);
                 copy.onChoose();
               }}>

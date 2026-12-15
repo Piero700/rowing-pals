@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 import type { WeekData } from "./buildWeek";
 import { WeekScreen } from "./WeekScreen";
@@ -219,7 +219,23 @@ test("an answer for a session that has moved to another day isn’t kept, and sa
   load.mockReset().mockResolvedValue(week("A session"));
   render(<WeekScreen isCoach={false} />);
   fireEvent.click(await screen.findByRole("button", { name: "Available" }));
-  expect(await screen.findByText(/^A session has moved to another day/)).toBeInTheDocument();
+  expect(await screen.findByText(/^A session has changed since you answered/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Available" })).toHaveAttribute("aria-pressed", "false");
   expect(load).toHaveBeenCalledTimes(2);
+});
+
+test("sending the other answers kept offline leaves the message about the one that moved", async () => {
+  const { MovedError } = await import("./weekService");
+  const two = week("One");
+  load.mockReset().mockResolvedValue({ ...two, practices: [two.practices[0], { ...two.practices[0], id: "Two", title: "Two" }] });
+  respond.mockReset().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockRejectedValueOnce(new MovedError()).mockResolvedValue(undefined);
+  render(<WeekScreen isCoach={false} />);
+  for (const i of [0, 1]) {
+    fireEvent.click((await screen.findAllByRole("button", { name: "Available" }))[i]);
+    await waitFor(() => expect(screen.getAllByText(/^You’re offline/)).toHaveLength(i + 1));
+  }
+  await act(async () => void window.dispatchEvent(new Event("online")));
+  await waitFor(() => expect(respond).toHaveBeenCalledTimes(4));
+  expect(screen.getByText(/^A session has changed since you answered/)).toBeInTheDocument();
 });

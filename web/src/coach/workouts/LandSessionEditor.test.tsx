@@ -14,6 +14,7 @@ const cal = vi.hoisted(() => ({ loadSquads: vi.fn(), loadMembers: vi.fn(), loadP
 vi.mock("../calendar/calendarService", async (importActual) => ({ ...(await importActual<typeof import("../calendar/calendarService")>()), ...cal }));
 const rowers = vi.hoisted(() => ({ clubTests: vi.fn() }));
 vi.mock("../rowers/rowersService", async (importActual) => ({ ...(await importActual<typeof import("../rowers/rowersService")>()), ...rowers }));
+vi.mock("../calendar/plan/planService", () => ({ planningReady: async () => true }));
 const svc = vi.hoisted(() => ({ saveErgSession: vi.fn(), loadWorkout: vi.fn() }));
 vi.mock("./workoutService", async (importActual) => ({ ...(await importActual<typeof import("./workoutService")>()), ...svc }));
 
@@ -312,6 +313,17 @@ describe("Ask rowers if they can come", () => {
     fireEvent.click(screen.getByRole("button", { name: "Senior men" }));
     fireEvent.click(screen.getByRole("button", { name: "Novice women" }));
     expect(await screen.findByText(/already asked/)).toBeInTheDocument();
+  });
+
+  it("aNewDaySaysRowersAreAskedAgain", async () => {
+    svc.loadWorkout.mockResolvedValue(saved);
+    cal.loadPractice.mockResolvedValue(asked());
+    cal.answerCount.mockResolvedValue(3);
+    await open("/workouts/w-1/edit");
+    const notice = "Rowers are asked again for the new day. Their answers so far are cleared.";
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    type("Date", "2026-12-28");
+    expect(await screen.findByText(notice)).toBeInTheDocument();
   });
 
   it("editingOneThatAsksShowsItsDetailsAndTurningItOffSaysHowManyAnswersGo", async () => {

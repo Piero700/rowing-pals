@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
 import { getSupabase } from "../../lib/supabase";
+import { isOffline } from "../../week/saveErrorMessage";
 import { dayText, parseDay } from "../rules/calendarRules";
 import { kindHasPlan, type PracticeKind } from "../rules/calendarTypes";
 import { announce } from "../shared/announce";
@@ -177,7 +178,8 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
     } catch (e) {
       // Saving again then only makes the weeks.
       setInitial({ ...withoutRepeat(state), repeatUntil: initial!.repeatUntil });
-      setError(`${otherwiseChanged ? "The session is saved, but the" : "The"} weeks after it weren’t made. ${e instanceof Error ? e.message : ""}`.trim());
+      setError(isOffline(e) ? "Couldn’t reach Rowing Pals, so the weeks after it may have been made. Check the calendar before saving again."
+        : `${otherwiseChanged ? "The session is saved, but the" : "The"} weeks after it weren’t made. ${e instanceof Error ? e.message : ""}`.trim());
       return false;
     }
   }
@@ -382,6 +384,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
         <p className="form-notice num">
           {isNew
             ? `For ${count} rower${count === 1 ? "" : "s"}. It goes in their week. Changing or cancelling it alerts them.`
+            : startsRepeating && !otherwiseChanged ? "Adding the weeks after it doesn’t notify anyone."
             : "Everyone it’s for is notified when you save or cancel it."}
         </p>
       </div>

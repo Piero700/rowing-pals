@@ -83,7 +83,6 @@ export function WeekScreen({
 
   const run = async (id: string, action: () => Promise<void>, keep?: Pending): Promise<boolean> => {
     setBusyId(id);
-    setMoved(null);
     setErrors((e) => {
       const { [id]: _drop, ...rest } = e;
       return rest;
@@ -104,7 +103,7 @@ export function WeekScreen({
       }
       drop(id);
       if (err instanceof MovedError) {
-        setMoved("A session has moved to another day, so your answer wasn’t saved. Find it on its new day and answer again.");
+        setMoved("A session has changed since you answered, so your answer wasn’t saved. If it has moved, answer again on its new day.");
         await refresh(onShow.current);
         return false;
       }
@@ -118,10 +117,14 @@ export function WeekScreen({
   const send = (id: string, p: Pending) =>
     run(id, () => (p.kind === "practice" ? respond(getSupabase(), id, p.answer, p.reason, p.startsAt) : respondEvent(getSupabase(), id, p.answer, p.reason)), p);
   const onPractice = (id: string, answer: PracticeAnswer | null, reason?: string) => {
+    setMoved(null);
     const seen = pending[id]?.kind === "practice" ? (pending[id] as Extract<Pending, { kind: "practice" }>).startsAt : data?.practices.find((p) => p.id === id)?.startsAt;
     return seen ? send(id, { kind: "practice", answer, reason, startsAt: seen }) : Promise.resolve(false);
   };
-  const onEvent = (id: string, answer: EventAnswer | null, reason?: string) => send(id, { kind: "event", answer, reason });
+  const onEvent = (id: string, answer: EventAnswer | null, reason?: string) => {
+    setMoved(null);
+    return send(id, { kind: "event", answer, reason });
+  };
 
   // Back online: send what was kept, one at a time. The listener is set once and reads the latest answers through the ref.
   const resend = useRef<() => Promise<void>>(async () => {});

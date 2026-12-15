@@ -8,6 +8,7 @@ import { links } from "../calendar/calendarLinks";
 import { answerCount, loadClubPractices, loadMembers, loadPractice, loadSquads } from "../calendar/calendarService";
 import { Segments } from "../calendar/PlanItemForms";
 import type { Squad } from "../calendar/calendarTypes";
+import { usePlanning } from "../calendar/plan/usePlanning";
 import { clubTests, type ClubTestRow } from "../rowers/rowersService";
 import { addDays, dayText, parseDay, time } from "../rules/calendarRules";
 import type { ClubMember, Practice, WorkoutAudience, WorkoutPiece } from "../rules/calendarTypes";
@@ -53,6 +54,7 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
   const [busy, setBusy] = useState(false);
   const [finished, setFinished] = useState(false);
   /** The session that asks rowers about this one, how many have answered it, and the others on the chosen day. */
+  const planning = usePlanning(client);
   const [asked, setAsked] = useState<Practice | null>(null);
   const [answers, setAnswers] = useState(0);
   /** The zone an existing session was set in. */
@@ -197,6 +199,7 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
     other && blocked === null ? `Rowers are already asked about ${other.title ?? "a session"} at ${time(other.startsAt)} that day. ${
       asks ? "They’ll be asked about this one as well." : "This goes inside it."}` : null,
     asks ? "They answer in their Calendar, and you get a register. The reminder is 2 hours before." : null,
+    asked && asks && answers > 0 && planning && dayText(asked.startsAt) !== chosenDay ? "Rowers are asked again for the new day. Their answers so far are cleared." : null,
     asked && !asks && !askLocked && answers > 0 ? `Saving removes the ${answers} answer${answers === 1 ? "" : "s"} rowers have given. Nobody is told.` : null,
   ].filter((t): t is string => t !== null);
 

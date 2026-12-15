@@ -129,6 +129,7 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
   const [busy, setBusy] = useState(false);
   const planning = usePlanning(client);
   const [moving, setMoving] = useState<MoveTarget | null>(null);
+  const [moves, setMoves] = useState(0);
 
   // Only the latest read applies; what is on the page stays while a newer one is on its way.
   useEffect(() => {
@@ -186,7 +187,8 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
   }
 
   // Once it has started it stays; one with a register the database refuses.
-  const canMove = planning && !practice.cancelled && practice.startsAt > now;
+  // Not with a boat open: its crew may not be saved yet, and who is available changes with the day.
+  const canMove = planning && !practice.cancelled && practice.startsAt > now && !(tab === "boats" && boatId);
   async function askMove() {
     setError(null);
     try {
@@ -202,6 +204,7 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
   }
   const moved = (day: Date) => {
     setMoving(null);
+    setMoves((n) => n + 1);
     announce(`${title} moved to ${dayLabel(day)}.`);
     changed();
   };
@@ -248,8 +251,8 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
           back={links.session(practice.id, "boats")} boatLink={(id) => links.boatInSession(practice.id, outingId, id)} onFinished={changed} />
       )}
       {tab === "boats" && !(boatId && outingId) && (waters.length > 0 ? waters : [null]).map((w, i) => (
-        // The first keeps its place when adding a boat makes the outing.
-        <div key={i === 0 ? "first" : w!.id} className="ss-boats-of">
+        // The first keeps its place when adding a boat makes the outing. A move reads them all again, for the new day.
+        <div key={`${i === 0 ? "first" : w!.id}:${moves}`} className="ss-boats-of">
           {waters.length > 1 && <h2 className="pe-heading">{w!.title}</h2>}
           <WaterSessionPage place="session" clubId={clubId} client={client} sessionId={w?.id ?? null} withIds={withIds}
             seed={{ day: null, practiceId: practice.id, eventId: null }} onChanged={changed} onExisting={changed}

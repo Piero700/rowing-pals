@@ -274,7 +274,10 @@ await test("a session that asks moves its erg session; one that doesn't moves al
   const dateOf = async (id) => (await one("select workout_date::text d from coach_workouts where id = $1", [id])).d;
   eq(await dateOf(w), dayOf(7));
   const quiet = await quietErg(5);
+  await sql("insert into notifications (recipient_id, actor_id, kind, club_id, workout_id) values ($1, $2, 'workout_reminder', $3, $4)", [JACK, COACH, CLUB, quiet]);
   await call(COACH, "move_workout($1, $2::date)", [quiet, dayOf(6)]);
+  // The reminder goes out again for the new day.
+  eq(await sql("select 1 from notifications where workout_id = $1", [quiet]), []);
   eq(await dateOf(quiet), dayOf(6));
   await refused(/Open it again/, () => call(COACH, "move_workout($1, $2::date)", [w, dayOf(8)]));
 });
