@@ -82,7 +82,7 @@ function lightMedia(css: string): string {
 
 function colours(body: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const m of body.matchAll(/(--d-[a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1]] = m[2].toLowerCase();
+  for (const m of body.matchAll(/(--[a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1]] = m[2].toLowerCase();
   return out;
 }
 
@@ -183,5 +183,27 @@ describe("dense CSS guards", () => {
         expect(contrast(hex, p["--d-raised"]), `${name} ${group} initials on their circle`).toBeGreaterThanOrEqual(3);
       }
     }
+  });
+
+  it("lightTextIsReadableOnEverySurface", () => {
+    const accents = colours(lightMedia(stripComments(sourceOf("../tokens.css"))));
+    const greys = colours(lightMedia(sharedCss()));
+    for (const text of ["--error", "--accent-brand", "--accent-success", "--accent-rank", "--accent-records"]) {
+      for (const surface of ["--d-card", "--d-ground", "--d-well", "--d-raised"]) {
+        expect(contrast(accents[text], greys[surface]), `light ${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("noAnswerMarkIsNotDrawnInALineColour", () => {
+    const base = stripComments(sourceOf("./coach.css"));
+    expect(base).toMatch(/\.av-tick-noAnswer\s*\{\s*color:\s*var\(--ink-faint\);/);
+  });
+
+  it("daysOfOtherMonthsAreReadableInLight", () => {
+    const base = stripComments(sourceOf("./coach.css"));
+    const light = [...base.matchAll(/--cal-day-faint-opacity:\s*([\d.]+);/g)].map((m) => Number(m[1]));
+    expect(light).toEqual([0.4, 0.7]);
+    expect(base).toMatch(/\.cal-day-faint\s*\{\s*opacity:\s*var\(--cal-day-faint-opacity\);/);
   });
 });

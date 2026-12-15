@@ -171,12 +171,14 @@
   --cal-menu-width: 420px;
   --cal-past-opacity: 0.55;
   --cal-faint-opacity: 0.4;
+  --cal-day-faint-opacity: 0.4;
   --accent-rank-tint: rgba(239, 195, 124, 0.16);
 }
 
 @media (prefers-color-scheme: light) {
 :root {
     --accent-rank-tint: rgba(132, 80, 11, 0.12);
+    --cal-day-faint-opacity: 0.7;
   }
 }
 
@@ -341,7 +343,7 @@
 }
 
 .cal-day-faint {
-  opacity: var(--cal-faint-opacity);
+  opacity: var(--cal-day-faint-opacity);
 }
 
 .cal-day-past .cal-day-number {
@@ -1172,7 +1174,7 @@
 
 .av-tick-cant { color: var(--ink-secondary); }
 
-.av-tick-noAnswer { color: var(--surface-line); }
+.av-tick-noAnswer { color: var(--ink-faint); }
 
 .av-visually-hidden {
   position: absolute;

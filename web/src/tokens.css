@@ -47,7 +47,8 @@
     --accent-rank: #84500b;
     --accent-success: #176a4a;
     --accent-verified: #214fa3;
-    --error: #c93c36;
+    /* Darker than the iPhone app's #C93C36, which is too pale for small text on the grey cards. */
+    --error: #b42f2a;
     --ink-primary: #111723;
     --ink-secondary: #3e4c61;
     --ink-faint: #4e5c70;
