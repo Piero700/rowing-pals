@@ -97,14 +97,14 @@ afterEach(cleanup);
 describe("Club overview page", () => {
   test("pageHasOnePrimaryAction", async () => {
     const { container } = open();
-    await card("Sessions planned and crewed").findByRole("link", { name: "2 practices" });
+    await card("Sessions planned and crewed").findByRole("link", { name: "2 sessions" });
     expect(container.querySelectorAll(".ny-head .d-primary").length).toBeLessThanOrEqual(1);
   });
 
   test("showsFourCardsEachWithItsPeriodAndLinkedNumbers", async () => {
     open();
     const planned = card("Sessions planned and crewed");
-    expect(await planned.findByRole("link", { name: "2 practices" })).toHaveAttribute("href", "/calendar");
+    expect(await planned.findByRole("link", { name: "2 sessions" })).toHaveAttribute("href", "/calendar");
     expect(planned.getByText(/Next 7 days/)).toBeInTheDocument();
     expect(planned.getByRole("link", { name: "1 with boats" })).toBeInTheDocument();
     expect(planned.getByRole("link", { name: "2 empty seats" })).toBeInTheDocument(); // a four with two seated
@@ -116,7 +116,7 @@ describe("Club overview page", () => {
     const records = card("Records up to date");
     expect(await records.findByRole("link", { name: "Registers taken: 50% · 1 of 2" })).toHaveAttribute("href", "/calendar/attendance");
     expect(records.getByText(/Last 7 days/)).toBeInTheDocument();
-    expect(records.getByRole("link", { name: "Workouts complete: No sessions yet" })).toHaveAttribute("href", "/workouts");
+    expect(records.getByRole("link", { name: "Erg sessions complete: No sessions yet" })).toHaveAttribute("href", "/workouts");
     expect(records.getByText("No sessions yet")).toBeInTheDocument();
 
     const attention = card("Who needs attention");
@@ -139,7 +139,7 @@ describe("Club overview page", () => {
 
   test("theCalendarLinkCarriesTheFilterAndWhosAvailableStaysPlain", async () => {
     open("/club-overview?squad=sa");
-    expect(await card("Sessions planned and crewed").findByRole("link", { name: "2 practices" })).toHaveAttribute("href", "/calendar?squad=sa");
+    expect(await card("Sessions planned and crewed").findByRole("link", { name: "2 sessions" })).toHaveAttribute("href", "/calendar?squad=sa");
     expect(await card("Who’s coming").findByRole("link", { name: "Senior men: 33% · 1 of 3 answered" })).toHaveAttribute("href", "/calendar/available");
   });
 
@@ -148,7 +148,7 @@ describe("Club overview page", () => {
     svc.workoutAudiences.mockResolvedValue(new Map([["w9", new Set(["r1"])]]));
     open();
     const records = card("Records up to date");
-    expect(await records.findByRole("link", { name: "Workouts complete: No check-ins yet" })).toHaveTextContent("No check-ins yet");
+    expect(await records.findByRole("link", { name: "Erg sessions complete: No check-ins yet" })).toHaveTextContent("No check-ins yet");
   });
 
   test("aClubWithNothingShowsZerosAndNoSessionsYet", async () => {
@@ -156,7 +156,7 @@ describe("Club overview page", () => {
     svc.loadMarksFor.mockResolvedValue([]);
     setNeeds([]);
     open();
-    expect(await card("Sessions planned and crewed").findByRole("link", { name: "0 practices" })).toBeInTheDocument();
+    expect(await card("Sessions planned and crewed").findByRole("link", { name: "0 sessions" })).toBeInTheDocument();
     expect(card("Who’s coming").getByText("No sessions yet")).toBeInTheDocument();
     expect(card("Records up to date").getAllByText("No sessions yet")).toHaveLength(2);
     expect(card("Who needs attention").getByText("Nothing needs attention.")).toBeInTheDocument();
@@ -177,7 +177,7 @@ describe("Club overview page", () => {
     open();
     const records = card("Records up to date");
     expect(await records.findByRole("alert")).toHaveTextContent("marks down");
-    expect(await card("Sessions planned and crewed").findByRole("link", { name: "2 practices" })).toBeInTheDocument();
+    expect(await card("Sessions planned and crewed").findByRole("link", { name: "2 sessions" })).toBeInTheDocument();
     expect(card("Who needs attention").getByRole("link", { name: "2 rowers flagged" })).toBeInTheDocument();
     fireEvent.click(records.getByRole("button", { name: "Try again" }));
     expect(await records.findByRole("link", { name: "Registers taken: 50% · 1 of 2" })).toBeInTheDocument();
@@ -218,7 +218,7 @@ describe("Club overview page", () => {
   test("theSquadFilterNarrowsEveryCardAndTheNeedsYouLinksCarryIt", async () => {
     open("/club-overview?squad=sa");
     await card("Who needs attention").findByRole("link", { name: "1 rower flagged" });
-    expect(card("Sessions planned and crewed").getByRole("link", { name: "2 practices" })).toBeInTheDocument(); // p1 for the squad, p2 whole club
+    expect(card("Sessions planned and crewed").getByRole("link", { name: "2 sessions" })).toBeInTheDocument(); // p1 for the squad, p2 whole club
     expect(card("Who’s coming").queryByText(/Novices/)).not.toBeInTheDocument();
     expect(card("Who needs attention").getByRole("link", { name: "Senior men: 1 line" })).toHaveAttribute("href", "/?squad=sa");
   });
@@ -233,7 +233,7 @@ describe("Club overview page", () => {
     setNeeds(null, "needs down");
     open();
     expect(await card("Who needs attention").findByRole("alert")).toHaveTextContent("needs down");
-    expect(await card("Sessions planned and crewed").findByRole("link", { name: "2 practices" })).toBeInTheDocument();
+    expect(await card("Sessions planned and crewed").findByRole("link", { name: "2 sessions" })).toBeInTheDocument();
   });
 });
 

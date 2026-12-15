@@ -7,12 +7,12 @@ export function PiecesView({ tables, tickedCount }: { tables: readonly PiecesTab
   return (
     <section className="cmp-card cmp-section" id="cmp-pieces" aria-labelledby="cmp-pieces-title">
       <div className="cmp-section-head">
-        <h2 className="cmp-section-title" id="cmp-pieces-title">Pieces · the same set workouts, piece by piece</h2>
+        <h2 className="cmp-section-title" id="cmp-pieces-title">Pieces · the same set erg sessions, piece by piece</h2>
       </div>
       {tickedCount === 0 ? (
-        <p className="cal-note">Tick rowers in the table to see them on the same set workouts.</p>
+        <p className="cal-note">Tick rowers in the table to see them on the same set erg sessions.</p>
       ) : tables.length === 0 ? (
-        <p className="cal-note">None of the ticked rowers posted for a set workout in this period.</p>
+        <p className="cal-note">None of the ticked rowers posted for a set erg session in this period.</p>
       ) : (
         tables.map((t) => {
           const day = parseDay(t.workout.workoutDate);

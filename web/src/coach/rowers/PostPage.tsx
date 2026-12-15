@@ -142,7 +142,7 @@ export function PostPage({ rowerId, sessionId, clubId, client, now }: { rowerId:
 
       <div className="rp-card pp-total">
         <div className="pp-total-head">
-          <span className="rc-label">SESSION TOTAL</span>
+          <span className="rc-label">TOTAL</span>
           {edited && <span className="pp-tag">EDITED</span>}
           {!post.photoVerified && post.loggedLate && <span className="rc-meta">Logged later</span>}
         </div>

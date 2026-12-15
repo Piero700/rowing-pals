@@ -55,7 +55,7 @@ describe("coming less", () => {
   test("comingLessUnderSeventyPercent", () => {
     const lines = attending(["present", "present", "absent", "absent"]); // 2 of 4 = 50%
     expect(lines.map((l) => [l.kind, l.rowerId, l.fix, l.text])).toEqual([
-      ["comingLess", "ben", "openRower", "Came to 50% of practices in the last 4 weeks"],
+      ["comingLess", "ben", "openRower", "Came to 50% of sessions in the last 4 weeks"],
     ]);
     expect(attending(["present", "present", "present", "absent"])).toEqual([]); // 3 of 4 = 75%
   });
@@ -118,12 +118,12 @@ describe("totals and filters", () => {
     expect(result.map((t) => [t.filter, t.value, t.sub])).toEqual([
       ["notAnswered", "1 of 3", "Click to see who hasn’t"],
       ["comingLess", "50%", "1 rower under 70%"],
-      ["emptySeats", "0", "Water sessions in the next 7 days"],
+      ["emptySeats", "0", "Outings in the next 7 days"],
     ]);
   });
 
   test("totalsStateNothingMadeUpWithNoData", () => {
-    expect(totals(weekData(), [], TODAY).map((t) => [t.value, t.sub])).toEqual([["–", "No practices next week"], ["–", "0 rowers under 70%"], ["0", "Water sessions in the next 7 days"]]);
+    expect(totals(weekData(), [], TODAY).map((t) => [t.value, t.sub])).toEqual([["–", "No sessions next week"], ["–", "0 rowers under 70%"], ["0", "Outings in the next 7 days"]]);
   });
 
   test("filtersShowTheirLinesAndEveryChipIsLive", () => {
@@ -166,7 +166,7 @@ describe("boat lines", () => {
     const s = session("s1", at(2026, 12, 14, 6, 30));
     // An empty seat, and a full boat not sent, are both unfinished; a full, sent boat is finished.
     expect(lines([s], [boat("a", "s1", 3)]).map((l) => [l.kind, l.boatId, l.emptySeats])).toEqual([["boatUnfinished", "a", 1]]);
-    expect(lines([s], [boat("a", "s1", 4, null)]).map((l) => [l.kind, l.text])).toEqual([["boatUnfinished", "Water: Not sent to the crew yet"]]);
+    expect(lines([s], [boat("a", "s1", 4, null)]).map((l) => [l.kind, l.text])).toEqual([["boatUnfinished", "Water: Not published to the crew yet"]]);
     expect(lines([s], [boat("a", "s1", 4)])).toEqual([]);
     // No boats: not crewed.
     expect(lines([s], []).map((l) => [l.kind, l.sessionId, l.text, l.fix])).toEqual([["notCrewed", "s1", "Not crewed yet", "crewBoat"]]);
@@ -217,7 +217,7 @@ describe("progress lines", () => {
     }), TODAY);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({
-      kind: "notFaster", rowerId: "ben", fix: "seePieces", key: "notFaster:ben", text: "No faster in 4 weeks (+0.4 s/500m)", group: "seniorMen",
+      kind: "notFaster", rowerId: "ben", fix: "seePieces", key: "notFaster:ben", text: "2k trend +0.4 s/500m over 4 weeks", group: "seniorMen",
     });
   });
 
@@ -225,8 +225,8 @@ describe("progress lines", () => {
     const text = (end: number) => progressLines(input({
       roster: roster({ profiles: [profile("ben", "Ben")], sessions: [erg("ben", "2026-12-10")] }), predictions: preds("ben", pred(104), pred(end)),
     }), TODAY).map((l) => l.text);
-    expect(text(104)).toEqual(["No faster in 4 weeks (0.0 s/500m)"]);
-    expect(text(103.8)).toEqual(["No faster in 4 weeks (−0.2 s/500m)"]);
+    expect(text(104)).toEqual(["2k trend 0.0 s/500m over 4 weeks"]);
+    expect(text(103.8)).toEqual(["2k trend −0.2 s/500m over 4 weeks"]);
     expect(text(103.7)).toEqual([]); // −0.3 is faster (at or under)
   });
 
@@ -315,7 +315,7 @@ describe("progress lines", () => {
     expect(fasterTally(i, TODAY)).toEqual({ faster: 1, counted: 2 });
     const lines = progressLines(i, TODAY);
     const card = (progress: Parameters<typeof totals>[3]) => totals(weekData(), lines, TODAY, progress).find((t) => t.filter === "notImproving");
-    expect(card({ status: "ready", tally: fasterTally(i, TODAY) })).toMatchObject({ label: "Getting faster", value: "1 of 2", tone: "warn" });
+    expect(card({ status: "ready", tally: fasterTally(i, TODAY) })).toMatchObject({ label: "2k trend · 4 wks", value: "1 of 2", tone: "warn" });
     expect(card({ status: "loading", tally: null })).toMatchObject({ value: "–", sub: "Working out predictions…" });
     expect(card({ status: "noPredictions", tally: null })).toMatchObject({ value: "–", sub: "Couldn’t be worked out" });
     expect(totals(weekData(), [], TODAY).find((t) => t.filter === "notImproving")).toBeUndefined();

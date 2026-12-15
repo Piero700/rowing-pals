@@ -18,7 +18,7 @@ const period: Period = { from: at(2026, 11, 16), to: at(2026, 12, 13) }; // 28 d
 const piece = (day: number, month: number, distanceM: number, splitS: number, extra = {}) =>
   makeSessionInput({ id: `${month}-${day}-${distanceM}`, date: at(2026, month, day), distanceM, tag: "AN", splitS, timeS: (splitS * distanceM) / 500, repDistanceM: distanceM, ...extra });
 
-describe("Improved", () => {
+describe("2k trend", () => {
   it("improvedBlankWhenEitherEndMissing", () => {
     expect(improved(null, pred(104))).toBeNull();
     expect(improved(pred(104), null)).toBeNull();
@@ -80,10 +80,10 @@ describe("quadrants", () => {
     expect(quadrant(0.9, 0.2)).toBe("comingNotFaster");
     expect(quadrant(0.4, 0.2)).toBe("push");
     expect(QUADRANT_NAMES).toEqual({
-      comingFaster: "Coming and getting faster",
-      fasterMissing: "Getting faster, missing practice",
-      comingNotFaster: "Coming but not getting faster",
-      push: "Push: missing and not faster",
+      comingFaster: "Attending, 2k coming down",
+      fasterMissing: "2k coming down, attendance low",
+      comingNotFaster: "Attending, 2k not coming down",
+      push: "Attendance low, 2k not coming down",
     });
   });
 
@@ -140,7 +140,7 @@ describe("breakdown", () => {
   });
 });
 
-describe("attendance, volume, last set workout", () => {
+describe("attendance, volume, last set erg session", () => {
   const mark = (practiceId: string, userId: string, m: AttendanceMark["mark"]): AttendanceMark =>
     ({ practiceId, userId, mark: m, setBy: null, setAt: at(2026, 12, 14) });
 

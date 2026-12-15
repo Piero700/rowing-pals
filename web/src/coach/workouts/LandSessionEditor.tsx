@@ -74,7 +74,7 @@ export function LandSessionEditor({ clubId, client, workoutId }: { clubId: strin
         setState(loaded);
         setInitial(snapshot(loaded));
       } catch (e) {
-        if (current) setLoadError(`Couldn’t load this land session. ${e instanceof Error ? e.message : ""}`.trim());
+        if (current) setLoadError(`Couldn’t load this erg session. ${e instanceof Error ? e.message : ""}`.trim());
       }
     })();
     return () => {
@@ -92,7 +92,7 @@ export function LandSessionEditor({ clubId, client, workoutId }: { clubId: strin
     if (finished) navigate(isNew ? links.workouts : links.workout(id!));
   }, [finished, isNew, id, navigate]);
 
-  const heading = isNew ? "New land session" : "Edit land session";
+  const heading = isNew ? "New erg session" : "Edit erg session";
   if (!state) {
     return (
       <section className={pageClass}>

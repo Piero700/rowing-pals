@@ -6,7 +6,7 @@ import { CoachShell } from "./CoachShell";
 let wide = true;
 vi.mock("./useWide", () => ({ useWide: () => wide }));
 vi.mock("../needs/NeedsYouContext", () => ({ NeedsYouProvider: ({ children }: { children: React.ReactNode }) => children, useNeedsYou: () => ({}) }));
-vi.mock("../needs/v2/NeedsYouPageV2", () => ({ NeedsYouPageV2: () => <h1>Needs you</h1> }));
+vi.mock("../needs/v2/NeedsYouPageV2", () => ({ NeedsYouPageV2: () => <h1>This week</h1> }));
 
 beforeEach(() => localStorage.clear());
 

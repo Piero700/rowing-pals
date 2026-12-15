@@ -36,7 +36,7 @@ function targetText(workout: CoachWorkout, twoK: number | null, predictionsFaile
     const target = targetSplitMs(pieces[0], zone(workout), twoK);
     // When the run itself failed the missing target is the failure's, not a lack of sessions.
     if (target !== null) parts.push(`Target ${splitTenthsText(target)} /500m`);
-    else parts.push(predictionsFailed ? "Target — /500m" : "No target yet: not enough sessions for a prediction");
+    else parts.push(predictionsFailed ? "Target — /500m" : "No target yet: not enough erg posts for a prediction");
   }
   const rate = rateText(pieces);
   if (rate !== null) parts.push(`rate ${rate}`);

@@ -69,7 +69,7 @@ export function WeekStats({ rower }: { rower: CoachRower }) {
     <div className="rp-card rp-week">
       <div className="rp-stats">
         <Stat value={Rules.km(rower.weekMetres)} label={`of ${Rules.km(rower.weeklyTargetM, false)} km`} alert={behind} />
-        <Stat value={String(rower.weekSessions)} label={rower.weekSessions === 1 ? "session" : "sessions"} />
+        <Stat value={String(rower.weekSessions)} label={rower.weekSessions === 1 ? "erg post" : "erg posts"} />
         <Stat value={Rules.predictedTime(rower.prediction) ?? "—"} label={range ? `pred. ${range}` : "pred."} />
       </div>
       <TargetBar metres={rower.weekMetres} target={rower.weeklyTargetM} behind={behind} />
@@ -91,7 +91,7 @@ export function EffortCard({ rower, detail }: { rower: CoachRower; detail: Rower
   return (
     <div className="rp-card">
       <div className="rp-effort-head">
-        <span className="rc-meta">Average effort per session</span>
+        <span className="rc-meta">Average effort per erg post</span>
         <span className={elevated ? "rp-effort-now rp-alert num" : "rp-effort-now num"}>
           {detail.recentEffort === null ? "No ratings this week" : `${detail.recentEffort.toFixed(1)} / 10`}
         </span>

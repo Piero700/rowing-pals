@@ -103,7 +103,7 @@ export function RegisterPage({ client }: { client?: SupabaseClient }) {
           <GroupedCard>
             <div className="reg-summary">
               <div className="reg-summary-head">
-                <h2 className="reg-title">{practice.title ?? "Practice"}</h2>
+                <h2 className="reg-title">{practice.title ?? "Session"}</h2>
                 <span className="av-cox">{register.squadText}</span>
               </div>
               <p className="cal-note num">{when}</p>
@@ -117,10 +117,10 @@ export function RegisterPage({ client }: { client?: SupabaseClient }) {
               </div>
             </div>
           </GroupedCard>
-          <p className="cal-note">“Suggested” ticks come from sessions posted today: check them before saving. Your mark always counts over the rower’s own answer.</p>
+          <p className="cal-note">“Suggested” ticks come from erg posts made today: check them before saving. Your mark always counts over the rower’s own answer.</p>
           <h2 className="pe-heading num">{register.squadText} · {register.rows.length}</h2>
           {register.rows.length === 0 ? (
-            <p className="cal-note">Nobody is in the squads this practice is for.</p>
+            <p className="cal-note">Nobody is in the squads this session is for.</p>
           ) : (
             <ul className={wide ? "reg-rows reg-rows-wide" : "reg-rows"}>
               {register.rows.map((row) => (

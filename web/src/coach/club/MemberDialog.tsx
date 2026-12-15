@@ -88,7 +88,7 @@ export function MemberDialog({
               <label className="grouped-row cm-toggle">
                 <span className="cm-who">
                   <span className="grouped-row-label">Make coach</span>
-                  <span className="cm-detail">Sees every member’s training, sets workouts and takes attendance.</span>
+                  <span className="cm-detail">Sees every member’s training, sets erg sessions and takes the register.</span>
                 </span>
                 <input type="checkbox" checked={isCoach} onChange={(e) => setIsCoach(e.target.checked)} />
               </label>
@@ -106,7 +106,7 @@ export function MemberDialog({
       {confirmingRemove && (
         <SeriesChoice
           title={`Remove ${person.displayName}?`}
-          message="Their sessions, metres and PBs stay theirs. They can ask to join again."
+          message="Their posts, metres and PBs stay theirs. They can ask to join again."
           choices={[{ label: "Remove", destructive: true, onChoose: () => { onRemove(); onClose(); } }]}
           dismissLabel="Cancel"
           onDismiss={() => setConfirmingRemove(false)}

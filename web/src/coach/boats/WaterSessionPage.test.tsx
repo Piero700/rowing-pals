@@ -52,15 +52,15 @@ beforeEach(() => {
   svc.deleteWaterSession.mockResolvedValue(undefined);
 });
 
-describe("a new water session", () => {
+describe("a new outing", () => {
   it("startsAtSevenForTwoHours", async () => {
     mount({ seed: { day: at(2026, 12, 20), practiceId: null, eventId: null } });
     await ready();
     expect(field("Date").value).toBe("2026-12-20");
     expect(field("Starts").value).toBe("07:00");
     expect(field("Ends").value).toBe("09:00");
-    expect(screen.getByRole("button", { name: "Save session" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: /Delete session/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save outing" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Delete outing/ })).not.toBeInTheDocument();
   });
 
   it("newFromPracticeCopiesTimes", async () => {
@@ -116,7 +116,7 @@ describe("a new water session", () => {
     mount();
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Add boat" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Give the session a title first.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Give the outing a title first.");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(svc.saveWaterSession).not.toHaveBeenCalled();
   });
@@ -169,7 +169,7 @@ describe("a new water session", () => {
     mount({ onCreated });
     await ready();
     type("Title", "Long row");
-    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save outing" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Saved ✓" })).toBeDisabled());
     expect(onCreated).toHaveBeenCalledWith("ws-new");
   });
@@ -179,13 +179,13 @@ describe("a new water session", () => {
     mount();
     await ready();
     type("Title", "Long row");
-    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
-    expect(await screen.findByText("Couldn’t save the session. Not your club.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save outing" }));
+    expect(await screen.findByText("Couldn’t save the outing. Not your club.")).toBeInTheDocument();
     expect(field("Title").value).toBe("Long row");
   });
 });
 
-describe("an existing water session", () => {
+describe("an existing outing", () => {
   const nine = [
     boat("b1", "ws-1", ["m0", "m1", "m2", "m3"], { name: "M1 four" }),
     boat("b2", "ws-1", ["m4", "m5", "m6", "m7", "m8"], { name: "W1 five", boatType: "4+" }),
@@ -207,25 +207,25 @@ describe("an existing water session", () => {
     svc.boatsOfSessions.mockResolvedValue(nine);
     const view = mount({ sessionId: "ws-1" });
     await ready();
-    expect(screen.getByRole("button", { name: "Send to 9 rowers" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Publish to 9 rowers" })).toBeEnabled();
     view.unmount();
     svc.boatsOfSessions.mockResolvedValue(nine.map((b) => ({ ...b, sentAt: new Date() })));
     mount({ sessionId: "ws-1" });
     await ready();
-    expect(await screen.findByRole("button", { name: "All boats sent" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "All boats published" })).toBeDisabled();
   });
 
   it("sendWithNoBoatsIsPlainSendAndDisabled", async () => {
     mount({ sessionId: "ws-1" });
     await ready();
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
   });
 
   it("oneRowerReadsSingular", async () => {
     svc.boatsOfSessions.mockResolvedValue([boat("b1", "ws-1", ["m0"], { boatType: "1x" })]);
     mount({ sessionId: "ws-1" });
     await ready();
-    expect(screen.getByRole("button", { name: "Send to 1 rower" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish to 1 rower" })).toBeInTheDocument();
     expect(screen.getByText("1 boat · 1 rower")).toBeInTheDocument();
   });
 
@@ -234,7 +234,7 @@ describe("an existing water session", () => {
     mount({ sessionId: "ws-1" });
     await ready();
     type("Meet at", "Slipway");
-    fireEvent.click(screen.getByRole("button", { name: "Send to 9 rowers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish to 9 rowers" }));
     await waitFor(() => expect(svc.sendWaterSession).toHaveBeenCalledWith({ tag: "client" }, "ws-1"));
     expect(svc.saveWaterSession.mock.calls[0][1]).toBe("ws-1");
     expect(svc.saveWaterSession.mock.invocationCallOrder[0]).toBeLessThan(svc.sendWaterSession.mock.invocationCallOrder[0]);
@@ -279,7 +279,7 @@ describe("an existing water session", () => {
   it("deleteSessionAsksFirstThenGoesBackToBoats", async () => {
     mount({ sessionId: "ws-1" });
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Delete session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete outing" }));
     expect(svc.deleteWaterSession).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(svc.deleteWaterSession).toHaveBeenCalledWith({ tag: "client" }, "ws-1"));
@@ -328,7 +328,7 @@ describe("an existing water session", () => {
       leave();
       await waitFor(() => expect(confirm).toHaveBeenCalledWith("Couldn’t save: offline. Leave anyway?"));
       expect(screen.getByTestId("where")).toHaveTextContent("/boats/x");
-      expect(await screen.findByText("Couldn’t save the session. offline")).toBeInTheDocument();
+      expect(await screen.findByText("Couldn’t save the outing. offline")).toBeInTheDocument();
       confirm.mockReturnValue(true);
       leave();
       await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/elsewhere"));
@@ -422,7 +422,7 @@ describe("an existing water session", () => {
   it("aFailedLoadOffersTryAgain", async () => {
     svc.sessionById.mockRejectedValueOnce(new Error("offline"));
     mount({ sessionId: "ws-1" });
-    expect(await screen.findByText("Couldn’t load the session. offline")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn’t load the outing. offline")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await ready();
     expect(field("Title").value).toBe("Morning row");

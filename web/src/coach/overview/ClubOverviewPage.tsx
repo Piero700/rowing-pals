@@ -127,7 +127,7 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
         <Card title="Sessions planned and crewed" period={`Next 7 days · ${period(next.from, next.to)}`} source={plannedStatus} onRetry={retryOf(plannedStatus)}>
           {planned && (
             <ul className="ov-rows">
-              <li><Num to={calendarLink} label={countText(planned.practices, "practice")}>{planned.practices}</Num> practices planned</li>
+              <li><Num to={calendarLink} label={countText(planned.practices, "session")}>{planned.practices}</Num> sessions planned</li>
               <li><Num to={calendarLink} label={`${planned.withBoats} with boats`}>{planned.withBoats}</Num> with boats</li>
               <li><Num to={calendarLink} label={countText(planned.emptySeats, "empty seat")}>{planned.emptySeats}</Num> empty seats</li>
             </ul>
@@ -160,8 +160,8 @@ export function ClubOverviewPage({ clubId, client, now }: { clubId: string; clie
                 <Num to={links.attendance} label={`Registers taken: ${partsText(records.registersTaken, records.pastPractices)}`}>{partsText(records.registersTaken, records.pastPractices)}</Num>
               </li>
               <li>
-                <span className="ov-name">Workouts complete</span>
-                <Num to="/workouts" label={`Workouts complete: ${noCheckIns ? "No check-ins yet" : partsText(records.workoutsComplete, records.workouts)}`}>{noCheckIns ? "No check-ins yet" : partsText(records.workoutsComplete, records.workouts)}</Num>
+                <span className="ov-name">Erg sessions complete</span>
+                <Num to="/workouts" label={`Erg sessions complete: ${noCheckIns ? "No check-ins yet" : partsText(records.workoutsComplete, records.workouts)}`}>{noCheckIns ? "No check-ins yet" : partsText(records.workoutsComplete, records.workouts)}</Num>
               </li>
             </ul>
           )}

@@ -20,7 +20,7 @@ const data = (over: Partial<WeekData> = {}): WeekData => ({
   ...over,
 });
 
-test("puts practices on their days in time order", () => {
+test("puts sessions on their days in time order", () => {
   const days = buildWeek(
     data({ practices: [practice("late", at(24, 18)), practice("early", at(24, 6, 30)), practice("wed", at(25, 7))] }),
     at(23, 8),
@@ -51,7 +51,7 @@ test("shows Checked in with the time from checked_in_at", () => {
   expect(item.kind === "practice" && item.answer).toBe("going");
 });
 
-test("keeps a cancelled practice with no check-in", () => {
+test("keeps a cancelled session with no check-in", () => {
   const p = practice("p", at(24, 7), { cancelled: true });
   const item = buildWeek(data({ practices: [p] }), at(24, 6, 50))[0].items[0];
   expect(item.kind === "practice" && item.practice.cancelled).toBe(true);
@@ -72,11 +72,11 @@ test("drops events outside the shown week", () => {
   expect(buildWeek(data({ events: [ev] }), at(23, 8))).toEqual([]);
 });
 
-test("shows workouts and water sessions with no practices (the app's Calendar has them too)", () => {
+test("shows erg sessions and outings with no sessions (the app’s Calendar has them too)", () => {
   const days = buildWeek(
     data({
       workouts: [{ id: "w", title: "2k test", day: "2026-11-24", startsAt: at(24, 11) }],
-      water: [{ id: "s", title: "Water session", startsAt: at(29, 20), endsAt: at(29, 22), practiceId: null, detail: "1 boat" }],
+      water: [{ id: "s", title: "Outing", startsAt: at(29, 20), endsAt: at(29, 22), practiceId: null, detail: "1 boat" }],
     }),
     at(23, 8),
   );
@@ -85,7 +85,7 @@ test("shows workouts and water sessions with no practices (the app's Calendar ha
   expect(days[1].items[0].kind).toBe("water");
 });
 
-test("a workout timed inside a practice isn't listed again; one on its own sorts by time", () => {
+test("an erg session timed inside a session isn’t listed again; one on its own sorts by time", () => {
   const days = buildWeek(
     data({
       practices: [practice("erg", at(24, 6))],
@@ -101,7 +101,7 @@ test("a workout timed inside a practice isn't listed again; one on its own sorts
   expect(ids).toEqual(["untimed", "erg", "noon"]);
 });
 
-test("workouts and water outside the week are left out", () => {
+test("erg sessions and water outside the week are left out", () => {
   const days = buildWeek(
     data({
       workouts: [{ id: "w", title: "Next week", day: "2026-11-30", startsAt: null }],
@@ -122,7 +122,7 @@ const session = (id: string, start: Date, practiceId: string | null, detail = "1
   detail,
 });
 
-test("water linked to a practice is inside it, not its own item", () => {
+test("water linked to a session is inside it, not its own item", () => {
   const days = buildWeek(
     data({ practices: [practice("p", at(25, 7))], water: [session("s", at(25, 7), "p", "You’re at stroke in M1 four")] }),
     at(23, 8),
@@ -133,7 +133,7 @@ test("water linked to a practice is inside it, not its own item", () => {
   expect(item.kind === "practice" ? item.boats.map((b) => b.id) : []).toEqual(["s"]);
 });
 
-test("water linked to a cancelled practice stays its own item", () => {
+test("water linked to a cancelled session stays its own item", () => {
   const days = buildWeek(
     data({ practices: [practice("p", at(25, 7), { cancelled: true })], water: [session("s", at(25, 7), "p")] }),
     at(23, 8),
@@ -143,7 +143,7 @@ test("water linked to a cancelled practice stays its own item", () => {
   expect(item?.kind === "practice" ? item.boats : null).toEqual([]);
 });
 
-test("water with no practice stays its own item", () => {
+test("water with no session stays its own item", () => {
   const days = buildWeek(data({ practices: [practice("p", at(25, 7))], water: [session("s", at(25, 17), null)] }), at(23, 8));
   expect(days[0].items.map((i) => i.kind)).toEqual(["practice", "water"]);
 });

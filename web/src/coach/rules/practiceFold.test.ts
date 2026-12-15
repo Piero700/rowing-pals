@@ -6,7 +6,7 @@ import { at, practice as makePractice, water as makeWater, workout } from "./tes
 const practice = (cancelled = false) => makePractice(at(2026, 12, 16, 6), { cancelled, minutes: 120, title: "Water", place: null });
 const water = (p: ReturnType<typeof practice> | null, hour = 6) => makeWater(at(2026, 12, 16, hour), { practiceId: p?.id ?? null });
 
-describe("practice fold", () => {
+describe("session fold", () => {
   it("linkedSessionBelongsToPractice", () => {
     const p = practice();
     const session = water(p);

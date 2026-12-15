@@ -65,7 +65,7 @@ const titles = (heading: string) => {
   return cards;
 };
 
-describe("the Workouts page", () => {
+describe("the Erg sessions page", () => {
   it("threeSections", async () => {
     await open();
     expect(titles("Today")).toEqual(["Today’s steady"]);
@@ -89,7 +89,7 @@ describe("the Workouts page", () => {
     expect(within(friday).getByText("0 of 2")).toBeInTheDocument();
   });
 
-  it("Open notepad is on today's workout only, and Notebook sits under Past", async () => {
+  it("Open notepad is on today’s erg session only, and Notebook sits under Past", async () => {
     await open();
     const links = within(document.querySelector(".wk-list") as HTMLElement).getAllByRole("link", { name: "Open notepad" });
     expect(links).toHaveLength(1);
@@ -97,9 +97,9 @@ describe("the Workouts page", () => {
     expect(screen.getByRole("link", { name: /Notebook/ })).toHaveAttribute("href", "/notepad/notebook");
   });
 
-  it("New land session starts on today", async () => {
+  it("New erg session starts on today", async () => {
     await open();
-    expect(screen.getByRole("link", { name: "New land session" })).toHaveAttribute("href", "/workouts/new?day=2026-12-16");
+    expect(screen.getByRole("link", { name: "New erg session" })).toHaveAttribute("href", "/workouts/new?day=2026-12-16");
   });
 
   it("deleteAsksFirst", async () => {
@@ -129,31 +129,31 @@ describe("the Workouts page", () => {
     svc.clubWorkouts.mockRejectedValueOnce(new Error("offline"));
     const router = createMemoryRouter([{ path: "/workouts/*", element: <WorkoutsPage clubId="c-1" now={now} /> }], { initialEntries: ["/workouts"] });
     render(<RouterProvider router={router} />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load workouts. offline");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load erg sessions. offline");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { level: 2, name: "Today" })).toBeInTheDocument();
   });
 
-  it("says so when there are no workouts", async () => {
+  it("says so when there are no erg sessions", async () => {
     svc.clubWorkouts.mockResolvedValue([]);
     svc.workoutAudiences.mockResolvedValue(new Map());
     const router = createMemoryRouter([{ path: "/workouts/*", element: <WorkoutsPage clubId="c-1" now={now} /> }], { initialEntries: ["/workouts"] });
     render(<RouterProvider router={router} />);
-    expect(await screen.findByText(/No workouts yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/No erg sessions yet/)).toBeInTheDocument();
   });
 
   it("the editor opens beside the list on a wide window, and on its own when narrow", async () => {
     await open("/workouts/new?day=2026-12-16");
-    expect(await screen.findByRole("heading", { name: "New land session" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "New erg session" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Today" })).toBeInTheDocument();
   });
 
-  it("a workout opens its results page with Edit", async () => {
+  it("an erg session opens its results page with Edit", async () => {
     await open("/workouts/w-today");
     expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute("href", "/workouts/w-today/edit");
   });
 
-  it("narrow: only the opened workout shows, with Back", async () => {
+  it("narrow: only the opened erg session shows, with Back", async () => {
     wide = false;
     const router = createMemoryRouter([{ path: "/workouts/*", element: <WorkoutsPage clubId="c-1" now={now} /> }], { initialEntries: ["/workouts/w-today"] });
     render(<RouterProvider router={router} />);
@@ -168,8 +168,8 @@ describe("the Workouts page", () => {
     workouts.push(one);
     svc.clubWorkouts.mockResolvedValue(workouts);
     await open("/workouts/w-1/edit");
-    expect(await screen.findByRole("heading", { name: "Edit land session" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "New land session" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Edit erg session" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "New erg session" })).toBeNull();
     expect(await screen.findByDisplayValue("Bring water")).toBeInTheDocument();
     expect(screen.getByLabelText("Zone")).toHaveValue("UT1");
     expect(screen.getByLabelText("Date")).toHaveValue("2026-12-18");
@@ -184,7 +184,7 @@ describe("the Workouts page", () => {
     await open("/workouts/w-today");
     expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute("href", "/workouts/w-today/edit");
     expect(svc.loadWorkout).toHaveBeenCalledWith({ tag: "client" }, "w-today");
-    expect(screen.queryByRole("heading", { name: "Edit land session" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Edit erg session" })).toBeNull();
   });
 
   it("sectionsMoveOnAtMidnight", async () => {
@@ -206,7 +206,7 @@ describe("the Workouts page", () => {
   });
 });
 
-describe("the Workouts page", () => {
+describe("the Erg sessions page", () => {
   async function openIn(path = "/workouts") {
     const router = createMemoryRouter(
       [{ path: "/workouts/*", element: <WorkoutsPage clubId="c-1" now={now} /> }],
@@ -221,7 +221,7 @@ describe("the Workouts page", () => {
     await openIn();
     const primary = (document.querySelector(".bt-head-row") as HTMLElement).querySelectorAll(".d-primary");
     expect(primary).toHaveLength(1);
-    expect(primary[0]).toHaveTextContent("New land session");
+    expect(primary[0]).toHaveTextContent("New erg session");
     expect(primary[0]).toHaveAttribute("href", "/workouts/new?day=2026-12-16");
     expect(document.querySelectorAll(".d-primary")).toHaveLength(1);
   });

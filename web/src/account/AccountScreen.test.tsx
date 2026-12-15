@@ -44,7 +44,7 @@ test("shows the username and club", async () => {
 test("the first tap on Delete account confirms and does not call the function", () => {
   setup();
   fireEvent.click(screen.getByRole("button", { name: /Delete account/ }));
-  expect(screen.getByText("This permanently deletes your account and everything you've posted. This can't be undone.")).toBeInTheDocument();
+  expect(screen.getByText("This permanently deletes your account and everything you’ve posted. This can’t be undone.")).toBeInTheDocument();
   expect(invoke).not.toHaveBeenCalled();
 });
 
@@ -69,7 +69,7 @@ test("Leave club asks first, then calls leave_club and moves on", async () => {
   const props = setup();
   fireEvent.click(screen.getByRole("button", { name: /Leave club/ }));
   expect(rpc).not.toHaveBeenCalled();
-  expect(screen.getByText(/Your sessions, metres and PBs stay yours/)).toBeInTheDocument();
+  expect(screen.getByText(/Your posts, metres and PBs stay yours/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Leave" }));
   await waitFor(() => expect(props.onLeftClub).toHaveBeenCalled());
   expect(rpc).toHaveBeenCalledWith("leave_club");

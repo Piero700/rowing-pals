@@ -99,7 +99,7 @@ describe("the register", () => {
     // Nina posted that day with no reply: Present, Suggested. Tom checked in, so no chip.
     expect(checked("Nina Rao")).toEqual(["Present"]);
     expect(screen.getAllByText("Suggested")).toHaveLength(1);
-    expect(screen.getByText("No reply · posted a session today")).toBeInTheDocument();
+    expect(screen.getByText("No reply · posted on the erg today")).toBeInTheDocument();
     pick("Nina Rao", "Late");
     expect(screen.queryByText("Suggested")).not.toBeInTheDocument();
   });
@@ -206,7 +206,7 @@ describe("layout", () => {
 
   it("emptyRegister", async () => {
     await open(data({ members: [], responses: [] }));
-    expect(screen.getByText("Nobody is in the squads this practice is for.")).toBeInTheDocument();
+    expect(screen.getByText("Nobody is in the squads this session is for.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save register" })).toBeDisabled();
   });
 

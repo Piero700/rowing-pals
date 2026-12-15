@@ -151,7 +151,7 @@ export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName
       await signOut(client ?? getSupabase());
       onSignedOut?.();
     } catch (e) {
-      setAccountError(messageOf(e, "Couldn’t log out."));
+      setAccountError(messageOf(e, "Couldn’t sign out."));
       setLeaving(false);
     }
   }
@@ -236,7 +236,7 @@ export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName
 
           <h2 className="pe-heading">Account</h2>
           <div className="cm-card">
-            <button type="button" className="cm-card-button" disabled={leaving} onClick={() => void leave()}>{leaving ? "Logging out…" : "Log out"}</button>
+            <button type="button" className="cm-card-button" disabled={leaving} onClick={() => void leave()}>{leaving ? "Logging out…" : "Sign out"}</button>
             <button type="button" className="cm-card-button cm-card-destructive" disabled={leaving} onClick={() => setDeleting(true)}>Delete account</button>
           </div>
           {accountError && <p className="cal-error" role="alert">{accountError}</p>}

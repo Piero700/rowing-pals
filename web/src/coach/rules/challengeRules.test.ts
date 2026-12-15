@@ -192,7 +192,7 @@ describe("ErgEventEditorRules", () => {
   it("itEndsAfterItStartsAndLastsUpToTwoWeeks", () => {
     expect(ergEventProblem(draft({ endsAt: when("2026-11-07", 9) }))).toBe("The event has to end after it starts.");
     expect(ergEventProblem(draft({ endsAt: when("2026-11-21", 9) }))).toBeNull();
-    expect(ergEventProblem(draft({ endsAt: when("2026-11-21", 10) }))).toBe("An erg event can last up to two weeks.");
+    expect(ergEventProblem(draft({ endsAt: when("2026-11-21", 10) }))).toBe("A club test day can last up to two weeks.");
   });
 });
 

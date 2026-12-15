@@ -5,7 +5,7 @@ import type { ClubEvent, CoachWorkout, Practice, WaterSession, WorkoutPiece } fr
 import { sessions as foldedSessions, standalone, workoutStart } from "./practiceFold";
 import { clock, pieceRateText, piecesSummary, pieceTitle, rateText, restText, splitText } from "./workoutRules";
 
-export const footer = "Attendance can be done at rowingpals.com/go";
+export const footer = "Say if you can make it at rowingpals.com/go";
 export const link = "https://rowingpals.com/go";
 
 /** Core/Models/ShareAudience: the whole club, or one squad. */
@@ -45,7 +45,7 @@ export function weekRows(o: {
   for (const practice of practices) {
     if (practice.cancelled || !keepsSquads(practice.squadIds, audience) || !inRange(range, practice.startsAt)) continue;
     const detail = [practice.place, boatsText(foldedSessions(practice, water))].filter((x): x is string => x !== null);
-    rows.push(row(`practice-${practice.id}`, practice.startsAt, true, practice.title ?? "Practice", detail.length === 0 ? null : detail.join(" · ")));
+    rows.push(row(`practice-${practice.id}`, practice.startsAt, true, practice.title ?? "Session", detail.length === 0 ? null : detail.join(" · ")));
   }
 
   for (const workout of workouts) {

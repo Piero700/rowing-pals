@@ -53,7 +53,7 @@ export function useWaterSessionLeave(s: Leavable): void {
           navigate({ pathname: target.pathname, search: target.search, hash: target.hash });
         }
       } catch (e) {
-        console.error("Leaving the water session failed.", e);
+        console.error("Leaving the outing failed.", e);
         if (latest.current.state === "blocked") latest.current.reset();
       } finally {
         handling.current = false;

@@ -48,7 +48,7 @@ function buildLines(marks: AttendanceMark[], base: Base): { squadLines: Line[]; 
   const squadLines = base.squads
     .map((squad): Line => {
       const totals = totalsOf(marks, new Set(squad.memberIds));
-      return { id: squad.id, name: squad.name, detail: `${totals.attended} of ${totals.counted} practices`, totals };
+      return { id: squad.id, name: squad.name, detail: `${totals.attended} of ${totals.counted} sessions`, totals };
     })
     .sort((a, b) => (b.totals.counted === 0 ? -1 : b.totals.attended / b.totals.counted) - (a.totals.counted === 0 ? -1 : a.totals.attended / a.totals.counted));
   const rowerLines = base.members
@@ -216,7 +216,7 @@ export function AttendancePage({ clubId, client, now }: { clubId: string; client
               {marked.rowerLines.length === 0 ? <p className="cal-note">No registers taken in these dates yet.</p> : <LineCard lines={marked.rowerLines} opensRower />}
             </div>
           </div>
-          <p className="cal-note">Present and Late count as attended. Excused practices are left out of the total.</p>
+          <p className="cal-note">Present and Late count as attended. Excused sessions are left out of the total.</p>
         </>
       )}
     </section>

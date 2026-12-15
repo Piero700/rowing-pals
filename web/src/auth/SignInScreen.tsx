@@ -44,7 +44,7 @@ export function SignInScreen() {
         if (e instanceof EmailNotConfirmedError) {
           const email = identifier.trim().toLowerCase();
           await resendSignupCode(client, email).catch(() => undefined);
-          navigate("/verify", { state: { email, notice: `Confirm your email first: we've sent a new code to ${email}.` } });
+          navigate("/verify", { state: { email, notice: `Confirm your email first: we’ve sent a new code to ${email}.` } });
           return;
         }
         throw e;

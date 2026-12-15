@@ -35,9 +35,9 @@ export const titles = ["Water", "Erg", "Land training"];
 
 /** The "What" a new one starts with, and the editor's titles (PracticeKind). */
 export const KIND_WORDS: Record<PracticeKind, { defaultTitle: string; newTitle: string; editTitle: string }> = {
-  practice: { defaultTitle: "Practice", newTitle: "New practice", editTitle: "Edit practice" },
-  weights: { defaultTitle: "Weights", newTitle: "New weights session", editTitle: "Edit weights session" },
-  mixed: { defaultTitle: "Circuits", newTitle: "New mixed session", editTitle: "Edit mixed session" },
+  practice: { defaultTitle: "Session", newTitle: "New session", editTitle: "Edit session" },
+  weights: { defaultTitle: "Weights", newTitle: "New gym session", editTitle: "Edit gym session" },
+  mixed: { defaultTitle: "Circuits", newTitle: "New mixed gym session", editTitle: "Edit mixed gym session" },
 };
 
 export const ROUNDS_RANGE = { min: 1, max: 20 };
@@ -136,7 +136,7 @@ export function audienceCount(s: EditorState, squads: Squad[], rowingMemberCount
 export function problem(s: EditorState, isNew: boolean): string | null {
   if (endsAt(s).getTime() <= startsAt(s).getTime()) return "It has to end after it starts.";
   if (isNew && s.repeats && startOfDay(s.repeatUntil).getTime() < s.day.getTime()) {
-    return "Repeat until a day on or after the first practice.";
+    return "Repeat until a day on or after the first session.";
   }
   return planProblem(s.kind, s.plan.map((e) => e.item));
 }

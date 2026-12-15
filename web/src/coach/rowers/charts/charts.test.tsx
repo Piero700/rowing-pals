@@ -20,7 +20,7 @@ describe("VolumeBars", () => {
 
   it("saysSoWithNoSessions", () => {
     render(<VolumeBars weeks={Array(8).fill(0)} weekStarts={starts} />);
-    expect(screen.getByText("No sessions in the last 8 weeks.")).toBeInTheDocument();
+    expect(screen.getByText("No erg posts in the last 8 weeks.")).toBeInTheDocument();
   });
 });
 
@@ -35,7 +35,7 @@ describe("ZoneMixBar", () => {
 
   it("saysSoWithNoZonedSessions", () => {
     render(<ZoneMixBar shares={[]} />);
-    expect(screen.getByText("No zoned erg sessions in the last 4 weeks.")).toBeInTheDocument();
+    expect(screen.getByText("No erg posts with a zone in the last 4 weeks.")).toBeInTheDocument();
   });
 });
 

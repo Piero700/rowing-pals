@@ -122,8 +122,8 @@ describe("the notebook", () => {
   });
 });
 
-describe("a rower's line", () => {
-  it("is newest first with today's still being written, and opens each page", async () => {
+describe("a rower’s line", () => {
+  it("is newest first with today’s still being written, and opens each page", async () => {
     render(<MemoryRouter><NotebookRowerPage rowerId="ann" clubId="c1" now={NOW} runner={runner} /></MemoryRouter>);
     expect(await screen.findByRole("heading", { level: 1, name: "Ann Archer" })).toBeInTheDocument();
     expect(screen.getByText("Senior women · last 2 pages")).toBeInTheDocument();
@@ -158,14 +158,14 @@ describe("the notebook", () => {
   it("pageHasOnePrimaryAction: none", async () => {
     quietPage();
     openVersion();
-    await screen.findByText("No scores yet for this session");
+    await screen.findByText("No scores yet for this session.");
     expect(document.querySelectorAll(".d-primary")).toHaveLength(0);
   });
 
   it("aPageWithNoScoresSaysSoAndOffersAddScores", async () => {
     quietPage();
     openVersion();
-    expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
+    expect(await screen.findByText("No scores yet for this session.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add scores" })).toHaveAttribute("href", "/notepad?workout=quiet");
   });
 

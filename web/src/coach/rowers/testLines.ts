@@ -1,6 +1,7 @@
 // A rower's tests (CoachingService.testLines, StandardTest, ClubTest.asTest and the page's testDetail): their latest
 // result at each test, whether it's their best, and the words under it.
 
+import { metresText } from "../../lib/format";
 import { durationMsText, watts } from "../rules/coachingRules";
 import { dayMonth } from "./dayMonth";
 import type { ClubTestRow, RowerTestRow } from "./rowersService";
@@ -82,7 +83,7 @@ export function testDetail(line: TestLine, weightKg: number | null): string {
   return parts.join(" · ");
 }
 
-/** The big figure on the right: the time for a distance test, the distance for a timed one ("7,420m"). */
+/** The big figure on the right: the time for a distance test, the distance for a timed one ("7,420 m"). */
 export function testValue(line: TestLine): string {
-  return line.isDurationBased ? `${line.distanceM.toLocaleString("en-GB")}m` : durationMsText(line.timeMs);
+  return line.isDurationBased ? metresText(line.distanceM) : durationMsText(line.timeMs);
 }

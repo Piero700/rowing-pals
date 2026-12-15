@@ -58,10 +58,10 @@ beforeEach(() => {
   svc.loadNextWeek.mockResolvedValue({ practices: [], audiences: {}, responses: {} });
 });
 
-describe("a new practice", () => {
+describe("a new session", () => {
   it("newPracticeDefaults", async () => {
     await open("/calendar/practice/new?day=2026-12-14");
-    expect(screen.getByRole("heading", { level: 1, name: "New practice" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "New session" })).toBeInTheDocument();
     expect(field("Starts").value).toBe("06:30");
     expect(field("Ends").value).toBe("08:30");
     expect(field("Date").value).toBe("2026-12-14");
@@ -73,7 +73,7 @@ describe("a new practice", () => {
     expect(field("Until").value).toBe("2027-02-08");
     expect(screen.getByRole("checkbox", { name: "Remind rowers" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Whole club" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("4 rowers are notified. Editing or cancelling this practice or its series notifies them again.")).toBeInTheDocument();
+    expect(screen.getByText("4 rowers are notified. Editing or cancelling this session or its series notifies them again.")).toBeInTheDocument();
   });
 
   it("startsMovesEnds", async () => {
@@ -126,15 +126,15 @@ describe("a new practice", () => {
     await open("/calendar/practice/new?day=2026-12-14");
     fireEvent.change(field("Place"), { target: { value: "Boathouse" } });
     save();
-    expect(await screen.findByText("Couldn’t save the practice. Pick at least one day.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn’t save the session. Pick at least one day.")).toBeInTheDocument();
     expect(field("Place").value).toBe("Boathouse");
   });
 });
 
-describe("a weights or mixed session", () => {
+describe("a weights or mixed gym session", () => {
   it("newWeightsStartsWithItsTitleAndNeedsAnExercise", async () => {
     await open("/calendar/practice/new?day=2026-12-14&kind=weights");
-    expect(screen.getByRole("heading", { level: 1, name: "New weights session" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "New gym session" })).toBeInTheDocument();
     expect(field("What").value).toBe("Weights");
     expect(screen.getByText("Add at least one exercise.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -151,10 +151,10 @@ describe("a weights or mixed session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fewer rounds" }));
     for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole("button", { name: "More rounds" }));
     save();
-    expect(await screen.findByText("The practice is saved but its plan isn't. Try again.")).toBeInTheDocument();
+    expect(await screen.findByText("The session is saved but its plan isn’t. Try again.")).toBeInTheDocument();
     expect(screen.getByText("plan column missing")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-14"));
     expect(svc.savePracticeWithPlan).toHaveBeenCalledTimes(1);
     expect(svc.setPracticePlan).toHaveBeenCalledTimes(1);
@@ -171,21 +171,21 @@ describe("a weights or mixed session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Core" }));
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     save();
-    await screen.findByRole("button", { name: "Retry" });
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByRole("button", { name: "Try again" });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("second")).toBeInTheDocument();
-    expect(screen.getByText("The practice is saved but its plan isn't. Try again.")).toBeInTheDocument();
+    expect(screen.getByText("The session is saved but its plan isn’t. Try again.")).toBeInTheDocument();
   });
 });
 
-describe("an existing practice", () => {
+describe("an existing session", () => {
   const series = () => practice(at(2026, 12, 14, 18), { id: "p-1", title: "Water", place: "Boathouse", series: true, squadIds: ["s-2"] });
 
   it("opensFilledInWithTheSeriesUntil", async () => {
     svc.loadPractice.mockResolvedValue(series());
     svc.lastInSeries.mockResolvedValue(practice(at(2027, 1, 25, 18)));
     await open("/calendar/practice/p-1");
-    expect(screen.getByRole("heading", { level: 1, name: "Edit practice" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Edit session" })).toBeInTheDocument();
     expect(field("What").value).toBe("Water");
     expect(field("Date")).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Every week" })).toBeChecked();
@@ -203,7 +203,7 @@ describe("an existing practice", () => {
     save();
     const dialog = screen.getByRole("dialog", { name: "Save the change for" });
     expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "This practice only", "This and the rest of the series", "Cancel",
+      "This session only", "This and the rest of the series", "Cancel",
     ]);
     expect(svc.savePracticeWithPlan).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "This and the rest of the series" }));
@@ -218,7 +218,7 @@ describe("an existing practice", () => {
     svc.loadPractice.mockResolvedValue(series());
     await open("/calendar/practice/p-1");
     save();
-    fireEvent.click(screen.getByRole("button", { name: "This practice only" }));
+    fireEvent.click(screen.getByRole("button", { name: "This session only" }));
     await waitFor(() => expect(svc.savePracticeWithPlan).toHaveBeenCalled());
     expect(svc.savePracticeWithPlan.mock.calls[0][2]).toBe(false);
   });
@@ -236,10 +236,10 @@ describe("an existing practice", () => {
     svc.loadPractice.mockResolvedValue(series());
     svc.cancelPractice.mockResolvedValue(undefined);
     await open("/calendar/practice/p-1");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel this practice" }));
-    const dialog = screen.getByRole("dialog", { name: "Cancel this practice?" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel this session" }));
+    const dialog = screen.getByRole("dialog", { name: "Cancel this session?" });
     expect(within(dialog).getByText("It comes off the calendar. Everyone it’s for is notified.")).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel practice" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel session" }));
     await waitFor(() => expect(svc.cancelPractice).toHaveBeenCalledWith({ tag: "client" }, "p-1", false));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-14"));
   });
@@ -257,7 +257,7 @@ describe("an existing practice", () => {
   it("keepItClosesTheConfirmationAndCancelsNothing", async () => {
     svc.loadPractice.mockResolvedValue(series());
     await open("/calendar/practice/p-1");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel this practice" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel this session" }));
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(svc.cancelPractice).not.toHaveBeenCalled();
@@ -266,14 +266,14 @@ describe("an existing practice", () => {
   it("aCancelledPracticeOffersNoCancel", async () => {
     svc.loadPractice.mockResolvedValue(practice(at(2026, 12, 14, 18), { id: "p-3", cancelled: true }));
     await open("/calendar/practice/p-3");
-    expect(screen.queryByRole("button", { name: "Cancel this practice" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel this session" })).not.toBeInTheDocument();
   });
 
   it("aPracticeThatWontLoadSaysSo", async () => {
     svc.loadPractice.mockRejectedValue(new Error("No rows"));
     const router = createMemoryRouter([{ path: "/calendar/practice/:id", element: <PracticeEditor clubId="c-1" /> }], { initialEntries: ["/calendar/practice/p-9"] });
     render(<RouterProvider router={router} />);
-    expect(await screen.findByText("Couldn’t load this practice. No rows")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn’t load this session. No rows")).toBeInTheDocument();
   });
 });
 
@@ -313,8 +313,8 @@ describe("the shell", () => {
   it("opensTheEditorsAtTheAddressesTheCalendarLinksTo", async () => {
     svc.loadPractice.mockResolvedValue(practice(at(2026, 12, 14, 18), { id: "p-1", title: "Water" }));
     for (const [path, heading] of [
-      ["/calendar/practice/new?day=2026-12-14&kind=mixed", "New mixed session"],
-      ["/calendar/practice/p-1", "Edit practice"],
+      ["/calendar/practice/new?day=2026-12-14&kind=mixed", "New mixed gym session"],
+      ["/calendar/practice/p-1", "Edit session"],
     ]) {
       const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }], { initialEntries: [path] });
       const view = render(<RouterProvider router={router} />);
@@ -331,7 +331,7 @@ describe("the shell", () => {
     await screen.findByLabelText("Starts");
     expect(await screen.findByText("/ Week of 14 Dec")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Calendar" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "New practice" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "New session" })).toBeInTheDocument();
     expect(field("Date").value).toBe("2026-12-14");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/calendar/2026-12-14"));
@@ -364,7 +364,7 @@ describe("the shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Core" }));
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     save();
-    await screen.findByRole("button", { name: "Retry" });
+    await screen.findByRole("button", { name: "Try again" });
     expect(field("What")).toBeDisabled();
     expect(field("Starts")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Whole club" })).toBeDisabled();
@@ -425,15 +425,15 @@ describe("who is notified", () => {
     await openIn();
     fireEvent.click(screen.getByRole("checkbox", { name: "Every week" }));
     fireEvent.change(field("Until"), { target: { value: "2027-03-30" } });
-    expect(summary()).toHaveTextContent("every Tuesday until 30 Mar (16 practices)");
+    expect(summary()).toHaveTextContent("every Tuesday until 30 Mar (16 sessions)");
   });
 
   it("savingASeriesGivesEachChoiceItsOwnCount", async () => {
     await openSeries();
     save();
     const dialog = screen.getByRole("dialog", { name: "Save the change for" });
-    expect(within(dialog).getByRole("button", { name: "This practice only" })).toHaveAccessibleDescription("Changes 1 practice · notifies 1 rower");
-    expect(within(dialog).getByRole("button", { name: "This and the rest of the series" })).toHaveAccessibleDescription("Changes 7 practices · notifies 1 rower");
+    expect(within(dialog).getByRole("button", { name: "This session only" })).toHaveAccessibleDescription("Changes 1 session · notifies 1 rower");
+    expect(within(dialog).getByRole("button", { name: "This and the rest of the series" })).toHaveAccessibleDescription("Changes 7 sessions · notifies 1 rower");
   });
 
   it("savingASeriesWithTheReminderOffSaysNoOneIsNotified", async () => {
@@ -441,27 +441,27 @@ describe("who is notified", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Remind rowers" }));
     save();
     const dialog = screen.getByRole("dialog", { name: "Save the change for" });
-    expect(within(dialog).getByRole("button", { name: "This practice only" })).toHaveAccessibleDescription("Changes 1 practice · no one is notified");
-    expect(within(dialog).getByRole("button", { name: "This and the rest of the series" })).toHaveAccessibleDescription("Changes 7 practices · no one is notified");
+    expect(within(dialog).getByRole("button", { name: "This session only" })).toHaveAccessibleDescription("Changes 1 session · no one is notified");
+    expect(within(dialog).getByRole("button", { name: "This and the rest of the series" })).toHaveAccessibleDescription("Changes 7 sessions · no one is notified");
   });
 
   it("cancellingNamesHowManyPracticesAndRowers", async () => {
     await openSeries();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel this practice" }));
-    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel practice" })).toHaveAccessibleDescription("Cancels 1 practice · notifies 1 rower");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel this session" }));
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel session" })).toHaveAccessibleDescription("Cancels 1 session · notifies 1 rower");
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Keep it" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel the whole series" }));
-    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel series" })).toHaveAccessibleDescription("Cancels 7 practices · notifies 1 rower");
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel series" })).toHaveAccessibleDescription("Cancels 7 sessions · notifies 1 rower");
   });
 
   it("cancellingAlwaysNotifiesWhateverTheReminderSays", async () => {
     await openSeries();
     fireEvent.click(screen.getByRole("checkbox", { name: "Remind rowers" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel this practice" }));
-    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel practice" })).toHaveAccessibleDescription("Cancels 1 practice · notifies 1 rower");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel this session" }));
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel session" })).toHaveAccessibleDescription("Cancels 1 session · notifies 1 rower");
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Keep it" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel the whole series" }));
-    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel series" })).toHaveAccessibleDescription("Cancels 7 practices · notifies 1 rower");
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel series" })).toHaveAccessibleDescription("Cancels 7 sessions · notifies 1 rower");
   });
 
   it("anEmptyClubSaysNoOneIsNotified", async () => {

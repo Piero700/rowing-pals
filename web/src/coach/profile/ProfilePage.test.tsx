@@ -102,7 +102,7 @@ describe("ProfilePage", () => {
 
   it("signOut", async () => {
     const onSignedOut = await open();
-    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
     expect(account.signOut).toHaveBeenCalledWith(client);
   });
@@ -110,7 +110,7 @@ describe("ProfilePage", () => {
   it("logOutFailureShowsTheError", async () => {
     account.signOut.mockRejectedValue(new Error("offline"));
     const onSignedOut = await open();
-    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("offline");
     expect(onSignedOut).not.toHaveBeenCalled();
   });

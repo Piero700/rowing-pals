@@ -280,6 +280,6 @@ export function ergEventProblem(d: ErgEventDraft): string | null {
     if (d.durationMs === null || d.durationMs < 30_000 || d.durationMs > 7_200_000) return "Set the time: 30 seconds to 2 hours.";
   }
   if (d.endsAt.getTime() <= d.startsAt.getTime()) return "The event has to end after it starts.";
-  if ((d.endsAt.getTime() - d.startsAt.getTime()) / 1000 > 14 * 86_400) return "An erg event can last up to two weeks.";
+  if ((d.endsAt.getTime() - d.startsAt.getTime()) / 1000 > 14 * 86_400) return "A club test day can last up to two weeks.";
   return null;
 }

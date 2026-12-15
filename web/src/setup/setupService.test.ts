@@ -62,7 +62,7 @@ describe("loadSetupState", () => {
     expect(nextStep({ ...again, username: "jo" })).toBe("birthDate");
   });
 
-  it("two loads at once (StrictMode) don't error", async () => {
+  it("two loads at once (StrictMode) don’t error", async () => {
     const m = firstGoogleSignIn({ duplicate: true });
     const [a, b] = await Promise.all([loadSetupState(m.client), loadSetupState(m.client)]);
     expect(nextStep(a)).toBe("username");

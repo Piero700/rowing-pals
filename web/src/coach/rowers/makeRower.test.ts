@@ -98,6 +98,6 @@ describe("makeRower", () => {
   });
 
   it("anUnknownRowerIsAnError", () => {
-    expect(() => makeRower(data(), new Map(), "nobody", asOf, "monday")).toThrow("That rower isn't in your club.");
+    expect(() => makeRower(data(), new Map(), "nobody", asOf, "monday")).toThrow("That rower isn’t in your club.");
   });
 });

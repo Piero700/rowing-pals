@@ -63,7 +63,7 @@ beforeEach(() => {
   pic.canCopyPicture.mockReturnValue(true);
 });
 
-describe("a workout's results", () => {
+describe("an erg session’s results", () => {
   it("lists the rowers it is for, done first, and counts them", async () => {
     open();
     await screen.findByText("Showing 4 of 4.");
@@ -139,7 +139,7 @@ describe("a workout's results", () => {
     expect(screen.getAllByText("Target 1:42.0 /500m · rate 26–28").length).toBe(4);
   });
 
-  it("Auto targets come from each rower's own showable prediction, and say No target yet without one", async () => {
+  it("Auto targets come from each rower’s own showable prediction, and say No target yet without one", async () => {
     open(workout({ pieces: [{ ...piece, splitMs: null }] }));
     await screen.findByText("Showing 4 of 4.");
     const zone = "UT2" as const;
@@ -149,8 +149,8 @@ describe("a workout's results", () => {
     const [annRow, benRow, catRow, danRow] = screen.getAllByRole("listitem");
     expect(within(annRow).getByText(`Target ${splitTenthsText(annTarget)} /500m · rate 26–28`)).toBeInTheDocument();
     expect(within(benRow).getByText(`Target ${splitTenthsText(benTarget)} /500m · rate 26–28`)).toBeInTheDocument();
-    expect(within(catRow).getByText("No target yet: not enough sessions for a prediction · rate 26–28")).toBeInTheDocument();
-    expect(within(danRow).getByText("No target yet: not enough sessions for a prediction · rate 26–28")).toBeInTheDocument();
+    expect(within(catRow).getByText("No target yet: not enough erg posts for a prediction · rate 26–28")).toBeInTheDocument();
+    expect(within(danRow).getByText("No target yet: not enough erg posts for a prediction · rate 26–28")).toBeInTheDocument();
     expect(annRow.querySelector(".rs-rep-delta")).toHaveTextContent(deltaText(101_000, annTarget));
     // Ben rowed 1:44.0, against his own target.
     expect(benRow.querySelector(".rs-rep-delta")).toHaveTextContent(deltaText(104_000, benTarget));
@@ -172,23 +172,23 @@ describe("a workout's results", () => {
   it("shows an error from the database with Try again, which reads again", async () => {
     svc.loadWorkout.mockRejectedValueOnce(new Error("permission denied"));
     render(<MemoryRouter><ResultsPage workoutId="w1" clubId="c-1" clubName={null} now={NOW} runner={runner} onChanged={() => {}} /></MemoryRouter>);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load this workout. permission denied");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load this erg session. permission denied");
     svc.loadWorkout.mockResolvedValue(workout());
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Showing 4 of 4.")).toBeInTheDocument();
   });
 
-  it("drops a slow answer for the workout it moved off", async () => {
+  it("drops a slow answer for the erg session it moved off", async () => {
     let finish: (w: CoachWorkout) => void = () => {};
     svc.loadWorkout.mockImplementationOnce(() => new Promise<CoachWorkout>((r) => { finish = r; }));
-    svc.loadWorkout.mockImplementation(async (_c: unknown, id: string) => workout({ id, title: `Workout ${id}` }));
+    svc.loadWorkout.mockImplementation(async (_c: unknown, id: string) => workout({ id, title: `Erg session ${id}` }));
     svc.workoutAudiences.mockResolvedValue(new Map());
     const view = render(<MemoryRouter><ResultsPage workoutId="old" clubId="c-1" clubName={null} now={NOW} runner={runner} onChanged={() => {}} /></MemoryRouter>);
     view.rerender(<MemoryRouter><ResultsPage workoutId="new" clubId="c-1" clubName={null} now={NOW} runner={runner} onChanged={() => {}} /></MemoryRouter>);
-    expect(await screen.findByText("Workout new")).toBeInTheDocument();
-    finish(workout({ id: "old", title: "Workout old" }));
+    expect(await screen.findByText("Erg session new")).toBeInTheDocument();
+    finish(workout({ id: "old", title: "Erg session old" }));
     await new Promise((r) => setTimeout(r, 0));
-    expect(screen.queryByText("Workout old")).toBeNull();
+    expect(screen.queryByText("Erg session old")).toBeNull();
   });
 
   it("says No target yet only once the predictions have settled", async () => {
@@ -236,7 +236,7 @@ describe("a workout's results", () => {
     svc.deleteWorkout.mockRejectedValueOnce(new Error("not allowed"));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t delete the workout. not allowed");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t delete the erg session. not allowed");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(svc.deleteWorkout).toHaveBeenCalledTimes(2));
   });
@@ -246,7 +246,7 @@ describe("a workout's results", () => {
     await screen.findByText("Showing 4 of 4.");
     expect(screen.getByRole("link", { name: "Open notepad" })).toHaveAttribute("href", "/notepad?workout=w1");
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(screen.getByRole("dialog")).toHaveTextContent("It disappears for everyone it was set for. Sessions already linked to it stay, unlinked.");
+    expect(screen.getByRole("dialog")).toHaveTextContent("It disappears for everyone it was set for. Posts already linked to it stay, unlinked.");
   });
 
   it("keeps Edit and asks before deleting", async () => {
@@ -263,11 +263,11 @@ describe("a workout's results", () => {
   });
 });
 
-describe("Share workout", () => {
+describe("Share erg session", () => {
   const openShare = async () => {
     open();
     await screen.findByText("Showing 4 of 4.");
-    fireEvent.click(screen.getByRole("button", { name: "Share workout" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share erg session" }));
     await waitFor(() => expect(pic.svgToPng).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByRole("button", { name: "Download picture" })).toBeEnabled());
   };
@@ -279,7 +279,7 @@ describe("Share workout", () => {
     expect(text).toContain("4 × 500m");
     expect(text).toContain("Riverside BC · Mon 14 Dec · 06:30 · UT2");
     expect(text).toContain("rate 26–28 · split 1:42 · 2:00 rest");
-    expect(text).toContain("Attendance can be done at rowingpals.com/go");
+    expect(text).toContain("Say if you can make it at rowingpals.com/go");
     for (const name of ["Ann", "Ben", "Cat", "Dan"]) expect(text).not.toContain(name);
   });
 

@@ -89,7 +89,7 @@ describe("SessionPanel", () => {
   it("nobodyInvitedSaysSoWithNoRemind", () => {
     const p = practice(at(2026, 12, 6, 9));
     show(month({ practices: [p], practiceAudiences: { [p.id]: new Set() } }), p.id, [m("a", "Ann")]);
-    expect(screen.getByText("Nobody is invited to this practice")).toBeInTheDocument();
+    expect(screen.getByText("Nobody is invited to this session.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Remind/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Senior men" })).not.toBeInTheDocument();
   });
@@ -166,7 +166,7 @@ describe("SessionPanel", () => {
     const rows = within(boat).getAllByRole("listitem").map((li) => li.textContent);
     expect(rows).toEqual(["BowAnn", "StrokeBea", "CoxCox"]);
     const empty = screen.getByRole("heading", { name: "Empty" }).closest("div")!;
-    expect(within(empty).getByText("No crew yet")).toBeInTheDocument();
+    expect(within(empty).getByText("No crew yet.")).toBeInTheDocument();
   });
 
   it("aFailedBoatLoadShowsTheLoadErrorLine", async () => {

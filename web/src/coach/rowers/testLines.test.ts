@@ -27,7 +27,7 @@ describe("testLines", () => {
     const [best] = testLines([row("30min", { distance_m: 7600, set_at: "2026-09-14T09:00:00Z" }), row("30min", { distance_m: 7500, set_at: "2026-05-01T09:00:00Z" })], STANDARD_TESTS);
     expect(best.isBest).toBe(true);
     expect(best.isDurationBased).toBe(true);
-    expect(testValue(best)).toBe("7,600m");
+    expect(testValue(best)).toBe("7,600 m");
   });
 
   it("clubTestsFollowTheStandardNineKeyedByTheirLowerCaseId", () => {

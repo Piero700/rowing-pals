@@ -44,7 +44,7 @@ function Columns({ rows, members }: { rows: ReturnType<typeof whosComing>; membe
         {groups.map((g) => (
           <section key={g} className="sp-group">
             <h3 className="sp-group-name">{GROUP_NAMES[g]}</h3>
-            {rows[g].length === 0 && <p className="sp-none">Nobody</p>}
+            {rows[g].length === 0 && <p className="sp-none">Nobody.</p>}
             <ul className="sp-rows">
               {rows[g].map((r) => (
                 <li key={r.id} className={`sp-row sp-mark-${r.mark}`}>
@@ -104,7 +104,7 @@ function Crews({ sessionIds, members, client }: { sessionIds: string[]; members:
         return (
           <div key={b.id} className="sp-crew">
             <h3 className="sp-group-name">{b.name}</h3>
-            {crew.length === 0 && <p className="sp-none">No crew yet</p>}
+            {crew.length === 0 && <p className="sp-none">No crew yet.</p>}
             <ul className="sp-rows">
               {crew.map((s) => (
                 <li key={s.seat} className="sp-row">
@@ -133,14 +133,14 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
     const boats = waterIn(data, p);
     return (
       <div className="session-panel">
-        <h2 className="sp-title">{p.title ?? "Practice"}</h2>
+        <h2 className="sp-title">{p.title ?? "Session"}</h2>
         <p className="sp-time num">{dayLabel(p.startsAt)} · {time(p.startsAt)}–{time(p.endsAt)}</p>
         <Props rows={[["Place", p.place], ["Squad", squadText(data, p)], ["Plan", plan], ["Status", p.cancelled ? "Cancelled" : null]]} />
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.editPractice(p.id, p.startsAt)}>Edit</Link>
           {canRegister && <Link className="cal-head-button" to={links.register(p.id)}>Take the register</Link>}
         </div>
-        {!p.cancelled && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this practice</p> : <Columns rows={rows} members={members} />)}
+        {!p.cancelled && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this session.</p> : <Columns rows={rows} members={members} />)}
         {boats.map((s) => (
           <Link key={s.id} className="sp-boats" to={links.waterSession(s.id)}>
             <span className="sp-boats-title">Boats</span>
@@ -167,7 +167,7 @@ export function SessionPanel({ id, data, members, today, client }: { id: string;
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.editEvent(e.id)}>Edit</Link>
         </div>
-        {e.asksAvailability && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this event</p> : <Columns rows={rows} members={members} />)}
+        {e.asksAvailability && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this event.</p> : <Columns rows={rows} members={members} />)}
       </div>
     );
   }

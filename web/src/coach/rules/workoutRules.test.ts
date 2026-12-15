@@ -11,15 +11,15 @@ import { zoneTargetSplit } from "../../paceEngine";
 
 const piece = (o: Partial<WorkoutPiece> = {}): WorkoutPiece => ({ kind: "distance", value: 2000, reps: 1, restMs: null, rateMin: null, rateMax: null, splitMs: null, ...o });
 
-describe("workoutRules (share picture subset)", () => {
+describe("erg sessionRules (share picture subset)", () => {
   it("valueTextShowsMetresOrMinutes", () => {
-    expect(valueText(piece())).toBe("2,000m");
+    expect(valueText(piece())).toBe("2,000 m");
     expect(valueText(piece({ kind: "time", value: 1_200_000 }))).toBe("20:00");
     expect(valueText(piece({ kind: "time", value: 3_600_000 }))).toBe("60:00");
   });
   it("piecesSummaryJoinsPieces", () => {
     expect(piecesSummary([])).toBeNull();
-    expect(piecesSummary([piece({ reps: 3 }), piece({ kind: "time", value: 600_000, reps: 1 })])).toBe("3 × 2,000m + 1 × 10:00");
+    expect(piecesSummary([piece({ reps: 3 }), piece({ kind: "time", value: 600_000, reps: 1 })])).toBe("3 × 2,000 m + 1 × 10:00");
   });
   it("rateTextIsABandOrOneRate", () => {
     expect(rateText(piece({ rateMin: 26, rateMax: 28 }))).toBe("26–28");
@@ -45,7 +45,7 @@ describe("workoutRules (share picture subset)", () => {
 });
 
 // Copied from Rowing PalsTests/WorkoutRulesTests.swift ("Done, partly, not yet" and "Absent"), same names.
-describe("workoutRules (rowed reps and status)", () => {
+describe("erg sessionRules (rowed reps and status)", () => {
   const segment = (distance: number, timeMs: number, o: { label?: string; position?: number; day?: string; rep?: number | null } = {}): LinkedSegment => ({
     sessionDate: o.day ?? "2026-10-06", position: o.position ?? 0, label: o.label ?? "main", distanceM: distance, timeMs,
     splitMs: Math.trunc(timeMs / (distance / 500)), rate: 27, repDistanceM: o.rep ?? null,
@@ -104,7 +104,7 @@ describe("workoutRules (rowed reps and status)", () => {
 });
 
 // Copied from Rowing PalsTests/WorkoutRulesTests.swift ("Targets", "Wording", "Absent, and the day it's for", decision 58).
-describe("workoutRules (targets, wording, days)", () => {
+describe("erg sessionRules (targets, wording, days)", () => {
   const workout = (o: Partial<CoachWorkout> = {}): CoachWorkout => ({
     id: "w-1", clubId: "c-1", title: "x", workoutDate: "2026-10-06", startTime: "06:30:00", zone: null, testKey: null, pieces: [], audience: "club", ...o,
   });
@@ -139,7 +139,7 @@ describe("workoutRules (targets, wording, days)", () => {
   });
   it("piecesReadAsTheCanvasWritesThem", () => {
     const p = piece({ reps: 3, restMs: 300_000, rateMin: 26, rateMax: 28, splitMs: 102_000 });
-    expect(pieceTitle(p)).toBe("2,000m × 3");
+    expect(pieceTitle(p)).toBe("3 × 2,000 m");
     expect(pieceDetail(p)).toBe("Rest 5:00 · rate 26–28 · split 1:42");
     expect(pieceDetail(piece())).toBeNull();
     expect(piecesSummary([piece({ kind: "time", value: 3_600_000 })])).toBe("1 × 60:00");

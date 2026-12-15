@@ -3,7 +3,7 @@ import { dayMonth, dayMonthLong } from "../dayMonth";
 /** Eight weeks of metres as bars: past weeks faint, this week in brand; the first week's date under the left, "This
  *  week" under the right. */
 export function VolumeBars({ weeks, weekStarts }: { weeks: readonly number[]; weekStarts: readonly Date[] }) {
-  if (weeks.every((m) => m === 0)) return <p className="rc-empty">No sessions in the last 8 weeks.</p>;
+  if (weeks.every((m) => m === 0)) return <p className="rc-empty">No erg posts in the last 8 weeks.</p>;
   const tallest = Math.max(...weeks, 1);
   return (
     <div>

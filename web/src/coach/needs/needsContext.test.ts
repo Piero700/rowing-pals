@@ -8,8 +8,8 @@ const line = (o: Partial<NeedLine>): NeedLine => ({ kind: "notAnswered", text: "
 
 describe("lineContext", () => {
   test("aSessionLineSaysDayTimeAndKind", () => {
-    expect(lineContext(line({ aboutDay: at(2026, 12, 15, 6, 30), aboutKind: "water" }), MON)).toEqual({ when: "Tue 15 Dec 06:30 water", since: null });
-    expect(lineContext(line({ aboutDay: at(2026, 12, 15, 6, 30), aboutKind: "practice" }), MON).when).toBe("Tue 15 Dec 06:30 practice");
+    expect(lineContext(line({ aboutDay: at(2026, 12, 15, 6, 30), aboutKind: "water" }), MON)).toEqual({ when: "Tue 15 Dec 06:30 outing", since: null });
+    expect(lineContext(line({ aboutDay: at(2026, 12, 15, 6, 30), aboutKind: "practice" }), MON).when).toBe("Tue 15 Dec 06:30 session");
   });
 
   test("withoutAKindOnlyTheDayIsSaid", () => {

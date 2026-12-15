@@ -115,14 +115,14 @@ function ChallengesSection({ clubId, client, now: fixed }: { clubId: string; cli
   if (live.length === 0 && liveEvents.length === 0) return null;
   return (
     <section>
-      <h2 className="cal-section-title">Challenges and erg events</h2>
+      <h2 className="cal-section-title">Challenges and club test days</h2>
       <div className="cal-cards">
         {liveEvents.map((e) => (
           <Link key={e.id} to={`/challenges/event/${e.id}`} className="cal-card cal-card-link">
             <span className="cal-tile cal-tile-brand"><CalIcon name="flag" className="cal-icon" /></span>
             <span className="cal-card-text">
               <span className="cal-card-title">{e.title}</span>
-              <span className="cal-card-sub num">{`Erg event · ${pieceLabel(e)} · ${eventWhen(e, now)}`}</span>
+              <span className="cal-card-sub num">{`Club test day · ${pieceLabel(e)} · ${eventWhen(e, now)}`}</span>
             </span>
             <CalIcon name="chevronRight" className="cal-icon cal-icon-faint" />
           </Link>
@@ -172,7 +172,7 @@ export function BelowMonth(
           </div>
         </section>
       )}
-      <p className="cal-note">Weekly practices fill in by themselves until their end date.</p>
+      <p className="cal-note">Weekly sessions fill in by themselves until their end date.</p>
     </div>
   );
 }

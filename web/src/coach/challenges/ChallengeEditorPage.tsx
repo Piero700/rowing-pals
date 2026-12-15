@@ -14,7 +14,7 @@ import { kilometres, metres } from "../rules/challengeText";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import { leave } from "./leave";
 
-const PLACEHOLDERS: Record<ChallengeKind, string> = { target: "100km in November", club_total: "2,000km as a club this term", squads: "Squad battle: Michaelmas" };
+const PLACEHOLDERS: Record<ChallengeKind, string> = { target: "100 km in November", club_total: "2,000 km as a club this term", squads: "Squad battle: Michaelmas" };
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
 interface Form {

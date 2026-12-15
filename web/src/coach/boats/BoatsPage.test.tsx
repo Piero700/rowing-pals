@@ -74,8 +74,8 @@ describe("Boats", () => {
     // Two boats; M3 is in both and counts once: 4 + 5 - 1.
     expect(screen.getByText("2 boats · 8 rowers")).toBeInTheDocument();
     expect(screen.getByText("Meet at Boathouse, 06:45")).toBeInTheDocument();
-    expect(screen.getByText("Sent")).toBeInTheDocument();
-    expect(screen.getByText("Not sent")).toBeInTheDocument();
+    expect(screen.getByText("Published")).toBeInTheDocument();
+    expect(screen.getByText("Not published")).toBeInTheDocument();
     expect(screen.getByText("No boats yet. Open the session to add them.")).toBeInTheDocument();
   });
 
@@ -154,8 +154,8 @@ describe("Boats", () => {
   it("emptyStateAndNewSessionButton", async () => {
     svc.sessionsFrom.mockResolvedValue([]);
     open();
-    expect(await screen.findByText(/^No water sessions coming up\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "New water session" })).toHaveAttribute("href", "/boats/new");
+    expect(await screen.findByText(/^No outings coming up\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "New outing" })).toHaveAttribute("href", "/boats/new");
   });
 });
 
@@ -211,7 +211,7 @@ describe("making a new session from the Boats page", () => {
   it("editsTypedDuringTheFirstSaveStayOnScreen", async () => {
     gate = true;
     await startNew();
-    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save outing" }));
     await waitFor(() => expect(release).not.toBeNull());
     fireEvent.change(screen.getByLabelText("Meet at"), { target: { value: "Slipway" } });
     await act(async () => release!());
@@ -235,7 +235,7 @@ describe("a second new session after the first", () => {
   async function makeFirst(path: string) {
     open(path);
     fireEvent.change(await screen.findByLabelText("Title"), { target: { value: "First" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save outing" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-1"));
   }
 
@@ -243,10 +243,10 @@ describe("a second new session after the first", () => {
     fireEvent.click(link);
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/boats\/new/));
     await waitFor(() => expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe(""));
-    expect(screen.getByRole("button", { name: "Save session" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Delete session" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save outing" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Delete outing" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Second" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save outing" }));
     await waitFor(() => expect(svc.saveWaterSession).toHaveBeenCalledTimes(2));
     expect(svc.saveWaterSession.mock.calls[1][1]).toBeNull();
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/boats/session/ws-2"));
@@ -254,7 +254,7 @@ describe("a second new session after the first", () => {
 
   it("newWaterSessionAfterOneMadeIsAFreshForm", async () => {
     await makeFirst("/boats/new");
-    await expectFreshForm(screen.getByRole("link", { name: "New water session" }));
+    await expectFreshForm(screen.getByRole("link", { name: "New outing" }));
   });
 
   it("sameAddressWithADayIsAFreshFormToo", async () => {
@@ -344,7 +344,7 @@ describe("the dense layout", () => {
     expect(await screen.findByText("Morning row")).toBeInTheDocument();
     const primaries = container.querySelectorAll(".d-primary");
     expect(primaries).toHaveLength(1);
-    expect(primaries[0]).toHaveAccessibleName("New water session");
+    expect(primaries[0]).toHaveAccessibleName("New outing");
     expect(primaries[0]).toHaveAttribute("href", "/boats/new");
     expect(primaries[0].closest(".bt-head-row")).not.toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "Saved boats" }));

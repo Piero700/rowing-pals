@@ -4,7 +4,7 @@ import { CalIcon, type CalIconName } from "../CalIcons";
 import type { AgendaDay, AgendaSession } from "./weekAgenda";
 
 const KIND_ICON: Record<AgendaSession["kind"], CalIconName> = { practice: "calendar", land: "stopwatch", water: "water", event: "flag" };
-const KIND_NAME: Record<AgendaSession["kind"], string> = { practice: "Practice", land: "Land session", water: "Water session", event: "Event" };
+const KIND_NAME: Record<AgendaSession["kind"], string> = { practice: "Session", land: "Erg session", water: "Outing", event: "Event" };
 
 /** The four groups' pills; Not set shows only when someone is in it (decision 123). */
 const PILLS: { group: RowerGroup; label: string }[] = [

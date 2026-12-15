@@ -3,6 +3,8 @@
 
 import { roundHalfAway } from "../rules/coachingRules";
 
+export { kmText } from "../../lib/format";
+
 /** Why a value is absent: nothing has happened yet, it was never recorded, or it doesn't apply to this row. */
 export type MissingReason = "none" | "notRecorded" | "na" | "notLoaded";
 
@@ -11,12 +13,6 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 /** "1 session", "0 sessions", "2 boats": the plural is `many`, or the singular plus "s". */
 export function countText(n: number, one: string, many: string = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
-}
-
-/** Metres shown as kilometres to one decimal, with a trailing ".0" dropped: "42.5 km", "60 km", "0 km". */
-export function kmText(metres: number): string {
-  const km = roundHalfAway(metres / 100) / 10;
-  return `${km} km`;
 }
 
 /** "82% · 9 of 11 since 1 Dec". With nothing to count, "No sessions yet": that is not 0%. */

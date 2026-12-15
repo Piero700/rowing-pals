@@ -61,7 +61,7 @@ export interface RosterData {
 function failure(error: unknown): Error {
   if (error instanceof Error) return error;
   const message = (error as { message?: unknown } | null)?.message;
-  return new Error(typeof message === "string" ? message : "Couldn't load the squad.");
+  return new Error(typeof message === "string" ? message : "Couldn’t load the squad.");
 }
 
 /** The rows of a paged read; the client's untyped rows are taken as `T`. */

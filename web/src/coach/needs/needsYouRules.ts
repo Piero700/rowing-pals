@@ -67,8 +67,8 @@ export type FilterId = "all" | "notAnswered" | "comingLess" | "notImproving" | "
 export const FILTERS: { id: FilterId; label: string; kinds: NeedKind[] | null; live: boolean }[] = [
   { id: "all", label: "All", kinds: null, live: true },
   { id: "notAnswered", label: "Not answered", kinds: ["notAnswered"], live: true },
-  { id: "comingLess", label: "Coming less", kinds: ["comingLess"], live: true },
-  { id: "notImproving", label: "Not improving", kinds: ["notFaster", "noErgPosts"], live: true },
+  { id: "comingLess", label: "Attendance under 70%", kinds: ["comingLess"], live: true },
+  { id: "notImproving", label: "2k trend", kinds: ["notFaster", "noErgPosts"], live: true },
   { id: "emptySeats", label: "Empty seats", kinds: ["boatUnfinished", "notCrewed"], live: true },
 ];
 
@@ -143,15 +143,15 @@ export function weekLines(data: NeedsWeekData, today: Date): NeedLine[] {
       ...base(m), kind: "notAnswered", fix: "remind", key: `notAnswered:${m.id}`,
       aboutDay: first?.startsAt, aboutKind: first?.kind === "practice" ? "practice" : "land", openSince: planningStart,
       text: "Hasn’t said if they can come next week",
-      facts: [{ label: "Practices next week", value: String(openPractices.filter((p) => data.nextWeek.audiences[p.id]?.has(m.id)).length) }, ...factsOf(m)],
+      facts: [{ label: "Sessions next week", value: String(openPractices.filter((p) => data.nextWeek.audiences[p.id]?.has(m.id)).length) }, ...factsOf(m)],
     };
   });
   const comingLess = data.members.flatMap((m): NeedLine[] => {
     const t = attendance.get(m.id);
     if (!t || t.counted < NEEDS.minPractices) return [];
     if ((share(t) ?? 1) >= NEEDS.attendanceBelow) return [];
-    return [{ ...base(m), kind: "comingLess", fix: "openRower", key: `comingLess:${m.id}`, openSince: addDays(startOfDay(today), 1 - NEEDS.weeks * 7), text: `Came to ${pct(t)} of practices in the last ${NEEDS.weeks} weeks`, facts: [
-      ...factsOf(m), { label: "Practices counted", value: String(t.counted) },
+    return [{ ...base(m), kind: "comingLess", fix: "openRower", key: `comingLess:${m.id}`, openSince: addDays(startOfDay(today), 1 - NEEDS.weeks * 7), text: `Came to ${pct(t)} of sessions in the last ${NEEDS.weeks} weeks`, facts: [
+      ...factsOf(m), { label: "Sessions counted", value: String(t.counted) },
     ] }];
   });
   return [...notAnswered, ...comingLess];
@@ -178,14 +178,14 @@ export function boatLines(data: NeedsWeekData, today: Date): NeedLine[] {
       const empty = Math.max(0, total - filled);
       const notSent = boat.sentAt === null;
       if (empty === 0 && !notSent) continue;
-      const reasons = [empty > 0 ? `${empty} empty seat${empty === 1 ? "" : "s"}` : null, notSent ? "not sent to the crew yet" : null].filter(Boolean).join(", ");
+      const reasons = [empty > 0 ? `${empty} empty seat${empty === 1 ? "" : "s"}` : null, notSent ? "not published to the crew yet" : null].filter(Boolean).join(", ");
       lines.push({
         kind: "boatUnfinished", sessionId: session.id, boatId: boat.id, emptySeats: empty, name: boat.name || "Boat", group: null, fix: "crewBoat", key: `boatUnfinished:${boat.id}`, aboutDay: session.startsAt, aboutKind: "water",
         text: `${session.title}: ${reasons.charAt(0).toUpperCase()}${reasons.slice(1)}`,
         facts: [
           { label: "When", value: when },
           { label: "Seats filled", value: `${filled} of ${total}`, tone: empty > 0 ? "warn" : undefined },
-          { label: "Sent", value: notSent ? "Not sent" : "Sent" },
+          { label: "Published", value: notSent ? "Not published" : "Published" },
         ],
       });
     }
@@ -237,7 +237,7 @@ export function fasterTally(input: ProgressInput, today: Date): { faster: number
   return { faster: withChange.filter((c) => improvedTone(c.change) === "faster").length, counted: withChange.length };
 }
 
-/** The progress lines. "No faster in 4 weeks (+0.4 s/500m)" when the predicted 2k split now minus four weeks ago is above
+/** The progress lines. "2k trend +0.4 s/500m over 4 weeks" when the predicted 2k split now minus four weeks ago is above
  * −0.3 s/500m (both predictions showable, rounded to tenths as Compare shows it). "No erg posts" when the rower has no erg
  * session in the last 90 days and no declared best. A cox is never listed. */
 export function progressLines(input: ProgressInput, today: Date): NeedLine[] {
@@ -248,7 +248,7 @@ export function progressLines(input: ProgressInput, today: Date): NeedLine[] {
     if (change === null || improvedTone(change) !== "notFaster") continue;
     lines.push({
       ...base(p), kind: "notFaster", fix: "seePieces", key: `notFaster:${p.id}`, openSince: addDays(startOfDay(today), 1 - NEEDS.weeks * 7),
-      text: `No faster in ${NEEDS.weeks} weeks (${changeText(change)}/500m)`,
+      text: `2k trend ${changeText(change)}/500m over ${NEEDS.weeks} weeks`,
       facts: [
         { label: `Predicted 2k split · ${NEEDS.weeks} wks`, value: `${changeText(change)}/500m`, tone: "warn" },
         ...(end && predictedTime(end) ? [{ label: "Predicted 2k", value: predictedTime(end) as string }] : []),
@@ -266,7 +266,7 @@ export function progressLines(input: ProgressInput, today: Date): NeedLine[] {
     const lastPost = input.roster.sessions.filter((s) => s.user_id === p.id).map((s) => s.session_date).sort().pop();
     lines.push({
       ...base(p), kind: "noErgPosts", fix: "addTestScore", key: `noErgPosts:${p.id}`, openSince: (lastPost && parseDay(lastPost)) || "never",
-      text: "No erg posts", facts: [{ label: "Erg sessions · 90 days", value: "0" }],
+      text: "No erg posts", facts: [{ label: "Erg posts · 90 days", value: "0" }],
     });
   }
   return lines;
@@ -306,17 +306,17 @@ export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date, prog
   const toFinish = new Set(lines.filter((l) => l.kind === "boatUnfinished" || l.kind === "notCrewed").map((l) => l.sessionId)).size;
   const notFaster = lines.filter((l) => l.kind === "notFaster").length;
   const gettingFaster: NeedTotal[] = !progress ? [] : [{
-    filter: "notImproving", label: "Getting faster", tone: progress.tally && progress.tally.counted > 0 ? (notFaster > 0 ? "warn" : "good") : "normal",
+    filter: "notImproving", label: `2k trend · ${NEEDS.weeks} wks`, tone: progress.tally && progress.tally.counted > 0 ? (notFaster > 0 ? "warn" : "good") : "normal",
     value: progress.tally ? (progress.tally.counted === 0 ? "–" : `${progress.tally.faster} of ${progress.tally.counted}`) : "–",
     sub: progress.tally
-      ? (progress.tally.counted === 0 ? "No predictions to compare yet" : `${NEEDS.weeks} wks · ${changeText(NEEDS.fasterBy)}/500m or better`)
+      ? (progress.tally.counted === 0 ? "No predictions to compare yet" : `Rowers at ${changeText(NEEDS.fasterBy)}/500m or better`)
       : progress.status === "loading" ? "Working out predictions…" : "Couldn’t be worked out",
   }];
   return [
     {
       filter: "notAnswered", label: "Answered next week", tone: "normal",
       value: everyone.length === 0 ? "–" : `${said} of ${everyone.length}`,
-      sub: everyone.length === 0 ? "No practices next week" : "Click to see who hasn’t",
+      sub: everyone.length === 0 ? "No sessions next week" : "Click to see who hasn’t",
     },
     {
       filter: "comingLess", label: `Attendance · ${NEEDS.weeks} wks`, tone: under > 0 ? "warn" : "normal",
@@ -327,7 +327,7 @@ export function totals(data: NeedsWeekData, lines: NeedLine[], today: Date, prog
     {
       filter: "emptySeats", label: "Boats to finish", tone: toFinish > 0 ? "warn" : "normal",
       value: String(toFinish),
-      sub: `Water session${toFinish === 1 ? "" : "s"} in the next ${NEEDS.boatDays} days`,
+      sub: `Outing${toFinish === 1 ? "" : "s"} in the next ${NEEDS.boatDays} days`,
     },
   ];
 }
@@ -364,7 +364,7 @@ export function nextWeekDays(data: NeedsWeekData, today: Date): NextWeekDay[] {
       .map((p): NextWeekPractice => {
         const c = counts(data.nextWeek.audiences[p.id] ?? new Set(), data.nextWeek.responses[p.id] ?? []);
         const audience = c.available + c.cant + c.noAnswer;
-        return { id: p.id, time: time(p.startsAt), title: p.title ?? "Practice", available: c.available, audience, amber: isAmber(c.available, audience) };
+        return { id: p.id, time: time(p.startsAt), title: p.title ?? "Session", available: c.available, audience, amber: isAmber(c.available, audience) };
       }),
   }));
 }

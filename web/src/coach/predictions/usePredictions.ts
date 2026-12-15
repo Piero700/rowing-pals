@@ -25,7 +25,7 @@ export const defaultRunner: PredictionRunner = (data, asOfs, signal) => {
     };
     worker.onerror = (event) => {
       finish();
-      reject(new Error(event.message || "Predictions couldn't be worked out."));
+      reject(new Error(event.message || "Predictions couldn’t be worked out."));
     };
     const request: PredictionRequest = { data, asOfs };
     worker.postMessage(request);

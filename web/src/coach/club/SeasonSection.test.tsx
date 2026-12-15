@@ -72,11 +72,11 @@ describe("SeasonSection", () => {
   });
 
   it("saveShowsDatabaseError", async () => {
-    svc.saveTerm.mockRejectedValue(new Error("Terms can't overlap."));
+    svc.saveTerm.mockRejectedValue(new Error("Terms can’t overlap."));
     await open();
     fireEvent.change(screen.getByLabelText("Term"), { target: { value: "Autumn 2" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t save the terms. Terms can't overlap.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t save the terms. Terms can’t overlap.");
     expect(screen.getByDisplayValue("Autumn 2")).toBeInTheDocument();
   });
 
@@ -133,7 +133,7 @@ describe("SeasonSection", () => {
 
   it("partialFailureKeepsSavedTermsAndSecondSaveDoesNotRepeatThem", async () => {
     svc.loadTerms.mockResolvedValue([]);
-    svc.saveTerm.mockResolvedValueOnce("t-a").mockRejectedValueOnce(new Error("Terms can't overlap.")).mockResolvedValueOnce("t-b");
+    svc.saveTerm.mockResolvedValueOnce("t-a").mockRejectedValueOnce(new Error("Terms can’t overlap.")).mockResolvedValueOnce("t-b");
     const router = createMemoryRouter([{ path: "/club", element: <SeasonSection clubId="c-1" /> }], { initialEntries: ["/club"] });
     render(<RouterProvider router={router} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Add a term" })).not.toBeDisabled());
@@ -142,7 +142,7 @@ describe("SeasonSection", () => {
     fireEvent.change(screen.getAllByLabelText("Term")[0], { target: { value: "One" } });
     fireEvent.change(screen.getAllByLabelText("Term")[1], { target: { value: "Two" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t save the terms. Terms can't overlap.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t save the terms. Terms can’t overlap.");
     expect(svc.saveTerm).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Saved.");

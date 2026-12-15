@@ -151,7 +151,7 @@ export function RowersPageV2(
           ) : (
             <RosterTable rows={rows} sort={sort} onSort={onSort} selectedId={openId || null} answersLoaded={loaded.nextWeek !== null} />
           )}
-          <p className="cal-note rc-centre">Predictions and flags come from the Pace Engine.</p>
+          <p className="cal-note rc-centre">Predictions and flags are worked out from rowers’ erg posts.</p>
         </>
       )}
     </div>

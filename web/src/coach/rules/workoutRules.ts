@@ -5,20 +5,21 @@
 // that Rowing PalsTests/WorkoutRulesTests.swift covers.
 import { tierNamed, zoneTargetSplit, type TierName } from "../../paceEngine";
 import { dayLabel, parseDay } from "./calendarRules";
+import { metresText } from "../../lib/format";
 import { roundHalfAway } from "./coachingRules";
 import type { CoachWorkout, WorkoutPiece } from "./calendarTypes";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** "2,000m", or a time in minutes as rowers say it: "20:00", "60:00". */
+/** "2,000 m", or a time in minutes as rowers say it: "20:00", "60:00". */
 export function valueText(piece: WorkoutPiece): string {
-  if (piece.kind === "distance") return `${piece.value.toLocaleString("en-GB")}m`;
+  if (piece.kind === "distance") return metresText(piece.value);
   const seconds = Math.floor(piece.value / 1000);
   return `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
 }
 
-/** The editor's row title: "2,000m × 3". */
-export const pieceTitle = (piece: WorkoutPiece): string => `${valueText(piece)} × ${Math.max(1, piece.reps)}`;
+/** The editor's row title: "3 × 2,000 m". */
+export const pieceTitle = (piece: WorkoutPiece): string => `${Math.max(1, piece.reps)} × ${valueText(piece)}`;
 
 /** "26–28", "26" or null. */
 export function pieceRateText(piece: Pick<WorkoutPiece, "rateMin" | "rateMax">): string | null {
@@ -47,11 +48,14 @@ export function restText(pieces: WorkoutPiece[]): string | null {
   return rest == null ? null : clock(rest);
 }
 
-/** The pieces in one line, as the rower's card shows them: "3 × 2,000m", "1 × 60:00". */
-export function piecesSummary(pieces: WorkoutPiece[]): string | null {
-  if (pieces.length === 0) return null;
-  return pieces.map((p) => `${Math.max(1, p.reps)} × ${valueText(p)}`).join(" + ");
+/** The pieces in one line: "3 × 2,000 m", "1 × 60:00". */
+export function piecesSummary(pieces: readonly WorkoutPiece[]): string | null {
+  return pieces.length === 0 ? null : pieces.map(pieceTitle).join(" + ");
 }
+
+/** The same line as the iPhone app saves it in a title ("3 × 2,000m"). It is stored and compared with what is stored, so
+ * it keeps the app's exact form; everything shown uses `piecesSummary`. */
+const storedSummary = (pieces: readonly WorkoutPiece[]): string | null => piecesSummary(pieces)?.replace(/ m\b/g, "m") ?? null;
 
 /** "1:42", or "2:05.4" with a tenth. */
 export function splitText(ms: number): string {
@@ -289,7 +293,7 @@ export function section(workout: Pick<CoachWorkout, "workoutDate">, today: strin
 /** The title written from the pieces ("4 × 500m"), or from the test on a test day with no pieces ("2k test"). */
 export function autoTitle(pieces: readonly WorkoutPiece[], test: { label: string } | null = null): string {
   if (test !== null && pieces.length === 0) return `${test.label} test`;
-  return piecesSummary(pieces as WorkoutPiece[]) ?? "";
+  return storedSummary(pieces) ?? "";
 }
 
 /** The title that's saved: the coach's own, else the one written from the pieces. */
@@ -300,7 +304,7 @@ export function savedTitle(customTitle: string, auto: string): string {
 
 /** The custom title an edit starts with: a title that's just the pieces' own words stays written from them. */
 export const customTitleOf = (workout: Pick<CoachWorkout, "title" | "pieces">): string =>
-  workout.title === piecesSummary([...(workout.pieces ?? [])]) ? "" : workout.title;
+  workout.title === storedSummary(workout.pieces ?? []) ? "" : workout.title;
 
 // MARK: - Any two of distance, time and split (decision 58; DraftSegment, PaceDisplay)
 

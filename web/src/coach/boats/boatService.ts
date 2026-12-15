@@ -77,7 +77,7 @@ function decodeSeats(value: unknown): BoatSeat[] {
 
 function boatType(r: Json): BoatType {
   const v = r.boat_type;
-  if (typeof v !== "string" || !BOAT_TYPES.includes(v as BoatType)) throw new Error(`${String(v)} isn't a boat type.`);
+  if (typeof v !== "string" || !BOAT_TYPES.includes(v as BoatType)) throw new Error(`${String(v)} isn’t a boat type.`);
   return v as BoatType;
 }
 
@@ -117,7 +117,7 @@ export function decodeSavedBoat(r: Json): SavedBoatRecord {
 async function one(query: PromiseLike<{ data: unknown; error: unknown }>): Promise<Json> {
   const { data, error } = await query;
   if (error) throw toError(error);
-  if (!data) throw new Error("That couldn't be found.");
+  if (!data) throw new Error("That couldn’t be found.");
   return data as Json;
 }
 

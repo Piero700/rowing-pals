@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { Prediction, SessionInput } from "../../../paceEngine";
 import { links } from "../../calendar/calendarLinks";
 import { explainedPieces, explainPrediction, explanationText } from "../../predictions/explainPrediction";
+import { metresText } from "../../../lib/format";
 import { durationMsText } from "../../rules/coachingRules";
 import { useFilterPath } from "../../shared/useCoachFilter";
 import { dayMonth } from "../dayMonth";
@@ -16,7 +17,7 @@ const sessionOf = (pieceId: string, known: ReadonlySet<string>): string | null =
 };
 
 const sizeText = (p: SessionInput): string => {
-  const metres = `${p.distanceM.toLocaleString("en-GB")} m`;
+  const metres = metresText(p.distanceM);
   return p.timeS !== null && p.timeS > 0 ? `${metres} in ${durationMsText(Math.round(p.timeS * 1000))}` : metres;
 };
 

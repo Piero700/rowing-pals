@@ -88,5 +88,5 @@ test("policyNoteFollowsTheChoice", () => {
   render(<CreateClubScreen onDone={() => {}} onCancel={() => {}} />);
   expect(screen.getByText("Rowers ask to join; admins, co-owners and the owner accept or decline.")).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Who can join"), { target: { value: "invite" } });
-  expect(screen.getByText("Only rowers you invite, or who have the club's code, can join.")).toBeInTheDocument();
+  expect(screen.getByText("Only rowers you invite, or who have the club’s code, can join.")).toBeInTheDocument();
 });

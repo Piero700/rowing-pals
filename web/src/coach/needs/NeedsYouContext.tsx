@@ -91,7 +91,7 @@ export function NeedsYouProvider(
       } catch (e) {
         if (mine === request.current) inFlight.current = false;
         if (mine === request.current) setData(null);
-        if (mine === request.current) setError(`Couldn’t load Needs you. ${e instanceof Error ? e.message : ""}`.trim());
+        if (mine === request.current) setError(`Couldn’t load This week. ${e instanceof Error ? e.message : ""}`.trim());
       }
     })();
   }, [client, clubId, now]);
@@ -150,12 +150,12 @@ export function NeedsYouProvider(
   }, [settled, roster, predictions, predictionError]);
   const progress = useMemo<NeedsYou["progress"]>(() => {
     if (rosterError !== null) {
-      return { status: "failed", tally: null, note: `Couldn’t work out who isn’t getting faster or has no erg posts. ${rosterError}`.trim() };
+      return { status: "failed", tally: null, note: `Couldn’t work out the 2k trends or who has no erg posts. ${rosterError}`.trim() };
     }
     if (!data || held === null) return { status: "loading", tally: null, note: null };
     const scores = held.roster.declaredBestsFailed ? "Test scores couldn’t be read, so No erg posts is hidden." : null;
     if (held.predictionError !== null) {
-      const note = `Predictions couldn’t be worked out, so who isn’t getting faster isn’t shown. ${held.predictionError}`.trim();
+      const note = `Predictions couldn’t be worked out, so the 2k trends aren’t shown. ${held.predictionError}`.trim();
       return { status: "noPredictions", tally: null, note: scores ? `${note} ${scores}` : note };
     }
     const note = scores;

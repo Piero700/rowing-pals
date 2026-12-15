@@ -156,7 +156,7 @@ describe("register", () => {
   it("eachRegisterRowSaysWhatTheRowerSaidAndDid", () => {
     expect(CalendarRules.registerLine("going", null, at(2026, 10, 16, 17, 22), true)).toBe("Said available · checked in 17:22");
     expect(CalendarRules.registerLine("cant", "Exam tomorrow", null, false)).toBe("Can’t make it · “Exam tomorrow”");
-    expect(CalendarRules.registerLine(null, null, null, true)).toBe("No reply · posted a session today");
+    expect(CalendarRules.registerLine(null, null, null, true)).toBe("No reply · posted on the erg today");
   });
 
   it("theLastChangeToAMarkIsShown", () => {
@@ -216,7 +216,7 @@ describe("totals and terms", () => {
 
 // MARK: - Practice times (user, 2026-10-17)
 
-describe("practice times", () => {
+describe("session times", () => {
   it("aPracticeEndsTwoHoursAfterItStarts", () => {
     expect(CalendarRules.time(CalendarRules.defaultEnd(at(2026, 10, 20, 17, 30)))).toBe("19:30");
   });

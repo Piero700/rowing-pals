@@ -2,11 +2,10 @@
 import { clubTotal, daysLeft, day, eventStatus, isOpenForPosting, isRacedOnTime, postingGraceMs, squadRows, status, type Challenge, type ChallengeStanding, type ErgEvent, type ErgEventResult, type SquadLike } from "./challengeRules";
 import { dayLabel, parseDay, shortDay, time } from "./calendarRules";
 import { durationMsText as durationText } from "./coachingRules";
+import { kmText as kilometres, metresText as metres } from "../../lib/format";
 
-/** "42,000m". */
-export const metres = (value: number): string => `${value.toLocaleString("en-GB")}m`;
-/** "42.0km". */
-export const kilometres = (value: number): string => `${(value / 1000).toFixed(1)}km`;
+export { kilometres, metres };
+
 
 /** "1st", "2nd", "11th". */
 export function ordinal(value: number): string {
@@ -26,7 +25,7 @@ export function days(challenge: Pick<Challenge, "startsOn" | "endsOn">): string 
   return `${sameMonth ? start.getDate() : shortDay(start)} – ${shortDay(end)}`;
 }
 
-/** "1 – 30 Nov · 100,000m each", "… · 2,000,000m together", "… · 3 squads" (ChallengesView.subtitle). */
+/** "1 – 30 Nov · 100,000 m each", "… · 2,000,000 m together", "… · 3 squads" (ChallengesView.subtitle). */
 export function subtitle(challenge: Pick<Challenge, "startsOn" | "endsOn" | "kind" | "targetM" | "squadIds">): string {
   const goal = challenge.kind === "squads" ? `${challenge.squadIds.length} squads`
     : challenge.targetM === null ? "" : `${metres(challenge.targetM)} ${challenge.kind === "target" ? "each" : "together"}`;

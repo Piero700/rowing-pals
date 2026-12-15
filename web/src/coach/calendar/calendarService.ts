@@ -132,7 +132,7 @@ export function decodePracticeResponse(r: Json): PracticeResponse {
 
 function decodeEvent(r: Json): CalendarEvent {
   const kind = str(r, "kind");
-  if (kind !== "race" && kind !== "event") throw new Error(`${kind} isn't a kind of event.`);
+  if (kind !== "race" && kind !== "event") throw new Error(`${kind} isn’t a kind of event.`);
   const squads = Array.isArray(r.event_squads) ? (r.event_squads as Json[]) : [];
   return {
     id: str(r, "id"),
@@ -194,7 +194,7 @@ async function waterOf(client: SupabaseClient, clubId: string, from: Date, to: D
         .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString())
         .order("starts_at").order("id").range(a, b))).map(decodeWater);
   } catch (e) {
-    console.warn("Water sessions couldn't be read:", toError(e).message);
+    console.warn("Outings couldn’t be read:", toError(e).message);
     return { waterSessions: [], waterBoats: {}, waterBoatNames: {} };
   }
   // Their boats are a second extra: without them the sessions still show.
@@ -208,7 +208,7 @@ async function waterOf(client: SupabaseClient, clubId: string, from: Date, to: D
       waterBoats[id] = { boats: group.length, rowers: rowers.size, sent: group.filter((r) => typeof r.sent_at === "string").length };
     }
   } catch (e) {
-    console.warn("Water boats couldn't be read:", toError(e).message);
+    console.warn("Water boats couldn’t be read:", toError(e).message);
     return { waterSessions: sessions, waterBoats: {}, waterBoatNames: {} };
   }
   return { waterSessions: sessions, waterBoats, waterBoatNames };
@@ -501,7 +501,7 @@ const MARKS: RegisterMark[] = ["present", "late", "absent", "excused"];
 
 function decodeMark(r: Json): AttendanceMark {
   const mark = str(r, "mark") as RegisterMark;
-  if (!MARKS.includes(mark)) throw new Error(`${mark} isn't a mark.`);
+  if (!MARKS.includes(mark)) throw new Error(`${mark} isn’t a mark.`);
   return { practiceId: str(r, "practice_id"), userId: str(r, "user_id"), mark, setBy: optStr(r.set_by), setAt: date(r, "set_at") };
 }
 

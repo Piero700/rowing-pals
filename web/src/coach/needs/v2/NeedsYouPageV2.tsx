@@ -22,7 +22,7 @@ import { useCoachingTeam, type CoachingTeam } from "../../shared/useCoachingTeam
 import { LoadError } from "../../shared/LoadError";
 
 /** What the ✓ does, said in full: it only hides the line. */
-const HIDE_TIP = "Hides this line on this browser until tomorrow; it doesn't fix it";
+const HIDE_TIP = "Hides this line on this browser until tomorrow. It doesn’t fix it.";
 
 /** Who a follow-up is assigned to, in words. Someone who isn't a coach now is still named, and said to be. */
 function assignedText(a: FollowUpAssignment, team: CoachingTeam): string {
@@ -165,7 +165,7 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
     <section className="coach-page ny-page">
       <header className="ny-head">
         <div className="ny-head-text">
-          <h1>Needs you</h1>
+          <h1>This week</h1>
           <p className="ny-sub num">
             {dayLabel(today)}{monday ? ` · planning ${dayLabel(monday)} – ${dayLabel(addDays(monday, 6))}` : ""}
           </p>
@@ -183,14 +183,14 @@ export function NeedsYouPageV2({ clubId, client }: { clubId?: string; client?: S
       />
 
       {error && (
-        <LoadError what="Needs you" detail={error.replace(/^Couldn’t load Needs you\.\s*/, "")} onRetry={() => refresh(true)} />
+        <LoadError what="This week" detail={error.replace(/^Couldn’t load This week\.\s*/, "")} onRetry={() => refresh(true)} />
       )}
       {!data && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
 
       {data && open && (
         <>
           {progress.note && <p className="cal-error" role="alert">{progress.note}</p>}
-          {progress.status === "loading" && <p className="cal-note" aria-busy="true">Working out who isn’t getting faster…</p>}
+          {progress.status === "loading" && <p className="cal-note" aria-busy="true">Working out the 2k trends…</p>}
           {showing !== null && <p className="cal-note ny-showing">{`Showing: ${showing}`}</p>}
           <div className="ny-totals">
             {totals(totalsData ?? data, scope(needs.lines), today, { status: progress.status, tally }).map((t) => (

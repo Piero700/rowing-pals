@@ -81,7 +81,7 @@ export function EffortTrendChart(
         <div className="rc-effort-panel">
           <div>
             <div className="rc-effort-week">{weekName(chosen)}</div>
-            <div className="rc-meta">Average effort per session</div>
+            <div className="rc-meta">Average effort per erg post</div>
           </div>
           <div className={weeks[chosen] === null ? "rc-effort-value rc-faint" : "rc-effort-value"}>
             {weeks[chosen] === null ? "No ratings" : `${(weeks[chosen] as number).toFixed(1)} / 10`}

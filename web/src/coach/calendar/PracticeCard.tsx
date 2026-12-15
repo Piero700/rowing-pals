@@ -28,7 +28,7 @@ function InsideLink({ to, icon, title, detail }: { to: string; icon: "boat" | "s
 export function PracticeCard({ data, practice, today }: { data: MonthData; practice: Practice; today: Date }) {
   const counts = countsFor(data, practice);
   const canRegister = !practice.cancelled && dayText(practice.startsAt) <= dayText(today);
-  const heading = [practice.title ?? "Practice", practice.place].filter(Boolean).join(" · ");
+  const heading = [practice.title ?? "Session", practice.place].filter(Boolean).join(" · ");
   const sub = [summary(practice), squadText(data, practice), repeatCaption(practice)].filter(Boolean).join(" · ");
   const boats = waterIn(data, practice);
   const land = workoutsIn(data, practice);
@@ -66,8 +66,8 @@ export function PracticeCard({ data, practice, today }: { data: MonthData; pract
         const start = workoutStart(w);
         return (
           <InsideLink
-            key={w.id} to={links.workout(w.id)} icon="stopwatch" title={`Land session · ${w.title}`}
-            detail={[start ? time(start) : null, w.zone ?? "Erg workout"].filter(Boolean).join(" · ")}
+            key={w.id} to={links.workout(w.id)} icon="stopwatch" title={`Erg session · ${w.title}`}
+            detail={[start ? time(start) : null, w.zone ?? "Erg session"].filter(Boolean).join(" · ")}
           />
         );
       })}

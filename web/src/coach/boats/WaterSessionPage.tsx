@@ -43,7 +43,7 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
   const [askingDelete, setAskingDelete] = useState(false);
   const [boatToDelete, setBoatToDelete] = useState<{ id: string; name: string } | null>(null);
 
-  const title = "Water session";
+  const title = "Outing";
   if (!s.loaded) {
     return (
       <section className="coach-page pe-page">
@@ -123,7 +123,7 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
 
       <div className="pe-group">
         <button type="button" className="form-button" disabled={!s.hasUnsavedChanges || s.working} onClick={() => void s.save()}>
-          {isNew ? "Save session" : s.hasUnsavedChanges ? "Save changes" : "Saved ✓"}
+          {isNew ? "Save outing" : s.hasUnsavedChanges ? "Save changes" : "Saved ✓"}
         </button>
       </div>
 
@@ -143,7 +143,7 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
       )}
       <div className="pe-group">
         <button type="button" className="bt-button" disabled={s.working}
-          onClick={() => (hasTitle(form) ? setAdding(true) : s.setError("Give the session a title first."))}>
+          onClick={() => (hasTitle(form) ? setAdding(true) : s.setError("Give the outing a title first."))}>
           Add boat
         </button>
       </div>
@@ -165,7 +165,7 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
       {!isNew && (
         <GroupedCard>
           <button type="button" className="grouped-button form-link-destructive" disabled={s.working} onClick={() => setAskingDelete(true)}>
-            <div className="grouped-row pe-centred"><span className="grouped-row-label">Delete session</span></div>
+            <div className="grouped-row pe-centred"><span className="grouped-row-label">Delete outing</span></div>
           </button>
         </GroupedCard>
       )}
@@ -179,7 +179,7 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
           }} />
       )}
       {askingDelete && (
-        <SeriesChoice title="Delete this water session?" message="Its boats go too, and come off the Feed of everyone in them."
+        <SeriesChoice title="Delete this outing?" message="Its boats go too, and come off the Feed of everyone in them."
           choices={[{ label: "Delete", destructive: true, onChoose: () => {
             setAskingDelete(false);
             void s.remove().then((done) => done && navigate(links.boats));

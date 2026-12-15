@@ -29,7 +29,7 @@ export function AddClubTestDialog({ existing, client, onAdded, onClose }: { exis
   const seconds = kind === "time" && timeMs !== null ? Math.trunc(timeMs / 1000) : null;
   const typed = kind === "distance" ? metres !== "" : timeEntry !== "";
   const unreadable = kind === "time" && timeEntry !== "" && timeMs === null;
-  const problem = unreadable ? "That isn't a time: minutes and seconds go up to 59." : testProblem(distanceM, seconds, existing);
+  const problem = unreadable ? "That isn’t a time: minutes and seconds go up to 59." : testProblem(distanceM, seconds, existing);
   const name = testLabel(distanceM, seconds);
 
   function choose(next: Kind) {

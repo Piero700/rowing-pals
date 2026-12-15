@@ -55,7 +55,7 @@ export function ErgEventDetailPage({ clubId, eventId, client, now: fixed }: { cl
   const head = (
     <div className="pe-head">
       <button type="button" className="pe-text-button" onClick={() => leave(navigate)}>Back</button>
-      <h1>Erg event</h1>
+      <h1>Club test day</h1>
       {canEdit && event ? <Link replace className="pe-text-button pe-text-button-bold" to={`/challenges/event/${event.id}/edit`}>Edit</Link> : <span />}
     </div>
   );
@@ -89,7 +89,7 @@ export function ErgEventDetailPage({ clubId, eventId, client, now: fixed }: { cl
           <button type="button" className="cal-text-button" onClick={() => void load()}>Try again</button>
         </div>
       )}
-      <p className="cm-pill ch-kind">{`Erg event · ${piece}`}</p>
+      <p className="cm-pill ch-kind">{`Club test day · ${piece}`}</p>
       <h2 className="ch-title">{event.title}</h2>
       <p className="cal-note num">{eventWindow(event)}</p>
       <p className="ee-when num">{eventWhen(event, now)}</p>

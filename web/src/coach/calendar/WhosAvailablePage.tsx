@@ -114,7 +114,7 @@ export function WhosAvailablePage({ clubId, client, now }: { clubId: string; cli
       {!week && !error && <p className="cal-note" aria-busy="true">Loading…</p>}
       {week && model && (
         week.practices.length === 0 ? (
-          <p className="cal-note">No practices this week yet. Add them from the Calendar.</p>
+          <p className="cal-note">No sessions this week yet. Add them from the Calendar.</p>
         ) : (
           <>
             <div className="av-groups">

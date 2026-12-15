@@ -38,7 +38,7 @@ export function VerifyCodeScreen() {
     setError(null);
     try {
       await resendSignupCode(getSupabase(), email);
-      setNotice(`We've sent a new code to ${email}.`);
+      setNotice(`We’ve sent a new code to ${email}.`);
     } catch (e) {
       setError(messageFor(e));
     }

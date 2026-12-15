@@ -53,7 +53,7 @@ describe("PBHistoryPage", () => {
     testResults.mockResolvedValue([row("a", "2026-01-10T09:00:00", 1_800_000, 7000), row("b", "2026-09-14T09:00:00", 1_800_000, 7500)]);
     open("30min");
     expect(await screen.findByRole("heading", { name: "PB history · 30 MIN" })).toBeInTheDocument();
-    expect(screen.getByText("500m further")).toBeInTheDocument();
+    expect(screen.getByText("500 m further")).toBeInTheDocument();
     expect(screen.getByText("Higher is further")).toBeInTheDocument();
     expect(screen.getByText("Distance · metres")).toBeInTheDocument();
   });

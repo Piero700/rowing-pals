@@ -37,7 +37,7 @@ describe("plan rules", () => {
     const timed = erg({ measure: "time", value: 1_200_000, rate: 20 });
     const distance = erg({ measure: "distance", value: 2000 });
     expect(PlanRules.detail(timed)).toBe("20:00 · rate 20");
-    expect(PlanRules.detail(distance)).toBe("2,000m");
+    expect(PlanRules.detail(distance)).toBe("2,000 m");
     expect(PlanRules.title(timed)).toBe("Erg");
     expect(PlanRules.title(squat(1, 1))).toBe("Back squat");
   });

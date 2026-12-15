@@ -144,7 +144,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
         markSaved(existing && nextForm ? detailsOf(nextForm) : null);
         setLoaded(true);
       } catch (e) {
-        if (current) setLoadError(`Couldn’t load the session. ${message(e)}`.trim());
+        if (current) setLoadError(`Couldn’t load the outing. ${message(e)}`.trim());
       }
     })();
     return () => {
@@ -195,8 +195,8 @@ export function useWaterSession(args: UseWaterSessionArgs) {
         }
         return result.id;
       } catch (e) {
-        failure.current = message(e) || "the session wasn’t saved";
-        setError(`Couldn’t save the session. ${message(e)}`.trim());
+        failure.current = message(e) || "the outing wasn’t saved";
+        setError(`Couldn’t save the outing. ${message(e)}`.trim());
         return null;
       }
     })();
@@ -217,7 +217,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
       if (!loadedRef.current || deleted.current || !hasTitle(f)) return;
       if (idRef.current && savedRef.current === detailsOf(f)) return;
       void ensureSaved().then((id) => {
-        if (id === null) console.warn(`Couldn’t save the water session “${f.title}” when leaving it.`);
+        if (id === null) console.warn(`Couldn’t save the outing “${f.title}” when leaving it.`);
       });
     };
   }, [ensureSaved]);
@@ -274,7 +274,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
         callbacks.current.onChanged?.();
         return true;
       } catch (e) {
-        setError(`Couldn’t send the boats. ${message(e)}`.trim());
+        setError(`Couldn’t publish the boats. ${message(e)}`.trim());
         return false;
       }
     })) === true;
@@ -292,7 +292,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
         callbacks.current.onChanged?.();
         return true;
       } catch (e) {
-        setError(`Couldn’t delete the session. ${message(e)}`.trim());
+        setError(`Couldn’t delete the outing. ${message(e)}`.trim());
         return false;
       }
     })) === true;
@@ -309,7 +309,7 @@ export function useWaterSession(args: UseWaterSessionArgs) {
   const saveBeforeLeaving = useCallback(async (): Promise<string | null> => {
     if (!isDirty()) return null;
     const id = await ensureSaved();
-    return id === null ? failure.current ?? "the session wasn’t saved" : null;
+    return id === null ? failure.current ?? "the outing wasn’t saved" : null;
   }, [ensureSaved, isDirty]);
 
   const hasUnsavedChanges = sessionId === null ? hasTitle(form) : savedDetails !== detailsOf(form);

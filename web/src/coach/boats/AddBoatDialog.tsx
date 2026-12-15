@@ -38,7 +38,7 @@ export function AddBoatDialog({ whenText, savedBoats, boats, names, available, c
           <button type="button" className="pe-text-button" onClick={onCancel}>Cancel</button>
         </div>
         <p className="num">
-          {whenText} · {available === null ? "no practice or race at this time to check against" : "checked against who’s available"}
+          {whenText} · {available === null ? "no session or race at this time to check against" : "checked against who’s available"}
         </p>
         {savedBoats.length === 0 ? (
           <p>No saved boats yet. Make a new one, and turn on Keep in Saved boats to add it in one click next time.</p>

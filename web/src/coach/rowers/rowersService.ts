@@ -24,7 +24,7 @@ export const postTileLimit = 30;
 function failure(error: unknown): Error {
   if (error instanceof Error) return error;
   const message = (error as { message?: unknown } | null)?.message;
-  return new Error(typeof message === "string" ? message : "Couldn't load the rower.");
+  return new Error(typeof message === "string" ? message : "Couldn’t load the rower.");
 }
 
 /** One rower's private details. `weightKg` is null when the database withheld it (a junior's, until their guardian

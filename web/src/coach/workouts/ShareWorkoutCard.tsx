@@ -15,5 +15,5 @@ export function ShareWorkoutDialog({
     () => ({ heading: workout.title, subheading: workoutSubheading(workout, clubName, squads), rows: workoutRows(workout) }),
     [workout, clubName, squads],
   );
-  return <SharePictureDialog title="Share workout" picture={picture} filename={workoutFilename(workout)} onClose={onClose} />;
+  return <SharePictureDialog title="Share erg session" picture={picture} filename={workoutFilename(workout)} onClose={onClose} />;
 }

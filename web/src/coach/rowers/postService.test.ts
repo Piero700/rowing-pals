@@ -27,7 +27,7 @@ function tables(results: Record<string, { data?: unknown; error?: unknown }>) {
 }
 const result = (key: string) => ({ data: [{ distance_key: key, distance_m: 2000, time_ms: 425_200, gender_at_time: "female", category_at_time: "novice" }], error: null });
 
-describe("loadTestBanner when the club's tests can't be read", () => {
+describe("loadTestBanner when the club’s tests can’t be read", () => {
   test("aStandardTestStillGetsItsBanner", async () => {
     const banner = await loadTestBanner(tables({ test_results: result("2k"), club_tests: { data: null, error: { message: "offline" } } }), "s1", "u1", "c1");
     expect(banner?.label).toBe("2k");

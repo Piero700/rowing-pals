@@ -23,8 +23,8 @@ describe("ChallengeText", () => {
   });
 
   it("metresAreGroupedAndKilometresHaveOneDecimal", () => {
-    expect(metres(42_000)).toBe("42,000m");
-    expect(kilometres(100_000)).toBe("100.0km");
+    expect(metres(42_000)).toBe("42,000 m");
+    expect(kilometres(100_000)).toBe("100 km");
     expect(ordinal(1)).toBe("1st");
     expect(ordinal(2)).toBe("2nd");
     expect(ordinal(3)).toBe("3rd");
@@ -33,8 +33,8 @@ describe("ChallengeText", () => {
   });
 
   it("theSubtitleNamesTheGoalByKind", () => {
-    expect(subtitle(challenge("2026-11-01", "2026-11-30"))).toBe("1 – 30 Nov · 100,000m each");
-    expect(subtitle({ ...challenge("2026-11-01", "2026-11-30"), kind: "club_total", targetM: 2_000_000 })).toBe("1 – 30 Nov · 2,000,000m together");
+    expect(subtitle(challenge("2026-11-01", "2026-11-30"))).toBe("1 – 30 Nov · 100,000 m each");
+    expect(subtitle({ ...challenge("2026-11-01", "2026-11-30"), kind: "club_total", targetM: 2_000_000 })).toBe("1 – 30 Nov · 2,000,000 m together");
     expect(subtitle({ ...challenge("2026-11-01", "2026-11-30"), kind: "squads", targetM: null, squadIds: ["a", "b", "c"] })).toBe("1 – 30 Nov · 3 squads");
   });
 });

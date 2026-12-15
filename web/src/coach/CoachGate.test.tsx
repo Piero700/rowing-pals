@@ -41,7 +41,7 @@ test("aSessionErrorIsShownNotSwallowed", async () => {
 
 test("aMemberWhoIsNotACoachIsAskedToAskTheOwner", async () => {
   open();
-  expect(await screen.findByText("Ask your club's owner to make you a coach.")).toBeInTheDocument();
+  expect(await screen.findByText("Ask your club’s owner to make you a coach.")).toBeInTheDocument();
 });
 
 test("anOwnerWhoIsNotACoachMayMakeThemselvesOne", async () => {

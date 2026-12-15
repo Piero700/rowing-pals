@@ -42,9 +42,9 @@ describe("announcementService", () => {
   });
 
   it("aDatabaseErrorKeepsItsMessage", async () => {
-    const { client } = rpcClient({ message: "Only your club's coaches and owners can change announcements." });
+    const { client } = rpcClient({ message: "Only your club’s coaches and owners can change announcements." });
     await expect(updateAnnouncement(client, "a-1", { heading: "Kit", message: "", expiresAt: when }))
-      .rejects.toThrow("Only your club's coaches and owners can change announcements.");
+      .rejects.toThrow("Only your club’s coaches and owners can change announcements.");
   });
 
   it("loadsTheClubsAnnouncementsSinceNewestFirst", async () => {

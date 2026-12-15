@@ -6,7 +6,7 @@ import { getSupabase } from "../lib/supabase";
 import { isOldEnough, TOO_YOUNG_MESSAGE } from "../rules/age";
 import { deleteMyAccount, saveBirthDate } from "./setupService";
 
-export const UNDER_13_WARNING = "If the date is right, your account and everything in it will be deleted. This can't be undone.";
+export const UNDER_13_WARNING = "If the date is right, your account and everything in it will be deleted. This can’t be undone.";
 
 export function BirthDateScreen({ onDone, onDeleted }: { onDone: () => void; onDeleted: () => void }) {
   const [date, setDate] = useState("");

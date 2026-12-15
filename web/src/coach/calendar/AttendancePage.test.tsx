@@ -91,7 +91,7 @@ describe("AttendancePage", () => {
     const rowers = column("By rower");
     expect(squads.parentElement).toBe(rowers.parentElement);
     expect(squads.parentElement).toHaveClass("att-columns-wide");
-    expect(within(squads).getByText("3 of 4 practices")).toBeInTheDocument(); // Senior women: tom 2 + ben 1 of 4 counted
+    expect(within(squads).getByText("3 of 4 sessions")).toBeInTheDocument(); // Senior women: tom 2 + ben 1 of 4 counted
     expect(within(rowers).getByText("Senior women · 2 of 2")).toBeInTheDocument();
     expect(screen.getByText("Lowest first")).toBeInTheDocument();
   });

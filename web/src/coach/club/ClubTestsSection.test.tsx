@@ -79,7 +79,7 @@ describe("ClubTestsSection", () => {
     fireEvent.change(time, { target: { value: "0:017" } });
     fireEvent.change(time, { target: { value: "0:175" } });
     expect(time).toHaveValue("1:75");
-    expect(within(dialog).getByText("That isn't a time: minutes and seconds go up to 59.")).toBeInTheDocument();
+    expect(within(dialog).getByText("That isn’t a time: minutes and seconds go up to 59.")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: /^Add .* test$|^Add test$/ })).toBeDisabled();
   });
 
@@ -89,9 +89,9 @@ describe("ClubTestsSection", () => {
     const dialog = screen.getByRole("dialog", { name: "Add a club test" });
     const metres = within(dialog).getByLabelText("Distance in metres");
     for (const [typed, message] of [
-      ["2000", "That's already a standard test."],
+      ["2000", "That’s already a standard test."],
       ["3000", "Your club already has a 3k test."],
-      ["50", "A distance test must be between 100m and 100,000m."],
+      ["50", "A distance test must be between 100 m and 100,000 m."],
     ]) {
       fireEvent.change(metres, { target: { value: typed } });
       expect(within(dialog).getByText(message)).toBeInTheDocument();
@@ -114,7 +114,7 @@ describe("ClubTestsSection", () => {
     render(<ClubTestsSection clubId="c-1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Delete the 3k test" }));
     const ask = screen.getByRole("dialog", { name: "Delete the 3k test?" });
-    expect(within(ask).getByText("Its leaderboard and every result posted to it are deleted for the whole club. The sessions stay on the feed.")).toBeInTheDocument();
+    expect(within(ask).getByText("Its leaderboard and every result posted to it are deleted for the whole club. The posts stay on the Feed.")).toBeInTheDocument();
     fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
     expect(svc.deleteClubTest).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Delete the 3k test" }));

@@ -13,6 +13,8 @@ const policyNote = (c: ClubResult) =>
 export function JoinClubScreen({ onDone, onCreateClub }: { onDone: () => void; onCreateClub?: () => void }) {
   const [text, setText] = useState("");
   const [results, setResults] = useState<ClubResult[]>([]);
+  /** The search whose answer is showing; null until one has come back. */
+  const [searched, setSearched] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -22,7 +24,9 @@ export function JoinClubScreen({ onDone, onCreateClub }: { onDone: () => void; o
     const timer = setTimeout(async () => {
       try {
         const found = await searchClubs(getSupabase(), text.trim());
-        if (!cancelled) setResults(found);
+        if (cancelled) return;
+        setResults(found);
+        setSearched(text.trim());
       } catch (e) {
         if (!cancelled) setError(messageFor(e));
       }
@@ -49,7 +53,7 @@ export function JoinClubScreen({ onDone, onCreateClub }: { onDone: () => void; o
   const join = (club: ClubResult) =>
     run(async () => {
       if ((await joinClub(getSupabase(), club.id)) === "invite_only") {
-        throw new Error(`${club.name} is invitation only. Ask an admin for the club's code.`);
+        throw new Error(`${club.name} is invitation only. Ask an admin for the club’s code.`);
       }
     });
 
@@ -84,7 +88,7 @@ export function JoinClubScreen({ onDone, onCreateClub }: { onDone: () => void; o
           ))}
         </GroupedCard>
       )}
-      {results.length === 0 && <FormNotice message="No clubs found." />}
+      {results.length === 0 && searched !== null && searched !== "" && <FormNotice message="No clubs found." />}
       <div className="form-gap" />
       <form onSubmit={submitCode}>
         <GroupedCard>

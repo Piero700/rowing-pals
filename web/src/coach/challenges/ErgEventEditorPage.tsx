@@ -85,7 +85,7 @@ export function ErgEventEditorPage({ eventId, client, now }: { eventId: string |
   if (!form) {
     return (
       <section className={`coach-page pe-page${sub}`}>
-        <div className="pe-head"><h1>{isNew ? "New erg event" : "Erg event"}</h1></div>
+        <div className="pe-head"><h1>{isNew ? "New club test day" : "Club test day"}</h1></div>
         {loadError ? (
           <div className="cal-error-row">
             <p className="form-error" role="alert">{loadError}</p>
@@ -146,7 +146,7 @@ export function ErgEventEditorPage({ eventId, client, now }: { eventId: string |
   return (
     <section className={`coach-page pe-page${sub}`}>
       <div className="pe-head">
-        <h1>{isNew ? "New erg event" : "Erg event"}</h1>
+        <h1>{isNew ? "New club test day" : "Club test day"}</h1>
         <button type="button" className="pe-save d-primary" disabled={busy || stopper !== null} onClick={() => void save()}>{isNew ? "Set" : "Save"}</button>
       </div>
 

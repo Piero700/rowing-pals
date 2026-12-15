@@ -68,7 +68,7 @@ export function ScoresTable({ np, everyPiece = false }: { np: Notepad; everyPiec
         </div>
       )}
       {np.rowers.length === 0 ? (
-        <p className="np-meta np-pad">Nobody is in this workout yet.</p>
+        <p className="np-meta np-pad">Nobody is in this erg session yet.</p>
       ) : (
         <>
           <div className="np-scroll" role="group" aria-label="Scores" tabIndex={0}>

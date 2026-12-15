@@ -27,7 +27,7 @@ export function NotepadPage({ workoutId, clubId, client }: { workoutId: string; 
   return (
     <section className="coach-page np-page">
       <div className="pe-head">
-        <Link className="pe-back" to={links.workouts}>‹ Workouts</Link>
+        <Link className="pe-back" to={links.workouts}>‹ Erg sessions</Link>
         <h1>Notepad</h1>
         {np.rowers.length > 0 && <button type="button" className="cal-pill-button" onClick={() => setOrdering(true)}>Erg order</button>}
       </div>
@@ -50,7 +50,7 @@ export function NotepadPage({ workoutId, clubId, client }: { workoutId: string; 
 
           {noScores && (
             <div className="np-pad np-empty-state">
-              <p className="np-meta">No scores yet for this session</p>
+              <p className="np-meta">No scores yet for this session.</p>
               <button type="button" className="cal-pill-button" onClick={() => first && np.select(first)}>Add scores</button>
             </div>
           )}

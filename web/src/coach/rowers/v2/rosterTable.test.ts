@@ -84,6 +84,6 @@ describe("sortRoster", () => {
 test("headingsAreTheEightWithUnitsAndPeriods", () => {
   const columns: RosterColumn[] = ["name", "group", "side", "predicted2k", "change", "attendance", "ergKm", "answered"];
   expect(columns.map((c) => ROSTER_HEADINGS[c])).toEqual([
-    "Rower", "Group", "Side", "Predicted 2k", "Change · 4 wks (s/500m)", "Attendance · 4 wks", "Erg km · 4 wks", "Answered next week",
+    "Rower", "Category", "Side", "Predicted 2k", "2k trend · 4 wks (s/500m)", "Attendance · 4 wks", "Erg km · 4 wks", "Answered next week",
   ]);
 });

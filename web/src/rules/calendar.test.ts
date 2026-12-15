@@ -4,7 +4,7 @@ import { canCheckIn, dayHeading, groupByLocalDay, timeText, weekRange, weekStart
 const at = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min);
 
 describe("calendar rules", () => {
-  it("starts the week on the club's day", () => {
+  it("starts the week on the club’s day", () => {
     const friday = at(2026, 10, 16, 12);
     expect(weekStart(friday, "monday")).toEqual(at(2026, 10, 12));
     expect(weekStart(friday, "sunday")).toEqual(at(2026, 10, 11));

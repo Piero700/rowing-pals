@@ -61,7 +61,7 @@ beforeEach(() => {
   loadNeedsProgress.mockResolvedValue(emptyRoster());
 });
 
-describe("Needs you", () => {
+describe("This week", () => {
   test("pageHasOnePrimaryAction", async () => {
     const { container } = open();
     await screen.findByText("Ben Carter");
@@ -74,14 +74,14 @@ describe("Needs you", () => {
   test("eachLineSaysWhenAndSince", async () => {
     open();
     await screen.findByText("Ben Carter");
-    expect(screen.getByText("Tue 15 Dec 06:30 practice · since Mon")).toBeInTheDocument();
+    expect(screen.getByText("Tue 15 Dec 06:30 session · since Mon")).toBeInTheDocument();
     expect(screen.getByText("since 16 Nov")).toBeInTheDocument(); // Amy: no session, only a since
   });
 
   test("theTickIsNamedByItsLabelAndDescribedByWhatItDoes", async () => {
     open();
     await screen.findByText("Ben Carter");
-    const tip = "Hides this line on this browser until tomorrow; it doesn't fix it";
+    const tip = "Hides this line on this browser until tomorrow. It doesn’t fix it.";
     const button = screen.getAllByRole("button", { name: "Hide until tomorrow" })[0];
     expect(button).toHaveAccessibleDescription(tip);
     expect(button).toHaveAttribute("title", tip);
@@ -126,7 +126,7 @@ function openAt(path: string, withRunner: PredictionRunner = runner) {
 }
 const assigned = (key: string, coachId: string) => new Map([[key, { coachId, assignedAt: new Date(2026, 11, 10) }]]);
 
-describe("Needs you coach and squad filters and assigned follow-ups", () => {
+describe("This week coach and squad filters and assigned follow-ups", () => {
   test("coachMeWithNoSquadCoachesShowsEverythingAndThePrompt", async () => {
     openAt("/?coach=me");
     await screen.findByText("Ben Carter");
@@ -247,7 +247,7 @@ describe("Needs you coach and squad filters and assigned follow-ups", () => {
     team.loadSquads.mockResolvedValue([squad("s1", "Senior men", ["ben"]), squad("s2", "Novice women", ["amy"])]);
     openAt("/");
     await screen.findByText("Ben Carter");
-    const attendance = () => screen.getByRole("button", { name: /Attendance/ });
+    const attendance = () => screen.getByRole("button", { name: /^Attendance · 4 wks/ });
     expect(within(attendance()).getByText("0%")).toBeInTheDocument();
     expect(screen.queryByText(/^Showing:/)).toBeNull();
     cleanup();
@@ -306,7 +306,7 @@ describe("Needs you coach and squad filters and assigned follow-ups", () => {
       sessions: [{ user_id: "ben", session_date: "2026-12-10" }, { user_id: "amy", session_date: "2026-12-10" }],
     });
     team.loadSquads.mockResolvedValue([squad("s1", "Senior men", ["ben"]), squad("s2", "Novice women", ["amy"])]);
-    const faster = () => screen.getByRole("button", { name: /Getting faster/ });
+    const faster = () => screen.getByRole("button", { name: /^2k trend · 4 wks/ });
     openAt("/", async () => answers);
     await waitFor(() => expect(within(faster()).getByText("1 of 2")).toBeInTheDocument());
     cleanup();

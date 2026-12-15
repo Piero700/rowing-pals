@@ -54,7 +54,7 @@ describe("flags", () => {
   it("tenDaysWithoutASessionIsFlagged", () => {
     const flags = R.flags(null, 10, 200, null);
     expect(flags).toEqual([{ type: "noRecentSession", days: 10 }]);
-    expect(R.flagChipText(flags[0])).toBe("No session in 10 days");
+    expect(R.flagChipText(flags[0])).toBe("No erg post in 10 days");
     expect(R.flags(null, 9, 200, null)).toEqual([]);
   });
 
@@ -64,7 +64,7 @@ describe("flags", () => {
     // Older than the window read: the gap is at least the window.
     const lapsed = R.flags(null, null, 400, null);
     expect(lapsed).toEqual([{ type: "noRecentSession", days: null }]);
-    expect(R.flagChipText(lapsed[0])).toBe("No session in 60+ days");
+    expect(R.flagChipText(lapsed[0])).toBe("No erg post in 60+ days");
   });
 
   it("engineFlagsBecomeCoachFlags", () => {
@@ -248,7 +248,7 @@ describe("more sorts and attendance (decision 62)", () => {
   });
 });
 
-describe("the iPhone's words", () => {
+describe("the iPhone’s words", () => {
   it("sortLabelsAndDetails", () => {
     expect(R.ROSTER_SORTS.map((s) => R.SORT_LABELS[s])).toEqual([
       "Behind target", "On target", "Best to worst", "Worst to best", "Attendance", "Not logged", "Name",

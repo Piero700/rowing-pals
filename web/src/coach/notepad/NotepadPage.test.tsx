@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe("the notepad", () => {
-  it("lists the workout's rowers by name with a box per rep", async () => {
+  it("lists the erg session’s rowers by name with a box per rep", async () => {
     open();
     await screen.findByText("Scores");
     const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
@@ -87,7 +87,7 @@ describe("the notepad", () => {
     expect(scanned.querySelector(".np-dot")).toBeNull();
   });
 
-  it("the coach's score wins over the post, and sat out shows out", async () => {
+  it("the coach’s score wins over the post, and sat out shows out", async () => {
     setUp({ scores: [score({ userId: "ben", pieceIndex: 0, splitMs: 101_000 }), score({ userId: "ann", pieceIndex: 2, splitMs: null, satOut: true })] });
     open();
     expect(await screen.findByRole("button", { name: "Ben Brook, piece 1: 1:41.0" })).toBeInTheDocument();
@@ -167,7 +167,7 @@ describe("the notepad", () => {
     expect(screen.queryByRole("form", { name: "Score" })).toBeNull();
   });
 
-  it("a split no rower could hold isn't saved", async () => {
+  it("a split no rower could hold isn’t saved", async () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Ann Archer, piece 1: empty" }));
     const bar = screen.getByRole("form", { name: "Score" });
@@ -179,17 +179,17 @@ describe("the notepad", () => {
   });
 
   it("a database error shows as it comes and the box goes back", async () => {
-    svc.saveScore.mockRejectedValue(new Error("Only your club's coaches can use the notepad."));
+    svc.saveScore.mockRejectedValue(new Error("Only your club’s coaches can use the notepad."));
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Ann Archer, piece 1: empty" }));
     const bar = screen.getByRole("form", { name: "Score" });
     fireEvent.change(within(bar).getByRole("textbox", { name: "Split" }), { target: { value: "144.6" } });
     fireEvent.submit(bar);
-    expect(await screen.findByText("Only your club's coaches can use the notepad.")).toBeInTheDocument();
+    expect(await screen.findByText("Only your club’s coaches can use the notepad.")).toBeInTheDocument();
     expect(box("Ann Archer, piece 1: empty")).toBeInTheDocument();
   });
 
-  it("guards a typed score that isn't saved", async () => {
+  it("guards a typed score that isn’t saved", async () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Ann Archer, piece 1: empty" }));
     expect(guard).toHaveBeenLastCalledWith(false);
@@ -230,7 +230,7 @@ describe("the notepad", () => {
     expect(box("Cat Cole: 6:58.4")).toBeInTheDocument();
     expect(box("Ben Brook: 7:00.0").querySelector(".np-dot")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Cat Cole" }));
-    expect(screen.getByText("1,500m")).toBeInTheDocument();
+    expect(screen.getByText("1,500 m")).toBeInTheDocument();
     expect(screen.getByText("500m splits read from the monitor on the iPhone. The photo wasn’t kept.")).toBeInTheDocument();
     fireEvent.click(box("Ann Archer: no result"));
     expect(screen.getByRole("button", { name: "Time" })).toHaveAttribute("aria-pressed", "true");
@@ -279,7 +279,7 @@ describe("the notepad", () => {
     await waitFor(() => expect(guard).toHaveBeenLastCalledWith(false));
   });
 
-  it("the page going away some other way sends what's waiting once, and an error is dropped", async () => {
+  it("the page going away some other way sends what’s waiting once, and an error is dropped", async () => {
     svc.savePage.mockRejectedValue(new Error("offline"));
     const { unmount } = render(<MemoryRouter><NotepadPage workoutId="w1" clubId="c1" /></MemoryRouter>);
     await screen.findByText("Scores");
@@ -308,7 +308,7 @@ describe("the notepad", () => {
     expect(await screen.findByText("Scores")).toBeInTheDocument();
   });
 
-  it("an answer for an earlier workout is dropped", async () => {
+  it("an answer for an earlier erg session is dropped", async () => {
     let resolveOld: (w: CoachWorkout) => void = () => {};
     wk.loadWorkout.mockImplementationOnce(() => new Promise((r) => { resolveOld = r; }));
     wk.loadWorkout.mockResolvedValue(workout({ id: "w2", title: "Newer" }));
@@ -336,7 +336,7 @@ describe("the notepad", () => {
   it("anEmptySessionSaysSoAndOffersAddScores", async () => {
     wk.linkedSessions.mockResolvedValue([]);
     openVersion();
-    expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
+    expect(await screen.findByText("No scores yet for this session.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add scores" }));
     expect(box("Ann Archer, piece 1: empty")).toHaveAttribute("aria-pressed", "true");
     // The boxes stay, so the coach can type straight away.
@@ -346,14 +346,14 @@ describe("the notepad", () => {
   it("aSessionWithAScoreDoesNotSayNoScores", async () => {
     openVersion();
     await screen.findByRole("button", { name: "Ben Brook, piece 1: 1:44.0, from their own post" });
-    expect(screen.queryByText("No scores yet for this session")).toBeNull();
+    expect(screen.queryByText("No scores yet for this session.")).toBeNull();
   });
 
   it("aTestPageAndAManyPiecePageSayNoScoresToo", async () => {
     wk.linkedSessions.mockResolvedValue([]);
     setUp({ w: workout({ title: "2k test", testKey: "2k", pieces: [] }) });
     openVersion();
-    expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
+    expect(await screen.findByText("No scores yet for this session.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add scores" }));
     expect(screen.getByRole("button", { name: "Time" })).toHaveAttribute("aria-pressed", "true");
   });
@@ -362,7 +362,7 @@ describe("the notepad", () => {
     wk.linkedSessions.mockResolvedValue([]);
     setUp({ w: workout({ pieces: [piece({ reps: 8 })] }) });
     openVersion();
-    expect(await screen.findByText("No scores yet for this session")).toBeInTheDocument();
+    expect(await screen.findByText("No scores yet for this session.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Summary" })).toHaveAttribute("aria-pressed", "true");
   });
 });

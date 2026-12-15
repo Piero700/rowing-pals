@@ -41,7 +41,7 @@ export function BoatTile({ name, setup, seats, names, footer, colour, to, select
           <span className="bt-type num">{label(setup.type)}</span>
           <span className="bt-spacer" />
           {footer.kind === "sent" ? (
-            <span className={footer.sent ? "bt-sent bt-sent-yes" : "bt-sent"}>{footer.sent ? "Sent" : "Not sent"}</span>
+            <span className={footer.sent ? "bt-sent bt-sent-yes" : "bt-sent"}>{footer.sent ? "Published" : "Not published"}</span>
           ) : (
             <span className="bt-uses num">{usesText(footer.count)}</span>
           )}

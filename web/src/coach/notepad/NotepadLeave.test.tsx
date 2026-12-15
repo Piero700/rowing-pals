@@ -24,7 +24,7 @@ const member = (id: string, displayName: string) => ({ id, displayName, side: nu
 function open() {
   const router = createMemoryRouter([
     { path: "/notepad", element: <NotepadPage workoutId="w1" clubId="c1" /> },
-    { path: "/workouts", element: <p>Workouts list</p> },
+    { path: "/workouts", element: <p>Erg sessions list</p> },
   ], { initialEntries: ["/notepad?workout=w1"] });
   render(<RouterProvider router={router} />);
   return router;
@@ -34,7 +34,7 @@ function open() {
 function later() {
   let settle: (ok: boolean) => void = () => {};
   const promise = new Promise<undefined>((resolve, reject) => {
-    settle = (ok) => (ok ? resolve(undefined) : reject(new Error("Only your club's coaches can use the notepad.")));
+    settle = (ok) => (ok ? resolve(undefined) : reject(new Error("Only your club’s coaches can use the notepad.")));
   });
   return { promise, settle };
 }
@@ -62,30 +62,30 @@ describe("leaving the notepad", () => {
     const router = open();
     await screen.findByText("Scores");
     fireEvent.change(screen.getByRole("textbox", { name: "Notes" }), { target: { value: "Rates high." } });
-    fireEvent.click(screen.getByRole("link", { name: "‹ Workouts" }));
+    fireEvent.click(screen.getByRole("link", { name: "‹ Erg sessions" }));
     await waitFor(() => expect(svc.savePage).toHaveBeenCalledTimes(1));
     expect(svc.savePage.mock.calls[0][3]).toBe("Rates high.");
     expect(router.state.location.pathname).toBe("/notepad");
     saving.settle(true);
-    expect(await screen.findByText("Workouts list")).toBeInTheDocument();
+    expect(await screen.findByText("Erg sessions list")).toBeInTheDocument();
     expect(confirm).not.toHaveBeenCalled();
     confirm.mockRestore();
   });
 
   it("a failed save on leave asks Leave anyway?: Cancel stays with the message, OK goes", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    svc.savePage.mockRejectedValue(new Error("Only your club's coaches can use the notepad."));
+    svc.savePage.mockRejectedValue(new Error("Only your club’s coaches can use the notepad."));
     const router = open();
     await screen.findByText("Scores");
     fireEvent.change(screen.getByRole("textbox", { name: "Notes" }), { target: { value: "Rates high." } });
-    fireEvent.click(screen.getByRole("link", { name: "‹ Workouts" }));
-    await waitFor(() => expect(confirm).toHaveBeenCalledWith("Couldn’t save: Only your club's coaches can use the notepad. Leave anyway?"));
-    expect(await screen.findByText("Only your club's coaches can use the notepad.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "‹ Erg sessions" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith("Couldn’t save: Only your club’s coaches can use the notepad. Leave anyway?"));
+    expect(await screen.findByText("Only your club’s coaches can use the notepad.")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/notepad");
     expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("Rates high.");
     confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole("link", { name: "‹ Workouts" }));
-    expect(await screen.findByText("Workouts list")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "‹ Erg sessions" }));
+    expect(await screen.findByText("Erg sessions list")).toBeInTheDocument();
     expect(confirm).toHaveBeenCalledTimes(2);
     confirm.mockRestore();
   });
@@ -99,20 +99,20 @@ describe("leaving the notepad", () => {
     fireEvent.change(within(bar).getByRole("textbox", { name: "Split" }), { target: { value: "144.6" } });
     fireEvent.submit(bar);
     await waitFor(() => expect(svc.saveScore).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("link", { name: "‹ Workouts" }));
+    fireEvent.click(screen.getByRole("link", { name: "‹ Erg sessions" }));
     await new Promise((r) => setTimeout(r, 20));
     expect(router.state.location.pathname).toBe("/notepad");
     saving.settle(true);
-    expect(await screen.findByText("Workouts list")).toBeInTheDocument();
+    expect(await screen.findByText("Erg sessions list")).toBeInTheDocument();
     expect(svc.savePage).not.toHaveBeenCalled();
   });
 
-  it("a score that's typed and not saved with Next asks before leaving", async () => {
+  it("a score that’s typed and not saved with Next asks before leaving", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const router = open();
     fireEvent.click(await screen.findByRole("button", { name: "Ann Archer, piece 1: empty" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Split" }), { target: { value: "144" } });
-    fireEvent.click(screen.getByRole("link", { name: "‹ Workouts" }));
+    fireEvent.click(screen.getByRole("link", { name: "‹ Erg sessions" }));
     await waitFor(() => expect(confirm).toHaveBeenCalledWith("Leave without saving?"));
     expect(router.state.location.pathname).toBe("/notepad");
     confirm.mockRestore();

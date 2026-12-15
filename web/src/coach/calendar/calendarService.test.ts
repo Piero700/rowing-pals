@@ -439,7 +439,7 @@ describe("members", () => {
   });
 });
 
-describe("land sessions, squads and next week", () => {
+describe("erg sessions, squads and next week", () => {
   const practiceRow = (i: number): Row => ({
     id: `p-${i}`, club_id: "c-1", series_id: null, starts_at: "2026-12-09T06:30:00+00:00", ends_at: "2026-12-09T08:00:00+00:00",
     title: "Water", place: null, remind: true, cancelled: false, created_by: null, practice_squads: [],
@@ -522,7 +522,7 @@ describe("land sessions, squads and next week", () => {
   });
 });
 
-describe("the editor's reads", () => {
+describe("the editor’s reads", () => {
   it("squadsAreReadWithTheirMembersAlphabetically", async () => {
     const f = fake({ squads: [
       { id: "s-2", name: "novice men", squad_members: [{ user_id: "u-1" }] },

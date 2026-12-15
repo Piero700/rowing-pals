@@ -121,7 +121,7 @@ describe("ShareCardRulesTests", () => {
   it("workoutRowsHaveOnePerPiece", () => {
     const result = workoutRows(workout("2026-11-24"));
     expect(result).toHaveLength(1);
-    expect(result[0].title).toBe("2,000m × 3");
+    expect(result[0].title).toBe("3 × 2,000 m");
     expect(result[0].detail).toBe("5:00 rest");
     expect(link).toBe("https://rowingpals.com/go");
   });
@@ -154,6 +154,6 @@ describe("ShareCardRulesTests", () => {
 
   it("footerText", async () => {
     const { footer } = await import("./shareCardRules");
-    expect(footer).toBe("Attendance can be done at rowingpals.com/go");
+    expect(footer).toBe("Say if you can make it at rowingpals.com/go");
   });
 });

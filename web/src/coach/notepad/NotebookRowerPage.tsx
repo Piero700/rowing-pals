@@ -1,6 +1,7 @@
 // Port of NotebookRowerView (CoachNotebookRower, decision 96, NP4): one rower's line across the Notebook. Sessions done,
 // their average against target and their fastest piece, then page by page (newest first, today's too) with the pieces,
 // the average and how far off target it was. A line opens its notepad page.
+import { metresText } from "../../lib/format";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Link } from "react-router-dom";
 import { links } from "../calendar/calendarLinks";
@@ -92,7 +93,7 @@ function LineRow({ line, tone }: { line: NotebookLine; tone: (d: number | null) 
   let dateLine = line.page.workout.zone ? `${day} · ${line.page.workout.zone}` : day;
   let pieces: string;
   if (test) {
-    if (row.metres !== null && line.page.reps[0]?.kind === "time") dateLine = `${day} · ${grouped(row.metres)}m`;
+    if (row.metres !== null && line.page.reps[0]?.kind === "time") dateLine = `${day} · ${metresText(row.metres)}`;
     else if (row.timeMs !== null) dateLine = `${day} · ${splitTenthsText(row.timeMs)}`;
     else dateLine = day;
     pieces = { posted: "from their post", noted: "you noted", satOut: "sat out", none: "not yet" }[row.origin];

@@ -51,7 +51,7 @@ export function policyNote(policy: JoinPolicy): string {
     case "approval":
       return "Rowers ask to join; admins, co-owners and the owner accept or decline.";
     case "invite":
-      return "Only rowers you invite, or who have the club's code, can join.";
+      return "Only rowers you invite, or who have the club’s code, can join.";
   }
 }
 

@@ -221,7 +221,7 @@ describe("NotepadRules: many pieces, timed pieces and tests (NP3)", () => {
   });
   it("splitTilesAreLabelledByDistance", () => {
     const one2k = piece({ kind: "distance", value: 2000 });
-    expect(splitLabels(4, one2k)).toEqual(["500m", "1,000m", "1,500m", "2,000m"]);
+    expect(splitLabels(4, one2k)).toEqual(["500 m", "1,000 m", "1,500 m", "2,000 m"]);
     expect(splitLabels(3, null)).toEqual(["1", "2", "3"]);
     expect(grouped(10_000)).toBe("10,000");
     expect(grouped(999)).toBe("999");

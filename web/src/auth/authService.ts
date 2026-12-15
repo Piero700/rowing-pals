@@ -30,12 +30,12 @@ export function messageFor(error: unknown): string {
   const e = error as { code?: string; message?: string } | null;
   switch (e?.code) {
     case "invalid_credentials":
-      return "That email and password don't match.";
+      return "That email and password don’t match.";
     case "otp_expired":
-      return "That code has expired or isn't right. Tap Resend code for a new one.";
+      return "That code has expired or isn’t right. Choose Resend code for a new one.";
     case "user_already_exists":
     case "email_exists":
-      return "There's already an account with that email. Sign in instead, or use Forgot password.";
+      return "There’s already an account with that email. Sign in instead, or use Forgot password.";
     case "weak_password":
       return WEAK_PASSWORD;
     case "over_email_send_rate_limit":

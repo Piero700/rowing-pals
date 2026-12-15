@@ -94,7 +94,7 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
       {confirming === "leave" && (
         <div role="alertdialog" aria-label={`Leave ${club}?`}>
           <p className="form-notice"><strong>Leave {club}?</strong></p>
-          <p className="form-notice">Your sessions, metres and PBs stay yours. You can join a club again any time.</p>
+          <p className="form-notice">Your posts, metres and PBs stay yours. You can join a club again any time.</p>
           <button className="form-link form-link-destructive" type="button" disabled={busy} onClick={() => run(() => leaveClub(getSupabase()), onLeftClub)}>
             Leave
           </button>
@@ -106,7 +106,7 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
       {confirming === "delete" && (
         <div role="alertdialog" aria-label="Delete your account?">
           <p className="form-notice"><strong>Delete your account?</strong></p>
-          <p className="form-notice">This permanently deletes your account and everything you've posted. This can't be undone.</p>
+          <p className="form-notice">This permanently deletes your account and everything you’ve posted. This can’t be undone.</p>
           <button
             className="form-link form-link-destructive"
             type="button"

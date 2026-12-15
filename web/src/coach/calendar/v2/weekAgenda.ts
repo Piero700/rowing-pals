@@ -62,7 +62,7 @@ export function sessionsOnDay(day: Date, data: MonthData, members: ClubMember[] 
     const audience = data.practiceAudiences[p.id] ?? new Set<string>();
     const going = p.cancelled ? [] : (data.responses[p.id] ?? []).filter((r) => r.answer === "going" && audience.has(r.userId)).map((r) => r.userId);
     timed.push({
-      id: p.id, kind: "practice", start: p.startsAt, title: p.title ?? "Practice", coming: c.available, cant: c.cant,
+      id: p.id, kind: "practice", start: p.startsAt, title: p.title ?? "Session", coming: c.available, cant: c.cant,
       noAnswer: c.noAnswer, groups: groupsOf([...new Set(going)]), boats: names(waterIn(data, p).map((w) => w.id)), cancelled: p.cancelled, asksAvailability: true,
     });
   }

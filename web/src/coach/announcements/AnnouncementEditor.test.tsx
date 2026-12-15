@@ -107,11 +107,11 @@ describe("a new announcement", () => {
   });
 
   it("aDatabaseErrorShowsUnderSaveAndKeepsTheForm", async () => {
-    svc.postAnnouncement.mockRejectedValue(new Error("Only your club's coaches can post announcements."));
+    svc.postAnnouncement.mockRejectedValue(new Error("Only your club’s coaches can post announcements."));
     const done = open(null);
     fireEvent.change(field("Heading"), { target: { value: "Kit" } });
     post();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t save the announcement. Only your club's coaches can post announcements.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t save the announcement. Only your club’s coaches can post announcements.");
     expect(field("Heading").value).toBe("Kit");
     expect(done).not.toHaveBeenCalled();
   });

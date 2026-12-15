@@ -61,7 +61,7 @@ export function OwnerOnlyCard({ clubName, others, client, onClubGone, onHandedOv
           <div className="cm-card">
             <button type="button" className="cm-card-button cm-card-destructive" disabled={busy} onClick={() => setAsk("delete")}>Delete club</button>
           </div>
-          <p className="cal-note">Deletes the club, its squads, calendar and boats for everyone. This can't be undone.</p>
+          <p className="cal-note">Deletes the club, its squads, calendar and boats for everyone. This can’t be undone.</p>
         </div>
         {error && <p className="cal-error" role="alert">{error}</p>}
       </div>

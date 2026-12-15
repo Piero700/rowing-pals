@@ -2,6 +2,7 @@
 // what the practice says about itself in the calendars. Also the stored plan's JSON reading
 // (Core/Models/PlanItem.LossyList, PlanExercise.init(from:), Practice.init(from:)).
 
+import { metresText } from "../../lib/format";
 import type { ExerciseLoad, PlanErgPiece, PlanExercise, PlanItem, Practice, PracticeKind } from "./calendarTypes";
 
 /** "Back squat", or "Erg" for an erg piece. */
@@ -9,7 +10,7 @@ export function title(item: PlanItem): string {
   return item.type === "exercise" ? item.name : "Erg";
 }
 
-/** "4 × 6 · 70%", "3 × 45 s · Bodyweight", "20:00 · rate 20", "2,000m". */
+/** "4 × 6 · 70%", "3 × 45 s · Bodyweight", "20:00 · rate 20", "2,000 m". */
 export function detail(item: PlanItem): string {
   if (item.type === "exercise") {
     const reps = item.unit === "seconds" ? `${item.reps} s` : `${item.reps}`;
@@ -17,7 +18,7 @@ export function detail(item: PlanItem): string {
     const load = item.load ? loadText(item.load) : null;
     return load === null ? amount : `${amount} · ${load}`;
   }
-  const value = item.measure === "distance" ? `${grouped(item.value)}m` : minutesAndSeconds(item.value);
+  const value = item.measure === "distance" ? metresText(item.value) : minutesAndSeconds(item.value);
   return item.rate === null ? value : `${value} · rate ${item.rate}`;
 }
 
@@ -51,11 +52,6 @@ export function heading(practice: Pick<Practice, "kind" | "rounds">): string {
 /** "40", "42.5". */
 function number(value: number): string {
   return Math.round(value) === value ? String(Math.trunc(value)) : value.toFixed(1);
-}
-
-/** "2,000". */
-function grouped(value: number): string {
-  return value.toLocaleString("en-GB");
 }
 
 /** "20:00" — minutes as rowers say them, as set workouts show a time piece. */

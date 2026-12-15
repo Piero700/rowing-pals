@@ -42,7 +42,7 @@ describe("AnnouncementRulesTests", () => {
   });
 });
 
-describe("the editor's rules", () => {
+describe("the editor’s rules", () => {
   it("headingLimit", () => {
     const later = date(18);
     expect(problem("x".repeat(80), later, date(17))).toBeNull();

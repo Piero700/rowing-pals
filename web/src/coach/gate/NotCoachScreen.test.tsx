@@ -12,8 +12,8 @@ vi.mock("../../lib/supabase", () => ({
 
 test("askOwnerShowsGoButton", () => {
   render(<NotCoachScreen canMakeMeCoach={false} onDone={() => {}} />);
-  expect(screen.getByText("The coach pages are for your club's coaches.")).toBeInTheDocument();
-  expect(screen.getByText("Ask your club's owner to make you a coach.")).toBeInTheDocument();
+  expect(screen.getByText("The coach pages are for your club’s coaches.")).toBeInTheDocument();
+  expect(screen.getByText("Ask your club’s owner to make you a coach.")).toBeInTheDocument();
   expect(screen.getByRole("link")).toHaveAttribute("href", "/go/");
   expect(screen.queryByRole("button", { name: "Make me a coach" })).not.toBeInTheDocument();
 });

@@ -87,7 +87,7 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
         });
         setError(null);
       } catch (e) {
-        if (current) setError(`Couldn’t load workouts. ${message(e)}`.trim());
+        if (current) setError(`Couldn’t load erg sessions. ${message(e)}`.trim());
       }
     })();
     return () => {
@@ -113,7 +113,7 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
       onChanged();
       setError(null);
     } catch (e) {
-      setError(`Couldn’t delete the workout. ${message(e)}`.trim());
+      setError(`Couldn’t delete the erg session. ${message(e)}`.trim());
     } finally {
       setBusy(false);
     }
@@ -130,7 +130,7 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
       {data === null && !error && <p className="form-notice" aria-busy="true">Loading…</p>}
       {data === null && error && <button type="button" className="cal-pill-button" onClick={onChanged}>Try again</button>}
       {data && all.length === 0 && (
-        <p className="form-notice">No workouts yet. Press New land session to set one: the rowers it’s for are told, and see it on the day.</p>
+        <p className="form-notice">No erg sessions yet. Press New erg session to set one: the rowers it’s for are told, and see it on the day.</p>
       )}
       {data && data.today.length > 0 && (
         <>
@@ -168,12 +168,12 @@ export function WorkoutsPage({ clubId, clubName = null, client, now }: { clubId:
   return (
     <section className="coach-page wk-page">
       <div className="bt-head-row">
-        <h1>Workouts</h1>
+        <h1>Erg sessions</h1>
         <Breadcrumb context={all.find((i) => i.workout.id === openId)?.workout.title} />
-        <Link className="cal-pill-button d-primary" to={links.newWorkout(parseDay(todayText) ?? new Date())}>New land session</Link>
+        <Link className="cal-pill-button d-primary" to={links.newWorkout(parseDay(todayText) ?? new Date())}>New erg session</Link>
       </div>
       {asking && (
-        <SeriesChoice title={`Delete ${asking.workout.title}?`} message="It disappears for everyone it was set for. Sessions already linked to it stay, unlinked."
+        <SeriesChoice title={`Delete ${asking.workout.title}?`} message="It disappears for everyone it was set for. Posts already linked to it stay, unlinked."
           choices={[{ label: "Delete", destructive: true, onChoose: () => void remove(asking) }]}
           dismissLabel="Cancel" onDismiss={() => setAsking(null)} />
       )}

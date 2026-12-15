@@ -85,7 +85,7 @@ export function ClubTestsSection({ clubId, client }: { clubId: string; client?: 
       {asking && (
         <SeriesChoice
           title={`Delete the ${asking.label} test?`}
-          message="Its leaderboard and every result posted to it are deleted for the whole club. The sessions stay on the feed."
+          message="Its leaderboard and every result posted to it are deleted for the whole club. The posts stay on the Feed."
           choices={[{ label: "Delete", destructive: true, onChoose: () => void remove(asking) }]}
           dismissLabel="Cancel"
           onDismiss={() => setAsking(null)}

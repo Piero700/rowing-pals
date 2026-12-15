@@ -18,11 +18,11 @@ describe("ClubTestTests", () => {
   });
 
   it("standardTestsCannotBeAddedAgain", () => {
-    expect(problem(2000, null, [])).toBe("That's already a standard test.");
-    expect(problem(null, 1800, [])).toBe("That's already a standard test.");
+    expect(problem(2000, null, [])).toBe("That’s already a standard test.");
+    expect(problem(null, 1800, [])).toBe("That’s already a standard test.");
     expect(problem(3000, null, [])).toBeNull();
     expect(problem(null, 1200, [])).toBeNull();
-    expect(problem(null, 240, [])).toBe("That's already a standard test.");
+    expect(problem(null, 240, [])).toBe("That’s already a standard test.");
     expect(problem(null, 30, [])).toBeNull();
   });
 
@@ -39,7 +39,7 @@ describe("ClubTestTests", () => {
     expect(problem(null, 7201, [])).not.toBeNull();
     expect(problem(null, null, [])).toBe("Enter a distance or a time.");
     // The words the database and the iPhone use.
-    expect(problem(99, null, [])).toBe("A distance test must be between 100m and 100,000m.");
+    expect(problem(99, null, [])).toBe("A distance test must be between 100 m and 100,000 m.");
     expect(problem(null, 9, [])).toBe("A timed test must be from 10 seconds to 120 minutes.");
   });
 

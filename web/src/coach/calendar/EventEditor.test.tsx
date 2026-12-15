@@ -52,7 +52,7 @@ describe("a new race or event", () => {
   it("opensAsARaceOnTheDay", async () => {
     await open("/calendar/event/new?day=2026-12-14&kind=race");
     expect(screen.getByRole("heading", { level: 1, name: "New race or event" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Race or regatta" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Race" })).toHaveAttribute("aria-checked", "true");
     expect(field("First day").value).toBe("2026-12-14");
     expect(screen.getByRole("checkbox", { name: "Ask who can race" })).toBeChecked();
     expect(screen.queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();

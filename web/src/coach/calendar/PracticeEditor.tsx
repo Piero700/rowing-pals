@@ -87,7 +87,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
           }
         }
       } catch (e) {
-        if (current) setLoadError(`Couldn’t load this practice. ${e instanceof Error ? e.message : ""}`.trim());
+        if (current) setLoadError(`Couldn’t load this session. ${e instanceof Error ? e.message : ""}`.trim());
         // A new practice can still be made without the squads; an existing one is never shown as a blank form.
         if (id !== undefined) return;
       }
@@ -148,7 +148,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       if (e instanceof PlanNotSavedError) {
         setPlanFailure({ practiceId: e.practiceId, restOfSeries: isNew ? true : restOfSeries, message: e.message });
       } else {
-        setError(`Couldn’t save the practice. ${e instanceof Error ? e.message : ""}`.trim());
+        setError(`Couldn’t save the session. ${e instanceof Error ? e.message : ""}`.trim());
       }
     } finally {
       setBusy(false);
@@ -178,7 +178,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       await cancelPractice(supabase(), id!, restOfSeries);
       setFinished(true);
     } catch (e) {
-      setError(`Couldn’t cancel the practice. ${e instanceof Error ? e.message : ""}`.trim());
+      setError(`Couldn’t cancel the session. ${e instanceof Error ? e.message : ""}`.trim());
     } finally {
       setBusy(false);
     }
@@ -262,7 +262,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
         </GroupedCard>
         {inSeries && (
           <p className="form-notice">
-            When you save, choose this practice only or the rest of the series. The day can only change for one practice at a time.
+            When you save, choose this session only or the rest of the series. The day can only change for one session at a time.
           </p>
         )}
       </div>
@@ -292,7 +292,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
         <p className="form-notice">2 hours before. Rowers can turn this off in Settings.</p>
         <p className="form-notice num">
           {isNew
-            ? `${count} rower${count === 1 ? " is" : "s are"} notified. Editing or cancelling this practice or its series notifies them again.`
+            ? `${count} rower${count === 1 ? " is" : "s are"} notified. Editing or cancelling this session or its series notifies them again.`
             : "Everyone it’s for is notified when you save or cancel it."}
         </p>
       </div>
@@ -304,17 +304,17 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       {planFailure && (
         <div className="pe-retry" role="alert">
           <div>
-            <p className="form-error">The practice is saved but its plan isn't. Try again.</p>
+            <p className="form-error">The session is saved but its plan isn’t. Try again.</p>
             <p className="form-notice">{planFailure.message}</p>
           </div>
-          <button type="button" className="pe-text-button pe-text-button-bold" disabled={busy} onClick={() => void retryPlan()}>Retry</button>
+          <button type="button" className="pe-text-button pe-text-button-bold" disabled={busy} onClick={() => void retryPlan()}>Try again</button>
         </div>
       )}
 
       {!isNew && !cancelled && (
         <GroupedCard>
           <button type="button" className="grouped-button form-link-destructive" disabled={busy} onClick={() => setAsking("one")}>
-            <div className="grouped-row pe-centred"><span className="grouped-row-label">Cancel this practice</span></div>
+            <div className="grouped-row pe-centred"><span className="grouped-row-label">Cancel this session</span></div>
           </button>
           {inSeries && (
             <button type="button" className="grouped-button form-link-destructive" disabled={busy} onClick={() => setAsking("series")}>
@@ -325,20 +325,20 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       )}
 
       {asking === "save" && (
-        <SeriesChoice title="Save the change for" message="Each practice in the series keeps its own day."
+        <SeriesChoice title="Save the change for" message="Each session in the series keeps its own day."
           choices={[
-            { label: "This practice only", summary: changeSummary("change", 1), onChoose: () => void save(false) },
+            { label: "This session only", summary: changeSummary("change", 1), onChoose: () => void save(false) },
             { label: "This and the rest of the series", summary: changeSummary("change", restCount), onChoose: () => void save(true) },
           ]}
           dismissLabel="Cancel" onDismiss={() => setAsking(null)} />
       )}
       {(asking === "one" || asking === "series") && (
         <SeriesChoice
-          title={asking === "series" ? "Cancel the whole series?" : "Cancel this practice?"}
+          title={asking === "series" ? "Cancel the whole series?" : "Cancel this session?"}
           message={asking === "series"
-            ? "This practice and every later one in the series come off the calendar. Everyone they’re for is notified."
+            ? "This session and every later one in the series come off the calendar. Everyone they’re for is notified."
             : "It comes off the calendar. Everyone it’s for is notified."}
-          choices={[{ label: asking === "series" ? "Cancel series" : "Cancel practice", destructive: true, summary: changeSummary("cancel", asking === "series" ? restCount : 1), onChoose: () => void cancel(asking === "series") }]}
+          choices={[{ label: asking === "series" ? "Cancel series" : "Cancel session", destructive: true, summary: changeSummary("cancel", asking === "series" ? restCount : 1), onChoose: () => void cancel(asking === "series") }]}
           dismissLabel="Keep it" onDismiss={() => setAsking(null)} />
       )}
     </section>

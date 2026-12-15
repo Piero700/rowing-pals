@@ -38,8 +38,8 @@ describe("ChallengesSection", () => {
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/challenges/ch-1", "/challenges/ch-2", "/challenges/ch-0"]);
     expect(links[0]).toHaveTextContent("Personal target");
     expect(links[0]).toHaveTextContent("3 days left");
-    expect(links[0]).toHaveTextContent("1 – 30 Nov · 100,000m each");
-    expect(links[0]).toHaveTextContent("You · 40,000m of 100,000m");
+    expect(links[0]).toHaveTextContent("1 – 30 Nov · 100,000 m each");
+    expect(links[0]).toHaveTextContent("You · 40,000 m of 100,000 m");
     expect(links[1]).toHaveTextContent("Starts Sun 20 Dec");
     expect(links[2]).toHaveTextContent("Finished 31 Oct");
     expect(screen.getByRole("link", { name: "New challenge" })).toHaveAttribute("href", "/challenges/new");
@@ -57,12 +57,12 @@ describe("ChallengesSection", () => {
     const links = await screen.findAllByRole("link", { name: /November|2k/ });
     // On now: what ends soonest first (the 12:00 event before the end of 30 Nov); then Coming up; then Finished.
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/challenges/event/e-1", "/challenges/ch-1", "/challenges/event/e-2", "/challenges/event/e-0"]);
-    expect(links[0]).toHaveTextContent("Erg event · 2k");
+    expect(links[0]).toHaveTextContent("Club test day · 2k");
     expect(links[0]).toHaveTextContent("On until 12:00");
     expect(links[0]).toHaveTextContent("Sat 28 Nov, 08:00–12:00");
     expect(links[2]).toHaveTextContent("Starts Sun 20 Dec 09:00");
     expect(links[3]).toHaveTextContent("Finished Sat 7 Nov");
-    expect(screen.getByRole("link", { name: "New erg event" })).toHaveAttribute("href", "/challenges/event/new");
+    expect(screen.getByRole("link", { name: "New club test day" })).toHaveAttribute("href", "/challenges/event/new");
   });
 
   it("anEventListThatCannotBeReadOffersTryAgainLikeTheIPhone", async () => {
@@ -78,13 +78,13 @@ describe("ChallengesSection", () => {
     render(<MemoryRouter><ChallengesSection clubId="c-1" /></MemoryRouter>);
     expect(await screen.findByText("No challenges yet. Your coaches and club admins set them; they show here and on your Feed.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "New challenge" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "New erg event" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "New club test day" })).toBeNull();
   });
 
   it("noChallengesYetSaysSo", async () => {
     svc.loadChallenges.mockResolvedValue([]);
     render(<MemoryRouter><ChallengesSection clubId="c-1" /></MemoryRouter>);
-    expect(await screen.findByText("No challenges yet. Set one: a personal target, a club total or squad against squad, or an erg event like a club 2k day.")).toBeInTheDocument();
+    expect(await screen.findByText("No challenges yet. Set one: a personal target, a club total or squad against squad, or a club test day, like a 2k for everyone.")).toBeInTheDocument();
   });
 
   it("aFailedLoadOffersTryAgain", async () => {

@@ -53,7 +53,7 @@ export function ResetScreen() {
     setError(null);
     try {
       await sendReset(getSupabase(), identifier);
-      setNotice("We've sent a new code.");
+      setNotice("We’ve sent a new code.");
     } catch (e) {
       setError(messageFor(e));
     }

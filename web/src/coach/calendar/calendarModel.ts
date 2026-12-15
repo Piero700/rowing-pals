@@ -50,7 +50,7 @@ export const eventCountsFor = (m: MonthData, event: ClubEvent): Counts =>
 export function boatsLine(m: MonthData, session: Pick<WaterSession, "id">): string {
   const boats = m.waterBoats[session.id];
   if (!boats || boats.boats === 0) return "No boats yet";
-  const state = boats.sent === boats.boats ? "sent" : boats.sent === 0 ? "not sent" : `${boats.sent} of ${boats.boats} sent`;
+  const state = boats.sent === boats.boats ? "published" : boats.sent === 0 ? "not published" : `${boats.sent} of ${boats.boats} published`;
   return `${boats.boats} boat${boats.boats === 1 ? "" : "s"} crewed · ${boats.rowers} rower${boats.rowers === 1 ? "" : "s"} · ${state}`;
 }
 
@@ -120,5 +120,5 @@ export function nextWeekSummary(next: NextWeekData): string | null {
   const lowest = open.reduce((best, p) => (available(p) < available(best) ? p : best));
   const day = weekdayShort(lowest.startsAt);
   const when = `${day.charAt(0)}${day.slice(1).toLowerCase()} ${time(lowest.startsAt)}`;
-  return `${answered.size} of ${everyone.size} rower${everyone.size === 1 ? "" : "s"} have answered. ${when} ${lowest.title ?? "Practice"}: ${available(lowest)} available.`;
+  return `${answered.size} of ${everyone.size} rower${everyone.size === 1 ? "" : "s"} have answered. ${when} ${lowest.title ?? "Session"}: ${available(lowest)} available.`;
 }

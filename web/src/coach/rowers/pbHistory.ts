@@ -1,6 +1,7 @@
 // PBHistoryViewModel and PBHistoryView's arithmetic: one rower's results at one test, each flagged for whether it was a
 // personal best when it was set, in the chosen period, with the chart's scale.
 
+import { metresText } from "../../lib/format";
 import { durationMsText } from "../rules/coachingRules";
 import { dayMonth } from "./dayMonth";
 import type { TestEntry } from "./testLines";
@@ -61,7 +62,7 @@ export function gainSinceFirstPB(points: readonly PBPoint[]): number | null {
   return Math.abs(pbs[pbs.length - 1].value - pbs[0].value);
 }
 
-export const metresText = (metres: number): string => `${Math.trunc(metres).toLocaleString("en-GB")}m`;
+export { metresText };
 
 /** A timed test's value is the distance covered; a distance test's is the time taken. */
 export const valueText = (value: number, isDurationBased: boolean): string =>

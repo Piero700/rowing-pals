@@ -63,7 +63,7 @@ export function ResultsPage({
         ]);
         if (current) setLoaded({ id: workoutId, value: { workout, audience: audiences.get(workoutId) ?? new Set(), sessions, roster } });
       } catch (e) {
-        if (current) setError(`Couldn’t load this workout. ${message(e)}`.trim());
+        if (current) setError(`Couldn’t load this erg session. ${message(e)}`.trim());
       }
     })();
     return () => {
@@ -93,7 +93,7 @@ export function ResultsPage({
       navigate(links.workouts);
     } catch (e) {
       setFailed("delete");
-      setError(`Couldn’t delete the workout. ${message(e)}`.trim());
+      setError(`Couldn’t delete the erg session. ${message(e)}`.trim());
     } finally {
       setBusy(false);
     }
@@ -135,7 +135,7 @@ export function ResultsPage({
           </div>
 
           <div className="wk-actions rs-actions">
-            <button type="button" className="cal-pill-button" onClick={() => setSharing(true)}>Share workout</button>
+            <button type="button" className="cal-pill-button" onClick={() => setSharing(true)}>Share erg session</button>
             <Link className="cal-pill-button" to={links.editWorkout(workout.id)}>Edit</Link>
             <Link className="cal-pill-button" to={links.notepad(workout.id)}>Open notepad</Link>
             <button type="button" className="bt-delete" disabled={busy} onClick={() => setAsking(true)}>Delete</button>
@@ -163,7 +163,7 @@ export function ResultsPage({
         </>
       )}
       {asking && workout && (
-        <SeriesChoice title={`Delete ${workout.title}?`} message="It disappears for everyone it was set for. Sessions already linked to it stay, unlinked."
+        <SeriesChoice title={`Delete ${workout.title}?`} message="It disappears for everyone it was set for. Posts already linked to it stay, unlinked."
           choices={[{ label: "Delete", destructive: true, onChoose: () => void remove() }]}
           dismissLabel="Cancel" onDismiss={() => setAsking(false)} />
       )}

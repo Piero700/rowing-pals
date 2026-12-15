@@ -13,7 +13,7 @@ vi.mock("../notepad/NotebookRowerPage", () => ({ NotebookRowerPage: ({ rowerId }
 const open = (path: string) =>
   render(<MemoryRouter initialEntries={[path]}><CoachShell name="Sam" clubName="Riverside BC" clubId="c-1" /></MemoryRouter>);
 
-test("the notepad link opens that workout's notepad", () => {
+test("the notepad link opens that erg session’s notepad", () => {
   open(links.notepad("w-9"));
   expect(screen.getByText("Notepad for w-9 in c-1")).toBeInTheDocument();
 });
@@ -28,7 +28,7 @@ test("Notepad in the side bar opens the notebook", () => {
   expect(screen.getByText("Notebook for c-1")).toBeInTheDocument();
 });
 
-test("a name in the notebook opens that rower's line", () => {
+test("a name in the notebook opens that rower’s line", () => {
   open(links.notebookRower("ann"));
   expect(screen.getByText("Line for ann")).toBeInTheDocument();
 });

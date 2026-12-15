@@ -46,7 +46,7 @@ const draft = (o: Partial<WorkoutDraft> = {}): WorkoutDraft => ({
   pieces: [piece()], audience: "club", squadIds: ["s-1"], rowerIds: ["r-1"], ...o,
 });
 
-describe("workout writes", () => {
+describe("erg session writes", () => {
   it("createSendsEveryKeyTheIPhoneSends", async () => {
     const f = fake({}, { create_workout: { data: "w-1", error: null } });
     expect(await createWorkout(f.client, draft())).toBe("w-1");
@@ -91,12 +91,12 @@ describe("workout writes", () => {
   it("databaseMessagesPassThroughUnchanged", async () => {
     const f = fake({}, {
       create_workout: { data: null, error: { message: "Choose at least one squad." } },
-      update_workout: { data: null, error: { message: "That workout isn't there any more." } },
-      delete_workout: { data: null, error: { message: "Only your club's coaches can delete workouts." } },
+      update_workout: { data: null, error: { message: "That erg session isn’t there any more." } },
+      delete_workout: { data: null, error: { message: "Only your club’s coaches can delete erg sessions." } },
     });
     await expect(createWorkout(f.client, draft())).rejects.toThrow(new Error("Choose at least one squad."));
-    await expect(updateWorkout(f.client, "w", draft())).rejects.toThrow("That workout isn't there any more.");
-    await expect(deleteWorkout(f.client, "w")).rejects.toThrow("Only your club's coaches can delete workouts.");
+    await expect(updateWorkout(f.client, "w", draft())).rejects.toThrow("That erg session isn’t there any more.");
+    await expect(deleteWorkout(f.client, "w")).rejects.toThrow("Only your club’s coaches can delete erg sessions.");
   });
 });
 
@@ -126,7 +126,7 @@ describe("stored shapes", () => {
   });
 });
 
-describe("workout reads", () => {
+describe("erg session reads", () => {
   it("clubWorkoutsReadsEveryPageNewestFirst", async () => {
     const rows = Array.from({ length: 1500 }, (_, i) => ({ id: `w-${i}`, club_id: "c", title: "x", workout_date: "2026-10-07" }));
     const f = fake({ coach_workouts: rows });

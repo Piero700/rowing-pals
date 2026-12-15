@@ -161,7 +161,7 @@ export function shownSetWorkout(reads: AttendanceReads, period: Period): SetWork
 
 /** "3 × 2k · TUE": the set workout column's heading. */
 export function setWorkoutHeading(workout: SetWorkout | null): string {
-  if (workout === null) return "Set workout";
+  if (workout === null) return "Set erg session";
   const day = parseDay(workout.workoutDate);
   return day ? `${workout.title} · ${dayLabel(day).split(" ")[0]}` : workout.title;
 }
@@ -249,10 +249,10 @@ export type SortKey = "name" | "twoK" | "improved" | "attendance" | "volume" | "
 export const SORT_COLUMNS: readonly { key: SortKey; label: string }[] = [
   { key: "name", label: "Rower" },
   { key: "twoK", label: "2k" },
-  { key: "improved", label: "Improved" },
+  { key: "improved", label: "2k trend" },
   { key: "attendance", label: "Attendance" },
   { key: "volume", label: "Volume" },
-  { key: "setWorkout", label: "Set workout" },
+  { key: "setWorkout", label: "Set erg session" },
 ];
 
 const sortValue = (row: CompareRow, key: SortKey): number | null => {
@@ -292,10 +292,10 @@ export type Measure = "attendance" | "improved" | "volume" | "twoK" | "setWorkou
 
 export const MEASURES: Record<Measure, { label: string; axis: string }> = {
   attendance: { label: "Attendance", axis: "Attendance (%)" },
-  improved: { label: "Getting faster", axis: "Getting faster (s/500m)" },
+  improved: { label: "2k trend", axis: "2k trend (s/500m)" },
   volume: { label: "Erg volume", axis: "Erg volume (km)" },
   twoK: { label: "2k speed", axis: "2k speed" },
-  setWorkout: { label: "Set workout", axis: "Set workout speed" },
+  setWorkout: { label: "Set erg session", axis: "Set erg session split" },
 };
 
 /** Every measure, offered on both axes (spec: "any two measures against each other"). */
@@ -356,8 +356,8 @@ export function leftOffReason(r: CompareRow, x: Measure, y: Measure): string | n
   if (!r.hasErgPosts) return "no erg posts";
   for (const m of [x, y]) {
     if (measureValue(r, m) !== null) continue;
-    if (m === "twoK" || m === "improved") return "no showable prediction";
-    if (m === "setWorkout") return "no set workout result";
+    if (m === "twoK" || m === "improved") return "no prediction yet";
+    if (m === "setWorkout") return "no set erg session result";
     return "no attendance yet";
   }
   return null;
@@ -395,7 +395,7 @@ export function overTime(rows: readonly CompareRow[], predictions: SquadPredicti
 
 export interface PiecesTable {
   workout: SetWorkout;
-  /** One heading per rep ("2,000m"), or "Average" for a workout without pieces. */
+  /** One heading per rep ("2,000 m"), or "Average" for a workout without pieces. */
   columns: string[];
   rows: { id: string; name: string; posted: boolean; cells: (number | null)[] }[];
 }

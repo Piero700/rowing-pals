@@ -93,7 +93,7 @@ describe("RowersPageV2", () => {
     await screen.findByRole("table");
     const headings = screen.getAllByRole("columnheader").map((h) => h.textContent?.replace(/[↑↓]/g, "").trim());
     expect(headings).toEqual([
-      "Rower", "Group", "Side", "Predicted 2k", "Change · 4 wks (s/500m)", "Attendance · 4 wks", "Erg km · 4 wks", "Answered next week",
+      "Rower", "Category", "Side", "Predicted 2k", "2k trend · 4 wks (s/500m)", "Attendance · 4 wks", "Erg km · 4 wks", "Answered next week",
     ]);
     expect(screen.getByRole("link", { name: "Squads" })).toHaveAttribute("href", "/club#squads");
   });
@@ -102,7 +102,7 @@ describe("RowersPageV2", () => {
     open();
     const annRow = (await screen.findByRole("link", { name: "Ann Archer" })).closest("tr") as HTMLElement;
     const cells = within(annRow).getAllByRole("cell").map((c) => c.textContent);
-    expect(cells).toEqual(["Novice women", "Stroke", "7:01.0", "−1.0 s", "80% · 4 of 5", "52 km", "Yes"]);
+    expect(cells).toEqual(["Novice women", "Stroke side", "7:01.0", "−1.0 s", "80% · 4 of 5", "52 km", "Yes"]);
     const benRow = screen.getByRole("link", { name: "Ben Brook" }).closest("tr") as HTMLElement;
     const benCells = within(benRow).getAllByRole("cell").map((c) => c.textContent);
     expect(benCells).toEqual(["Senior men", "Cox", "—", "—", "No sessions yet", "No erg posts yet", "—"]);
@@ -112,7 +112,7 @@ describe("RowersPageV2", () => {
     open();
     const annRow = (await screen.findByRole("link", { name: "Ann Archer" })).closest("tr") as HTMLElement;
     const wraps = within(annRow).getAllByRole("cell").map((c) => c.classList.contains("rt-words"));
-    expect(wraps).toEqual([true, false, false, false, false, false, false]);
+    expect(wraps).toEqual([true, true, false, false, false, false, false]);
     const benRow = screen.getByRole("link", { name: "Ben Brook" }).closest("tr") as HTMLElement;
     const benWraps = within(benRow).getAllByRole("cell").map((c) => c.classList.contains("rt-words"));
     expect(benWraps).toEqual([true, false, false, false, true, true, false]);
@@ -134,7 +134,7 @@ describe("RowersPageV2", () => {
     const th = (name: string) => screen.getByRole("columnheader", { name: new RegExp(name) });
     // It opens by name, A to Z; the other headings carry no aria-sort.
     expect(th("Rower")).toHaveAttribute("aria-sort", "ascending");
-    expect(th("Group")).not.toHaveAttribute("aria-sort");
+    expect(th("Category")).not.toHaveAttribute("aria-sort");
     expect(rowNames()).toEqual(["Ann Archer", "Ben Brook"]);
     fireEvent.click(within(th("Rower")).getByRole("button"));
     expect(th("Rower")).toHaveAttribute("aria-sort", "descending");

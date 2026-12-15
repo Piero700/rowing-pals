@@ -65,7 +65,7 @@ export function SquadsSection({ clubId, client, onChanged }: { clubId: string; c
           ))}
         </ul>
       ))}
-      <p className="cal-note">Rowers can be in more than one squad. Squads are filters and workout targets: coaches still see every rower in the club.</p>
+      <p className="cal-note">Rowers can be in more than one squad. Squads are filters, and who a session is for: coaches still see every rower in the club.</p>
       <button type="button" className="cal-pill-button" disabled={squads === null} onClick={() => setEditing("new")}>New squad</button>
       {editing !== null && (
         <SquadEditDialog

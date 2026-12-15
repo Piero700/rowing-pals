@@ -56,7 +56,7 @@ export interface PostPhoto {
 const failure = (error: unknown): Error => {
   if (error instanceof Error) return error;
   const text = (error as { message?: unknown } | null)?.message;
-  return new Error(typeof text === "string" ? text : "Couldn't load this post.");
+  return new Error(typeof text === "string" ? text : "Couldn’t load this post.");
 };
 
 /** The selfie's path: the author's id and the post's id, lower case (FeedViewModel.selfiePath). */

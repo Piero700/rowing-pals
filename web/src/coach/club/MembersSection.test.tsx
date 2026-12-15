@@ -190,7 +190,7 @@ describe("MembersSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage Nina Bergstrom" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove from club" }));
     const ask = screen.getByRole("dialog", { name: "Remove Nina Bergstrom?" });
-    expect(within(ask).getByText("Their sessions, metres and PBs stay theirs. They can ask to join again.")).toBeInTheDocument();
+    expect(within(ask).getByText("Their posts, metres and PBs stay theirs. They can ask to join again.")).toBeInTheDocument();
     expect(svc.removeClubMember).not.toHaveBeenCalled();
     fireEvent.click(within(ask).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(svc.removeClubMember).toHaveBeenCalledWith(expect.anything(), "u-nina"));
@@ -198,12 +198,12 @@ describe("MembersSection", () => {
 
   it("aRefusalIsShownUnderTheMembersAndTheListIsReadAgain", async () => {
     setup("admin", "u-marcus");
-    svc.removeClubMember.mockRejectedValue(new Error("You can't remove them."));
+    svc.removeClubMember.mockRejectedValue(new Error("You can’t remove them."));
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Manage Nina Bergstrom" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove from club" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Remove Nina Bergstrom?" })).getByRole("button", { name: "Remove" }));
-    expect(await screen.findByText("You can't remove them.")).toHaveAttribute("role", "alert");
+    expect(await screen.findByText("You can’t remove them.")).toHaveAttribute("role", "alert");
     await waitFor(() => expect(svc.loadClubMembers).toHaveBeenCalledTimes(2));
   });
 
@@ -234,7 +234,7 @@ describe("MembersSection", () => {
     const gone = await open();
     fireEvent.click(screen.getByRole("button", { name: "Delete club" }));
     const ask = screen.getByRole("dialog", { name: "Delete Riverside BC?" });
-    expect(within(ask).getByText("Everyone in it will be left without a club. Their sessions, metres and PBs stay theirs. This can’t be undone.")).toBeInTheDocument();
+    expect(within(ask).getByText("Everyone in it will be left without a club. Their posts, metres and PBs stay theirs. This can’t be undone.")).toBeInTheDocument();
     expect(svc.deleteClub).not.toHaveBeenCalled();
     fireEvent.click(within(ask).getByRole("button", { name: "Delete club" }));
     await waitFor(() => expect(gone).toHaveBeenCalledTimes(1));
@@ -248,7 +248,7 @@ describe("MembersSection", () => {
     const gone = await open();
     fireEvent.click(screen.getByRole("button", { name: "Leave club" }));
     const ask = screen.getByRole("dialog", { name: "Leave Riverside BC?" });
-    expect(within(ask).getByText("Your sessions, metres and PBs stay yours. You can join a club again any time.")).toBeInTheDocument();
+    expect(within(ask).getByText("Your posts, metres and PBs stay yours. You can join a club again any time.")).toBeInTheDocument();
     fireEvent.click(within(ask).getByRole("button", { name: "Leave" }));
     await waitFor(() => expect(gone).toHaveBeenCalledTimes(1));
     expect(svc.leaveClub).toHaveBeenCalledTimes(1);

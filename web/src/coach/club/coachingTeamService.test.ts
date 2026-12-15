@@ -56,8 +56,8 @@ describe("squad coaches", () => {
   });
 
   it("setSquadCoachesThrowsTheDatabaseMessage", async () => {
-    const { client } = rpcWith({ data: null, error: { code: "P0001", message: "Only the club's owner or co-owners can choose squad coaches." } });
-    await expect(setSquadCoaches(client, "s1", [])).rejects.toMatchObject({ message: "Only the club's owner or co-owners can choose squad coaches." });
+    const { client } = rpcWith({ data: null, error: { code: "P0001", message: "Only the club’s owner or co-owners can choose squad coaches." } });
+    await expect(setSquadCoaches(client, "s1", [])).rejects.toMatchObject({ message: "Only the club’s owner or co-owners can choose squad coaches." });
   });
 
   it("setSquadCoachesExplainsAMissingFunction", async () => {
@@ -118,9 +118,9 @@ describe("follow-up assignments", () => {
   });
 
   it("assignAndClearThrowTheDatabaseMessage", async () => {
-    const { client } = rpcWith({ data: null, error: { code: "P0001", message: "That coach isn't in your club." } });
-    await expect(assignFollowUp(client, "club-1", "k", "c9")).rejects.toMatchObject({ message: "That coach isn't in your club." });
-    await expect(clearFollowUp(client, "club-1", "k")).rejects.toMatchObject({ message: "That coach isn't in your club." });
+    const { client } = rpcWith({ data: null, error: { code: "P0001", message: "That coach isn’t in your club." } });
+    await expect(assignFollowUp(client, "club-1", "k", "c9")).rejects.toMatchObject({ message: "That coach isn’t in your club." });
+    await expect(clearFollowUp(client, "club-1", "k")).rejects.toMatchObject({ message: "That coach isn’t in your club." });
   });
 
   it("assignAndClearExplainAMissingFunction", async () => {

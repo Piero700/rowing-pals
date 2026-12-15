@@ -4,11 +4,11 @@ import { useNeedsYou } from "../needs/NeedsYouContext";
 import { NavIcon, type NavIconName } from "./NavIcons";
 
 export const NAV_ITEMS: { to: string; label: string; icon: NavIconName; end?: boolean; gapBefore?: boolean }[] = [
-  { to: "/", label: "Needs you", icon: "needs", end: true },
+  { to: "/", label: "This week", icon: "needs", end: true },
   { to: "/club-overview", label: "Club overview", icon: "overview" },
   { to: "/calendar", label: "Calendar", icon: "calendar" },
   { to: "/boats", label: "Boats", icon: "boat" },
-  { to: "/workouts", label: "Workouts", icon: "stopwatch" },
+  { to: "/workouts", label: "Erg sessions", icon: "stopwatch" },
   { to: "/rowers", label: "Rowers", icon: "people" },
   { to: "/compare", label: "Compare", icon: "rankings" },
   { to: "/announcements", label: "Announcements", icon: "megaphone", gapBefore: true },

@@ -12,7 +12,7 @@ const empty = (): MonthData => ({
 const answer = (p: Practice, userId: string, a: "going" | "cant" | null) => ({ practiceId: p.id, userId, answer: a, reason: null, checkedInAt: null });
 const day = at(2026, 12, 4);
 
-describe("boats and land sessions inside the practice (decision 123)", () => {
+describe("boats and erg sessions inside the session (decision 123)", () => {
   const boatsPlanned = () => {
     const p = practice(at(2026, 12, 4, 7), { minutes: 90 });
     const session = water(at(2026, 12, 4, 7), { practiceId: p.id });
@@ -44,7 +44,7 @@ describe("boats and land sessions inside the practice (decision 123)", () => {
   });
 });
 
-describe("the open week's chips", () => {
+describe("the open week’s chips", () => {
   it("aChipShowsTheTimeAndHowManySaidAvailable", () => {
     const p = practice(at(2026, 12, 4, 6, 30));
     const m = {
@@ -74,13 +74,13 @@ describe("the open week's chips", () => {
   });
 });
 
-describe("the day's text", () => {
+describe("the day’s text", () => {
   it("boatsLineReadsLikeThePhone", () => {
     const m = { ...empty(), waterBoats: { a: { boats: 4, rowers: 12, sent: 4 }, b: { boats: 4, rowers: 12, sent: 0 }, c: { boats: 4, rowers: 12, sent: 1 }, d: { boats: 1, rowers: 1, sent: 0 } } };
-    expect(Model.boatsLine(m, { id: "a" })).toBe("4 boats crewed · 12 rowers · sent");
-    expect(Model.boatsLine(m, { id: "b" })).toBe("4 boats crewed · 12 rowers · not sent");
-    expect(Model.boatsLine(m, { id: "c" })).toBe("4 boats crewed · 12 rowers · 1 of 4 sent");
-    expect(Model.boatsLine(m, { id: "d" })).toBe("1 boat crewed · 1 rower · not sent");
+    expect(Model.boatsLine(m, { id: "a" })).toBe("4 boats crewed · 12 rowers · published");
+    expect(Model.boatsLine(m, { id: "b" })).toBe("4 boats crewed · 12 rowers · not published");
+    expect(Model.boatsLine(m, { id: "c" })).toBe("4 boats crewed · 12 rowers · 1 of 4 published");
+    expect(Model.boatsLine(m, { id: "d" })).toBe("1 boat crewed · 1 rower · not published");
     expect(Model.boatsLine(m, { id: "none" })).toBe("No boats yet");
   });
 

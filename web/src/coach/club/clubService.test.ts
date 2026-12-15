@@ -87,8 +87,8 @@ describe("members and squads service", () => {
   });
 
   it("databaseErrorsThrowAsTheyCome", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: "You can't remove them." } });
-    await expect(removeClubMember(clientWith(rpc), "u")).rejects.toMatchObject({ message: "You can't remove them." });
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: "You can’t remove them." } });
+    await expect(removeClubMember(clientWith(rpc), "u")).rejects.toMatchObject({ message: "You can’t remove them." });
   });
 
   it("squadsComeAlphabeticalWithTheirMembers", async () => {

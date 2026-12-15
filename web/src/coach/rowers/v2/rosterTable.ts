@@ -1,5 +1,6 @@
 // The Rowers table's rows and their order. Pure: no DOM, no network.
 
+import type { RowingSide } from "../../rules/calendarTypes";
 import { ROWER_GROUPS, type RowerGroup } from "../../rules/rowerGroup";
 
 export type RosterColumn = "name" | "group" | "side" | "predicted2k" | "change" | "attendance" | "ergKm" | "answered";
@@ -8,7 +9,7 @@ export type RosterRow = {
   id: string;
   name: string;
   group: RowerGroup;
-  side: string | null;
+  side: RowingSide | null;
   cox: boolean;
   predicted2kMs: number | null;
   changeSeconds: number | null;
@@ -22,10 +23,10 @@ export type RosterRow = {
 /** The column headings, with unit and period. */
 export const ROSTER_HEADINGS: Record<RosterColumn, string> = {
   name: "Rower",
-  group: "Group",
+  group: "Category",
   side: "Side",
   predicted2k: "Predicted 2k",
-  change: "Change · 4 wks (s/500m)",
+  change: "2k trend · 4 wks (s/500m)",
   attendance: "Attendance · 4 wks",
   ergKm: "Erg km · 4 wks",
   answered: "Answered next week",

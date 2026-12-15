@@ -3,6 +3,7 @@
 // NotepadScore and CoachNotepad. The arithmetic behind the coach notepad, free of the network: the reps a page has
 // columns for, what each box shows, the order Next walks in, the rowers' erg order, turning a typed time or metres into a
 // split, and the limits on blocks.
+import { metresText } from "../../lib/format";
 import { addDays, dayText } from "./calendarRules";
 import { roundHalfAway } from "./coachingRules";
 import type { CoachWorkout, WorkoutPiece } from "./calendarTypes";
@@ -230,12 +231,12 @@ export function timeAt(splitMs: number, piece: WorkoutPiece | null): number | nu
   return roundedToTenth((splitMs * piece.value) / 500);
 }
 
-/** Where each split row ends: "500m", "1,000m", … for a 2k's four rows; plain numbers when the distance isn't known. */
+/** Where each split row ends: "500 m", "1,000 m", … for a 2k's four rows; plain numbers when the distance isn't known. */
 export function splitLabels(count: number, piece: WorkoutPiece | null): string[] {
   if (count <= 0) return [];
   const indices = Array.from({ length: count }, (_, i) => i + 1);
   if (!piece || piece.kind !== "distance" || !(piece.value > 0)) return indices.map(String);
-  return indices.map((i) => `${grouped(Math.trunc((piece.value * i) / count))}m`);
+  return indices.map((i) => metresText((piece.value * i) / count));
 }
 
 /** "1,000" from 1000: thousands grouped as the UK writes them. */

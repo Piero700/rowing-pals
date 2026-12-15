@@ -10,7 +10,7 @@ const exercise = (): PlanExercise => ({ type: "exercise", name: "Back squat", se
 const entries = (...names: string[]) => names.map((name) => newEntry({ ...exercise(), name }));
 
 // Carried from PlanRulesTests (the editor's two cases), under the same names.
-describe("the editor's rules", () => {
+describe("the editor’s rules", () => {
   it("aWeightsOrMixedSessionNeedsSomethingInItsPlan", () => {
     expect(planProblem("weights", [])).toBe("Add at least one exercise.");
     expect(planProblem("mixed", [])).toBe("Add at least one exercise or erg piece.");
@@ -24,7 +24,7 @@ describe("the editor's rules", () => {
   });
 });
 
-describe("a new practice", () => {
+describe("a new session", () => {
   it("startsAtHalfPastSixAndEndsTwoHoursLater", () => {
     const s = newState(at(2026, 12, 14, 15));
     expect([s.start, s.end]).toEqual(["06:30", "08:30"]);
@@ -50,7 +50,7 @@ describe("a new practice", () => {
 
   it("aRepeatUntilBeforeTheFirstDayIsAProblemForANewOneOnly", () => {
     const s = { ...newState(at(2026, 12, 14)), repeats: true, repeatUntil: at(2026, 12, 13) };
-    expect(problem(s, true)).toBe("Repeat until a day on or after the first practice.");
+    expect(problem(s, true)).toBe("Repeat until a day on or after the first session.");
     expect(problem(s, false)).toBeNull();
   });
 
@@ -74,7 +74,7 @@ describe("a new practice", () => {
   });
 });
 
-describe("an existing practice", () => {
+describe("an existing session", () => {
   it("opensWithEverythingFilledIn", () => {
     const p = practice(at(2026, 12, 14, 18), { title: "Circuits", place: "Gym", kind: "mixed", rounds: 3, squadIds: ["a"], remind: false, series: true });
     const s = stateFrom(p, practice(at(2027, 1, 25, 18)));

@@ -56,7 +56,7 @@ beforeEach(() => {
   svc.updateWorkout.mockResolvedValue(undefined);
 });
 
-describe("the land session editor", () => {
+describe("the erg session editor", () => {
   it("titleWrittenFromPieces", async () => {
     await open("/workouts/new?day=2026-12-16");
     expect(screen.getByLabelText("Title")).toHaveAttribute("placeholder", "From the pieces");
@@ -155,11 +155,11 @@ describe("the land session editor", () => {
   });
 
   it("a database message shows under Save and keeps what was typed", async () => {
-    svc.createWorkout.mockRejectedValue(new Error("Only coaches can set workouts."));
+    svc.createWorkout.mockRejectedValue(new Error("Only coaches can set erg sessions."));
     await open("/workouts/new?day=2026-12-16");
     addPiece("2000");
     save();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Only coaches can set workouts.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only coaches can set erg sessions.");
     expect(screen.getByLabelText("Title")).toHaveAttribute("placeholder", "1 × 2,000m");
     expect(screen.getByTestId("where")).toHaveTextContent("/workouts/new");
   });
@@ -187,7 +187,7 @@ describe("the land session editor", () => {
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/workouts/w-1"));
   });
 
-  it("a failing read of the club's tests does not block the editor", async () => {
+  it("a failing read of the club’s tests does not block the editor", async () => {
     rowers.clubTests.mockRejectedValue(new Error("no club_tests"));
     await open("/workouts/new?day=2026-12-16");
     fireEvent.click(screen.getByRole("checkbox", { name: "Test day" }));

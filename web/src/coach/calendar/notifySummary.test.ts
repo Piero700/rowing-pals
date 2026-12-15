@@ -6,7 +6,7 @@ const base = { remind: true, rowers: 14, squadNames: ["SM squad", "SW squad"], d
 
 describe("practiceNotifySummary", () => {
   it("namesTheSquadsTimeAndSeries", () => {
-    expect(practiceNotifySummary(base)).toBe("Notifies 14 rowers (SM squad, SW squad) · Tue 15 Dec 06:30 · every Tuesday until 30 Mar (16 practices)");
+    expect(practiceNotifySummary(base)).toBe("Notifies 14 rowers (SM squad, SW squad) · Tue 15 Dec 06:30 · every Tuesday until 30 Mar (16 sessions)");
   });
   it("saysWholeClubForNoSquads", () => {
     expect(practiceNotifySummary({ ...base, squadNames: [] })).toContain("(whole club)");
@@ -15,7 +15,7 @@ describe("practiceNotifySummary", () => {
     expect(practiceNotifySummary({ ...base, rowers: 1, squadNames: [], repeats: false, repeatUntil: null })).toBe("Notifies 1 rower (whole club) · Tue 15 Dec 06:30");
   });
   it("saysOnePracticeForASeriesOfOne", () => {
-    expect(practiceNotifySummary({ ...base, repeatUntil: tue })).toContain("(1 practice)");
+    expect(practiceNotifySummary({ ...base, repeatUntil: tue })).toContain("(1 session)");
   });
   it("saysNoOneIsNotifiedWithTheReminderOff", () => {
     expect(practiceNotifySummary({ ...base, remind: false })).toBe("No one is notified");
@@ -24,11 +24,11 @@ describe("practiceNotifySummary", () => {
 
 describe("changeNotifySummary", () => {
   it("countsPracticesAndRowers", () => {
-    expect(changeNotifySummary({ action: "change", practices: 9, rowers: 14, remind: true })).toBe("Changes 9 practices · notifies 14 rowers");
-    expect(changeNotifySummary({ action: "cancel", practices: 1, rowers: 14, remind: true })).toBe("Cancels 1 practice · notifies 14 rowers");
+    expect(changeNotifySummary({ action: "change", practices: 9, rowers: 14, remind: true })).toBe("Changes 9 sessions · notifies 14 rowers");
+    expect(changeNotifySummary({ action: "cancel", practices: 1, rowers: 14, remind: true })).toBe("Cancels 1 session · notifies 14 rowers");
   });
   it("endsWithNoOneIsNotifiedWhenRemindIsOff", () => {
-    expect(changeNotifySummary({ action: "cancel", practices: 2, rowers: 14, remind: false })).toBe("Cancels 2 practices · no one is notified");
+    expect(changeNotifySummary({ action: "cancel", practices: 2, rowers: 14, remind: false })).toBe("Cancels 2 sessions · no one is notified");
   });
 });
 
@@ -54,10 +54,10 @@ describe("seriesDates", () => {
 describe("with nobody to tell", () => {
   it("neverSaysZeroRowers", () => {
     expect(practiceNotifySummary({ ...base, rowers: 0 })).toBe("No one is notified");
-    expect(changeNotifySummary({ action: "change", practices: 7, rowers: 0, remind: true })).toBe("Changes 7 practices · no one is notified");
+    expect(changeNotifySummary({ action: "change", practices: 7, rowers: 0, remind: true })).toBe("Changes 7 sessions · no one is notified");
     expect(announcementNotifySummary({ alert: true, rowers: 0 })).toBe("No one is notified");
   });
   it("saysOnePracticeWhenTheSeriesEndsBeforeItStarts", () => {
-    expect(practiceNotifySummary({ ...base, repeatUntil: new Date(2026, 11, 1) })).toContain("(1 practice)");
+    expect(practiceNotifySummary({ ...base, repeatUntil: new Date(2026, 11, 1) })).toContain("(1 session)");
   });
 });

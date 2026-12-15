@@ -64,7 +64,7 @@ export function PieceEditor({
           <span className="pe-unit">/500m</span>
         </GroupedRow>
       </GroupedCard>
-      <p className="form-notice">Split on Auto: each rower gets their own target from the Pace Engine, for this zone and distance.</p>
+      <p className="form-notice">Split on Auto: each rower gets their own target, predicted from their erg posts, for this zone and distance.</p>
       {problem && <p className="form-error" role="alert">{problem}</p>}
       {onRemove && (
         <>

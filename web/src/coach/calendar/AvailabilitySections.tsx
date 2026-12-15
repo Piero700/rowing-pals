@@ -7,7 +7,7 @@ import { links } from "./calendarLinks";
 import type { AvailabilityWeekData } from "./calendarTypes";
 import { GroupHeader, glanceLabel } from "./GroupCard";
 
-const displayTitle = (p: Practice) => p.title ?? "Practice";
+const displayTitle = (p: Practice) => p.title ?? "Session";
 
 /** "At a glance": every session with a bar of who can and can't come; press one to pick it. */
 export function Glance({ practices, everyone, countsOf, audienceSize, selectedId, onPick }: {
@@ -92,7 +92,7 @@ export function SessionSection({ practice, groups, closed, onToggle }: {
         <CalIcon name="boat" />
         Plan boats for this session
       </Link>
-      <p className="cal-note">Only available rowers are offered when you crew the boats. The boats are saved into this practice, so nothing new is added to the calendar.</p>
+      <p className="cal-note">Only available rowers are offered when you crew the boats. The boats are saved into this session, so nothing new is added to the calendar.</p>
     </section>
   );
 }

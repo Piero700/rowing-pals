@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { links } from "../../calendar/calendarLinks";
 import { changeText } from "../../compare/compareRules";
 import { durationMsText } from "../../rules/coachingRules";
+import { ROWING_SIDE_LABELS } from "../../rules/calendarTypes";
 import { GROUP_NAMES } from "../../rules/rowerGroup";
 import { useFilterPath } from "../../shared/useCoachFilter";
 import { kmText, missingText, partsText } from "../../shared/display";
@@ -9,7 +10,7 @@ import { ROSTER_COLUMNS, ROSTER_HEADINGS, type RosterColumn, type RosterRow } fr
 
 export type RosterSortState = { by: RosterColumn; dir: "asc" | "desc" };
 
-const sideText = (side: string | null) => (side === null ? missingText("na") : side.charAt(0).toUpperCase() + side.slice(1));
+const sideText = (side: RosterRow["side"]) => (side === null ? missingText("na") : ROWING_SIDE_LABELS[side]);
 
 /** Why a non-cox rower has no predicted 2k or change: no erg posts yet, or posts but nothing to show. */
 const unknown = (row: RosterRow) => (row.hasErgPosts ? missingText("notRecorded") : missingText("none", "erg posts"));

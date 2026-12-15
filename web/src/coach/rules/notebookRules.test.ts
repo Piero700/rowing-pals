@@ -37,7 +37,7 @@ const source = (w: CoachWorkout, o: { sessions?: WorkoutLinkedSession[]; scores?
   sessions: o.sessions ?? [], notepad: o.notepad ?? null, scores: o.scores ?? [],
 });
 
-describe("NotebookRules: which workouts get a page", () => {
+describe("NotebookRules: which erg sessions get a page", () => {
   it("aWorkoutWithNothingOnItHasNoPage", () => {
     expect(hasPage(source(workout()))).toBe(false);
     const w = workout();
@@ -99,7 +99,7 @@ describe("NotebookRules: a page", () => {
   });
 });
 
-describe("NotebookRules: one rower's line", () => {
+describe("NotebookRules: one rower’s line", () => {
   it("aRowersLineIsNewestFirstAndTodayIsntCounted", () => {
     const old = workout("2026-10-21"), recent = workout("2026-10-28"), today = workout("2026-11-05");
     const pages = [
@@ -120,7 +120,7 @@ describe("NotebookRules: one rower's line", () => {
   });
 });
 
-describe("NotebookRules: the rower's Feed card", () => {
+describe("NotebookRules: the rower’s Feed card", () => {
   const card = (day: string, splits: (number | null)[]): CoachNotedScores => ({
     workoutId: `card-${day}`, title: "3 × 2,000m", workoutDate: day, pieces: threeByTwoK, testKey: null, coachName: "Tom Ashworth",
     clubName: "UEA Boat Club", erg: 3, scores: splits.map((s, i) => ({ index: i, splitMs: s, satOut: s === null })), postedAverageMs: null,

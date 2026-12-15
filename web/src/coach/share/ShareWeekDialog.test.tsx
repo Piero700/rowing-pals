@@ -19,11 +19,11 @@ const png = new Blob(["png"], { type: "image/png" });
 const novice = uuid();
 
 const land: CoachWorkout = { id: uuid(), clubId: "c", title: "Steady", workoutDate: "2026-11-24", startTime: "06:30:00", pieces: [{ kind: "distance", value: 2000, reps: 3, restMs: 300_000, rateMin: null, rateMax: null, splitMs: null }], audience: "club", squadIds: [] };
-const individual: CoachWorkout = { ...land, id: uuid(), title: "Tom Ashworth's session", audience: "rowers", workoutDate: "2026-11-26" };
+const individual: CoachWorkout = { ...land, id: uuid(), title: "Tom Ashworth’s session", audience: "rowers", workoutDate: "2026-11-26" };
 const race: CalendarEvent = { id: uuid(), clubId: "c", kind: "race", name: "Head", firstDay: "2026-11-28", lastDay: "2026-11-29", place: "Putney", note: "", asksAvailability: true, squadIds: [] };
 const data: ShareWeekData = {
   weekStartsOn: "monday", thisWeek: at(2026, 11, 23),
-  practices: [practice(at(2026, 11, 25, 7), { title: "Water", squadIds: [] }), practice(at(2026, 12, 2, 7), { title: "Next week's practice" })],
+  practices: [practice(at(2026, 11, 25, 7), { title: "Water", squadIds: [] }), practice(at(2026, 12, 2, 7), { title: "Next week’s session" })],
   workouts: [land, individual], water: [water(at(2026, 11, 27, 7), { meetAt: "06:45" })], events: [race],
   squads: [{ id: novice, name: "Novice men" }],
 };
@@ -48,7 +48,7 @@ afterEach(() => {
 describe("ShareWeekCard", () => {
   it("footerText", () => {
     const { container } = render(<ShareWeekCard heading="This week" subheading="Test BC · 23–29 Nov" rows={[]} />);
-    expect(container.textContent).toContain("Attendance can be done at rowingpals.com/go");
+    expect(container.textContent).toContain("Say if you can make it at rowingpals.com/go");
     expect(container.textContent).toContain("ROWING PALS");
     expect(container.textContent).toContain("Nothing planned yet");
   });
@@ -69,10 +69,10 @@ describe("ShareWeekDialog", () => {
     const text = svg.textContent ?? "";
     expect(text).toContain("This week");
     expect(text).toContain("Test BC · 23–29 Nov");
-    expect(text).toContain("Erg · 3 × 2,000m");
+    expect(text).toContain("Erg · 3 × 2,000 m");
     expect(text).toContain("meet 06:45");
     expect(text).toContain("Putney");
-    expect(text).not.toContain("Next week's practice");
+    expect(text).not.toContain("Next week’s session");
   });
 
   it("noNamesOnCard", async () => {
@@ -91,7 +91,7 @@ describe("ShareWeekDialog", () => {
     const text = () => screen.getByRole("img", { name: "Picture to share" }).textContent ?? "";
     expect(text()).toContain("Next week");
     expect(text()).toContain("30 Nov – 6 Dec");
-    expect(text()).toContain("Next week's practice");
+    expect(text()).toContain("Next week’s session");
     fireEvent.change(screen.getByLabelText("Who for"), { target: { value: novice } });
     expect(text()).toContain("Novice men · 30 Nov – 6 Dec");
   });

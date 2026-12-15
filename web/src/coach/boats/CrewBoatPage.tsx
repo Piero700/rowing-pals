@@ -117,7 +117,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
           return (
             <button
               key={`flip${seat}`} type="button" className="cb-flip"
-              aria-label={`Move ${seatName(seat, type).toLowerCase()}'s oar to ${to} side`}
+              aria-label={`Move ${seatName(seat, type).toLowerCase()}’s oar to ${to} side`}
               style={{ left: pin.x - RACE.flipButtonBack * l.geometry.ppm - BOAT.minTap / 2, top: pin.y - BOAT.minTap / 2, width: BOAT.minTap, height: BOAT.minTap }}
               onClick={() => c.flip(seat)}
             >
@@ -261,7 +261,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, onFin
       <div className="pe-head">
         <h1>{heading}</h1>
       </div>
-      {mode.kind === "session" && <Link className="pe-back" to={links.waterSession(mode.sessionId)}>‹ Water session</Link>}
+      {mode.kind === "session" && <Link className="pe-back" to={links.waterSession(mode.sessionId)}>‹ Outing</Link>}
       {body}
       {ghost !== undefined && drag.drag && (
         <div className="cb-ghost" aria-hidden="true" style={{ left: drag.drag.x, top: drag.drag.y }}>{ghost}</div>

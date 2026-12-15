@@ -46,7 +46,7 @@ function EventCard({ event, now }: { event: ErgEvent; now: Date }) {
     <li>
       <Link to={`/challenges/event/${event.id}`} className="ch-card">
         <span className="ch-card-top">
-          <span className="cm-pill">{`Erg event · ${pieceLabel(event)}`}</span>
+          <span className="cm-pill">{`Club test day · ${pieceLabel(event)}`}</span>
           <span className="cm-detail num">{eventWhen(event, now)}</span>
         </span>
         <span className="ch-card-title">{event.title}</span>
@@ -119,13 +119,13 @@ export function ChallengesSection({ clubId, client, now: fixed }: { clubId: stri
           {data.canSet && (
             <div className="ch-actions">
               <Link className="cal-pill-button" to="/challenges/new">New challenge</Link>
-              <Link className="cal-pill-button" to="/challenges/event/new">New erg event</Link>
+              <Link className="cal-pill-button" to="/challenges/event/new">New club test day</Link>
             </div>
           )}
           {none ? (
             <p className="cm-empty">
               {data.canSet
-                ? "No challenges yet. Set one: a personal target, a club total or squad against squad, or an erg event like a club 2k day."
+                ? "No challenges yet. Set one: a personal target, a club total or squad against squad, or a club test day, like a 2k for everyone."
                 : "No challenges yet. Your coaches and club admins set them; they show here and on your Feed."}
             </p>
           ) : (

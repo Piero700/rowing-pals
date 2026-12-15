@@ -68,7 +68,7 @@ describe("ClubPageV2", () => {
     expect(within(card).getByRole("button", { name: "Hand over ownership" })).toBeEnabled();
     expect(within(card).getByRole("button", { name: "Delete club" })).toBeInTheDocument();
     expect(within(card).getByText("The new owner runs the club; you stay as a co-owner.")).toBeInTheDocument();
-    expect(within(card).getByText("Deletes the club, its squads, calendar and boats for everyone. This can't be undone.")).toBeInTheDocument();
+    expect(within(card).getByText("Deletes the club, its squads, calendar and boats for everyone. This can’t be undone.")).toBeInTheDocument();
     expect(card.querySelector(".club-owner-card")).not.toBeNull();
   });
 

@@ -43,11 +43,11 @@ beforeEach(() => {
   club.loadMyClubRole.mockResolvedValue({ id: "u-me", role: "member" });
 });
 
-describe("Erg event", () => {
+describe("Club test day", () => {
   it("showsThePieceWindowAndTheBoardWithGroupsAndSplits", async () => {
     open("/challenges/event/e-1");
     expect(await screen.findByRole("heading", { name: "Club 2k day" })).toBeInTheDocument();
-    expect(screen.getByText("Erg event · 2k")).toBeInTheDocument();
+    expect(screen.getByText("Club test day · 2k")).toBeInTheDocument();
     expect(screen.getByText("Sat 7 Nov, 09:00–12:00")).toBeInTheDocument();
     expect(screen.getByText("On until 12:00")).toBeInTheDocument();
     expect(screen.getByText("2 results · you’re 2nd")).toBeInTheDocument();
@@ -77,9 +77,9 @@ describe("Erg event", () => {
     events.loadErgEvent.mockResolvedValue(thirty);
     events.loadBoard.mockResolvedValue([{ userId: "u-ella", displayName: "Ella", gender: "F", category: "novice", distanceM: 8123, timeMs: 1_800_000 }]);
     open("/challenges/event/e-2");
-    expect(await screen.findByText("Erg event · 30min")).toBeInTheDocument();
+    expect(await screen.findByText("Club test day · 30min")).toBeInTheDocument();
     const row = screen.getAllByRole("link").find((l) => l.getAttribute("href") === "/rowers/u-ella");
-    expect(row).toHaveTextContent("8,123m");
+    expect(row).toHaveTextContent("8,123 m");
     expect(row).toHaveTextContent("Novice women");
     cleanup();
     events.loadBoard.mockResolvedValue([]);
@@ -118,7 +118,7 @@ describe("Erg event", () => {
   });
 });
 
-describe("New erg event", () => {
+describe("New club test day", () => {
   it("startsAtTheNextHourForThreeHoursAndSetNeedsANameAndADistance", async () => {
     open("/challenges/event/new");
     expect(await screen.findByLabelText("Starts")).toHaveValue("2026-11-07T11:00");
@@ -180,12 +180,12 @@ describe("New erg event", () => {
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Long" } });
     fireEvent.change(screen.getByLabelText("Distance"), { target: { value: "2000" } });
     fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "2026-11-30T11:00" } });
-    expect(screen.getByText("An erg event can last up to two weeks.")).toBeInTheDocument();
+    expect(screen.getByText("A club test day can last up to two weeks.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Set" })).toBeDisabled();
   });
 
   it("theDatabaseMessageShowsAndTheEditsStay", async () => {
-    events.saveErgEvent.mockRejectedValue(new Error("Only your club’s coaches, owner, co-owners and admins can set erg events."));
+    events.saveErgEvent.mockRejectedValue(new Error("Only your club’s coaches, owner, co-owners and admins can set club test days."));
     open("/challenges/event/new");
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Club 2k day" } });
     fireEvent.change(screen.getByLabelText("Distance"), { target: { value: "2000" } });
@@ -203,7 +203,7 @@ describe("New erg event", () => {
   });
 });
 
-describe("Change an erg event", () => {
+describe("Change a club test day", () => {
   it("opensWithTheEventsOwnValuesAndSavingKeepsTheId", async () => {
     open("/challenges/event/e-1/edit");
     expect(await screen.findByLabelText("Name")).toHaveValue("Club 2k day");
@@ -276,7 +276,7 @@ describe("Change an erg event", () => {
   });
 });
 
-describe("erg event pages", () => {
+describe("club test day pages", () => {
   function openIn(path: string) {
     const router = createMemoryRouter([
       { path: "/challenges/*", element: <ChallengesPage clubId="c-1" now={NOW} /> },
@@ -286,7 +286,7 @@ describe("erg event pages", () => {
   }
   afterEach(() => localStorage.clear());
 
-  it("pageHasOnePrimaryAction: the editor's Set", async () => {
+  it("pageHasOnePrimaryAction: the editor’s Set", async () => {
     openIn("/challenges/event/new");
     const set = await screen.findByRole("button", { name: "Set" });
     expect(document.querySelectorAll(".d-primary")).toHaveLength(1);
@@ -294,7 +294,7 @@ describe("erg event pages", () => {
     expect(document.querySelector(".pe-page")).toHaveClass("d-sub-page");
   });
 
-  it("pageHasOnePrimaryAction: an event's own page has none", async () => {
+  it("pageHasOnePrimaryAction: an event’s own page has none", async () => {
     openIn("/challenges/event/e-1");
     await screen.findByRole("heading", { name: "Club 2k day" });
     expect(document.querySelectorAll(".d-primary")).toHaveLength(0);

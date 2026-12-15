@@ -110,7 +110,7 @@ describe("the week by group", () => {
   });
 });
 
-describe("the picked practice", () => {
+describe("the picked session", () => {
   it("pickedPracticeListsOnlyAvailable", async () => {
     await open();
     // Nothing has started yet: the first practice is picked.
@@ -183,7 +183,7 @@ describe("the page", () => {
     loadAvailabilityWeek.mockResolvedValue(weekOf([]));
     loadMembers.mockResolvedValue(members);
     render(<MemoryRouter><WhosAvailablePage clubId="c-1" now={NOW} /></MemoryRouter>);
-    expect(await screen.findByText(/No practices this week yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/No sessions this week yet/)).toBeInTheDocument();
   });
 
   it("thisWeekLoadsThisWeek", async () => {

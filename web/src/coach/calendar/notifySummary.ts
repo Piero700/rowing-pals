@@ -25,7 +25,7 @@ export function practiceNotifySummary(p: {
   if (p.repeats && p.repeatUntil) {
     const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(p.day);
     const practices = seriesDates(p.day, p.repeatUntil).length;
-    parts.push(`every ${weekday} until ${shortDay(p.repeatUntil)} (${countText(practices, "practice")})`);
+    parts.push(`every ${weekday} until ${shortDay(p.repeatUntil)} (${countText(practices, "session")})`);
   }
   return parts.join(" · ");
 }
@@ -33,7 +33,7 @@ export function practiceNotifySummary(p: {
 export function changeNotifySummary(c: { action: "change" | "cancel"; practices: number; rowers: number; remind: boolean }): string {
   const verb = c.action === "change" ? "Changes" : "Cancels";
   const tail = c.remind && c.rowers > 0 ? `notifies ${countText(c.rowers, "rower")}` : "no one is notified";
-  return `${verb} ${countText(c.practices, "practice")} · ${tail}`;
+  return `${verb} ${countText(c.practices, "session")} · ${tail}`;
 }
 
 export function announcementNotifySummary(a: { alert: boolean; rowers: number }): string {

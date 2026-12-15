@@ -135,10 +135,10 @@ describe("ComparePage", () => {
     expect(header(/^2k$/)).toHaveAttribute("aria-sort", "ascending");
     expect(bodyNames()).toEqual(["Ben Brook", "Ann Archer", "Cat Cole", "Dan Dale"]);
 
-    sortBy(/^Improved/); // most faster first
+    sortBy(/^2k trend/); // most faster first
     expect(bodyNames()).toEqual(["Ann Archer", "Ben Brook", "Cat Cole", "Dan Dale"]);
-    sortBy(/^Improved/);
-    expect(header(/^Improved/)).toHaveAttribute("aria-sort", "descending");
+    sortBy(/^2k trend/);
+    expect(header(/^2k trend/)).toHaveAttribute("aria-sort", "descending");
     expect(bodyNames()).toEqual(["Ben Brook", "Ann Archer", "Cat Cole", "Dan Dale"]);
 
     sortBy(/^Attendance$/);
@@ -185,11 +185,11 @@ describe("ComparePage", () => {
   test("chartDotPerRowerInGroupColour", async () => {
     open();
     await settledTable();
-    const chart = screen.getByRole("group", { name: /Getting faster \(s\/500m\) against Attendance/ });
+    const chart = screen.getByRole("group", { name: /2k trend \(s\/500m\) against Attendance/ });
     const dots = within(chart).getAllByRole("button");
     expect(dots.map((d) => d.getAttribute("aria-label"))).toEqual([
-      "Ann Archer, Attendance 100%, Getting faster −1.0 s",
-      "Ben Brook, Attendance 0%, Getting faster +0.3 s",
+      "Ann Archer, Attendance 100%, 2k trend −1.0 s",
+      "Ben Brook, Attendance 0%, 2k trend +0.3 s",
     ]);
     expect(dots[0].querySelector(".cmp-dot-svg")).toHaveClass("cmp-group-noviceWomen");
     expect(dots[1].querySelector(".cmp-dot-svg")).toHaveClass("cmp-group-seniorMen");
@@ -212,25 +212,25 @@ describe("ComparePage", () => {
   test("quadrantLabelsOnlyForAttendanceByFaster", async () => {
     open();
     await settledTable();
-    expect(screen.getByText("Push: missing and not faster")).toBeInTheDocument();
-    expect(screen.getByText("Coming and getting faster")).toBeInTheDocument();
+    expect(screen.getByText("Attendance low, 2k not coming down")).toBeInTheDocument();
+    expect(screen.getByText("Attending, 2k coming down")).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("group", { name: "Across" })).getByRole("button", { name: "Erg volume" }));
     expect(screen.queryByTestId("cmp-quadrants")).not.toBeInTheDocument();
-    expect(screen.queryByText("Push: missing and not faster")).not.toBeInTheDocument();
+    expect(screen.queryByText("Attendance low, 2k not coming down")).not.toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("group", { name: "Across" })).getByRole("button", { name: "Attendance" }));
     fireEvent.click(within(screen.getByRole("group", { name: "Up" })).getByRole("button", { name: "2k speed" }));
     expect(screen.queryByTestId("cmp-quadrants")).not.toBeInTheDocument();
     // The other way round: Getting faster across, attendance up, still names the corners.
-    fireEvent.click(within(screen.getByRole("group", { name: "Across" })).getByRole("button", { name: "Getting faster" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Across" })).getByRole("button", { name: "2k trend" }));
     fireEvent.click(within(screen.getByRole("group", { name: "Up" })).getByRole("button", { name: "Attendance" }));
     expect(screen.getByTestId("cmp-quadrants")).toBeInTheDocument();
-    expect(screen.getByText("Push: missing and not faster")).toBeInTheDocument();
+    expect(screen.getByText("Attendance low, 2k not coming down")).toBeInTheDocument();
   });
 
   test("everyPairOfMeasuresCanBeChosenButNeverOneTwice", async () => {
     open();
     await settledTable();
-    const names = ["Attendance", "Erg volume", "2k speed", "Getting faster", "Set workout"];
+    const names = ["Attendance", "Erg volume", "2k speed", "2k trend", "Set erg session"];
     const across = () => within(screen.getByRole("group", { name: "Across" }));
     const up = () => within(screen.getByRole("group", { name: "Up" }));
     expect(across().getAllByRole("button").map((b) => b.textContent)).toEqual(names);
@@ -257,8 +257,8 @@ describe("ComparePage", () => {
     open();
     await settledTable();
     expect(screen.getByText("Left off: Cat Cole (cox), Dan Dale (no erg posts).")).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole("group", { name: "Up" })).getByRole("button", { name: "Set workout" }));
-    expect(screen.getByText("Left off: Ben Brook (no set workout result), Cat Cole (cox), Dan Dale (no erg posts).")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Up" })).getByRole("button", { name: "Set erg session" }));
+    expect(screen.getByText("Left off: Ben Brook (no set erg session result), Cat Cole (cox), Dan Dale (no erg posts).")).toBeInTheDocument();
   });
 
   test("tapTargetsAre44px", async () => {
@@ -289,7 +289,7 @@ describe("ComparePage", () => {
   test("improvedOpensBreakdown", async () => {
     open();
     await settledTable();
-    const improved = within(row("Ann Archer")).getByRole("button", { name: /Improved, −1\.0 s/ });
+    const improved = within(row("Ann Archer")).getByRole("button", { name: /2k trend, −1\.0 s/ });
     expect(improved).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(improved);
     expect(improved).toHaveAttribute("aria-expanded", "true");
@@ -309,7 +309,7 @@ describe("ComparePage", () => {
         </MemoryRouter>,
       );
       await settledTable();
-      fireEvent.click(within(row("Ann Archer")).getByRole("button", { name: /Improved, −1\.0 s/ }));
+      fireEvent.click(within(row("Ann Archer")).getByRole("button", { name: /2k trend, −1\.0 s/ }));
       return document.getElementById("cmp-breakdown-ann") as HTMLElement;
     };
     const newBreakdown = within(await openBreakdown());

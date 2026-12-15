@@ -1,4 +1,5 @@
 // The tests a coach can type a score in for (2k, 5k, 6k, 30′ and the club's own) and how a typed-in best reads.
+import { metresText } from "../../lib/format";
 import { durationMsText } from "../rules/coachingRules";
 import type { ClubTestRow } from "./rowersService";
 
@@ -27,12 +28,12 @@ const DURATIONS: Record<number, string> = { 240_000: "4′", 1_800_000: "30′",
 
 /** What a typed-in best is called ("2k", "30′"; any other distance as its metres). */
 export function bestLabel(distanceM: number, timeMs: number): string {
-  return DISTANCES[distanceM] ?? DURATIONS[timeMs] ?? `${distanceM.toLocaleString("en-GB")}m`;
+  return DISTANCES[distanceM] ?? DURATIONS[timeMs] ?? metresText(distanceM);
 }
 
 /** Its value: the metres for a timed test, the time otherwise. */
 export function bestValue(distanceM: number, timeMs: number): string {
-  if (DISTANCES[distanceM] === undefined && DURATIONS[timeMs] !== undefined) return `${distanceM.toLocaleString("en-GB")}m`;
+  if (DISTANCES[distanceM] === undefined && DURATIONS[timeMs] !== undefined) return metresText(distanceM);
   return durationMsText(timeMs);
 }
 

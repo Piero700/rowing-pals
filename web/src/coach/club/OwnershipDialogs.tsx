@@ -33,7 +33,7 @@ export function OwnershipDialogs({ ask, setAsk, others, clubName, onHandOver, on
       {ask === "delete" && (
         <SeriesChoice
           title={`Delete ${clubName}?`}
-          message="Everyone in it will be left without a club. Their sessions, metres and PBs stay theirs. This can’t be undone."
+          message="Everyone in it will be left without a club. Their posts, metres and PBs stay theirs. This can’t be undone."
           choices={[{ label: "Delete club", destructive: true, onChoose: () => { setAsk(null); onDelete(); } }]}
           dismissLabel="Cancel"
           onDismiss={() => setAsk(null)}

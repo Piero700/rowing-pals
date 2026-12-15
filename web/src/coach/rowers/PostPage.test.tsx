@@ -53,7 +53,7 @@ describe("PostPage", () => {
     svc.loadPost.mockResolvedValue(null);
     open();
     expect(await screen.findByRole("alert")).toHaveTextContent("This post isn’t available.");
-    expect(screen.queryByText("SESSION TOTAL")).not.toBeInTheDocument();
+    expect(screen.queryByText("TOTAL")).not.toBeInTheDocument();
   });
 
   test("aFailedReadShowsWhyAndTryAgainReloads", async () => {
@@ -61,7 +61,7 @@ describe("PostPage", () => {
     open();
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load this post. offline");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("SESSION TOTAL")).toBeInTheDocument();
+    expect(await screen.findByText("TOTAL")).toBeInTheDocument();
   });
 
   test("titleDateAuthorAndBackToTheRower", async () => {
@@ -74,7 +74,7 @@ describe("PostPage", () => {
 
   test("everyScreenOfEveryPieceThenTheExtrasSwipeWithDotsAndAltText", async () => {
     open();
-    await screen.findByText("SESSION TOTAL");
+    await screen.findByText("TOTAL");
     const photos = Array.from(document.querySelectorAll(".pp-strip img"));
     // Warm up, main screen 1 and 2, then the extra photo; the selfie is no page.
     expect(photos.map((i) => i.getAttribute("src"))).toEqual([url("m", "w"), url("m", "m1"), url("m", "m2"), url("m", "extra")]);
@@ -87,7 +87,7 @@ describe("PostPage", () => {
 
   test("clickingAPhotoOpensItLargerAndEscapeClosesIt", async () => {
     open();
-    await screen.findByText("SESSION TOTAL");
+    await screen.findByText("TOTAL");
     fireEvent.click(screen.getAllByRole("button", { name: /^Open photo/ })[0]);
     const viewer = screen.getByRole("dialog", { name: "Photo" });
     expect(within(viewer).getByRole("img", { name: /Monitor photo/ })).toHaveAttribute("src", url("m", "w"));
@@ -99,9 +99,9 @@ describe("PostPage", () => {
 
   test("totalsHaveTheEditedTagTheSplitAndWhenItWentUp", async () => {
     open();
-    const total = (await screen.findByText("SESSION TOTAL")).closest(".pp-total") as HTMLElement;
+    const total = (await screen.findByText("TOTAL")).closest(".pp-total") as HTMLElement;
     expect(total).toHaveTextContent("EDITED");
-    expect(total).toHaveTextContent("10,000m");
+    expect(total).toHaveTextContent("10,000 m");
     expect(total).toHaveTextContent("40:00.0 · 2:00.0 /500m");
     expect(total).toHaveTextContent("Posted Thu 3 Dec 2026 at 18:42");
   });
@@ -109,7 +109,7 @@ describe("PostPage", () => {
   test("aPostWithNoPhotosVerifiedAndLoggedLateSaysLoggedLater", async () => {
     svc.loadPost.mockResolvedValue(post({ photoVerified: false, loggedLate: true }));
     open();
-    const total = (await screen.findByText("SESSION TOTAL")).closest(".pp-total") as HTMLElement;
+    const total = (await screen.findByText("TOTAL")).closest(".pp-total") as HTMLElement;
     expect(total).toHaveTextContent("Logged later");
     expect(total).not.toHaveTextContent("EDITED");
   });
@@ -120,7 +120,7 @@ describe("PostPage", () => {
     expect(card).toHaveTextContent("2");
     const rows = card.querySelectorAll(".pp-segment");
     expect(rows[0]).toHaveTextContent("WARMUP");
-    expect(rows[0]).toHaveTextContent("2,000m");
+    expect(rows[0]).toHaveTextContent("2,000 m");
     expect(rows[0]).toHaveTextContent("r18");
     // The main piece carries the workout's name, "—" for a missing rate.
     expect(rows[1]).toHaveTextContent("UT2");
@@ -160,7 +160,7 @@ describe("PostPage", () => {
 
   test("noReactionsShowsNoRow", async () => {
     open();
-    await screen.findByText("SESSION TOTAL");
+    await screen.findByText("TOTAL");
     expect(screen.queryByRole("list", { name: "Reactions" })).not.toBeInTheDocument();
   });
 
@@ -194,7 +194,7 @@ describe("PostPage", () => {
 
   test("theSelfieIsAnInsetThatSwapsWithTheFirstPhoto", async () => {
     open();
-    await screen.findByText("SESSION TOTAL");
+    await screen.findByText("TOTAL");
     const first = () => document.querySelector(".pp-strip img") as HTMLElement;
     const inset = () => document.querySelector(".pp-inset img") as HTMLElement;
     expect(first()).toHaveAttribute("src", url("m", "w"));
@@ -208,7 +208,7 @@ describe("PostPage", () => {
   test("withoutASelfieThereIsNoInset", async () => {
     svc.postPhotoUrls.mockResolvedValue(new Map([...urls].filter(([k]) => !k.startsWith("selfies/"))));
     open();
-    await screen.findByText("SESSION TOTAL");
+    await screen.findByText("TOTAL");
     expect(document.querySelector(".pp-inset")).toBeNull();
   });
 });

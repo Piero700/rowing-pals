@@ -37,8 +37,8 @@ function LandSessionCard({ workout }: { workout: CoachWorkout }) {
       <Link className="cal-card-main" to={links.workout(workout.id)}>
         {start && <span className="cal-time num"><span className="cal-time-start">{time(start)}</span></span>}
         <span className="cal-card-text">
-          <span className="cal-card-title">Land session · {workout.title}</span>
-          <span className="cal-card-sub">{workout.zone ?? "Erg workout"}</span>
+          <span className="cal-card-title">Erg session · {workout.title}</span>
+          <span className="cal-card-sub">{workout.zone ?? "Erg session"}</span>
         </span>
       </Link>
       <Link className="cal-icon-button" to={links.notepad(workout.id)} aria-label={`Notepad for ${workout.title}`} title={`Notepad for ${workout.title}`}>
@@ -74,7 +74,7 @@ function DaySection({ data, day, today }: { data: MonthData | null; day: Date; t
         <AddMenu day={day} />
       </div>
       {!data && <p className="cal-note">Loading…</p>}
-      {data && empty && <p className="cal-note">Nothing on. Use Add to set a practice, a land or water session, a race or an event.</p>}
+      {data && empty && <p className="cal-note">Nothing on. Use Add to set a session, an erg session, an outing, a race or an event.</p>}
       {data && (
         <div className="cal-cards">
           {practices.map((p) => <PracticeCard key={p.id} data={data} practice={p} today={today} />)}

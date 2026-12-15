@@ -57,7 +57,7 @@ describe("Challenge", () => {
     expect(await screen.findByRole("heading", { name: "100km in November" })).toBeInTheDocument();
     expect(screen.getByText("Personal target")).toBeInTheDocument();
     expect(screen.getByText("1 – 30 Nov · 3 days left")).toBeInTheDocument();
-    expect(screen.getByText("40,000m of 100,000m")).toBeInTheDocument();
+    expect(screen.getByText("40,000 m of 100,000 m")).toBeInTheDocument();
     expect(screen.getByText("1 of 3 done")).toBeInTheDocument();
     const rowers = screen.getAllByRole("link").filter((l) => l.getAttribute("href")?.startsWith("/rowers/"));
     expect(rowers[0]).toHaveTextContent("Ella");
@@ -76,8 +76,8 @@ describe("Challenge", () => {
   it("aClubTotalAddsEveryoneUpAndListsWhoRowed", async () => {
     svc.loadChallenge.mockResolvedValue({ ...target, kind: "club_total", targetM: 240_000 });
     open("/challenges/ch-1");
-    expect(await screen.findByText("160,000m of 240,000m")).toBeInTheDocument();
-    expect(screen.getByText("Your share: 40,000m")).toBeInTheDocument();
+    expect(await screen.findByText("160,000 m of 240,000 m")).toBeInTheDocument();
+    expect(screen.getByText("Your share: 40,000 m")).toBeInTheDocument();
     expect(screen.getByText("2 rowers")).toBeInTheDocument();
     expect(screen.queryByText("Joe")).toBeNull();
   });
@@ -91,8 +91,8 @@ describe("Challenge", () => {
     ]);
     open("/challenges/ch-2");
     const novices = await screen.findByRole("button", { name: /Novices/ });
-    expect(novices).toHaveTextContent("50,000m a rower");
-    // Novices (50,000m a rower) lead Seniors (30,000m a rower), though they are fewer.
+    expect(novices).toHaveTextContent("50,000 m a rower");
+    // Novices (50,000 m a rower) lead Seniors (30,000 m a rower), though they are fewer.
     expect(screen.getAllByRole("button", { expanded: false }).map((b) => b.textContent)[0]).toContain("Novices");
     expect(screen.queryByText("C")).toBeNull();
     fireEvent.click(novices);
@@ -136,7 +136,7 @@ describe("New challenge", () => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Kilometre club" } });
     expect(screen.getByText("Set the metres to aim for: 1,000 or more.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Metres each"), { target: { value: "100000" } });
-    expect(screen.getByText("That’s 100,000m (100.0km).")).toBeInTheDocument();
+    expect(screen.getByText("That’s 100,000 m (100 km).")).toBeInTheDocument();
     expect(set).toBeEnabled();
   });
 
@@ -264,7 +264,7 @@ describe("challenge pages", () => {
   }
   afterEach(() => localStorage.clear());
 
-  it("pageHasOnePrimaryAction: the editor's Set", async () => {
+  it("pageHasOnePrimaryAction: the editor’s Set", async () => {
     openIn("/challenges/new");
     const set = await screen.findByRole("button", { name: "Set" });
     expect(document.querySelectorAll(".d-primary")).toHaveLength(1);
@@ -272,7 +272,7 @@ describe("challenge pages", () => {
     expect(document.querySelector(".pe-page")).toHaveClass("d-sub-page");
   });
 
-  it("pageHasOnePrimaryAction: a challenge's own page has none", async () => {
+  it("pageHasOnePrimaryAction: a challenge’s own page has none", async () => {
     openIn("/challenges/ch-1");
     await screen.findByRole("heading", { name: "100km in November" });
     expect(document.querySelectorAll(".d-primary")).toHaveLength(0);

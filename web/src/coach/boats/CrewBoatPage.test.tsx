@@ -244,8 +244,8 @@ describe("boat type and rigging", () => {
     expect(screen.queryByRole("button", { name: /oar to/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
     expect(screen.getAllByRole("button", { name: /oar to/ })).toHaveLength(4);
-    fireEvent.click(screen.getByRole("button", { name: "Move bow's oar to stroke side" }));
-    expect(screen.getByRole("button", { name: "Move bow's oar to bow side" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Move bow’s oar to stroke side" }));
+    expect(screen.getByRole("button", { name: "Move bow’s oar to bow side" })).toBeInTheDocument();
   });
 });
 
@@ -327,13 +327,13 @@ describe("leaving", () => {
     const router = await open();
     fireEvent.change(screen.getByLabelText("Boat name"), { target: { value: "M1 four" } });
     fireEvent.click(row("Ann"));
-    fireEvent.click(screen.getByRole("link", { name: "‹ Water session" }));
+    fireEvent.click(screen.getByRole("link", { name: "‹ Outing" }));
     expect(confirm).toHaveBeenCalledWith("Leave without saving?");
     expect(router.state.location.pathname).toBe("/boats/crew");
     expect(svc.saveSessionBoat).not.toHaveBeenCalled();
     // Leaving anyway still doesn't save.
     confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole("link", { name: "‹ Water session" }));
+    fireEvent.click(screen.getByRole("link", { name: "‹ Outing" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/boats/session/ws-1"));
     expect(svc.saveSessionBoat).not.toHaveBeenCalled();
   });
@@ -341,7 +341,7 @@ describe("leaving", () => {
   it("leavingWithoutChangesDoesNotAsk", async () => {
     const confirm = vi.spyOn(window, "confirm");
     const router = await open();
-    fireEvent.click(screen.getByRole("link", { name: "‹ Water session" }));
+    fireEvent.click(screen.getByRole("link", { name: "‹ Outing" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/boats/session/ws-1"));
     expect(confirm).not.toHaveBeenCalled();
   });

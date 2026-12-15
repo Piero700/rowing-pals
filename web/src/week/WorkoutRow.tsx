@@ -8,7 +8,7 @@ export function WorkoutRow({ workout }: { workout: WeekWorkout }) {
       <div className="week-row-head">
         <span className="week-time">{workout.startsAt ? timeText(workout.startsAt) : ""}</span>
         <span className="week-title">
-          Workout: {workout.title}
+          Erg session: {workout.title}
           <span className="week-sub">From your coach</span>
         </span>
       </div>

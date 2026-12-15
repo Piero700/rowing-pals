@@ -40,7 +40,7 @@ export function NotebookPage({ clubId, client, now, runner }: { clubId: string; 
   return (
     <section className="coach-page np-page">
       <div className="pe-head">
-        <Link className="pe-back" to={links.workouts}>‹ Workouts</Link>
+        <Link className="pe-back" to={links.workouts}>‹ Erg sessions</Link>
         <h1>Notebook</h1>
         <label className="np-squad">
           <span id={squadLabel} className="coach-visually-hidden">Squad</span>
@@ -64,7 +64,7 @@ export function NotebookPage({ clubId, client, now, runner }: { clubId: string; 
       {againstTarget && !book.loading && !book.targetsReady && !book.predictionError && <p className="form-notice" aria-busy="true">Working out targets…</p>}
       {againstTarget && book.predictionError && <p className="form-error" role="alert">{`Targets couldn’t be worked out. ${book.predictionError}`}</p>}
       {!book.loading && !book.error && !page && (
-        <p className="form-notice">No pages yet. A workout gets a page here once its day is over and a rower has posted for it, or a coach has used its notepad.</p>
+        <p className="form-notice">No pages yet. An erg session gets a page here once its day is over and a rower has posted for it, or a coach has used its notepad.</p>
       )}
       {page && (
         <>
@@ -81,7 +81,7 @@ export function NotebookPage({ clubId, client, now, runner }: { clubId: string; 
             {pageHasNoScores(page)
               ? (
                 <div className="np-pad np-empty-state">
-                  <p className="np-meta">No scores yet for this session</p>
+                  <p className="np-meta">No scores yet for this session.</p>
                   <Link className="cal-pill-button" to={links.notepad(page.workout.id)}>Add scores</Link>
                 </div>
               )
@@ -117,7 +117,7 @@ function subtitle(page: Page): string {
   if (split !== null) parts.push(`target ${splitTenthsText(split)}`);
   const rate = rateText(pieces);
   if (rate !== null) parts.push(`rate ${rate}`);
-  return parts.length > 0 ? parts.join(" · ") : page.workout.testKey != null ? "Test" : "Erg workout";
+  return parts.length > 0 ? parts.join(" · ") : page.workout.testKey != null ? "Test" : "Erg session";
 }
 
 /** Nobody has a split, a sat-out mark or a test result on the page. */

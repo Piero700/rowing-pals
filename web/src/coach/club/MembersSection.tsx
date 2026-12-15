@@ -291,7 +291,7 @@ export function MembersSection({ clubId, clubName, client, onClubGone, onChanged
       {ask === "leave" && (
         <SeriesChoice
           title={`Leave ${club}?`}
-          message="Your sessions, metres and PBs stay yours. You can join a club again any time."
+          message="Your posts, metres and PBs stay yours. You can join a club again any time."
           choices={[{ label: "Leave", destructive: true, onChoose: () => { setAsk(null); void perform("ownership", () => leaveClub(sb), true); } }]}
           dismissLabel="Cancel"
           onDismiss={() => setAsk(null)}

@@ -119,7 +119,7 @@ export function ComparePage(
     [rows, activeSquad, sort],
   );
   const tickedRows = rows.filter((r) => ticked.has(r.id));
-  const heading = fresh && period ? setWorkoutHeading(shownSetWorkout(fresh.reads, period)) : "Set workout";
+  const heading = fresh && period ? setWorkoutHeading(shownSetWorkout(fresh.reads, period)) : "Set erg session";
 
   const onSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, ascending: !s.ascending } : { key, ascending: true }));
   const onTick = (id: string) => setTicked((t) => {
@@ -189,7 +189,7 @@ export function ComparePage(
 
       {fresh && period && (
         <>
-          {fresh.readsError && <p className="cal-error" role="alert">{`Attendance and set workouts couldn’t be loaded. ${fresh.readsError}`}</p>}
+          {fresh.readsError && <p className="cal-error" role="alert">{`Attendance and set erg sessions couldn’t be loaded. ${fresh.readsError}`}</p>}
           {predictionError && <p className="cal-error" role="alert">{`Predictions couldn’t be worked out. ${predictionError}`}</p>}
           {!settled && !predictionError && <p className="cal-note" aria-busy="true">Working out predictions…</p>}
           {shown.length === 0 ? (

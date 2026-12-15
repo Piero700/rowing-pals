@@ -95,13 +95,13 @@ export type CoachFlag =
 export function flagChipText(flag: CoachFlag): string {
   switch (flag.type) {
     case "noRecentSession":
-      return flag.days !== null ? `No session in ${flag.days} days` : `No session in ${historyDays}+ days`;
+      return flag.days !== null ? `No erg post in ${flag.days} days` : `No erg post in ${historyDays}+ days`;
     case "elevatedEffort":
       return "Elevated recent effort";
     case "likelyMistagged":
       return flag.logged !== null && flag.likely !== null
         ? `Likely mis-tagged: ${flag.likely} logged as ${flag.logged}`
-        : "Likely mis-tagged sessions";
+        : "Likely mis-tagged posts";
   }
 }
 
@@ -109,16 +109,16 @@ export function flagChipText(flag: CoachFlag): string {
 export function flagDetailText(flag: CoachFlag): string {
   switch (flag.type) {
     case "noRecentSession":
-      return flag.days !== null ? `Their last session was ${flag.days} days ago.` : `Nothing logged in the last ${historyDays} days.`;
+      return flag.days !== null ? `Their last erg post was ${flag.days} days ago.` : `Nothing logged in the last ${historyDays} days.`;
     case "elevatedEffort":
       return flag.percentAbove !== null
         ? `Effort over the last 7 days is ${flag.percentAbove}% above their 4-week average.`
-        : "Recent sessions felt harder than their zones suggest.";
+        : "Recent erg posts felt harder than their zones suggest.";
     case "likelyMistagged": {
       const gap = flag.spreadSeconds.toFixed(1);
       return flag.logged !== null && flag.likely !== null
-        ? `Their ${flag.logged} sessions were rowed at about ${flag.likely} pace; zones disagree by ${gap}s /500m.`
-        : `Their zones disagree by ${gap}s /500m, so some sessions are probably tagged wrongly.`;
+        ? `Their ${flag.logged} posts were rowed at about ${flag.likely} split; zones disagree by ${gap}s /500m.`
+        : `Their zones disagree by ${gap}s /500m, so some posts are probably tagged wrongly.`;
     }
   }
 }
@@ -128,9 +128,9 @@ export const flagIsWarning = (flag: CoachFlag): boolean => flag.type !== "likely
 
 export function flagTitle(flag: CoachFlag): string {
   switch (flag.type) {
-    case "noRecentSession": return "No recent session";
+    case "noRecentSession": return "No recent erg post";
     case "elevatedEffort": return "Elevated recent effort";
-    case "likelyMistagged": return "Likely mis-tagged sessions";
+    case "likelyMistagged": return "Likely mis-tagged posts";
   }
 }
 
@@ -399,8 +399,8 @@ export const SORT_DETAILS: Record<RosterSort, string> = {
   onTarget: "On track first, furthest through their target first",
   bestFirst: "Fastest 2k first: PB, or predicted without one",
   worstFirst: "Slowest 2k first: PB, or predicted without one",
-  attendance: "Most workouts and practices attended first",
-  notLogged: "Longest since their last session first",
+  attendance: "Most sessions attended first",
+  notLogged: "Longest since their last erg post first",
   name: "A to Z",
 };
 

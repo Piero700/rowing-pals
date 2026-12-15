@@ -22,7 +22,7 @@ function Breakdown({ row, period, predictions, data }: { row: CompareRow; period
   const prediction = predictions ? predictionOn(predictions, row.id, period.to) : null;
   return (
     <div className="cmp-breakdown" id={`cmp-breakdown-${row.id}`}>
-      <p className="cmp-breakdown-title">{`Where ${row.firstName}’s Improved came from: best split early in the period against late in it`}</p>
+      <p className="cmp-breakdown-title">{`Where ${row.firstName}’s 2k trend came from: best split early in the period against late in it`}</p>
       {lines.length === 0 ? (
         <p className="cal-note">No distance or time was rowed in both halves of the period. The prediction still learns from every piece.</p>
       ) : (
@@ -114,7 +114,7 @@ export function SquadTable(
                   <td className="cmp-td">
                     {r.improved !== null ? (
                       <button type="button" className={`cmp-improved num cmp-tone-${improvedTone(r.improved)}`} aria-expanded={open}
-                        aria-controls={`cmp-breakdown-${r.id}`} aria-label={`${r.name}’s Improved, ${r.improvedText}: show where it came from`}
+                        aria-controls={`cmp-breakdown-${r.id}`} aria-label={`${r.name}’s 2k trend, ${r.improvedText}: show where it came from`}
                         onClick={() => onImproved(r.id)}>
                         {r.improvedText}
                       </button>

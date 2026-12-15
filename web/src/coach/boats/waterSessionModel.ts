@@ -7,7 +7,7 @@ import type { SessionBoat, SessionDraft } from "./boatService";
 import type { SavedBoatRecord } from "./boatService";
 import { startOfDay } from "../rules/dates";
 
-export const NO_TITLE = "Give the session a title first.";
+export const NO_TITLE = "Give the outing a title first.";
 
 export interface SessionForm {
   title: string;
@@ -87,11 +87,11 @@ export function unsentRowers(boats: readonly SessionBoat[]): number {
   return new Set(boats.filter((b) => b.sentAt === null).flatMap((b) => b.seats.map((s) => s.userId))).size;
 }
 
-/** "Send to 9 rowers", "All boats sent", or "Send" with nothing to send. */
+/** "Publish to 9 rowers", "All boats published", or "Publish" with nothing to publish. */
 export function sendTitle(boats: readonly SessionBoat[]): string {
   const count = unsentRowers(boats);
-  if (count === 0) return boats.some((b) => b.sentAt !== null) ? "All boats sent" : "Send";
-  return `Send to ${count} rower${count === 1 ? "" : "s"}`;
+  if (count === 0) return boats.some((b) => b.sentAt !== null) ? "All boats published" : "Publish";
+  return `Publish to ${count} rower${count === 1 ? "" : "s"}`;
 }
 
 /** “Sat 07:00 · you’re at stroke in M1 four”, as the rower is told. */

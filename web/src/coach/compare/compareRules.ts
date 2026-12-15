@@ -137,10 +137,10 @@ export function lastSetWorkout(period: Period, results: readonly SetWorkoutResul
 export type Quadrant = "comingFaster" | "fasterMissing" | "comingNotFaster" | "push";
 
 export const QUADRANT_NAMES: Record<Quadrant, string> = {
-  comingFaster: "Coming and getting faster",
-  fasterMissing: "Getting faster, missing practice",
-  comingNotFaster: "Coming but not getting faster",
-  push: "Push: missing and not faster",
+  comingFaster: "Attending, 2k coming down",
+  fasterMissing: "2k coming down, attendance low",
+  comingNotFaster: "Attending, 2k not coming down",
+  push: "Attendance low, 2k not coming down",
 };
 
 /** Attendance (0 to 1) splits at NEEDS.attendanceBelow, the line Needs you's "coming less" uses (under it is missing);

@@ -3,7 +3,7 @@ import type { TierName } from "../../../paceEngine";
 /** The last four weeks' metres by training zone: one bar split UT2 … AN in shades of the brand colour, then a legend
  *  with each zone's share. */
 export function ZoneMixBar({ shares }: { shares: readonly { zone: TierName; share: number }[] }) {
-  if (shares.length === 0) return <p className="rc-empty">No zoned erg sessions in the last 4 weeks.</p>;
+  if (shares.length === 0) return <p className="rc-empty">No erg posts with a zone in the last 4 weeks.</p>;
   const visible = shares.filter((s) => s.share > 0);
   return (
     <div className="rc-zones">

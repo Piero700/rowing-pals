@@ -20,7 +20,7 @@ export function PracticeRow({
 }) {
   const { practice } = item;
   const [askingReason, setAskingReason] = useState(false);
-  const title = practice.title ?? "Practice";
+  const title = practice.title ?? "Session";
   const where = [practice.place].filter(Boolean).join(" · ");
 
   return (

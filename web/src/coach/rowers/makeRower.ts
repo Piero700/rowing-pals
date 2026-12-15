@@ -40,7 +40,7 @@ export function makeRower(
   startsOn: WeekStart,
 ): RowerCard {
   const profile = data.profiles.find((p) => p.id === rowerId);
-  if (!profile) throw new Error("That rower isn't in your club.");
+  if (!profile) throw new Error("That rower isn’t in your club.");
 
   const thisWeek = weekStart(asOf, startsOn);
   let weekMetres = 0;

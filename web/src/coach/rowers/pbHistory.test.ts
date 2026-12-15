@@ -47,8 +47,8 @@ describe("pbHistory", () => {
 
   test("valuesReadAsTimesOrMetres", () => {
     expect(valueText(425_200, false)).toBe("7:05.2");
-    expect(valueText(7500, true)).toBe("7,500m");
-    expect(metresText(1234)).toBe("1,234m");
+    expect(valueText(7500, true)).toBe("7,500 m");
+    expect(metresText(1234)).toBe("1,234 m");
   });
 
   test("monthsReadAsMonthAndTwoDigitYear", () => {

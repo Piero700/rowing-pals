@@ -22,17 +22,17 @@ const week = (title: string): WeekData => ({
   myEventAnswers: {},
 });
 
-test("a slow earlier load can't overwrite the week picked after it", async () => {
+test("a slow earlier load can’t overwrite the week picked after it", async () => {
   let finishThis: (w: WeekData) => void = () => {};
   load.mockImplementation((_c: unknown, which: string) =>
-    which === "this" ? new Promise<WeekData>((r) => (finishThis = r)) : Promise.resolve(week("Next week practice")),
+    which === "this" ? new Promise<WeekData>((r) => (finishThis = r)) : Promise.resolve(week("Next week session")),
   );
   render(<WeekScreen isCoach={false} />);
   fireEvent.click(screen.getByRole("tab", { name: "Next week" }));
-  expect(await screen.findByText("Next week practice")).toBeInTheDocument();
-  await act(async () => finishThis(week("This week practice")));
-  expect(screen.queryByText("This week practice")).not.toBeInTheDocument();
-  expect(screen.getByText("Next week practice")).toBeInTheDocument();
+  expect(await screen.findByText("Next week session")).toBeInTheDocument();
+  await act(async () => finishThis(week("This week session")));
+  expect(screen.queryByText("This week session")).not.toBeInTheDocument();
+  expect(screen.getByText("Next week session")).toBeInTheDocument();
 });
 
 test("an expired session goes to sign in instead of showing an error", async () => {
@@ -44,7 +44,7 @@ test("an expired session goes to sign in instead of showing an error", async () 
   expect(screen.queryByText(/Couldn’t load your week/)).not.toBeInTheDocument();
 });
 
-test("a week with only a workout and a water session shows them instead of Nothing scheduled", async () => {
+test("a week with only an erg session and an outing shows them instead of Nothing scheduled", async () => {
   const day = new Date(soon.getFullYear(), soon.getMonth(), soon.getDate());
   const pad = (n: number) => String(n).padStart(2, "0");
   load.mockResolvedValue({
@@ -54,7 +54,7 @@ test("a week with only a workout and a water session shows them instead of Nothi
     water: [{ id: "s", title: "Evening outing", startsAt: soon, endsAt: new Date(soon.getTime() + 3600000), practiceId: null, detail: "You’re at stroke in M1 four" }],
   });
   render(<WeekScreen isCoach={false} />);
-  expect(await screen.findByText("Workout: 2k test")).toBeInTheDocument();
+  expect(await screen.findByText("Erg session: 2k test")).toBeInTheDocument();
   expect(screen.getByText("From your coach")).toBeInTheDocument();
   expect(screen.getByText("Evening outing")).toBeInTheDocument();
   expect(screen.getByText("You’re at stroke in M1 four")).toBeInTheDocument();
@@ -62,17 +62,17 @@ test("a week with only a workout and a water session shows them instead of Nothi
 });
 
 test("coachSeesCoachToolsLink", async () => {
-  load.mockResolvedValue(week("A practice"));
+  load.mockResolvedValue(week("A session"));
   render(<WeekScreen isCoach />);
   const link = screen.getByRole("link", { name: "Coach tools" });
   expect(link).toHaveAttribute("href", "/coach/");
   expect(screen.queryByText(/Coach tools are in the iPhone app/)).not.toBeInTheDocument();
-  await screen.findByText("A practice");
+  await screen.findByText("A session");
 });
 
 test("a rower does not see the Coach tools link", async () => {
-  load.mockResolvedValue(week("A practice"));
+  load.mockResolvedValue(week("A session"));
   render(<WeekScreen isCoach={false} />);
-  await screen.findByText("A practice");
+  await screen.findByText("A session");
   expect(screen.queryByRole("link", { name: "Coach tools" })).not.toBeInTheDocument();
 });

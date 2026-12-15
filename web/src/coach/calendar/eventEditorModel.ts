@@ -6,7 +6,7 @@ import { startOfDay } from "../rules/dates";
 export type EventKind = "race" | "event";
 
 /** EventKind.label. */
-export const EVENT_KIND_LABELS: Record<EventKind, string> = { race: "Race or regatta", event: "Other event" };
+export const EVENT_KIND_LABELS: Record<EventKind, string> = { race: "Race", event: "Other event" };
 
 export interface EventState {
   kind: EventKind;
