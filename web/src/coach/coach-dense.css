@@ -81,6 +81,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Hint text in an empty box: the browser's own grey is too dim in the dark. */
+.coach-v2 ::placeholder {
+  color: var(--d-faint);
+  opacity: 1;
+}
+
+/* Who's available, At a glance: the empty part shows on the picked row, and "can't" shows against it. */
+.coach-v2 .av-bar {
+  background: color-mix(in srgb, var(--d-faint) 30%, transparent);
+}
+
+.coach-v2 .av-bar-cant {
+  background: var(--d-faint);
+}
+
 /* ---- The shell: side bar and content panel ---- */
 .coach-v2.coach-shell {
   background: var(--d-ground);

@@ -147,7 +147,7 @@ The only larger type is a stat figure (Needs you totals, Club overview): at most
 | hover / selected fill | #1f2127 | #21201e |
 | ink | #f7f8fc | #f6f5f2 |
 | secondary | #bbc0ce | #bdbab4 |
-| faint | #7d8494 | #85827c |
+| faint | #8f96a5 | #85827c |
 | side bar text | #8f96a5 | #95928b |
 
 The accents keep their jobs in both palettes (CLAUDE.md table): brand blue for the main action, links and selection;

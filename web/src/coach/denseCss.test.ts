@@ -185,12 +185,20 @@ describe("dense CSS guards", () => {
     }
   });
 
-  it("lightTextIsReadableOnEverySurface", () => {
-    const accents = colours(lightMedia(stripComments(sourceOf("../tokens.css"))));
-    const greys = colours(lightMedia(sharedCss()));
-    for (const text of ["--error", "--accent-brand", "--accent-success", "--accent-rank", "--accent-records"]) {
-      for (const surface of ["--d-card", "--d-ground", "--d-well", "--d-raised"]) {
-        expect(contrast(accents[text], greys[surface]), `light ${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+  it("textIsReadableOnEverySurfaceInDarkAndLight", () => {
+    const tokens = stripComments(sourceOf("../tokens.css"));
+    const shared = sharedCss();
+    const beforeLight = (css: string) => css.slice(0, css.indexOf("@media (prefers-color-scheme: light)"));
+    const palettes = {
+      dark: { ...colours(beforeLight(tokens)), ...colours(beforeLight(shared)) },
+      light: { ...colours(lightMedia(tokens)), ...colours(lightMedia(shared)) },
+    };
+    const texts = ["--error", "--accent-brand", "--accent-success", "--accent-rank", "--accent-records", "--d-ink", "--d-sec", "--d-faint", "--d-nav"];
+    for (const [name, p] of Object.entries(palettes)) {
+      for (const text of texts) {
+        for (const surface of ["--d-card", "--d-ground", "--d-well", "--d-hover", "--d-raised"]) {
+          expect(contrast(p[text], p[surface]), `${name} ${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });
@@ -200,10 +208,20 @@ describe("dense CSS guards", () => {
     expect(base).toMatch(/\.av-tick-noAnswer\s*\{\s*color:\s*var\(--ink-faint\);/);
   });
 
-  it("daysOfOtherMonthsAreReadableInLight", () => {
+  it("daysOfOtherMonthsAreReadable", () => {
     const base = stripComments(sourceOf("./coach.css"));
-    const light = [...base.matchAll(/--cal-day-faint-opacity:\s*([\d.]+);/g)].map((m) => Number(m[1]));
-    expect(light).toEqual([0.4, 0.7]);
+    const fades = [...base.matchAll(/--cal-day-faint-opacity:\s*([\d.]+);/g)].map((m) => Number(m[1]));
+    expect(fades).toEqual([0.7]);
     expect(base).toMatch(/\.cal-day-faint\s*\{\s*opacity:\s*var\(--cal-day-faint-opacity\);/);
+  });
+
+  it("hintTextUsesTheFaintInk", () => {
+    expect(ruleBody(denseCss(), ".coach-v2 ::placeholder")).toMatch(/color:\s*var\(--d-faint\);/);
+  });
+
+  it("theCantPartOfTheAvailabilityBarStandsOutFromTheEmptyPart", () => {
+    const css = denseCss();
+    expect(ruleBody(css, ".coach-v2 .av-bar")).toMatch(/background:\s*color-mix\(in srgb, var\(--d-faint\) 30%, transparent\);/);
+    expect(ruleBody(css, ".coach-v2 .av-bar-cant")).toMatch(/background:\s*var\(--d-faint\);/);
   });
 });
