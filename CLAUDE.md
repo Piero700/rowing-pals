@@ -288,7 +288,7 @@ Available; races show how many can race. The Duo keeps its full-screen month. No
 (decision 110). Coach Calendar → Share week and a workout → Share workout make a picture for the WhatsApp group; `web/`
 is the page at rowingpals.com/go where rowers without an iPhone answer Available / Can't, Can you race? and check in. The
 Edge Functions' CORS change is deployed to staging (2026-11-20), not production. rowingpals.com (Netlify site
-`earnest-lokum-3b10a8`) builds with the staging Supabase variables; it builds from `main` (checked 2026-12-14; `/go` and `/coach` are live
+`earnest-lokum-3b10a8`) builds with the production Supabase variables since 2026-12-16; it builds from `main` (checked 2026-12-14; `/go` and `/coach` are live
 there, see the note at the top of `docs/production/web-launch.md`). Phone checklist
 `docs/testing/whatsapp-share-and-web.md`. Earlier:
 
@@ -337,8 +337,8 @@ checklist `docs/testing/race-graphic-boats.md` (section 5 for crewing).
 **App Store launch (2026-11-19):** step-by-step in `docs/production/app-store-launch.md`. Done in code: privacy
 manifest (`PrivacyInfo.xcprivacy`), the Sensitive Content Analysis entitlement (photo filtering now really runs), and
 `docs/production/production-setup.sql`, built by `scripts/build-production-sql.sh` from `docs/schema.sql` plus every
-migration from 2026-10-16 on. **Production Supabase exists (Rowing-Pals-Prod, set up 2026-12-15)** and `Release.xcconfig` points at it; rowingpals.com still uses staging
-until launch. **Every new migration must be added to `MIGRATIONS` in that script and also run on production** (staging first).
+migration from 2026-10-16 on. **Production Supabase exists (Rowing-Pals-Prod, set up 2026-12-15)** and `Release.xcconfig` points at it; rowingpals.com (`/go` and `/coach`)
+has used it too since 2026-12-16, so test web changes locally (`npm run dev`, `npm run dev:coach`: staging) before pushing. Version 1.0 (5) went to App Review on 2026-12-16. **Every new migration must be added to `MIGRATIONS` in that script and also run on production** (staging first).
 
 **On `main` (2026-11-19): the first-run tour** (decision 109) — five cards over the tab bar for rowers and
 for coaches, starting once while helper text is on, replayed from Settings → Help. Checklist `docs/testing/first-run-tour.md`. Earlier:

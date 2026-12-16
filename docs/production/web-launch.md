@@ -6,6 +6,11 @@ Do section 4 only at App Store launch, after `docs/production/app-store-launch.m
 No keys or project references go in this file: take them from `Staging.xcconfig` and the Supabase dashboard.
 **(Claude)** marks a step you tell Claude to do.
 
+> **Changed 16 Dec 2026: rowingpals.com now uses the production database.** The same Netlify site (`earnest-lokum-3b10a8`)
+> has the production `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` and `WEB_MODE` = `production`; section 4 is done. Every push to
+> `main` that changes `web/` or `marketing/website` goes live to real accounts. Staging is only reached locally (`npm run dev`,
+> `npm run dev:coach`). The note below is history.
+
 > **Changed 23 Nov 2026: rowingpals.com is the test site.** GitHub was connected to the existing rowingpals.com
 > Netlify site (`earnest-lokum-3b10a8`), not a new staging site, and the user chose to keep it that way. Until
 > production Supabase exists, rowingpals.com builds branch `main` in staging mode with the **staging**
