@@ -211,12 +211,14 @@ A reviewer who signs in to an empty feed and empty rankings often rejects the ap
    - **Sign-in required:** on. Type the demo username and password.
    - **Contact:** your name, phone and email.
    - **Notes:** paste this:
-     > Rowing Pals logs indoor rowing machine (erg) sessions. To post, tap Log and take a photo of a
-     > rowing machine's monitor; the numbers are read on the device. Without a machine, the demo
-     > account already has sessions in the Feed, Profile and Rankings. Every post and comment has
-     > Report in its ⋯ menu; people can be blocked from their profile; photos are checked with
-     > Apple's Sensitive Content Analysis before upload, and captions and comments are filtered.
-     > Accounts can be deleted in Settings → Delete account. Minimum age is 13.
+     > Rowing Pals logs indoor rowing machine (erg) sessions. To post, tap the + button and photograph a
+     > rowing machine's monitor, or choose a photo from the library; the numbers are read on the device.
+     > You don't need a machine: this account already has sessions in the Feed, Profile and Rankings.
+     > The account is also a coach. Open Profile, then Settings, and tap Switch to coaching.
+     > Safety: every post has Report and Block in its ... menu, and comments can be reported. Captions and
+     > comments are filtered. Photos are checked with Apple's Sensitive Content Analysis before upload when
+     > the person has Sensitive Content Warning turned on. Accounts can be deleted in Settings > Delete
+     > account. The minimum age is 13, asked for by date of birth when an account is made.
 
 ## 8. Submit
 
