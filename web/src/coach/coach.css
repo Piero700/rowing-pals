@@ -160,11 +160,10 @@
 :root {
   --cal-day-column: 440px;
   --cal-chip-radius: 8px;
-  --cal-chip-height: 44px;
+  --cal-key-icon: 14px;
   --cal-day-number: 28px;
   --cal-dot: 6px;
   --cal-icon: 20px;
-  --cal-chip-icon: 14px;
   --cal-today-ring: 2px;
   --cal-week-gap: 4px;
   --cal-time-column: 56px;
@@ -384,62 +383,9 @@
   background: var(--accent-rank);
 }
 
-.cal-chips {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--cal-week-gap);
-  width: 100%;
-  margin-top: var(--cal-week-gap);
-}
-
-.cal-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--cal-chip-height);
-  border-radius: var(--cal-chip-radius);
-  background: var(--accent-brand-tint);
-  color: var(--ink-primary);
-  font-size: var(--font-footnote);
-  font-weight: var(--weight-medium);
-}
-
-.cal-chip-race {
-  background: var(--accent-rank-tint);
-}
-
-.cal-chip-past {
-  opacity: var(--cal-past-opacity);
-}
-
-.cal-chip-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--cal-week-gap);
-}
-
-.cal-chip-icon {
-  width: var(--cal-chip-icon);
-  height: var(--cal-chip-icon);
-  color: var(--accent-brand);
-}
-
-.cal-chip-race .cal-chip-icon {
-  color: var(--accent-rank);
-}
-
-.cal-chip-count {
-  display: inline-flex;
-  align-items: center;
-  color: var(--accent-success);
-}
-
-.cal-chip-tick,
 .cal-key-tick {
-  width: var(--cal-chip-icon);
-  height: var(--cal-chip-icon);
+  width: var(--cal-key-icon);
+  height: var(--cal-key-icon);
   color: var(--accent-success);
 }
 
@@ -6009,7 +5955,7 @@
 }
 
 /* One icon weight and size everywhere (nav, Calendar, agenda); the bold ticks keep their own weight. */
-.coach-v2 :is(.coach-nav-icon, .cal-icon, .cal-menu-icon, .wa-kind-icon, .cal-chip-icon) {
+.coach-v2 :is(.coach-nav-icon, .cal-icon, .cal-menu-icon, .wa-kind-icon) {
   stroke-width: var(--icon-stroke);
 }
 

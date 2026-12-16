@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../../lib/supabase";
 import { NeedsDoingList } from "../../needs/NeedsDoingList";
@@ -13,7 +13,7 @@ import { startOfDay } from "../../rules/dates";
 import { announce } from "../../shared/announce";
 import { Breadcrumb } from "../../shared/Breadcrumb";
 import { CoachFilterBar, CoachFilterNotes } from "../../shared/CoachFilterBar";
-import { filterPractices, withFilterQuery } from "../../shared/coachFilter";
+import { filterPractices, withFilterQuery, withWeekQuery } from "../../shared/coachFilter";
 import { countText, periodText } from "../../shared/display";
 import { LoadError } from "../../shared/LoadError";
 import { useCoachFilter } from "../../shared/useCoachFilter";
@@ -33,10 +33,14 @@ import { moveProblem, moveTarget, type MoveTarget } from "../plan/moveRules";
 import { useDragToDay } from "../plan/useDragToDay";
 import { usePlanning } from "../plan/usePlanning";
 import type { WeekDrag } from "../plan/weekDrag";
+import { FormDraftContext, type FormDraft } from "./FormPanel";
 import { SessionPanel } from "./SessionPanel";
 import { sessionsOnDay, weekAgenda, type AgendaContext } from "./weekAgenda";
 import { WeekAgenda } from "./WeekAgendaList";
 import { WeekBoard } from "./WeekBoard";
+
+/** How far from today the week follows a form’s date. */
+const DRAFT_YEARS = 2;
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -58,8 +62,9 @@ function inSquads(data: MonthData, view: Set<string> | null, squadsOf: (rowerId:
 
 /** The home (decision 130): the week as seven day columns with Needs doing and the squad's last four weeks under it, or the
  * month. The chosen day is in the address (`/calendar/2026-12-04`), as are `?view=month` and the session open
- * (`?session=`). An open session, or an `editor` opened from a Calendar address, sits beside the day list at 1200 px and
- * wider; below that it is the page. */
+ * (`?session=`). An open session, or an `editor` opened from a Calendar address, sits beside the week or month at 1200 px
+ * and wider, which stays as it is (decision 136); below that it is the page. While a form is open the week follows the day in
+ * it, and looking at another week (`?week=`) leaves the form alone. */
 export function WeekPage({ clubId, client, now, editor }: { clubId: string; client?: SupabaseClient; now?: Date; editor?: ReactNode }) {
   const navigate = useNavigate();
   const params = useParams();
@@ -69,7 +74,11 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
   const { view: inView, doing } = useNeedsDoing();
   const [coachFilter, setCoachFilter] = useCoachFilter();
   const today = useMemo(() => startOfDay(now ?? needsToday), [now, needsToday]);
-  const dayParam = params.day ?? (editor ? query.get("day") : null);
+  const editing = editor !== undefined && editor !== null;
+  const [draft, setDraft] = useState<FormDraft | null>(null);
+  // A year half typed in the form's date isn't somewhere to go.
+  const draftDay = editing && draft && Math.abs(draft.day.getFullYear() - today.getFullYear()) <= DRAFT_YEARS ? dayText(draft.day) : null;
+  const dayParam = editing ? query.get("week") ?? draftDay ?? query.get("day") : params.day ?? null;
   const selected = useMemo(() => (dayParam ? parseDay(dayParam) : null) ?? today, [dayParam, today]);
   const month = new Date(selected.getFullYear(), selected.getMonth(), 1);
   const monthKey = dayText(month);
@@ -180,9 +189,11 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
   const context = useMemo<AgendaContext>(() => ({ now: now ?? new Date(), marked }), [now, marked]);
   const days = useMemo(() => (shown ? weekAgenda(new Date(openWeekTime), shown, today, members, context) : []), [shown, openWeekTime, today, members, context]);
 
-  const goTo = (day: Date) => navigate(withFilterQuery(`${links.day(day)}${view === "month" ? "?view=month" : ""}`, query.toString()));
-  /** A day of the month opens its week. */
-  const openWeekOf = (day: Date) => navigate(withFilterQuery(links.day(day), query.toString()));
+  /** To a day's week, in the view that is open: only Week and Month change the view (decision 136). */
+  const goTo = (day: Date) => {
+    if (editing) change("week", dayText(day));
+    else navigate(withWeekQuery(links.day(day), query.toString()));
+  };
   const change = (name: string, value: string | null) => {
     const q = new URLSearchParams(query);
     if (value === null) q.delete(name);
@@ -203,7 +214,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
   const moment = () => now ?? new Date();
   const canMove = (id: string) => planning && !!data && moveTarget(id, data, moment(), marked) !== null;
   const dragging = useDragToDay(body, {
-    enabled: planning && view === "week" && data !== null && moving === null && !copying,
+    enabled: planning && view === "week" && !editing && data !== null && moving === null && !copying,
     canMove,
     canDrop: (id, day) => {
       const target = data && moveTarget(id, data, moment(), marked);
@@ -215,10 +226,28 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
     },
   });
   const drag: WeekDrag = { id: dragging?.id ?? null, over: dragging?.over ?? null, canMove };
-  const reload = () => {
+  const reload = useCallback(() => {
     setTries((n) => n + 1);
     refresh();
-  };
+  }, [refresh]);
+  // What the form saved, cancelled or deleted is read once it has gone.
+  const wasEditing = useRef(editing);
+  useEffect(() => {
+    if (wasEditing.current && !editing) reload();
+    wasEditing.current = editing;
+  }, [editing, reload]);
+  // A new date in the form brings its week back into view.
+  const followed = useRef<string | null>(null);
+  useEffect(() => {
+    const before = followed.current;
+    followed.current = draftDay;
+    if (before !== null && draftDay !== null && before !== draftDay && query.has("week")) {
+      setQuery((q) => {
+        q.delete("week");
+        return q;
+      }, { replace: true });
+    }
+  }, [draftDay, query, setQuery]);
   const copied = (count: number) => {
     setCopying(false);
     announce(`${countText(count, "session")} copied.`);
@@ -231,7 +260,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
     announce(`${was.target.title} moved to ${dayLabel(day)}.`);
     reload();
     // From the session itself, go with it: the new day can be in another week.
-    if (!was.to) navigate(withFilterQuery(links.dayWith(day, was.target.id), query.toString()));
+    if (!was.to) navigate(withWeekQuery(links.dayWith(day, was.target.id), query.toString()));
   };
   // A week that is over has nowhere to copy to.
   const canCopy = planning && view === "week" && knownStart !== null && addDays(openWeek, 7) > moment();
@@ -240,15 +269,18 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
   const openId = query.get("session");
   const known = !!data && !!openId && [data.practices, data.events, data.workouts, data.waterSessions].some((list) => list.some((x) => x.id === openId));
   const session = data && openId && known && !editor ? <SessionPanel id={openId} data={data} members={members} today={today} client={client}
+      onGone={() => {
+        closeSession();
+        reload();
+      }}
       onMove={canMove(openId) ? () => setMoving({ target: moveTarget(openId, data, moment(), marked)! }) : undefined} /> : null;
   const top = useRef<HTMLElement>(null);
-  // Opening and closing swap the board for the day list, so what was clicked can be gone: the keyboard then goes on from
-  // the session's name, and back on its card after Close.
+  // The keyboard goes on from the session's name, and back on its card after Close.
   const focusNext = useRef<{ on: "name" } | { on: "card"; id: string } | null>(null);
   const pick = (id: string) => {
     // Beside an editor the session takes its place (an editor with changes asks first).
     if (editor) {
-      navigate(withFilterQuery(`${links.day(selected)}?session=${encodeURIComponent(id)}`, query.toString()));
+      navigate(withWeekQuery(`${links.day(selected)}?session=${encodeURIComponent(id)}`, query.toString()));
       return;
     }
     // With no room for the panel beside the week, a session opens on its own page (decision 130).
@@ -274,7 +306,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
       : [...top.current.querySelectorAll<HTMLElement>("[data-session]")].find((x) => x.dataset.session === next.id);
     if (!found || (next.on === "card") === (session !== null)) return;
     focusNext.current = null;
-    if (next.on === "card" || document.activeElement === document.body) found.focus({ preventScroll: next.on === "name" });
+    found.focus({ preventScroll: next.on === "name" });
   });
 
   const dialogs = (
@@ -288,9 +320,10 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
   );
 
   const asPage = session !== null && !wide;
+  const pageOnly = asPage || (editing && !wide);
   useEffect(() => {
-    if (asPage) top.current?.scrollIntoView?.({ block: "start" });
-  }, [asPage]);
+    if (pageOnly) top.current?.scrollIntoView?.({ block: "start" });
+  }, [pageOnly]);
   if (asPage) {
     return (
       <section ref={top} className="coach-page cal-page cal-page-v2">
@@ -309,7 +342,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
   const filterProps = {
     filter: coachFilter, coaches: team.coaches, squads, squadCoaches: team.squadCoaches, myId: team.myId, loaded: team.ready, error: team.error, onRetry: team.reload,
   };
-  const panel = editor ?? (session && (
+  const panel = editing ? <FormDraftContext.Provider value={setDraft}>{editor}</FormDraftContext.Provider> : (session && (
     <>
       <button type="button" className="cal-text-button sp-close" onClick={closeSession}>Close</button>
       {session}
@@ -320,24 +353,38 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
     <>
       {error !== null && <LoadError what="the week" detail={error} onRetry={() => setTries(tries + 1)} />}
       {!data && error === null && <p className="cal-note" aria-busy="true">Loading…</p>}
-      {data && canCopy && !editor && days.every((d) => d.sessions.length === 0) && (
+      {data && canCopy && !editing && days.every((d) => d.sessions.length === 0) && (
         <div className="wk-empty">
           <p>Nothing on this week yet.</p>
           <button type="button" className="cal-head-button" onClick={() => setCopying(true)}>Copy last week</button>
         </div>
       )}
-      {data && view === "week" && (wide && !panel
-        ? <WeekBoard days={days} drag={drag} onPick={pick} />
+      {data && view === "week" && (wide
+        ? <WeekBoard days={days} selectedId={openId} draft={editing ? draft : null} beside={!!panel} drag={drag} onPick={pick} />
         : <WeekAgenda days={days} selectedId={openId} drag={drag} onPick={pick} />)}
       {data && view === "month" && (
-        <MonthCard data={shown ?? data} month={month} selected={selected} today={today} onSelect={openWeekOf} onMonth={showMonth}
-          sessionsOn={(day) => (shown ? sessionsOnDay(day, shown, members).filter((s) => !s.cancelled) : [])} />
+        <MonthCard data={shown ?? data} month={month} selected={selected} today={today} onSelect={goTo} onMonth={showMonth} onPick={pick}
+          selectedId={openId} draft={editing ? draft : null} beside={!!panel} sessionsOn={(day) => (shown ? sessionsOnDay(day, shown, members, context) : [])} />
       )}
       {view === "month" && <BelowMonth clubId={clubId} client={client} now={now} data={data} nextWeek={nextWeek} today={today} />}
     </>
   );
   // Lines for another week are never shown under this one while the new ones load.
   const doingThisWeek = needsData && dayText(needsData.from) === dayText(openWeek) ? doing : null;
+
+  // Under the week, in its own column: a long form beside it doesn't push this down.
+  const under = view === "week" && (
+    <div className="nd-row">
+      {needsError !== null
+          ? <LoadError what="what needs doing" detail={needsError} onRetry={() => refresh(true)} />
+          : (
+            <>
+              <NeedsDoingList clubId={clubId} doing={doingThisWeek} client={client} />
+              <SquadTotalsCard view={inView} />
+            </>
+          )}
+    </div>
+  );
 
   return (
     <section ref={top} className="coach-page cal-page cal-page-v2">
@@ -353,7 +400,8 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
             <CalIcon name="share" />
             Share week
           </Link>
-          <AddMenu day={selected} primary copy={canCopy ? { detail: `The sessions of ${periodText(before, addDays(before, 6))}, into this week.`, onChoose: () => setCopying(true) } : undefined} />
+          {/* With a form open the blue button is the form's own. */}
+          {!editing && <AddMenu day={selected} primary copy={canCopy ? { detail: `The sessions of ${periodText(before, addDays(before, 6))}, into this week.`, onChoose: () => setCopying(true) } : undefined} />}
         </div>
       </div>
       <div className="cal-view-bar cal-toolbar">
@@ -377,7 +425,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
       {view === "week" && !panel && team.ready && team.error === null && team.canManage && (
         <SetUpClubCard clubId={clubId} hasSquads={team.squads.length > 0} client={client} />
       )}
-      <ListPanel list={<div ref={setBody} className="wk-body">{list}</div>} panel={panel} panelLabel="Session" onClose={closeSession} />
+      <ListPanel list={<><div ref={setBody} className="wk-body">{list}</div>{under}</>} panel={panel} panelLabel="Session" onClose={editing ? () => navigate(withWeekQuery(links.day(selected), query.toString())) : closeSession} />
       {dragging && (
         <div className="wk-ghost" aria-hidden="true" style={{ left: dragging.x, top: dragging.y }}>
           <strong>{data && moveTarget(dragging.id, data, moment(), marked)?.title}</strong>
@@ -385,18 +433,6 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
         </div>
       )}
       {dialogs}
-      {view === "week" && !editor && (
-        <div className="nd-row">
-          {needsError !== null
-            ? <LoadError what="what needs doing" detail={needsError} onRetry={() => refresh(true)} />
-            : (
-              <>
-                <NeedsDoingList clubId={clubId} doing={doingThisWeek} client={client} />
-                <SquadTotalsCard view={inView} />
-              </>
-            )}
-        </div>
-      )}
     </section>
   );
 }

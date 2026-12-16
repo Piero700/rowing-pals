@@ -44,7 +44,7 @@ describe("theCoachAppSaysClickNotTap", () => {
     expect(container.textContent).toMatch(/then you crew the boats/);
   });
   it("month card", () => {
-    const { container } = show(<MonthCard data={MONTH} month={at(2026, 12, 1, 0, 0)} selected={at(2026, 12, 14, 0, 0)} today={at(2026, 12, 14, 0, 0)} onSelect={() => {}} onMonth={() => {}} />);
+    const { container } = show(<MonthCard data={MONTH} month={at(2026, 12, 1, 0, 0)} selected={at(2026, 12, 14, 0, 0)} today={at(2026, 12, 14, 0, 0)} onSelect={() => {}} onMonth={() => {}} sessionsOn={() => []} onPick={() => {}} />);
     expect(container.textContent).not.toMatch(TAP);
   });
 });

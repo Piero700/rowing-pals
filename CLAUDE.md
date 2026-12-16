@@ -190,6 +190,11 @@ After any change:
 **Tested by the user, 2026-12-15: everything looks good.** The user has finished testing everything built so far, the app and
 the web pages (`/coach`, `/go`), so no checklist is waiting on them. Any older note below that says one is open is history.
 
+**On `main` (2026-12-16): adding and editing beside the week, in the coach web app** (decision 136). `CalendarLayout` (`shell/CoachShell.tsx`) keeps one
+`WeekPage` mounted; every Calendar form opens in its right-hand panel with `FormHead` / `FormFoot` (`calendar/v2/FormPanel.tsx`) and tells the week
+its day through `useFormDraft` (the dashed card). Clicking a week in the Month opens it there. `calendar/TakeOff.tsx` is the one Cancel session / Delete button. No
+migration. Checklist `docs/testing/coach-session-panel.md`. Earlier:
+
 **On `main` (2026-12-15): the main website refresh** (decision 134): real boats, corrected
 copy, a coach site section, Sign in / Create account, and the `/coaches/` sign-up page. How it is made: `marketing/README.md`.
 

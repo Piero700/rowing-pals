@@ -1,11 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
 import { getSupabase } from "../../lib/supabase";
 import { links } from "../calendar/calendarLinks";
-import { answerCount, loadClubPractices, loadMembers, loadPractice, loadSquads } from "../calendar/calendarService";
+import { FormFoot, FormHead, useFormDraft, useWeekLink } from "../calendar/v2/FormPanel";
+import { answerCount, coachesNotRowing, loadClubPractices, loadMembers, loadPractice, loadSquads } from "../calendar/calendarService";
 import { Segments } from "../calendar/PlanItemForms";
 import type { Squad } from "../calendar/calendarTypes";
 import { usePlanning } from "../calendar/plan/usePlanning";
@@ -13,6 +14,7 @@ import { clubTests, type ClubTestRow } from "../rowers/rowersService";
 import { addDays, dayText, parseDay, time } from "../rules/calendarRules";
 import type { ClubMember, Practice, WorkoutAudience, WorkoutPiece } from "../rules/calendarTypes";
 import { audienceText, pieceDetail, pieceTitle } from "../rules/workoutRules";
+import { WEEK_PARAMS } from "../shared/coachFilter";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
 import {
   DEFAULT_START, ZONES, alreadyAsking, askBlocked, askDraft, autoTitleOf, newState, problem, recipientCount, snapshot, stateFrom, testsFor,
@@ -30,15 +32,20 @@ type EditingPiece = { index: number | null; piece: WorkoutPiece | null };
 
 const toggled = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
 
-/** New or Edit land session (NewWorkoutView; decisions 39, 97): the pieces first, since they decide the reps; then Title
- * (written from the pieces until typed), Date, Time, Zone (hidden on a test day), For, Test day and Notes for rowers.
- * Set (Save when editing) sits top right. Setting puts it in their week with no alert; they're reminded on the day (decision 131).
+/** New or Edit land session (NewWorkoutView; decisions 39, 97, 135): the day first; then the pieces, since they decide the
+ * reps; Title (written from the pieces until typed), Zone (hidden on a test day), For, Test day and Notes for rowers.
+ * Add erg session (Save changes when editing) sits at the foot. Adding puts it in their week with no alert; they're reminded on the day (decision 131).
  * "Ask rowers if they can come" is on for a new one (decision 130): it then has a length, a place and a reminder. */
-export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: string; client?: SupabaseClient; workoutId: string | null; now?: Date }) {
+export function LandSessionEditor({ clubId, client, workoutId, now, inWeek = false }: {
+  clubId: string; client?: SupabaseClient; workoutId: string | null; now?: Date;
+  /** Opened from the week (decision 136), and back to it once saved or closed. */
+  inWeek?: boolean;
+}) {
   // The id is a prop: the editor sits under the page's `/workouts/*` route, where the router has no `:id` to read.
   const id = workoutId ?? undefined;
   const [query] = useSearchParams();
   const navigate = useNavigate();
+  const weekOf = useWeekLink();
   const isNew = id === undefined;
   // Styled as a dense sub-page.
   const pageClass = "coach-page pe-page d-sub-page";
@@ -47,6 +54,8 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
   const [initial, setInitial] = useState("");
   const [squads, setSquads] = useState<Squad[]>([]);
   const [members, setMembers] = useState<ClubMember[]>([]);
+  /** Those a session for the club or a squad counts: a coach in no squad isn’t one (decision 129). */
+  const [counted, setCounted] = useState<ClubMember[]>([]);
   const [club, setClub] = useState<ClubTestRow[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retries, setRetries] = useState(0);
@@ -73,8 +82,8 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
       try {
         const db = client ?? getSupabase();
         // The club's own tests are a nicety: reading them failing must not block the form.
-        const [allSquads, rowing, tests] = await Promise.all([
-          loadSquads(db, clubId), loadMembers(db, clubId), clubTests(db, clubId).catch((): ClubTestRow[] => []),
+        const [allSquads, rowing, tests, coaches] = await Promise.all([
+          loadSquads(db, clubId), loadMembers(db, clubId), clubTests(db, clubId).catch((): ClubTestRow[] => []), coachesNotRowing(db, clubId),
         ]);
         const workout = isNew ? null : await loadWorkout(db, id);
         const practice = workout?.practiceId ? await loadPractice(db, workout.practiceId) : null;
@@ -86,9 +95,11 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
         setAnswers(answered);
         setSquads(allSquads);
         setMembers(rowing);
+        setCounted(rowing.filter((m) => !coaches.has(m.id)));
         setClub(tests);
         setState(loaded);
         setInitial(snapshot(loaded));
+        was.current = { day: dayText(loaded.day), start: loaded.start };
       } catch (e) {
         if (current) setLoadError(`Couldn’t load this erg session. ${e instanceof Error ? e.message : ""}`.trim());
       }
@@ -115,19 +126,25 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
   }, [client, clubId, chosenDay]);
 
   const dirty = state !== null && !finished && snapshot(state) !== initial;
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty, inWeek ? WEEK_PARAMS : false);
+  const drafted = state && (autoTitleOf(state, testsFor(club, state.testKey)) || "Erg session");
+  const was = useRef<{ day: string; start: string | null } | null>(null);
+  useFormDraft(state && {
+    id: asked?.id ?? id ?? null, day: state.day, start: state.start, title: state.customTitle.trim() || drafted!, look: "erg",
+    moved: isNew || (was.current !== null && (was.current.day !== dayText(state.day) || was.current.start !== state.start)),
+  });
 
-  // Once saved: a new session goes to the list, an edited one back to its page. Waiting for the render that clears `dirty`
+  // Once saved: back to the week it was opened from; else a new session goes to the list, an edited one back to its page. Waiting for the render that clears `dirty`
   // keeps the leave guard quiet.
   useEffect(() => {
-    if (finished) navigate(isNew ? links.workouts : links.ergSession(id!));
-  }, [finished, isNew, id, navigate]);
+    if (finished && state) navigate(inWeek ? weekOf(state.day) : isNew ? links.workouts : links.ergSession(id!));
+  }, [finished, state, inWeek, weekOf, isNew, id, navigate]);
 
   const heading = isNew ? "New erg session" : "Edit erg session";
   if (!state) {
     return (
       <section className={pageClass}>
-        <h2 className="wk-title">{heading}</h2>
+        <FormHead title={heading} day={isNew ? startDay : null} />
         {loadError ? (
           <>
             <p className="form-error" role="alert">{loadError}</p>
@@ -152,7 +169,7 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
   const checking = state.ask === null && blocked === null && others.day !== chosenDay;
   const unchecked = state.ask === null && blocked === null && others.day === chosenDay && others.failed === true;
   const auto = autoTitleOf(state, tests);
-  const count = recipientCount(state, squads, members);
+  const count = recipientCount(state, squads, counted);
   const change = (patch: Partial<EditorState>) => setState({ ...state, ...patch });
 
   if (editing) {
@@ -205,13 +222,30 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
 
   return (
     <section className={pageClass}>
-      <div className="pe-head">
-        <h2 className="wk-title">{heading}</h2>
-        <button type="button" className="pe-save" disabled={busy || checking || stopper !== null} onClick={() => void save()}>
-          {isNew ? "Set" : "Save"}
-        </button>
+      <FormHead title={heading} day={state.day} />
+
+      <div className="pe-group">
+        <GroupedCard>
+          <GroupedRow label="Date">
+            <input className="grouped-input num" type="date" aria-label="Date" value={dayText(state.day)}
+              onChange={(e) => {
+                const day = parseDay(e.target.value);
+                if (day) change({ day });
+              }} />
+          </GroupedRow>
+          <GroupedRow label="Time">
+            {state.start === null ? (
+              <button type="button" className="pe-text-button" onClick={() => change({ start: DEFAULT_START })}>Add</button>
+            ) : (
+              <>
+                <input className="grouped-input num" type="time" aria-label="Time" value={state.start}
+                  onChange={(e) => e.target.value && change({ start: e.target.value })} />
+                <button type="button" className="pe-icon-button" aria-label="No set time" title="No set time" onClick={() => change({ start: null })}>×</button>
+              </>
+            )}
+          </GroupedRow>
+        </GroupedCard>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
 
       <section className="pe-group" aria-label="Pieces">
         <h3 className="pe-heading">Pieces</h3>
@@ -234,24 +268,6 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
           <GroupedRow label="Title">
             <input className="grouped-input" aria-label="Title" placeholder={auto === "" ? "From the pieces" : auto}
               value={state.customTitle} onChange={(e) => change({ customTitle: e.target.value })} />
-          </GroupedRow>
-          <GroupedRow label="Date">
-            <input className="grouped-input num" type="date" aria-label="Date" value={dayText(state.day)}
-              onChange={(e) => {
-                const day = parseDay(e.target.value);
-                if (day) change({ day });
-              }} />
-          </GroupedRow>
-          <GroupedRow label="Time">
-            {state.start === null ? (
-              <button type="button" className="pe-text-button" onClick={() => change({ start: DEFAULT_START })}>Add</button>
-            ) : (
-              <>
-                <input className="grouped-input num" type="time" aria-label="Time" value={state.start}
-                  onChange={(e) => e.target.value && change({ start: e.target.value })} />
-                <button type="button" className="pe-icon-button" aria-label="No set time" title="No set time" onClick={() => change({ start: null })}>×</button>
-              </>
-            )}
           </GroupedRow>
           {!state.isTestDay && (
             <GroupedRow label="Zone">
@@ -334,7 +350,11 @@ export function LandSessionEditor({ clubId, client, workoutId, now }: { clubId: 
         </GroupedCard>
       </div>
 
-      {stopper && <p className="form-notice">{stopper}</p>}
+      <FormFoot to={inWeek ? weekOf(startDay) : isNew ? links.workouts : links.ergSession(id!)} action={isNew ? "Add erg session" : "Save changes"}
+        disabled={busy || checking || stopper !== null} onAction={() => void save()}>
+        {stopper && <p className="form-notice">{stopper}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+      </FormFoot>
     </section>
   );
 }

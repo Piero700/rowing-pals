@@ -49,7 +49,12 @@
   --ss-side-max: 340px;
   --ss-group-min: 300px;
   --d-radius-tag: 4px;
-  --d-month-cell: 88px;
+  --d-month-cell: 64px;
+  --d-month-open: 168px;
+  --d-form-btn: 40px; /* a form's Close and its one filled button, and Cancel session */
+  --d-panel-w: clamp(340px, 26vw, 440px); /* the Calendar's panel: narrower on a laptop, so all seven days stay in view */
+  --d-panel-top: 146px; /* where that panel starts, under the page's header and toolbar */
+  --d-open-time: 160ms;
   --d-menu-wide: 360px;
   --d-col-min: 72px;
   --d-name-min: 140px;
@@ -1098,6 +1103,72 @@
   min-height: var(--d-month-cell);
 }
 
+/* The open week grows to hold its sessions; the one that was open shrinks back (decision 136). */
+.coach-v2 .cal-page-v2 .cal-week > .cal-day {
+  min-width: 0;
+  transition: min-height var(--d-open-time) ease-out;
+}
+
+.coach-v2 .cal-page-v2 .cal-week-open {
+  padding: var(--d-gap-1);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  margin-inline: calc(-1 * (var(--d-gap-1) + var(--d-hair)));
+}
+
+.coach-v2 .cal-page-v2 .cal-day-open {
+  align-items: stretch;
+  gap: var(--d-gap-1);
+  min-height: var(--d-month-open);
+  padding: var(--d-gap-1);
+  background: transparent;
+  cursor: default;
+}
+
+.coach-v2 .cal-page-v2 .cal-day-open.cal-day-lit {
+  background: var(--d-hover);
+}
+
+.coach-v2 .cal-day-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.coach-v2 .cal-day-pick {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.coach-v2 .cal-day-pick:hover .cal-day-number {
+  background: var(--d-hover);
+}
+
+/* Every week's numbers line up with the open one's. */
+.coach-v2 .cal-page-v2 .cal-day-number {
+  align-self: flex-start;
+}
+
+.coach-v2 .cal-page-v2 .cal-initials {
+  padding-inline: var(--d-gap-2);
+  text-align: left;
+}
+
+.coach-v2 .cal-page-v2 .cal-week:not(.cal-week-open) > .cal-day {
+  padding-inline: var(--d-gap-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coach-v2 .cal-page-v2 .cal-week > .cal-day {
+    transition: none;
+  }
+}
+
 .coach-v2 .cal-page-v2 .cal-key {
   color: var(--d-faint);
   font-size: var(--d-text-small);
@@ -1168,18 +1239,161 @@
 
 /* ---- The list and its detail: a hairline between them; a session's detail is a 288 px column ---- */
 .coach-v2 .cal-page-v2 .list-panel-side {
+  grid-template-columns: minmax(0, 1fr) var(--d-panel-w);
   gap: 0;
 }
 
-.coach-v2 .cal-page-v2 .list-panel-side:has(> .list-panel-panel > .session-panel) {
-  grid-template-columns: minmax(var(--d-list-min), 1fr) var(--d-detail);
+/* The panel is a card of its own that stays in view while the week scrolls (decision 136). */
+.coach-v2 .cal-page-v2 .list-panel-side > .list-panel-panel {
+  position: sticky;
+  top: var(--d-inset);
+  align-self: start;
+  min-width: 0;
+  max-height: calc(100vh - var(--d-panel-top));
+  overflow-y: auto;
+  padding: var(--d-gap-3) var(--d-gap-4);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-card);
 }
 
-.coach-v2 .cal-page-v2 .list-panel-side > .list-panel-panel {
-  align-self: stretch;
-  min-width: 0;
-  padding: var(--d-gap-3) 0 var(--d-gap-3) var(--d-gap-4);
-  border-left: var(--d-hair) solid var(--d-sep);
+.coach-v2 .cal-page-v2 .list-panel-side .nd-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---- A form: its heading with the day, and Close and the one filled button always in view at its foot ---- */
+.coach-v2 .fp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--d-gap-2);
+  margin-bottom: var(--d-gap-3);
+}
+
+.coach-v2 .coach-page .fp-head h1 {
+  margin: 0;
+  font-size: var(--d-title);
+  font-weight: 600;
+  outline: none;
+}
+
+.coach-v2 .fp-day {
+  margin: 0;
+  color: var(--d-brand);
+  font-size: var(--d-title);
+  font-weight: 600;
+}
+
+.coach-v2 .fp-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-gap-2);
+  margin-top: var(--d-gap-4);
+  padding: var(--d-gap-3) 0;
+  border-top: var(--d-hair) solid var(--d-sep);
+  background: var(--d-card);
+}
+
+.coach-v2 .cal-page-v2 .list-panel-side .fp-foot {
+  bottom: calc(-1 * var(--d-gap-3));
+}
+
+/* On its own page a form sits on the ground, not a card. */
+@media (max-width: 899px) {
+  .coach-v2 .fp-foot {
+    background: var(--d-ground);
+  }
+}
+
+.coach-v2 .fp-foot p {
+  margin: 0;
+  text-align: start;
+}
+
+.coach-v2 .fp-buttons {
+  display: flex;
+  gap: var(--d-gap-2);
+}
+
+.coach-v2 .fp-button,
+.coach-v2 .fp-button.d-primary {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: var(--d-form-btn);
+  min-height: var(--d-btn);
+  padding: 0 var(--d-gap-4);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  box-shadow: inset 0 0 0 var(--d-hair) var(--d-edge);
+  color: var(--d-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.coach-v2 .fp-button:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .fp-button.d-primary {
+  flex: 1 1 auto;
+  box-shadow: none;
+  background: var(--d-brand);
+  color: var(--d-ground);
+}
+
+/* ---- Cancel session, or Delete: a red outlined button ---- */
+.coach-v2 .to {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-gap-2);
+}
+
+.coach-v2 .to-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--d-gap-1);
+  width: 100%;
+  min-height: var(--d-form-btn);
+  padding: 0 var(--d-gap-3);
+  border: var(--d-hair) solid var(--d-error);
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-error);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.coach-v2 .to-button .cal-icon {
+  width: var(--d-icon);
+  height: var(--d-icon);
+}
+
+.coach-v2 .to-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--d-error) 12%, transparent);
+}
+
+.coach-v2 .to-button:disabled {
+  opacity: var(--d-disabled);
+  cursor: default;
+}
+
+.coach-v2 .session-panel .to {
+  margin-bottom: var(--d-gap-2);
+}
+
+/* Among a session page's actions it is one of the row. */
+.coach-v2 .ss-actions .to-button {
+  width: auto;
+  min-height: var(--d-btn);
 }
 
 .coach-v2 .cal-page-v2 .list-panel-side > .list-panel-list {
@@ -1187,9 +1401,11 @@
   padding-right: var(--d-gap-4);
 }
 
-.coach-v2 .cal-page-v2 .list-panel-stack > .list-panel-panel {
-  padding-top: var(--d-gap-3);
-  border-top: var(--d-hair) solid var(--d-sep);
+/* Where there's no room beside the week, a form is the page, as an opened session is. Hidden rather than taken out, so
+ * turning an iPad keeps what is typed. */
+.coach-v2 .cal-page-v2:has(.list-panel-stack) > :not(.list-panel),
+.coach-v2 .cal-page-v2 .list-panel-stack > .list-panel-list {
+  display: none;
 }
 
 .coach-v2 .session-panel {
@@ -3798,6 +4014,27 @@
   left: 0;
 }
 
+/* Beside an open panel the seven days stay, narrower (decision 136). */
+.coach-v2 .wb-beside {
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 :is(.wb-beside, .cal-month-beside) .wb-card {
+  padding: var(--d-gap-1) calc(var(--d-gap-1) + var(--d-ring));
+  overflow-wrap: anywhere;
+}
+
+.coach-v2 .wb-day-lit {
+  border-radius: 0 0 var(--d-radius-panel) var(--d-radius-panel);
+  border-top-color: var(--d-brand);
+  background: var(--d-hover);
+}
+
+.coach-v2 .wb-day-lit .wb-day-name {
+  color: var(--d-ink);
+  font-weight: 600;
+}
+
 /* ---- One session's card ---- */
 .coach-v2 .wb-card {
   display: flex;
@@ -3816,6 +4053,22 @@
 
 .coach-v2 .wb-card:hover {
   background: var(--d-hover);
+}
+
+.coach-v2 .wb-card-selected {
+  border-color: var(--d-brand);
+  background: var(--d-hover);
+}
+
+.coach-v2 .wb-card-draft {
+  border: var(--d-ring) dashed var(--d-brand);
+  background: transparent;
+  cursor: default;
+}
+
+.coach-v2 .wb-card-draft .wb-kind {
+  color: var(--d-brand);
+  font-weight: 600;
 }
 
 .coach-v2 .wb-card-cancelled {

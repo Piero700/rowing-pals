@@ -13,14 +13,14 @@ vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) })
 const guard = vi.hoisted(() => vi.fn());
 vi.mock("../shared/useUnsavedGuard", async (importActual) => {
   const actual = await importActual<typeof import("../shared/useUnsavedGuard")>();
-  return { ...actual, useUnsavedGuard: (dirty: boolean) => { guard(dirty); actual.useUnsavedGuard(dirty); } };
+  return { ...actual, useUnsavedGuard: (dirty: boolean, samePage?: boolean | readonly string[]) => { guard(dirty); actual.useUnsavedGuard(dirty, samePage); } };
 });
 
 const svc = vi.hoisted(() => ({
   loadSquads: vi.fn(), loadMembers: vi.fn(), loadPractice: vi.fn(), lastInSeries: vi.fn(),
   savePracticeWithPlan: vi.fn(), saveOuting: vi.fn(), saveOutingSeries: vi.fn(), watersOf: vi.fn(), setPracticePlan: vi.fn(), cancelPractice: vi.fn(), loadMonth: vi.fn(), loadNextWeek: vi.fn(),
 }));
-vi.mock("./calendarService", async (importActual) => ({ ...(await importActual<typeof import("./calendarService")>()), ...svc }));
+vi.mock("./calendarService", async (importActual) => ({ ...(await importActual<typeof import("./calendarService")>()), ...svc, loadRowers: svc.loadMembers }));
 const plan = vi.hoisted(() => ({ planningReady: vi.fn(), repeatSession: vi.fn() }));
 vi.mock("./plan/planService", () => plan);
 import { PlanNotSavedError } from "./calendarService";
@@ -44,7 +44,7 @@ async function open(path: string) {
   return router;
 }
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
-const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
+const save = () => fireEvent.click(screen.getByRole("button", { name: /^(Add (outing|session|gym session)|Save changes)$/ }));
 
 beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
@@ -93,7 +93,7 @@ describe("a new session", () => {
     await open("/calendar/practice/new?day=2026-12-14");
     fireEvent.change(field("Ends"), { target: { value: "06:00" } });
     expect(screen.getByText("It has to end after it starts.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^(Add (outing|session|gym session)|Save changes)$/ })).toBeDisabled();
   });
 
   it("squadsCountTheirOwnRowersAndWholeClubClearsThem", async () => {
@@ -144,7 +144,7 @@ describe("a weights or mixed gym session", () => {
     expect(screen.getByRole("heading", { level: 1, name: "New gym session" })).toBeInTheDocument();
     expect(field("What").value).toBe("Weights");
     expect(screen.getByText("Add at least one exercise.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^(Add (outing|session|gym session)|Save changes)$/ })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Water" })).not.toBeInTheDocument();
   });
 
@@ -160,7 +160,7 @@ describe("a weights or mixed gym session", () => {
     save();
     expect(await screen.findByText("The session is saved but its plan isn’t. Try again.")).toBeInTheDocument();
     expect(screen.getByText("plan column missing")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^(Add (outing|session|gym session)|Save changes)$/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-14"));
     expect(svc.savePracticeWithPlan).toHaveBeenCalledTimes(1);
@@ -233,10 +233,10 @@ describe("an outing", () => {
     expect(svc.savePracticeWithPlan).not.toHaveBeenCalled();
   });
 
-  it("savingANewOneOpensItInTheWeek", async () => {
+  it("addingANewOneClosesTheFormAndGoesBackToTheWeek", async () => {
     const router = await open("/calendar/practice/new?day=2026-12-14&kind=outing");
     save();
-    await waitFor(() => expect(router.state.location.search).toBe("?session=p-new"));
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/calendar/2026-12-14"));
   });
 
   it("editingOneOpensWithItsMeetingPlaceAndPlan", async () => {
@@ -300,7 +300,7 @@ describe("an outing", () => {
     svc.loadPractice.mockResolvedValue(outing());
     svc.watersOf.mockResolvedValue([boats()]);
     await open("/calendar/practice/p-1");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel this session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel session" }));
     expect(screen.getByText(/The boats planned for it go too\. Saved boats stay\./)).toBeInTheDocument();
   });
 });
@@ -363,7 +363,7 @@ describe("an existing session", () => {
     svc.loadPractice.mockResolvedValue(series());
     svc.cancelPractice.mockResolvedValue(undefined);
     await open("/calendar/practice/p-1");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel this session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel session" }));
     const dialog = screen.getByRole("dialog", { name: "Cancel this session?" });
     expect(within(dialog).getByText("It comes off the calendar. Everyone it’s for is notified.")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel session" }));
@@ -384,7 +384,7 @@ describe("an existing session", () => {
   it("keepItClosesTheConfirmationAndCancelsNothing", async () => {
     svc.loadPractice.mockResolvedValue(series());
     await open("/calendar/practice/p-1");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel this session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel session" }));
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(svc.cancelPractice).not.toHaveBeenCalled();
@@ -393,7 +393,7 @@ describe("an existing session", () => {
   it("aCancelledPracticeOffersNoCancel", async () => {
     svc.loadPractice.mockResolvedValue(practice(at(2026, 12, 14, 18), { id: "p-3", cancelled: true }));
     await open("/calendar/practice/p-3");
-    expect(screen.queryByRole("button", { name: "Cancel this session" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel session" })).not.toBeInTheDocument();
   });
 
   it("aPracticeThatWontLoadSaysSo", async () => {
@@ -429,7 +429,7 @@ describe("leaving", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const router = await open("/calendar/practice/new?day=2026-12-14");
     fireEvent.change(field("Place"), { target: { value: "Boathouse" } });
-    fireEvent.click(screen.getByRole("link", { name: "Back to the week" }));
+    fireEvent.click(screen.getByRole("link", { name: "Close" }));
     expect(confirm).toHaveBeenCalledWith("Leave without saving?");
     expect(router.state.location.pathname).toBe("/calendar/practice/new");
     confirm.mockRestore();
@@ -459,10 +459,66 @@ describe("the shell", () => {
     expect(await screen.findByText("/ 14–20 Dec")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "New session" })).toBeInTheDocument();
     expect(field("Date").value).toBe("2026-12-14");
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(Add (outing|session|gym session)|Save changes)$/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/calendar/2026-12-14"));
     await waitFor(() => expect(screen.queryByLabelText("Starts")).not.toBeInTheDocument());
     expect(screen.getByText("/ 14–20 Dec")).toBeInTheDocument();
+  });
+
+  async function shell(path: string) {
+    const router = createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubId="c-1" /> }], { initialEntries: [path] });
+    render(<RouterProvider router={router} />);
+    return router;
+  }
+  const day = (d: string) => document.querySelector<HTMLElement>(`[data-drop-day="${d}"]`)!;
+
+  it("theWeekStaysPutWhileAnOutingIsAddedAndTheFormGoesOnceItIs", async () => {
+    const router = await shell("/calendar/2026-12-14");
+    await waitFor(() => expect(document.querySelectorAll(".wb-day")).toHaveLength(7));
+    const column = day("2026-12-15");
+    const reads = svc.loadMonth.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Add to Tue 15 Dec" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Outing/ }));
+    await screen.findByLabelText("Starts");
+    // The same columns, not read again, with the outing dashed on its day.
+    expect(day("2026-12-15")).toBe(column);
+    expect(svc.loadMonth.mock.calls.length).toBe(reads);
+    await waitFor(() => expect(column.querySelector("[data-draft]")).toHaveTextContent("06:30NewOuting"));
+    expect(document.querySelector(".fp-head")).toHaveTextContent("New outingTue 15 Dec");
+    // One blue button: the form's.
+    expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Add to / })).toBeNull();
+    // Another date moves it there.
+    fireEvent.change(field("Date"), { target: { value: "2026-12-18" } });
+    await waitFor(() => expect(day("2026-12-18").querySelector("[data-draft]")).not.toBeNull());
+    expect(column.querySelector("[data-draft]")).toBeNull();
+    expect(document.querySelector(".fp-head")).toHaveTextContent("Fri 18 Dec");
+    fireEvent.click(screen.getByRole("button", { name: "Add outing" }));
+    await waitFor(() => expect(screen.queryByLabelText("Starts")).toBeNull());
+    expect(router.state.location.pathname).toBe("/calendar/2026-12-18");
+    expect(document.querySelector("[data-draft]")).toBeNull();
+    await waitFor(() => expect(svc.loadMonth.mock.calls.length).toBe(reads + 1));
+  });
+
+  it("inTheMonthTheFormOpensBesideItAndAnotherWeekCanBeLookedAt", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const router = await shell("/calendar/2026-12-15?view=month");
+    fireEvent.click(await screen.findByRole("button", { name: "Add to Tue 15 Dec" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Outing/ }));
+    await screen.findByLabelText("Starts");
+    fireEvent.change(field("What"), { target: { value: "Long row" } });
+    const open = () => screen.getByRole("group", { name: "Open week" });
+    await waitFor(() => expect(open()).toHaveTextContent("Long row"));
+    fireEvent.click(screen.getByRole("button", { name: "Wed 23 Dec" }));
+    await waitFor(() => expect(within(open()).getByRole("button", { name: "Wed 23 Dec" })).toBeInTheDocument());
+    expect(field("What").value).toBe("Long row");
+    expect(confirm).not.toHaveBeenCalled();
+    // A new date in the form brings its week back.
+    fireEvent.change(field("Date"), { target: { value: "2026-12-08" } });
+    await waitFor(() => expect(open()).toHaveTextContent("Long row"));
+    save();
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/calendar/2026-12-08?view=month"));
+    confirm.mockRestore();
   });
 
   it("onANarrowWindowTheEditorIsAPageOfItsOwn", async () => {
@@ -531,7 +587,7 @@ describe("who is notified", () => {
     render(<RouterProvider router={router} />);
     await screen.findByLabelText("Starts");
   }
-  const summary = () => document.querySelector(".pe-save-area > .notify-summary") as HTMLElement;
+  const summary = () => document.querySelector(".fp-foot > .notify-summary") as HTMLElement;
   const series = () => practice(at(2026, 12, 14, 18), { id: "p-1", title: "Water", place: "Boathouse", series: true, squadIds: ["s-2"] });
   async function openSeries() {
     svc.loadPractice.mockResolvedValue(series());
@@ -539,10 +595,10 @@ describe("who is notified", () => {
     await openIn("/calendar/practice/p-1");
   }
 
-  it("newVersionPutsTheSummaryDirectlyAboveSaveAndSaysWhoItIsFor", async () => {
+  it("newVersionPutsTheSummaryDirectlyAboveTheButtonsAndSaysWhoItIsFor", async () => {
     await openIn();
     expect(summary()).toHaveTextContent("For 4 rowers (whole club) · Tue 15 Dec 06:30");
-    expect(summary().nextElementSibling).toBe(screen.getByRole("button", { name: "Save" }));
+    expect(summary().nextElementSibling).toContainElement(screen.getByRole("button", { name: /^(Add (outing|session|gym session)|Save changes)$/ }));
   });
 
   it("newVersionCountsTheSeries", async () => {
@@ -571,7 +627,7 @@ describe("who is notified", () => {
 
   it("cancellingNamesHowManyPracticesAndRowers", async () => {
     await openSeries();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel this session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel session" }));
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel session" })).toHaveAccessibleDescription("Cancels 1 session · notifies 1 rower");
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Keep it" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel the whole series" }));
@@ -581,7 +637,7 @@ describe("who is notified", () => {
   it("cancellingAlwaysNotifiesWhateverTheReminderSays", async () => {
     await openSeries();
     fireEvent.click(screen.getByRole("checkbox", { name: "Remind rowers" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel this session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel session" }));
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel session" })).toHaveAccessibleDescription("Cancels 1 session · notifies 1 rower");
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Keep it" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel the whole series" }));
@@ -632,7 +688,7 @@ describe("every week, on a session already made (decision 133)", () => {
     fireEvent.click(await every());
     fireEvent.change(field("Until"), { target: { value: "2026-12-15" } });
     expect(screen.getByText("Repeat until a day at least a week after this session.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^(Add (outing|session|gym session)|Save changes)$/ })).toBeDisabled();
   });
 
   it("isNotOfferedForAnErgSessionOrBeforeTheDatabaseHasIt", async () => {

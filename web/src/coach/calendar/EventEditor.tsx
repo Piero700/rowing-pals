@@ -1,13 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
 import { getSupabase } from "../../lib/supabase";
 import { dayText, eventDays, parseDay } from "../rules/calendarRules";
+import { WEEK_PARAMS } from "../shared/coachFilter";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
-import { deleteEvent, loadEvent, loadMembers, loadSquads, saveEvent } from "./calendarService";
-import { links } from "./calendarLinks";
+import { deleteEvent, loadEvent, loadRowers, loadSquads, saveEvent } from "./calendarService";
+import { CalIcon } from "./CalIcons";
+import { FormFoot, FormHead, useFormDraft, useWeekLink } from "./v2/FormPanel";
 import type { Squad } from "./calendarTypes";
 import {
   EVENT_KIND_LABELS, audienceCount, lastDayOf, newEventState, problem, snapshot, stateFromEvent, titleFor, toDraft, toggleSquad, withMoreThanOneDay,
@@ -28,6 +30,7 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
   const { id } = useParams();
   const [query, setQuery] = useSearchParams();
   const navigate = useNavigate();
+  const weekOf = useWeekLink();
   const isNew = id === undefined;
   const supabase = () => client ?? getSupabase();
 
@@ -56,7 +59,7 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
       const db = supabase();
       let loaded: EventState = newEventState(startDay, newKind);
       try {
-        const [allSquads, members] = await Promise.all([loadSquads(db, clubId), loadMembers(db, clubId)]);
+        const [allSquads, members] = await Promise.all([loadSquads(db, clubId), loadRowers(db, clubId)]);
         if (current) {
           setSquads(allSquads);
           setRowers(members.length);
@@ -64,7 +67,11 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
         if (id !== undefined) {
           loaded = stateFromEvent(await loadEvent(db, id));
           // Opened without ?day=: the Calendar beside the editor moves to this event's month.
-          if (current && !query.get("day")) setQuery({ day: dayText(loaded.firstDay) }, { replace: true });
+          const first = loaded.firstDay;
+          if (current && !query.get("day")) setQuery((q) => {
+            q.set("day", dayText(first));
+            return q;
+          }, { replace: true });
         }
       } catch (e) {
         if (current) setLoadError(`Couldn’t load this. ${message(e)}`.trim());
@@ -83,12 +90,16 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
   }, [clubId, id, tries]);
 
   const dirty = state !== null && !finished && snapshot(state) !== initial;
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty, WEEK_PARAMS);
+  useFormDraft(state && {
+    id: id ?? null, day: state.firstDay, start: null, look: state.kind, moved: isNew || snapshot(state) !== initial,
+    title: state.name.trim() !== "" ? state.name : state.kind === "race" ? "Race" : "Event",
+  });
 
   // Back to the day once saved. Waiting for the render that clears `dirty` keeps the leave guard quiet.
   useEffect(() => {
-    if (finished && state) navigate(links.day(state.firstDay));
-  }, [finished, state, navigate]);
+    if (finished && state) navigate(weekOf(state.firstDay));
+  }, [finished, state, navigate, weekOf]);
 
   const retry = loadError && (
     <div className="pe-retry">
@@ -100,7 +111,7 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
   if (!state) {
     return (
       <section className={pageClass}>
-        <h1>{titleFor(isNew, newKind)}</h1>
+        <FormHead title={titleFor(isNew, newKind)} day={isNew ? startDay : null} />
         {loadError ? retry : <p className="form-notice" aria-busy="true">Loading…</p>}
       </section>
     );
@@ -142,35 +153,8 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
 
   return (
     <section className={pageClass}>
-      <div className="pe-head">
-        <Link className="pe-back" to={links.day(state.firstDay)} aria-label="Back to the week">‹ Week</Link>
-        <h1>{titleFor(isNew, state.kind)}</h1>
-        <button type="button" className="pe-save" disabled={busy || stopper !== null} onClick={() => void save()}>{isNew ? "Add" : "Save"}</button>
-      </div>
+      <FormHead title={titleFor(isNew, state.kind)} day={state.firstDay} />
       {retry}
-
-      <div className="pe-group">
-        <div className="pe-segments" role="radiogroup" aria-label="Kind">
-          {KINDS.map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={state.kind === k} className="pe-segment" onClick={() => change({ kind: k })}>
-              {EVENT_KIND_LABELS[k]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="pe-group">
-        <GroupedCard>
-          <GroupedRow label="Name">
-            <input className="grouped-input" aria-label="Name" placeholder={isRace ? "Norwich Autumn Head" : "Club dinner"} value={state.name}
-              onChange={(e) => change({ name: e.target.value })} />
-          </GroupedRow>
-          <GroupedRow label="Place">
-            <input className="grouped-input" aria-label="Place" placeholder="River Wensum, Norwich" value={state.place}
-              onChange={(e) => change({ place: e.target.value })} />
-          </GroupedRow>
-        </GroupedCard>
-      </div>
 
       <div className="pe-group">
         <GroupedCard>
@@ -194,6 +178,29 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
                 }} />
             </GroupedRow>
           )}
+        </GroupedCard>
+      </div>
+
+      <div className="pe-group">
+        <div className="pe-segments" role="radiogroup" aria-label="Kind">
+          {KINDS.map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={state.kind === k} className="pe-segment" onClick={() => change({ kind: k })}>
+              {EVENT_KIND_LABELS[k]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="pe-group">
+        <GroupedCard>
+          <GroupedRow label="Name">
+            <input className="grouped-input" aria-label="Name" placeholder={isRace ? "Norwich Autumn Head" : "Club dinner"} value={state.name}
+              onChange={(e) => change({ name: e.target.value })} />
+          </GroupedRow>
+          <GroupedRow label="Place">
+            <input className="grouped-input" aria-label="Place" placeholder="River Wensum, Norwich" value={state.place}
+              onChange={(e) => change({ place: e.target.value })} />
+          </GroupedRow>
         </GroupedCard>
       </div>
 
@@ -224,26 +231,22 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
           </div>
         </GroupedCard>
         <p className="form-notice">Rowers answer in their Calendar. You see the answers on the {noun}.</p>
-        {isNew && (
-          <p className="form-notice num">
-            {eventNotifySummary({
-              rowers: count, squadNames: squads.filter((s) => state.squadIds.includes(s.id)).map((s) => s.name),
-              day: eventDays({ firstDay: dayText(state.firstDay), lastDay: dayText(lastDayOf(state)) }),
-            })}
-          </p>
-        )}
       </div>
 
-      {stopper && state.name !== "" && <p className="form-error" role="alert">{stopper}</p>}
-      {error && <p className="form-error" role="alert">{error}</p>}
-
       {!isNew && (
-        <GroupedCard>
-          <button type="button" className="grouped-button form-link-destructive" disabled={busy} onClick={() => setAsking(true)}>
-            <div className="grouped-row pe-centred"><span className="grouped-row-label">{isRace ? "Delete race" : "Delete event"}</span></div>
-          </button>
-        </GroupedCard>
+        <div className="to">
+          <button type="button" className="to-button" disabled={busy} onClick={() => setAsking(true)}><CalIcon name="trash" />{isRace ? "Delete race" : "Delete event"}</button>
+        </div>
       )}
+
+      <FormFoot to={weekOf(startDay)} action={isNew ? `Add ${noun}` : "Save changes"} disabled={busy || stopper !== null} onAction={() => void save()}
+        summary={isNew ? eventNotifySummary({
+          rowers: count, squadNames: squads.filter((s) => state.squadIds.includes(s.id)).map((s) => s.name),
+          day: eventDays({ firstDay: dayText(state.firstDay), lastDay: dayText(lastDayOf(state)) }),
+        }) : null}>
+        {stopper && state.name !== "" && <p className="form-error" role="alert">{stopper}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+      </FormFoot>
 
       {asking && (
         <SeriesChoice title={`Delete ${state.name === "" ? "this" : state.name}?`} message="It comes off everyone’s calendar, with every answer to it."

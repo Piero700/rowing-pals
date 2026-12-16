@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { useRef, type ReactNode } from "react";
+import { Navigate, Route, Routes, useLocation, useOutlet, useParams, useSearchParams } from "react-router-dom";
 import { AnnouncementsPage } from "../announcements/AnnouncementsPage";
 import { AttendancePage } from "../calendar/AttendancePage";
 import { WeekPage } from "../calendar/v2/WeekPage";
@@ -13,6 +13,7 @@ import { WhosAvailablePage } from "../calendar/WhosAvailablePage";
 import { BoatsPage } from "../boats/BoatsPage";
 import { ChallengesPage } from "../challenges/ChallengesPage";
 import { ClubPageV2 } from "../club/v2/ClubPageV2";
+import { LandSessionEditor } from "../workouts/LandSessionEditor";
 import { WorkoutsPage } from "../workouts/WorkoutsPage";
 import { RowersPageV2 } from "../rowers/v2/RowersPageV2";
 import { NeedsYouProvider } from "../needs/NeedsYouContext";
@@ -24,24 +25,28 @@ import { SideBar } from "./SideBar";
 import { useWide } from "./useWide";
 import { PANEL_STACK_PX } from "../tokens";
 
-/** An editor on a Calendar address: beside This week's day list where there is room for both (1200 px), a page of its own
- * below that. The editor is keyed by what it edits, so one practice never shows over another. The race and event
- * editor and page take the same slot. */
-function InCalendarSlot({ clubId, children }: { clubId: string; children: (key: string) => ReactNode }) {
-  const key = useParams().id ?? "new";
-  const editor = children(key);
+/** A form or event page on a Calendar address, and a race's boat, which needs the whole page to crew it. */
+const IN_PANEL = /^\/calendar\/(practice|event|erg)\//;
+
+/** This week, with whatever its address opens beside it (decision 136): one page for every Calendar address, so the week
+ * stays as it is while a form comes and goes. A narrow window shows the form as a page of its own. */
+function CalendarLayout({ clubId }: { clubId: string }) {
+  const { pathname } = useLocation();
+  const crewing = useSearchParams()[0].has("boat");
+  const child = useOutlet();
+  const open = IN_PANEL.test(pathname) ? pathname : null;
   // Decided when it opens: turning an iPad with a form half filled must not swap the page under it and lose what's typed.
-  const [beside] = useState(() => window.innerWidth >= PANEL_STACK_PX);
-  if (!beside) return <>{editor}</>;
-  return <WeekPage clubId={clubId} editor={editor} />;
+  const decided = useRef<{ open: string | null; beside: boolean }>({ open: null, beside: true });
+  if (decided.current.open !== open) decided.current = { open, beside: window.innerWidth >= PANEL_STACK_PX };
+  if (open !== null && (crewing || !decided.current.beside)) return <>{child}</>;
+  return <WeekPage clubId={clubId} editor={open === null ? undefined : child} />;
 }
 
-/** A race or event beside the week; with one of its boats open, the whole page, to crew it. */
-function EventRoute({ clubId }: { clubId: string }) {
-  const id = useParams().id ?? "";
-  const crewing = useSearchParams()[0].has("boat");
-  if (crewing) return <EventPage key={id} clubId={clubId} />;
-  return <InCalendarSlot clubId={clubId}>{(k) => <EventPage key={k} clubId={clubId} />}</InCalendarSlot>;
+/** One session's form never shows over another's, nor one day's new form over another day's. */
+function Keyed({ children }: { children: (key: string) => ReactNode }) {
+  const id = useParams().id;
+  const query = useSearchParams()[0];
+  return <>{children(id ?? `new ${query.get("day")} ${query.get("kind")}`)}</>;
 }
 
 /** The Notepad's and the Notebook's old addresses (decision 130): a session's results, and Sessions & results. */
@@ -92,14 +97,19 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
           <Route path="/profile" element={<ProfilePage clubName={clubName} onSignedOut={onSignedOut} />} />
           {clubId && (
             <>
-              <Route path="/" element={<WeekPage clubId={clubId} />} />
+              <Route element={<CalendarLayout clubId={clubId} />}>
+                <Route path="/" element={null} />
+                <Route path="/calendar" element={null} />
+                <Route path="/calendar/:day" element={null} />
+                <Route path="/calendar/practice/new" element={<Keyed>{(k) => <PracticeEditor key={k} clubId={clubId} />}</Keyed>} />
+                <Route path="/calendar/practice/:id" element={<Keyed>{(k) => <PracticeEditor key={k} clubId={clubId} />}</Keyed>} />
+                <Route path="/calendar/erg/new" element={<Keyed>{(k) => <LandSessionEditor key={k} clubId={clubId} workoutId={null} inWeek />}</Keyed>} />
+                <Route path="/calendar/erg/:id" element={<Keyed>{(k) => <LandSessionEditor key={k} clubId={clubId} workoutId={k} inWeek />}</Keyed>} />
+                <Route path="/calendar/event/new" element={<Keyed>{(k) => <EventEditor key={k} clubId={clubId} />}</Keyed>} />
+                <Route path="/calendar/event/:id/edit" element={<Keyed>{(k) => <EventEditor key={k} clubId={clubId} />}</Keyed>} />
+                <Route path="/calendar/event/:id" element={<Keyed>{(k) => <EventPage key={k} clubId={clubId} />}</Keyed>} />
+              </Route>
               <Route path="/club-overview" element={<Navigate to="/" replace />} />
-              <Route path="/calendar" element={<WeekPage clubId={clubId} />} />
-              <Route path="/calendar/practice/new" element={<InCalendarSlot clubId={clubId}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
-              <Route path="/calendar/practice/:id" element={<InCalendarSlot clubId={clubId}>{(k) => <PracticeEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
-              <Route path="/calendar/event/new" element={<InCalendarSlot clubId={clubId}>{(k) => <EventEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
-              <Route path="/calendar/event/:id/edit" element={<InCalendarSlot clubId={clubId}>{(k) => <EventEditor key={k} clubId={clubId} />}</InCalendarSlot>} />
-              <Route path="/calendar/event/:id" element={<EventRoute clubId={clubId} />} />
               <Route path="/calendar/available" element={<WhosAvailablePage clubId={clubId} />} />
               <Route path="/calendar/share" element={<ShareWeekPage clubId={clubId} clubName={clubName} />} />
               <Route path="/calendar/attendance" element={<AttendancePage clubId={clubId} />} />
@@ -116,7 +126,6 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
               <Route path="/calendar/register/:id" element={<RegisterAddress />} />
               <Route path="/session/erg/:id" element={<ErgSessionRoute clubId={clubId} clubName={clubName} />} />
               <Route path="/session/:id" element={<SessionRoute clubId={clubId} clubName={clubName} />} />
-              <Route path="/calendar/:day" element={<WeekPage clubId={clubId} />} />
             </>
           )}
           <Route path="*" element={<Navigate to="/" replace />} />

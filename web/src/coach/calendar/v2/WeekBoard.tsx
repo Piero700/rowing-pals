@@ -1,9 +1,12 @@
+import { useEffect, useRef } from "react";
 import { isAmber } from "../../needs/needsYouRules";
 import { dayLabel, dayText, time } from "../../rules/calendarRules";
 import { AddMenu } from "../AddMenu";
 import { CalIcon } from "../CalIcons";
 import { LOOK } from "./sessionLook";
 import { NO_DRAG, dragClass, dropClass, type WeekDrag } from "../plan/weekDrag";
+import { DraftCard } from "./DraftCard";
+import type { FormDraft } from "./FormPanel";
 import type { AgendaDay, AgendaSession } from "./weekAgenda";
 
 /** From this column on, a day's Add menu opens leftwards so it stays in the window. */
@@ -26,9 +29,9 @@ function WhoCanCome({ session: s }: { session: AgendaSession }) {
   );
 }
 
-function Card({ session: s, drag, onPick }: { session: AgendaSession; drag: WeekDrag; onPick: (id: string) => void }) {
+export function SessionCard({ session: s, selected = false, drag = NO_DRAG, onPick }: { session: AgendaSession; selected?: boolean; drag?: WeekDrag; onPick: (id: string) => void }) {
   return (
-    <button type="button" data-session={s.id} className={["wb-card", s.cancelled ? "wb-card-cancelled" : "", dragClass(drag, s.id)].filter(Boolean).join(" ")} onClick={() => onPick(s.id)}>
+    <button type="button" data-session={s.id} aria-pressed={selected} className={["wb-card", selected ? "wb-card-selected" : "", s.cancelled ? "wb-card-cancelled" : "", dragClass(drag, s.id)].filter(Boolean).join(" ")} onClick={() => onPick(s.id)}>
       <span className="wb-card-top">
         <CalIcon name={LOOK[s.look].icon} className="wb-icon" />
         {s.start && <span className="wb-time num">{time(s.start)}</span>}
@@ -43,18 +46,36 @@ function Card({ session: s, drag, onPick }: { session: AgendaSession; drag: Week
   );
 }
 
-/** The week as seven columns (decision 130): a card per session, and a + on each day that adds to that day. */
-export function WeekBoard({ days, drag = NO_DRAG, onPick }: { days: AgendaDay[]; drag?: WeekDrag; onPick: (id: string) => void }) {
+/** The week as seven columns (decision 130): a card per session, and a + on each day that adds to that day. With a panel
+ * open beside it the columns stay, narrower (decision 136); the panel's session is marked, or
+ * the one being added shows as a dashed card, and its day is lit and kept in view. */
+export function WeekBoard({ days, drag = NO_DRAG, selectedId = null, draft = null, beside = false, onPick }: {
+  days: AgendaDay[]; drag?: WeekDrag; selectedId?: string | null; draft?: FormDraft | null;
+  /** A panel is open beside it. */
+  beside?: boolean;
+  onPick: (id: string) => void;
+}) {
+  const board = useRef<HTMLDivElement>(null);
+  const lit = draft ? dayText(draft.day) : null;
+  const inView = lit ?? (selectedId && days.find((d) => d.sessions.some((s) => s.id === selectedId))?.day);
+  const viewDay = inView instanceof Date ? dayText(inView) : inView;
+  useEffect(() => {
+    if (!viewDay) return;
+    board.current?.querySelector(`[data-drop-day="${viewDay}"]`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [viewDay]);
   return (
-    <div className="wb">
+    <div ref={board} className={beside ? "wb wb-beside" : "wb"}>
       {days.map((d, i) => (
-        <section key={d.day.getTime()} data-drop-day={dayText(d.day)} className={["wb-day", d.isToday ? "wb-day-today" : "", dropClass(drag, d.day)].filter(Boolean).join(" ")} aria-label={`${dayLabel(d.day)}${d.isToday ? ", today" : ""}`}>
+        <section key={d.day.getTime()} data-drop-day={dayText(d.day)}
+          className={["wb-day", d.isToday ? "wb-day-today" : "", lit === dayText(d.day) ? "wb-day-lit" : "", dropClass(drag, d.day)].filter(Boolean).join(" ")}
+          aria-label={`${dayLabel(d.day)}${d.isToday ? ", today" : ""}`}>
           <div className="wb-day-head">
             <h2 className="wb-day-name num" aria-hidden="true">{dayLabel(d.day)}</h2>
-            <AddMenu day={d.day} compact opens={i < MENU_FLIPS_AT ? "right" : "left"} />
+            {!beside && <AddMenu day={d.day} compact opens={i < MENU_FLIPS_AT ? "right" : "left"} />}
           </div>
-          {d.sessions.length === 0 && <p className="wb-empty">Nothing on</p>}
-          {d.sessions.map((s) => <Card key={s.id} session={s} drag={drag} onPick={onPick} />)}
+          {d.sessions.length === 0 && !(draft?.moved && lit === dayText(d.day)) && <p className="wb-empty">Nothing on</p>}
+          {d.sessions.map((s) => <SessionCard key={s.id} session={s} selected={s.id === (draft ? draft.id : selectedId)} drag={drag} onPick={onPick} />)}
+          {draft?.moved && lit === dayText(d.day) && <DraftCard draft={draft} />}
         </section>
       ))}
     </div>

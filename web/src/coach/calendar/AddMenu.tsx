@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { dayLabel } from "../rules/calendarRules";
+import { withWeekQuery } from "../shared/coachFilter";
 import { CalIcon, type CalIconName } from "./CalIcons";
 import { links } from "./calendarLinks";
 
@@ -11,7 +12,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Session",
     items: [
       { icon: "boat", title: "Outing", detail: "On the water. Rowers say if they can come, then you crew the boats.", to: (d) => links.newOuting(d) },
-      { icon: "stopwatch", title: "Erg session", detail: "Pieces on the erg, with target splits.", to: (d) => links.newWorkout(d) },
+      { icon: "stopwatch", title: "Erg session", detail: "Pieces on the erg, with target splits.", to: (d) => links.newErg(d) },
       { icon: "dumbbell", title: "Gym session", detail: "Weights or circuits, with the exercises.", to: (d) => links.newPractice(d, "weights") },
     ],
   },
@@ -35,6 +36,7 @@ export function AddMenu({ day, primary = false, compact = false, opens = "left",
   /** Copy last week (decision 133), when it can be offered. */
   copy?: { detail: string; onChoose: () => void };
 }) {
+  const { search } = useLocation();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -70,7 +72,7 @@ export function AddMenu({ day, primary = false, compact = false, opens = "left",
             <div key={g.title} className="cal-menu-group" role="group" aria-label={g.title}>
               <p className="cal-menu-label" aria-hidden="true">{g.title}</p>
               {g.items.map((k) => (
-                <Link key={k.title} className="cal-menu-item" role="menuitem" to={k.to(day)} onClick={() => setOpen(false)}>
+                <Link key={k.title} className="cal-menu-item" role="menuitem" to={withWeekQuery(k.to(day), search)} onClick={() => setOpen(false)}>
                   <CalIcon name={k.icon} className="cal-menu-icon" />
                   <span className="cal-menu-text">
                     <span className="cal-menu-title">{k.title}</span>

@@ -13,10 +13,12 @@ const loadNextWeek = vi.fn();
 const loadMembers = vi.fn();
 const loadMarksFor = vi.fn();
 const lastInSeries = vi.fn();
+const cancelPractice = vi.fn();
 const plan = vi.hoisted(() => ({ planningReady: vi.fn(), loadCopyWeeks: vi.fn(), copySessions: vi.fn(), moveSession: vi.fn(), repeatSession: vi.fn() }));
 vi.mock("../plan/planService", () => plan);
 vi.mock("../calendarService", () => ({
   lastInSeries: (...a: unknown[]) => lastInSeries(...a),
+  cancelPractice: (...a: unknown[]) => cancelPractice(...a),
   loadMonth: (...a: unknown[]) => loadMonth(...a),
   loadNextWeek: (...a: unknown[]) => loadNextWeek(...a),
   loadMembers: (...a: unknown[]) => loadMembers(...a),
@@ -146,11 +148,17 @@ describe("WeekPage", () => {
     await open(m);
     fireEvent.click(screen.getByRole("button", { name: "Month" }));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("December 2026");
-    expect(screen.getByTitle("06:30 Water, 1 available, 0 can’t, 0 no answer")).toHaveTextContent("✓1 ✕0 ?0");
+    // Today's week is open: its sessions are cards.
+    const open4 = screen.getByRole("group", { name: "Open week" });
+    expect(within(open4).getByRole("button", { name: /Water/ })).toHaveTextContent("✓ 1");
     expect(screen.queryByRole("button", { name: "Previous week" })).not.toBeInTheDocument();
     expect(screen.getByTestId("where")).toHaveTextContent("view=month");
     fireEvent.click(screen.getByRole("button", { name: /16 Dec/ }));
-    expect(screen.getByTestId("where").textContent).toBe("/calendar/2026-12-16");
+    // Picking a day opens its week, still in the month, and the last one closes (decision 136).
+    expect(screen.getByTestId("where").textContent).toBe("/calendar/2026-12-16?view=month");
+    expect(screen.getByRole("button", { name: "Month" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(screen.getByRole("group", { name: "Open week" })).getByRole("button", { name: "Wed 16 Dec" })).toHaveAttribute("aria-current", "date");
+    expect(screen.getByTitle("06:30 Water, 1 available, 0 can’t, 0 no answer")).toHaveTextContent("✓1 ✕0 ?0");
     cleanup();
     await open(m, "/");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("This week");
@@ -197,6 +205,7 @@ describe("WeekPage", () => {
     expect(social.querySelector(".wa-pills")).toBeNull();
     expect(within(head).getByText("✓1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    fireEvent.click(screen.getByRole("button", { name: /16 Dec/ }));
     expect(screen.getAllByTitle("Social Head, 1 available, 0 can’t, 0 no answer")[0]).toHaveTextContent("✓1 ✕0 ?0");
   });
 
@@ -218,7 +227,7 @@ describe("WeekPage", () => {
     await open(emptyMonth(), "/calendar/2026-12-04?coach=me&squad=s1");
     fireEvent.click(screen.getByRole("button", { name: "Month" }));
     fireEvent.click(await screen.findByRole("button", { name: /Next month/ }));
-    expect(screen.getByTestId("where")).toHaveTextContent(/\/calendar\/2027-01-01\?view=month&coach=me&squad=s1/);
+    expect(screen.getByTestId("where")).toHaveTextContent(/\/calendar\/2027-01-01\?coach=me&squad=s1&view=month/);
   });
 
   it("pickingASessionOpensItsPanelWithWhosComingAndClosingPushesHistory", async () => {
@@ -250,7 +259,7 @@ describe("WeekPage", () => {
     expect(screen.queryByRole("heading", { name: "Senior men" })).not.toBeInTheDocument();
   });
 
-  it("aWideWindowShowsTheBoardAndOpensASessionBesideTheDayList", async () => {
+  it("aWideWindowShowsTheBoardAndOpensASessionBesideIt", async () => {
     withWidth(1400);
     const a = practice(at(2026, 12, 4, 18, 0), { title: "Evening", squadIds: ["s1"] });
     loadMembers.mockResolvedValue([{ id: "a", displayName: "Ann", side: null, gender: "M", category: "senior" }]);
@@ -262,9 +271,11 @@ describe("WeekPage", () => {
     expect(within(card).getByRole("img")).toHaveAccessibleName("0 can come, 0 can’t, 1 no answer. Fewer than half can come");
     fireEvent.click(card);
     expect(await screen.findByRole("heading", { name: "Evening", level: 2 })).toBeInTheDocument();
-    expect(document.querySelectorAll(".wa-day")).toHaveLength(7);
+    // The seven columns stay, with the session marked (decision 136).
+    expect(document.querySelectorAll(".wb-day")).toHaveLength(7);
+    expect(screen.getByRole("button", { name: /Evening/ })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(document.querySelectorAll(".wb-day")).toHaveLength(7));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Evening/ })).toHaveAttribute("aria-pressed", "false"));
   });
 
   it("eachDaysPlusAddsToThatDay", async () => {
@@ -372,6 +383,30 @@ describe("WeekPage", () => {
     expect(screen.getByTestId("where").textContent).toBe(`/calendar/2026-12-04?session=${a.id}`);
     expect(await screen.findByRole("heading", { name: "Evening", level: 2 })).toBeInTheDocument();
     expect(screen.queryByText("The editor")).toBeNull();
+  });
+
+  it("picksASessionInTheMonthAndStaysThere", async () => {
+    withWidth(1400);
+    const a = practice(at(2026, 12, 4, 18, 0), { title: "Evening" });
+    await open({ ...emptyMonth(), practices: [a] }, "/calendar/2026-12-04?view=month");
+    fireEvent.click(await screen.findByRole("button", { name: /Evening/ }));
+    expect(await screen.findByRole("heading", { name: "Evening", level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Open week" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute("href", `/calendar/practice/${a.id}?day=2026-12-04&view=month`);
+  });
+
+  it("cancelSessionIsInThePanelAndReadsTheWeekAgain", async () => {
+    withWidth(1400);
+    cancelPractice.mockReset().mockResolvedValue(undefined);
+    const a = practice(at(2026, 12, 4, 18, 0), { title: "Evening" });
+    await open({ ...emptyMonth(), practices: [a] }, `/calendar/2026-12-04?session=${a.id}`);
+    const reads = loadMonth.mock.calls.length;
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel session" }));
+    const dialog = await screen.findByRole("dialog", { name: "Cancel this session?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel session" }));
+    await waitFor(() => expect(cancelPractice).toHaveBeenCalledWith(expect.anything(), a.id, false));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Evening", level: 2 })).toBeNull());
+    expect(loadMonth.mock.calls.length).toBe(reads + 1);
   });
 
   describe("coach and squad filters", () => {

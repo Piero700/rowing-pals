@@ -9,13 +9,12 @@ import { CrewBoatPage } from "../boats/CrewBoatPage";
 import { WaterSessionPage } from "../boats/WaterSessionPage";
 import { CalIcon } from "../calendar/CalIcons";
 import { links } from "../calendar/calendarLinks";
-import { cancelPractice, lastInSeries, loadMembers, loadSquads } from "../calendar/calendarService";
-import { changeNotifySummary, seriesDates } from "../calendar/notifySummary";
+import { loadMembers, loadSquads } from "../calendar/calendarService";
 import { MoveDialog } from "../calendar/plan/MoveDialog";
 import type { MoveTarget } from "../calendar/plan/moveRules";
 import { usePlanning } from "../calendar/plan/usePlanning";
 import { RegisterTab } from "../calendar/RegisterTab";
-import { SeriesChoice } from "../calendar/SeriesChoice";
+import { TakeOff } from "../calendar/TakeOff";
 import { LOOK } from "../calendar/v2/sessionLook";
 import { useNeedsYou } from "../needs/NeedsYouContext";
 import { addDays, dayLabel, parseDay, time } from "../rules/calendarRules";
@@ -28,7 +27,7 @@ import { audienceText, whenText } from "../rules/workoutRules";
 import { announce } from "../shared/announce";
 import { LoadError } from "../shared/LoadError";
 import { ResultsTab } from "../workouts/ResultsTab";
-import { deleteWorkout, loadWorkout } from "../workouts/workoutService";
+import { loadWorkout } from "../workouts/workoutService";
 import { ComingTab } from "./ComingTab";
 import { toPeople, type Person } from "./mentions";
 import { NotesTab } from "./NotesTab";
@@ -112,8 +111,6 @@ function Waiting({ error, onRetry }: { error: string | null; onRetry: () => void
   );
 }
 
-const DELETE_ERG = "It disappears for everyone it was set for, and its scores and notes go with it. Test times already saved stay. Posts already linked to it stay, unlinked.";
-
 export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNow }: PageProps & { practiceId: string }) {
   const navigate = useNavigate();
   const [query] = useSearchParams();
@@ -125,8 +122,6 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
   const [error, setError] = useState<string | null>(null);
   const [reads, setReads] = useState(0);
   const opened = useRef(false);
-  const [asking, setAsking] = useState<{ later: number } | null>(null);
-  const [busy, setBusy] = useState(false);
   const planning = usePlanning(client);
   const [moving, setMoving] = useState<MoveTarget | null>(null);
   const [moves, setMoves] = useState(0);
@@ -172,20 +167,6 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
   const outingId = query.get("outing") ?? waters[0]?.id ?? null;
   const rowerCount = data.audience.size;
 
-  async function ask() {
-    setError(null);
-    if (own || !practice.seriesId) {
-      setAsking({ later: 0 });
-      return;
-    }
-    try {
-      const last = await lastInSeries(client ?? getSupabase(), practice.seriesId);
-      setAsking({ later: last ? seriesDates(practice.startsAt, last.startsAt).length - 1 : 0 });
-    } catch (e) {
-      setError(`Couldn’t read the rest of the series. ${message(e)}`.trim());
-    }
-  }
-
   // Once it has started it stays; one with a register the database refuses.
   // Not with a boat open: its crew may not be saved yet, and who is available changes with the day.
   const canMove = planning && !practice.cancelled && practice.startsAt > now && !(tab === "boats" && boatId);
@@ -209,23 +190,6 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
     changed();
   };
 
-  async function takeOff(restOfSeries: boolean) {
-    setAsking(null);
-    setBusy(true);
-    setError(null);
-    try {
-      const db = client ?? getSupabase();
-      if (own) await deleteWorkout(db, own.id);
-      else await cancelPractice(db, practice.id, restOfSeries);
-      announce(own ? "Erg session deleted." : "Session cancelled.");
-      refresh();
-      navigate(links.day(practice.startsAt));
-    } catch (e) {
-      setError(`Couldn’t ${own ? "delete" : "cancel"} the session. ${message(e)}`.trim());
-      setBusy(false);
-    }
-  }
-
   return (
     <Frame look={look} title={title} day={practice.startsAt} cancelled={practice.cancelled} error={error ?? (loadError && `Couldn’t load the latest. ${loadError}`)}
       facts={[dayLabel(practice.startsAt), `${time(practice.startsAt)}–${time(practice.endsAt)}`, data.squadText, ...(practice.place ? [practice.place] : [])]}
@@ -234,8 +198,14 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
       actions={!practice.cancelled && (
         <>
           <Link className="cal-head-button" to={own ? links.editWorkout(own.id) : links.editSession(practice.id, practice.startsAt)}>Edit</Link>
-          {canMove && <button type="button" className="cal-head-button" disabled={busy} onClick={() => void askMove()}>Move to…</button>}
-          <button type="button" className="cal-head-button ss-danger" disabled={busy} onClick={() => void ask()}>{own ? "Delete" : "Cancel session"}</button>
+          {canMove && <button type="button" className="cal-head-button" onClick={() => void askMove()}>Move to…</button>}
+          <TakeOff client={client} now={now}
+            target={own ? { kind: "erg", id: own.id, title: own.title, asksUntil: practice.startsAt }
+              : { kind: "practice", id: practice.id, startsAt: practice.startsAt, seriesId: practice.seriesId, rowers: rowerCount, hasBoats: waters.length > 0, hasErgs: ergs.length > 0 }}
+            onDone={() => {
+              refresh();
+              navigate(links.day(practice.startsAt));
+            }} />
         </>
       )}>
       {tab === "coming" && (
@@ -267,24 +237,6 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
         <NotesTab source={{ practiceId: practice.id, workoutId: own?.id ?? null }} rowers={rowers} myId={team.myId} canManage={team.canManage} people={team.people} client={client} />
       )}
       {moving && <MoveDialog target={moving} now={fixedNow} client={client} onMoved={moved} onClose={() => setMoving(null)} />}
-      {asking && (own ? (
-        <SeriesChoice title={`Delete ${own.title}?`} message={now < practice.startsAt ? `${DELETE_ERG} Anyone who answered is told it’s off.` : DELETE_ERG}
-          choices={[{ label: "Delete", destructive: true, onChoose: () => void takeOff(false) }]} dismissLabel="Keep it" onDismiss={() => setAsking(null)} />
-      ) : (
-        <SeriesChoice title="Cancel this session?"
-          message={[
-            "It comes off the calendar.",
-            waters.length > 0 ? "The boats planned for it go too. Saved crews stay." : null,
-            ergs.length > 0 ? "The erg session in it stays set." : null,
-          ].filter(Boolean).join(" ")}
-          choices={[
-            { label: asking.later > 0 ? "This session only" : "Cancel session", destructive: true, onChoose: () => void takeOff(false),
-              summary: changeNotifySummary({ action: "cancel", practices: 1, rowers: rowerCount, remind: true }) },
-            ...(asking.later > 0 ? [{ label: "This and the rest of the series", destructive: true, onChoose: () => void takeOff(true),
-              summary: changeNotifySummary({ action: "cancel", practices: asking.later + 1, rowers: rowerCount, remind: true }) }] : []),
-          ]}
-          dismissLabel="Keep it" onDismiss={() => setAsking(null)} />
-      ))}
     </Frame>
   );
 }
@@ -320,8 +272,6 @@ export function ErgSessionPage({ workoutId, clubId, clubName, client, now }: Pag
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
   const planning = usePlanning(client);
   const [moving, setMoving] = useState<MoveTarget | null>(null);
 
@@ -355,21 +305,6 @@ export function ErgSessionPage({ workoutId, clubId, clubName, client, now }: Pag
   const start = workoutStart(workout);
   const canMove = planning && day !== null && (start ?? addDays(day, 1)) > (now ?? new Date());
 
-  async function remove() {
-    setAsking(false);
-    setBusy(true);
-    setError(null);
-    try {
-      await deleteWorkout(client ?? getSupabase(), workout.id);
-      announce("Erg session deleted.");
-      refresh();
-      navigate(links.workouts);
-    } catch (e) {
-      setError(`Couldn’t delete the erg session. ${message(e)}`.trim());
-      setBusy(false);
-    }
-  }
-
   return (
     <Frame look="erg" title={workout.title} day={day} facts={[whenText(workout), data.who]} error={error} tabs={["results", "notes"]} tab={tab}
       to={(t) => `${links.ergSession(workout.id)}?tab=${t}`}
@@ -377,10 +312,14 @@ export function ErgSessionPage({ workoutId, clubId, clubName, client, now }: Pag
         <>
           <Link className="cal-head-button" to={links.editWorkout(workout.id)}>Edit</Link>
           {canMove && (
-            <button type="button" className="cal-head-button" disabled={busy}
+            <button type="button" className="cal-head-button"
               onClick={() => setMoving({ id: workout.id, kind: "workout", title: workout.title, day: day!, start, seriesId: null, answered: 0, publishedBoats: 0, rowers: 0 })}>Move to…</button>
           )}
-          <button type="button" className="cal-head-button ss-danger" disabled={busy} onClick={() => setAsking(true)}>Delete</button>
+          <TakeOff client={client} now={now} target={{ kind: "erg", id: workout.id, title: workout.title, asksUntil: null }}
+            onDone={() => {
+              refresh();
+              navigate(links.workouts);
+            }} />
         </>
       )}>
       {tab === "results"
@@ -393,10 +332,6 @@ export function ErgSessionPage({ workoutId, clubId, clubName, client, now }: Pag
           refresh();
           setTries((n) => n + 1);
         }} />
-      )}
-      {asking && (
-        <SeriesChoice title={`Delete ${workout.title}?`} message={DELETE_ERG}
-          choices={[{ label: "Delete", destructive: true, onChoose: () => void remove() }]} dismissLabel="Keep it" onDismiss={() => setAsking(false)} />
       )}
     </Frame>
   );

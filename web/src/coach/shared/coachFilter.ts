@@ -66,3 +66,13 @@ export function withFilterQuery(path: string, search: string): string {
   const text = next.toString();
   return text === "" ? bare : `${bare}?${text}`;
 }
+
+/** Params that only change what is shown beside a form: which view, which week, and the filter. */
+export const WEEK_PARAMS = ["view", "week", "coach", "squad", "group"] as const;
+
+/** `withFilterQuery`, keeping Month open too: for links between the week, its forms and back (decision 136). */
+export function withWeekQuery(path: string, search: string): string {
+  const full = withFilterQuery(path, search);
+  if (new URLSearchParams(search).get("view") !== "month" || /[?&]view=/.test(full)) return full;
+  return `${full}${full.includes("?") ? "&" : "?"}view=month`;
+}

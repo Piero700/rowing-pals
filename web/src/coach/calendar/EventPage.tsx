@@ -6,9 +6,11 @@ import { CrewBoatPage } from "../boats/CrewBoatPage";
 import { WaterSessionPage } from "../boats/WaterSessionPage";
 import { eventDays, parseDay } from "../rules/calendarRules";
 import type { ClubMember, EventResponse } from "../rules/calendarTypes";
+import { withWeekQuery } from "../shared/coachFilter";
 import { EventAnswers, EventStats } from "./EventAnswers";
 import { loadEvent, loadEventAnswers, loadMembers, loadSquads } from "./calendarService";
 import { links } from "./calendarLinks";
+import { useWeekLink } from "./v2/FormPanel";
 import type { CalendarEvent } from "./calendarTypes";
 
 interface Loaded {
@@ -25,6 +27,7 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
   // This class scopes the dense Calendar look to its editors and pages (decision 125).
   const { id } = useParams();
   const [query, setQuery] = useSearchParams();
+  const weekOf = useWeekLink();
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
@@ -80,7 +83,7 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
   return (
     <section className={pageClass}>
       <div className="pe-head">
-        <Link className="pe-back" to={links.day(back)} aria-label="Back to the week">‹ Week</Link>
+        <Link className="pe-back" to={weekOf(back)} aria-label="Back to the week">‹ Week</Link>
         <h1>{event ? (isRace ? "Race" : "Event") : ""}</h1>
       </div>
       {error && (
@@ -102,7 +105,7 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
           {/* With a boat open, who can race is in the list beside it. */}
           {!crewing && <EventAnswers event={event} audience={data.audience} responses={data.responses} members={data.members} />}
           <div className="ev-actions">
-            <Link className="ev-action" to={links.editEvent(event.id, first ?? undefined)}>{isRace ? "Edit race" : "Edit event"}</Link>
+            <Link className="ev-action" to={withWeekQuery(links.editEvent(event.id, first ?? undefined), query.toString())}>{isRace ? "Edit race" : "Edit event"}</Link>
           </div>
           {isRace && (
             <section ref={boatsAt} id="boats" className="ev-boats">

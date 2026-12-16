@@ -12,7 +12,7 @@ vi.mock("../shared/useUnsavedGuard", async (importActual) => {
 });
 
 const svc = vi.hoisted(() => ({ loadSquads: vi.fn(), loadMembers: vi.fn(), loadEvent: vi.fn(), saveEvent: vi.fn(), deleteEvent: vi.fn() }));
-vi.mock("./calendarService", async (importActual) => ({ ...(await importActual<typeof import("./calendarService")>()), ...svc }));
+vi.mock("./calendarService", async (importActual) => ({ ...(await importActual<typeof import("./calendarService")>()), ...svc, loadRowers: svc.loadMembers }));
 
 const squads = [{ id: "s-1", name: "Senior men", memberIds: ["m1", "m2"] }, { id: "s-2", name: "Novice women", memberIds: ["m3"] }];
 const members = ["m1", "m2", "m3", "m4"].map((id) => ({ id, displayName: id, side: null, gender: null, category: null }));
@@ -37,7 +37,7 @@ async function open(path: string) {
   return router;
 }
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
-const save = () => fireEvent.click(screen.getByRole("button", { name: /^(Add|Save)$/ }));
+const save = () => fireEvent.click(screen.getByRole("button", { name: /^(Add (race|event)|Save changes)$/ }));
 
 beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
@@ -63,7 +63,7 @@ describe("a new race or event", () => {
 
   it("anEmptyNameStopsSaveButShowsNoError", async () => {
     await open("/calendar/event/new?day=2026-12-14");
-    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Add (race|event)$/ })).toBeDisabled();
     expect(screen.queryByText("Give it a name.")).not.toBeInTheDocument();
   });
 
@@ -76,7 +76,7 @@ describe("a new race or event", () => {
     fireEvent.change(field("Name"), { target: { value: "Regatta" } });
     fireEvent.change(field("Last day"), { target: { value: "2026-12-13" } });
     expect(screen.getByText("The last day can’t be before the first.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Add (race|event)$/ })).toBeDisabled();
     fireEvent.change(field("Last day"), { target: { value: "2026-12-16" } });
     save();
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/calendar/2026-12-14"));

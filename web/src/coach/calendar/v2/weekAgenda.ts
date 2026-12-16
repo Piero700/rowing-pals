@@ -8,6 +8,7 @@ import { workoutStart } from "../../rules/practiceFold";
 import { registerDue } from "../registerModel";
 import { eventsOn, otherWorkoutsOn, practicesOn, squadNames, waterIn, waterSessionsOn, workoutsIn, countsFor, eventCountsFor } from "../calendarModel";
 import type { CalendarEvent, MonthData } from "../calendarTypes";
+import { LOOK } from "./sessionLook";
 
 export interface AgendaSession {
   id: string;
@@ -124,7 +125,7 @@ export function sessionsOnDay(day: Date, data: MonthData, members: ClubMember[] 
     const audience = data.practiceAudiences[p.id] ?? new Set<string>();
     const going = p.cancelled ? [] : (data.responses[p.id] ?? []).filter((r) => r.answer === "going" && audience.has(r.userId)).map((r) => r.userId);
     timed.push({
-      id: p.id, kind: "practice", look: lookOf(p), start: p.startsAt, title: p.title ?? "Session", coming: c.available, cant: c.cant,
+      id: p.id, kind: "practice", look: lookOf(p), start: p.startsAt, title: p.title ?? LOOK[lookOf(p)].name, coming: c.available, cant: c.cant,
       noAnswer: c.noAnswer, groups: groupsOf([...new Set(going)]), squads: squadNames(data, p.squadIds), audience: c.available + c.cant + c.noAnswer,
       state: practiceState(data, p, context), boats: names(waterIn(data, p).map((w) => w.id)), cancelled: p.cancelled, asksAvailability: true,
     });

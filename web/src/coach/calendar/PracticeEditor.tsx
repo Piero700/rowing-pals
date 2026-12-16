@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
 import { getSupabase } from "../../lib/supabase";
@@ -8,13 +8,16 @@ import { isOffline } from "../../week/saveErrorMessage";
 import { dayText, parseDay } from "../rules/calendarRules";
 import { kindHasPlan, type PracticeKind } from "../rules/calendarTypes";
 import { announce } from "../shared/announce";
+import { WEEK_PARAMS } from "../shared/coachFilter";
 import { countText } from "../shared/display";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
+import { FormFoot, FormHead, useFormDraft, useWeekLink } from "./v2/FormPanel";
 import { lookOf } from "./v2/weekAgenda";
 import {
-  PlanNotSavedError, cancelPractice, lastInSeries, loadMembers, loadPractice, loadSquads, saveOuting, saveOutingSeries, savePracticeWithPlan, setPracticePlan,
+  PlanNotSavedError, cancelPractice, lastInSeries, loadPractice, loadRowers, loadSquads, saveOuting, saveOutingSeries, savePracticeWithPlan, setPracticePlan,
   watersOf,
 } from "./calendarService";
+import { CalIcon } from "./CalIcons";
 import { links } from "./calendarLinks";
 import type { Squad } from "./calendarTypes";
 import { repeatSession } from "./plan/planService";
@@ -26,7 +29,6 @@ import {
   withStart, withoutRepeat, wordsFor,
   type EditorState,
 } from "./practiceEditorModel";
-import { SaveArea } from "./NotifySummaryCard";
 import { changeNotifySummary, practiceNotifySummary, seriesDates } from "./notifySummary";
 import { SeriesChoice } from "./SeriesChoice";
 
@@ -43,13 +45,14 @@ interface PlanFailure {
 /** New practice or Edit practice (PracticeEditorView; decisions 39, 68, 116): what it is, the day, start and end, the
  * place, the squads it's for, every week until a day, and the reminder rowers can turn off. A weights or mixed session
  * has a plan; an outing (`?kind=outing`, decision 130) has where to meet and the plan for the water. Editing one in a
- * series asks whether the change is for this one or the rest of the series; Cancel this session and Cancel the whole
- * series sit at the bottom. */
+ * series asks whether the change is for this one or the rest of the series; Cancel session and Cancel the whole
+ * series sit at the bottom, above Close and the one filled button (decision 136). */
 export function PracticeEditor({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
   const { id } = useParams();
   const [query, setQuery] = useSearchParams();
   const fromSession = id !== undefined && query.get("back") === "session";
   const navigate = useNavigate();
+  const weekOf = useWeekLink();
   const isNew = id === undefined;
   const supabase = () => client ?? getSupabase();
   // This class scopes the dense Calendar look to its editors (decision 125).
@@ -59,7 +62,6 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   const [initial, setInitial] = useState<EditorState | null>(null);
   /** How many lots of boats are planned for it. */
   const [waters, setWaters] = useState(0);
-  const [madeId, setMadeId] = useState<string | null>(null);
   /** Cancelled here, so its own page is not somewhere to go back to. */
   const [gone, setGone] = useState(false);
   const [squads, setSquads] = useState<Squad[]>([]);
@@ -89,7 +91,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       const db = supabase();
       let loaded: EditorState = newState(startDay, newKind, isNewOuting);
       try {
-        const [allSquads, members] = await Promise.all([loadSquads(db, clubId), loadMembers(db, clubId)]);
+        const [allSquads, members] = await Promise.all([loadSquads(db, clubId), loadRowers(db, clubId)]);
         if (current) {
           setSquads(allSquads);
           setRowers(members.length);
@@ -101,7 +103,10 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
           const planned = practice.kind === "practice" ? await watersOf(db, id) : [];
           loaded = stateFrom(practice, last, planned);
           // Opened without ?day=: the Calendar beside the editor moves to this practice's month.
-          if (current && !query.get("day")) setQuery({ day: dayText(loaded.day) }, { replace: true });
+          if (current && !query.get("day")) setQuery((q) => {
+            q.set("day", dayText(loaded.day));
+            return q;
+          }, { replace: true });
           if (current) {
             setInSeries(practice.seriesId !== null);
             setCancelled(practice.cancelled);
@@ -126,20 +131,25 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
   }, [clubId, id]);
 
   const dirty = state !== null && !finished && initial !== null && snapshot(state) !== snapshot(initial);
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty, WEEK_PARAMS);
+  useFormDraft(state && {
+    id: id ?? null, day: state.day, start: state.start, title: state.title.trim() === "" ? wordsFor(state).defaultTitle : state.title,
+    look: lookOf({ kind: state.kind, title: state.title, activity: state.outing ? "water" : isErg ? "erg" : null }),
+    moved: initial === null || isNew || dayText(state.day) !== dayText(initial.day) || state.start !== initial.start,
+  });
 
-  // Back to the day once saved, with a new outing open so its boats can be crewed. Waiting for the render that clears
-  // `dirty` keeps the leave guard quiet.
+  // Once saved the form goes, back to the week it was opened from. Waiting for the render that clears `dirty` keeps the
+  // leave guard quiet.
   useEffect(() => {
     if (!finished || !state) return;
     if (fromSession && !gone) navigate(links.session(id));
-    else navigate(madeId ? links.dayWith(state.day, madeId) : links.day(state.day));
-  }, [finished, state, madeId, navigate, fromSession, gone, id]);
+    else navigate(weekOf(state.day));
+  }, [finished, state, navigate, weekOf, fromSession, gone, id]);
 
   if (!state) {
     return (
       <section className={pageClass}>
-        <h1>{isNew ? wordsFor(newState(startDay, newKind, isNewOuting)).newTitle : KIND_WORDS.practice.editTitle}</h1>
+        <FormHead title={isNew ? wordsFor(newState(startDay, newKind, isNewOuting)).newTitle : KIND_WORDS.practice.editTitle} day={isNew ? startDay : null} />
         {loadError ? <p className="form-error" role="alert">{loadError}</p> : <p className="form-notice" aria-busy="true">Loading…</p>}
       </section>
     );
@@ -195,8 +205,7 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       } else if (!isNew && restOfSeries && changed) {
         await saveOutingSeries(supabase(), id!, toDraft(state, false), initial!.title, changed);
       } else if (state.outing && (isNew || changed)) {
-        const savedId = await saveOuting(supabase(), isNew ? null : id!, restOfSeries, toDraft(state, isNew), state.outing);
-        if (isNew) setMadeId(savedId);
+        await saveOuting(supabase(), isNew ? null : id!, restOfSeries, toDraft(state, isNew), state.outing);
       } else {
         await savePracticeWithPlan(supabase(), isNew ? null : id!, restOfSeries, toDraft(state, isNew), state.plan.map((e) => e.item),
           state.kind === "mixed" ? state.rounds : 1);
@@ -245,73 +254,8 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
 
   return (
     <section className={pageClass}>
-      <div className="pe-head">
-        {fromSession
-          ? <Link className="pe-back" to={links.session(id)} aria-label="Back to the session">‹ Session</Link>
-          : <Link className="pe-back" to={links.day(state.day)} aria-label="Back to the week">‹ Week</Link>}
-        <h1>{isNew ? words.newTitle : words.editTitle}</h1>
-        <SaveArea summary={summary}>
-          <button type="button" className="pe-save" disabled={busy || stopper !== null || planFailure !== null}
-            onClick={() => (inSeries ? setAsking("save") : void save(false))}>Save</button>
-        </SaveArea>
-      </div>
+      <FormHead title={isNew ? words.newTitle : words.editTitle} day={state.day} />
       {loadError && <p className="form-error" role="alert">{loadError}</p>}
-
-      <fieldset className="pe-fieldset" disabled={planFailure !== null}>
-      {isGym && (
-        <div className="pe-group">
-          <Segments label="Kind of gym session" value={state.kind} options={GYM_KINDS}
-            // Weights has no erg pieces, so a plan with some stays Circuits until they are taken out.
-            disabled={hasErgPieces ? ["weights"] : []} onChange={(kind) => setState(withKind(state, kind))} />
-          {hasErgPieces && <p className="form-notice">Take the erg pieces out of the plan to make it Weights.</p>}
-        </div>
-      )}
-      <div className="pe-group">
-        <GroupedCard>
-          <GroupedRow label="What">
-            <input className="grouped-input" aria-label="What" maxLength={80} value={state.title}
-              placeholder={state.outing ? "Outing" : isGym ? words.defaultTitle : "Water, Erg, Circuits…"}
-              onChange={(e) => change({ title: e.target.value })} />
-          </GroupedRow>
-          {!isGym && !state.outing && (
-            <div className="pe-chips">
-              {titles.map((t) => (
-                <button key={t} type="button" className="pe-chip" aria-pressed={state.title === t} onClick={() => change({ title: t })}>{t}</button>
-              ))}
-            </div>
-          )}
-          <GroupedRow label="Place">
-            <input className="grouped-input" aria-label="Place" placeholder="UEA boathouse" value={state.place}
-              onChange={(e) => change({ place: e.target.value })} />
-          </GroupedRow>
-          {state.outing && (
-            <GroupedRow label="Meet at">
-              <input className="grouped-input" aria-label="Meet at" placeholder="Boat bay doors, 06:15" maxLength={80} value={state.outing.meetAt}
-                onChange={(e) => change({ outing: { ...state.outing!, meetAt: e.target.value } })} />
-            </GroupedRow>
-          )}
-        </GroupedCard>
-      </div>
-
-      {state.outing && (
-        <div className="pe-group">
-          <h2 className="pe-heading">The plan</h2>
-          <GroupedCard>
-            <div className="ev-note-row">
-              <textarea className="grouped-field ev-note" aria-label="The plan" placeholder="Pieces, rates, where to turn…" value={state.outing.plan}
-                onChange={(e) => change({ outing: { ...state.outing!, plan: e.target.value } })} />
-            </div>
-          </GroupedCard>
-          {isNew && <p className="form-notice">Save it, then crew the boats from who can come.</p>}
-        </div>
-      )}
-
-      </fieldset>
-
-      {isGym && (
-        <PlanEditor kind={state.kind} plan={state.plan} rounds={state.rounds}
-          onPlan={(plan) => change({ plan })} onRounds={(rounds) => change({ rounds })} />
-      )}
 
       <fieldset className="pe-fieldset" disabled={planFailure !== null}>
       <div className="pe-group">
@@ -358,6 +302,62 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
         )}
       </div>
 
+      {isGym && (
+        <div className="pe-group">
+          <Segments label="Kind of gym session" value={state.kind} options={GYM_KINDS}
+            // Weights has no erg pieces, so a plan with some stays Circuits until they are taken out.
+            disabled={hasErgPieces ? ["weights"] : []} onChange={(kind) => setState(withKind(state, kind))} />
+          {hasErgPieces && <p className="form-notice">Take the erg pieces out of the plan to make it Weights.</p>}
+        </div>
+      )}
+      <div className="pe-group">
+        <GroupedCard>
+          <GroupedRow label="What">
+            <input className="grouped-input" aria-label="What" maxLength={80} value={state.title}
+              placeholder={state.outing ? "Outing" : isGym ? words.defaultTitle : "Water, Erg, Circuits…"}
+              onChange={(e) => change({ title: e.target.value })} />
+          </GroupedRow>
+          {!isGym && !state.outing && (
+            <div className="pe-chips">
+              {titles.map((t) => (
+                <button key={t} type="button" className="pe-chip" aria-pressed={state.title === t} onClick={() => change({ title: t })}>{t}</button>
+              ))}
+            </div>
+          )}
+          <GroupedRow label="Place">
+            <input className="grouped-input" aria-label="Place" placeholder="UEA boathouse" value={state.place}
+              onChange={(e) => change({ place: e.target.value })} />
+          </GroupedRow>
+          {state.outing && (
+            <GroupedRow label="Meet at">
+              <input className="grouped-input" aria-label="Meet at" placeholder="Boat bay doors, 06:15" maxLength={80} value={state.outing.meetAt}
+                onChange={(e) => change({ outing: { ...state.outing!, meetAt: e.target.value } })} />
+            </GroupedRow>
+          )}
+        </GroupedCard>
+      </div>
+
+      {state.outing && (
+        <div className="pe-group">
+          <h2 className="pe-heading">The plan</h2>
+          <GroupedCard>
+            <div className="ev-note-row">
+              <textarea className="grouped-field ev-note" aria-label="The plan" placeholder="Pieces, rates, where to turn…" value={state.outing.plan}
+                onChange={(e) => change({ outing: { ...state.outing!, plan: e.target.value } })} />
+            </div>
+          </GroupedCard>
+          {isNew && <p className="form-notice">Once it’s added, click it in the week to crew the boats.</p>}
+        </div>
+      )}
+
+      </fieldset>
+
+      {isGym && (
+        <PlanEditor kind={state.kind} plan={state.plan} rounds={state.rounds}
+          onPlan={(plan) => change({ plan })} onRounds={(rounds) => change({ rounds })} />
+      )}
+
+      <fieldset className="pe-fieldset" disabled={planFailure !== null}>
       <div className="pe-group">
         <h2 className="pe-heading">Squads</h2>
         <GroupedCard>
@@ -391,8 +391,6 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
 
       </fieldset>
 
-      {stopper && <p className="form-error" role="alert">{stopper}</p>}
-      {error && <p className="form-error" role="alert">{error}</p>}
       {planFailure && (
         <div className="pe-retry" role="alert">
           <div>
@@ -404,17 +402,20 @@ export function PracticeEditor({ clubId, client }: { clubId: string; client?: Su
       )}
 
       {!isNew && !cancelled && (
-        <GroupedCard>
-          <button type="button" className="grouped-button form-link-destructive" disabled={busy} onClick={() => setAsking("one")}>
-            <div className="grouped-row pe-centred"><span className="grouped-row-label">Cancel this session</span></div>
-          </button>
+        <div className="to">
+          <button type="button" className="to-button" disabled={busy} onClick={() => setAsking("one")}><CalIcon name="block" />Cancel session</button>
           {inSeries && (
-            <button type="button" className="grouped-button form-link-destructive" disabled={busy} onClick={() => setAsking("series")}>
-              <div className="grouped-row pe-centred"><span className="grouped-row-label">Cancel the whole series</span></div>
-            </button>
+            <button type="button" className="to-button" disabled={busy} onClick={() => setAsking("series")}><CalIcon name="block" />Cancel the whole series</button>
           )}
-        </GroupedCard>
+        </div>
       )}
+
+      <FormFoot to={fromSession ? links.session(id) : weekOf(startDay)} action={isNew ? `Add ${words.newTitle.replace("New ", "")}` : "Save changes"}
+        disabled={busy || stopper !== null || planFailure !== null} summary={summary}
+        onAction={() => (inSeries ? setAsking("save") : void save(false))}>
+        {stopper && <p className="form-error" role="alert">{stopper}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+      </FormFoot>
 
       {asking === "save" && (
         <SeriesChoice title="Save the change for" message={seriesNote(changed)}

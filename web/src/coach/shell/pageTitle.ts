@@ -8,6 +8,8 @@ const PAGES: [RegExp, string][] = [
   [/^\/$/, "This week"],
   [/^\/calendar\/practice\/new/, "New session"],
   [/^\/calendar\/practice\//, "Session"],
+  [/^\/calendar\/erg\/new/, "New erg session"],
+  [/^\/calendar\/erg\//, "Erg session"],
   [/^\/calendar\/event\/new/, "New race or event"],
   [/^\/calendar\/event\//, "Race or event"],
   [/^\/calendar\/available/, "Who’s available"],

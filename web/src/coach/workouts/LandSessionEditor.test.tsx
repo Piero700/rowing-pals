@@ -46,7 +46,7 @@ async function open(path: string) {
   return router;
 }
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const save = (name = "Set") => fireEvent.click(screen.getByRole("button", { name }));
+const save = (name = "Add erg session") => fireEvent.click(screen.getByRole("button", { name }));
 
 function addPiece(distance: string) {
   fireEvent.click(screen.getByRole("button", { name: "+ Add piece" }));
@@ -102,7 +102,7 @@ describe("the erg session editor", () => {
   it("a test day needs the test, and its title is written from it", async () => {
     await open("/workouts/new?day=2026-12-16");
     fireEvent.click(screen.getByRole("checkbox", { name: "Test day" }));
-    expect(screen.getByRole("button", { name: "Set" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add erg session" })).toBeDisabled();
     expect(screen.getByText("Add a piece, or give the session a title.")).toBeInTheDocument();
     type("Test", "2k");
     expect(screen.getByLabelText("Title")).toHaveAttribute("placeholder", "2k test");
@@ -134,7 +134,7 @@ describe("the erg session editor", () => {
     await open("/workouts/new?day=2026-12-16");
     addPiece("2000");
     fireEvent.click(screen.getByRole("radio", { name: "Squads" }));
-    expect(screen.getByRole("button", { name: "Set" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add erg session" })).toBeDisabled();
     expect(screen.getByText("Choose at least one squad.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Rowers" }));
     expect(screen.getByText("Choose at least one rower.")).toBeInTheDocument();
@@ -188,7 +188,7 @@ describe("the erg session editor", () => {
     expect(screen.getByRole("button", { name: "Senior men" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Saving changes doesn’t alert anyone.")).toBeInTheDocument();
     type("Zone", "AT");
-    save("Save");
+    save("Save changes");
     await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
     expect(svc.saveErgSession.mock.calls[0][1]).toBe("w-1");
     expect(svc.saveErgSession.mock.calls[0][2]).toMatchObject({ title: "4 × 500m", zone: "AT", startTime: "06:30" });
@@ -248,7 +248,7 @@ describe("Ask rowers if they can come", () => {
     for (const bad of ["5", "601", "", "an hour"]) {
       type("Lasts, in minutes", bad);
       expect(screen.getByText("A session lasts from 10 to 600 minutes.")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Set" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Add erg session" })).toBeDisabled();
     }
   });
 
@@ -285,9 +285,9 @@ describe("Ask rowers if they can come", () => {
     cal.loadClubPractices.mockReturnValue(new Promise((ok) => { answer = ok; }));
     await open("/workouts/new?day=2026-12-16");
     addPiece("2000");
-    expect(screen.getByRole("button", { name: "Set" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add erg session" })).toBeDisabled();
     answer([]);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Set" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add erg session" })).toBeEnabled());
   });
 
   it("aFailedCheckSaysSoAndLeavesTheChoiceToTheCoach", async () => {
@@ -295,7 +295,7 @@ describe("Ask rowers if they can come", () => {
     await open("/workouts/new?day=2026-12-16");
     addPiece("2000");
     expect(await screen.findByText(/Couldn’t check whether another session/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Set" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add erg session" })).toBeEnabled();
   });
 
   it("anotherSquadsSessionAnOutingOrGymThenDoesNotTurnItOff", async () => {
@@ -339,7 +339,7 @@ describe("Ask rowers if they can come", () => {
     expect(screen.queryByText(/already asked/)).not.toBeInTheDocument();
     fireEvent.click(ask());
     expect(screen.getByText("Saving removes the 3 answers rowers have given. Nobody is told.")).toBeInTheDocument();
-    save("Save");
+    save("Save changes");
     await waitFor(() => expect(svc.saveErgSession).toHaveBeenCalled());
     expect(sent().ask).toBe(false);
   });
@@ -352,7 +352,7 @@ describe("Ask rowers if they can come", () => {
     expect(ask()).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "No set time" }));
     expect(screen.getByText(/^It has started, so rowers stay asked/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
 
   it("anOldOneThatDoesNotAskStaysThatWay", async () => {

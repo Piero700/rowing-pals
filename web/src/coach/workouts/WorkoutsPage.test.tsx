@@ -152,7 +152,7 @@ describe("Sessions & results", () => {
     await screen.findByRole("table", { name: "Past" });
     expect(document.querySelector(".sl-row-open")).toHaveTextContent("4 × 500m");
     expect(document.querySelector(".coach-split-detail .pe-page")).toHaveClass("d-sub-page");
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(wk.saveErgSession).toHaveBeenCalledTimes(1));
     expect(wk.saveErgSession.mock.calls[0][1]).toBe("w1");
   });

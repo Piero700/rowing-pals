@@ -1,6 +1,8 @@
+import { LOOK } from "./sessionLook";
+import { lookOf } from "./weekAgenda";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { getSupabase } from "../../../lib/supabase";
 import { boatsOfSessions, type SessionBoat } from "../../boats/boatService";
 import { seatName } from "../../rules/boatRules";
@@ -13,10 +15,12 @@ import { workoutStart } from "../../rules/practiceFold";
 import { weekName } from "../../needs/needsYouRules";
 import { remindAllLink } from "../../needs/remind";
 import { logReminder } from "../../session/sessionService";
+import { withWeekQuery } from "../../shared/coachFilter";
 import { links } from "../calendarLinks";
 import { EventAnswers, EventStats } from "../EventAnswers";
 import { boatsLine, squadText, waterIn, workoutsIn } from "../calendarModel";
 import type { MonthData } from "../calendarTypes";
+import { TakeOff } from "../TakeOff";
 import { whosComing, type ComingRow } from "./whosComing";
 
 const MARK: Record<ComingRow["mark"], { symbol: string; text: string }> = {
@@ -127,11 +131,15 @@ function Crews({ sessionIds, members, client }: { sessionIds: string[]; members:
 
 /** The session picked on the new Calendar, beside the week: its time and plan, Edit, the register, and who is coming by
  * group (decision 125). A race shows who can race and Crew boats (decision 129). Land and water sessions show no groups. */
-export function SessionPanel({ id, data, members, today, client, onMove }: {
+export function SessionPanel({ id, data, members, today, client, onMove, onGone }: {
   id: string; data: MonthData; members: ClubMember[]; today: Date; client?: SupabaseClient;
   /** Move to… (decision 133), when this session can move. */
   onMove?: () => void;
+  /** It has been cancelled or deleted (decision 136). */
+  onGone: () => void;
 }) {
+  const { search } = useLocation();
+  const to = (path: string) => withWeekQuery(path, search);
   const move = onMove && <button type="button" className="cal-head-button" onClick={onMove}>Move to…</button>;
   const p = data.practices.find((x) => x.id === id);
   if (p) {
@@ -145,16 +153,21 @@ export function SessionPanel({ id, data, members, today, client, onMove }: {
     const own = ergs.find((w) => w.practiceId === p.id);
     return (
       <div className="session-panel">
-        <h2 tabIndex={-1} className="sp-title">{p.title ?? "Session"}</h2>
+        <h2 tabIndex={-1} className="sp-title">{p.title ?? LOOK[lookOf(p)].name}</h2>
         <p className="sp-time num">{dayLabel(p.startsAt)} · {time(p.startsAt)}–{time(p.endsAt)}</p>
         <Props rows={[["Place", p.place], ["Meet at", boats[0]?.meetAt ?? null], ["Squad", squadText(data, p)], ["Plan", plan ?? boats[0]?.plan ?? null], ["Status", p.cancelled ? "Cancelled" : null]]} />
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.session(p.id)}>Open</Link>
-          <Link className="cal-head-button" to={own ? links.editWorkout(own.id) : links.editPractice(p.id, p.startsAt)}>Edit</Link>
+          <Link className="cal-head-button" to={to(own ? links.editErg(own.id, p.startsAt) : links.editPractice(p.id, p.startsAt))}>Edit</Link>
           {move}
           {boats[0] && !p.cancelled && <Link className="cal-head-button" to={links.session(p.id, "boats")}>Crew boats</Link>}
           {canRegister && <Link className="cal-head-button" to={links.register(p.id)}>Take the register</Link>}
         </div>
+        {!p.cancelled && (
+          <TakeOff key={p.id} client={client} onDone={onGone} target={own
+            ? { kind: "erg", id: own.id, title: own.title, asksUntil: p.startsAt }
+            : { kind: "practice", id: p.id, startsAt: p.startsAt, seriesId: p.seriesId, rowers: audience.size, hasBoats: boats.length > 0, hasErgs: ergs.length > 0 }} />
+        )}
         {!p.cancelled && (audience.size === 0 ? <p className="sp-none">Nobody is invited to this session.</p> : <Columns rows={rows} members={members} onRemind={(ids) => {
           // The note of when they were reminded is extra to the message itself.
           if (ids.length > 0) logReminder(client ?? getSupabase(), p.id, ids).catch((e) => console.warn("The reminder couldn’t be noted:", e instanceof Error ? e.message : e));
@@ -186,10 +199,11 @@ export function SessionPanel({ id, data, members, today, client, onMove }: {
         <p className="sp-time num">{eventDays(e)}</p>
         <Props rows={[["Place", e.place], ["Note", e.note]]} />
         <div className="sp-actions">
-          <Link className="cal-head-button" to={links.event(e.id)}>Open</Link>
+          <Link className="cal-head-button" to={to(links.event(e.id))}>Open</Link>
           {e.kind === "race" && <Link className="cal-head-button" to={links.crewBoats(e.id)}>Crew boats</Link>}
-          <Link className="cal-head-button" to={links.editEvent(e.id)}>Edit</Link>
+          <Link className="cal-head-button" to={to(links.editEvent(e.id, parseDay(e.firstDay) ?? undefined))}>Edit</Link>
         </div>
+        <TakeOff key={e.id} client={client} onDone={onGone} target={{ kind: e.kind, id: e.id, title: e.name }} />
         {e.asksAvailability && <EventStats event={e} audience={audience} responses={responses} />}
         <EventAnswers event={e} audience={audience} responses={responses} members={members} />
       </div>
@@ -208,9 +222,10 @@ export function SessionPanel({ id, data, members, today, client, onMove }: {
         <Props rows={[["Plan", w.description]]} />
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.ergSession(w.id)}>Open</Link>
-          <Link className="cal-head-button" to={links.editWorkout(w.id)}>Edit</Link>
+          <Link className="cal-head-button" to={to(links.editErg(w.id, day ?? undefined))}>Edit</Link>
           {move}
         </div>
+        <TakeOff key={w.id} client={client} onDone={onGone} target={{ kind: "erg", id: w.id, title: w.title, asksUntil: null }} />
       </div>
     );
   }
@@ -225,6 +240,7 @@ export function SessionPanel({ id, data, members, today, client, onMove }: {
         <div className="sp-actions">
           <Link className="cal-head-button" to={links.waterSession(ws.id)}>Edit</Link>
         </div>
+        <TakeOff key={ws.id} client={client} onDone={onGone} target={{ kind: "outing", id: ws.id }} />
         <Crews sessionIds={[ws.id]} members={members} client={client} />
       </div>
     );

@@ -21,9 +21,15 @@ const month = (o: Partial<MonthData> = {}): MonthData => ({
 });
 const m = (id: string, name: string, o: Partial<ClubMember> = {}): ClubMember => ({ id, displayName: name, side: null, gender: "M", category: "senior", ...o });
 const show = (data: MonthData, id: string, members: ClubMember[], today = TODAY) =>
-  render(<MemoryRouter><SessionPanel id={id} data={data} members={members} today={today} /></MemoryRouter>);
+  render(<MemoryRouter><SessionPanel onGone={() => {}} id={id} data={data} members={members} today={today} /></MemoryRouter>);
 
 describe("SessionPanel", () => {
+  it("aSessionWithNoNameIsCalledWhatItIs", () => {
+    const p = practice(at(2026, 12, 6, 9), { title: null, activity: "water" });
+    show(month({ practices: [p] }), p.id, []);
+    expect(screen.getByRole("heading", { name: "Outing" })).toBeInTheDocument();
+  });
+
   it("showsGroupColumnsWithMarksNamesCoxTagAndReason", () => {
     const p = practice(at(2026, 12, 6, 9), { title: "Erg" });
     const data = month({
@@ -87,7 +93,7 @@ describe("SessionPanel", () => {
     const w = { ...workout("09:00", "2026-12-06"), id: "w-1", practiceId: "p-1" };
     show(month({ practices: [p], workouts: [w] }), p.id, []);
     expect(screen.getByRole("link", { name: /^Erg session/ })).toHaveAttribute("href", "/session/p-1?tab=results");
-    expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/workouts/w-1/edit");
+    expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute("href", expect.stringMatching(/^\/calendar\/erg\/w-1\?day=/));
   });
 
   it("aCancelledPracticeSaysSoInItsStatusRow", () => {

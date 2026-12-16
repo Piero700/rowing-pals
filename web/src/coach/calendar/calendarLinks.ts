@@ -31,6 +31,9 @@ export const links = {
   event: (id: string) => `/calendar/event/${id}`,
   /** `day` is the event's first day: the Calendar beside the editor shows that month. */
   editEvent: (id: string, day?: Date) => `/calendar/event/${id}/edit${day ? `?day=${dayText(day)}` : ""}`,
+  /** An erg session's form beside the week (decision 136). */
+  newErg: (day: Date) => `/calendar/erg/new?day=${dayText(day)}`,
+  editErg: (id: string, day?: Date) => `/calendar/erg/${id}${day ? `?day=${dayText(day)}` : ""}`,
   newEvent: (day: Date, kind: "race" | "event") => `/calendar/event/new?day=${dayText(day)}&kind=${kind}`,
   /** Crew boats for a race, on the race's own page. */
   crewBoats: (eventId: string) => `/calendar/event/${eventId}#boats`,

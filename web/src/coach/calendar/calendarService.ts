@@ -118,6 +118,12 @@ export async function coachesNotRowing(client: SupabaseClient, clubId: string): 
   }
 }
 
+/** The club's rowers as a form counts them: without those coaches, as the session will once it's made. */
+export async function loadRowers(client: SupabaseClient, clubId: string): Promise<ClubMember[]> {
+  const [members, coaches] = await Promise.all([loadMembers(client, clubId), coachesNotRowing(client, clubId)]);
+  return members.filter((m) => !coaches.has(m.id));
+}
+
 /** `audiences` without those coaches, keeping any who answered. */
 export function rowersOnly(
   audiences: Record<string, Set<string>>, coaches: ReadonlySet<string>, answers: Record<string, readonly { userId: string }[]>,
