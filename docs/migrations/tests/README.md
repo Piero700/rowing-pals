@@ -16,4 +16,6 @@ node "/path/to/Rowing Pals/docs/migrations/tests/web-phase-2.test.mjs"
 The Phase 3 rules are in `web-phase-3.test.mjs`, run the same way. Both share `harness.mjs`: the in-memory database, a made-up club and the
 helpers.
 
+Who may upload, see and delete photos is in `photo-uploads.test.mjs`: it uploads as a signed-in rower.
+
 Every line should start with `ok`, ending with `All passed.`
