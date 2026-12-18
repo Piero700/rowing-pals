@@ -21,6 +21,38 @@
         "cd web && npx vite preview -c vite.coach.config.ts --port 5174 --strictPort"
       ],
       "port": 5174
+    },
+    {
+      "name": "rower-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "uea-website",
+      "url": "http://localhost:8770",
+      "port": 8770
+    },
+    {
+      "name": "website",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8766",
+        "--directory",
+        "marketing/website"
+      ],
+      "port": 8766
     }
   ]
 }

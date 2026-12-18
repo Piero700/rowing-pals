@@ -21,6 +21,21 @@ erg/water split or a Water leaderboard filter are superseded.
   That includes the design. If they ask for a change to the look, layout, colours or a
   feature, do it, then update the relevant doc so the files match the app again.
 - Ask before building anything the user has not asked for.
+- **Usability first (user, 2026-12-18).** The app has to make sense. The UI and UX matter as much as
+  any feature, in the app and on the websites, and every detail, however small, matters. A screen or
+  page isn't finished until a rower or coach could use it without help: the next step is obvious, the
+  state is clear (which day, who is notified, saved or not), cancelling and undoing are easy, and the
+  words are the vocabulary below. Run `/rp-ux-review` after any change to a screen or page, before
+  calling it done, and fix the small findings too.
+- **Show, don't describe.** For an open question about the look, draw two or three drafts on one sheet
+  first; the user decides by seeing them.
+- **Never bring back a look the user rejected.** They are listed in `docs/design/rejected-looks.md`;
+  check new work against it, and add to it whenever the user turns something down.
+- **Point out additions.** Anything built beyond the design or brief is listed in the report and the
+  test checklist so the user knows to check it.
+- **When the user has to do something themselves:** numbered, click-by-click steps; SQL with their
+  real ids already filled in (ask for a screenshot of the ids first). Ask important questions with
+  the question card, not at the end of a long message.
 
 ## Read these first
 
@@ -182,8 +197,10 @@ After any change:
 
 1. Build for the simulator and report the actual result.
 2. For a UI change, run it, take a screenshot, and compare against the prototype or the
-   relevant section of the v2 handoff. Say what differs.
-3. Never report a task complete on the basis that the code looks right.
+   relevant section of the v2 handoff. Say what differs (`/rp-verify` does this for the iPhone).
+3. For any change a person sees, in the app or on the web, run `/rp-ux-review`: walk the screen as
+   a rower or coach would, check it makes sense, and fix the small details too.
+4. Never report a task complete on the basis that the code looks right.
 
 ## Current focus
 

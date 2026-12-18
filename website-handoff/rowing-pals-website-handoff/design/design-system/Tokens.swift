@@ -1,0 +1,617 @@
+//
+//  Tokens.swift
+//  Rowing Pals
+//
+
+import SwiftUI
+
+// MARK: - Colour
+
+extension Color {
+    init(hex: UInt32, opacity: Double = 1) {
+        self.init(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255,
+            opacity: opacity
+        )
+    }
+
+    /// A colour that resolves differently in light and dark mode, independent of the asset catalog.
+    init(light: Color, dark: Color) {
+        self.init(UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
+        })
+    }
+}
+
+/// Redesigned 2026-09-17 — see docs/design/rowing-pals-redesign-handoff-v2.md §1 for the source
+/// values and the "blue actions, lilac records, amber rank, green success" role statement this
+/// mirrors exactly. Replaces the original 3-colour cyan/gold/coral set.
+enum Tokens {
+
+    /// Four accent roles, each with exactly one job. Never use one of these outside the role
+    /// named here — see the handoff doc if a new use case doesn't obviously fit one of them.
+    enum Accent {
+        /// Interactive elements, the active tab, links, the Log/Post button.
+        static let brand = Color(light: Color(hex: 0x214FA3), dark: Color(hex: 0x91B8FF))
+        /// Personal bests and other "records" — PB values and badges, avatars, the rank-hero
+        /// card. Broader than the old `pb` role (which was PB text + podium ranks only) to match
+        /// the redesign's actual usage; podium/leaderboard-rank colouring specifically may move
+        /// to `rank` when Rankings is rebuilt (phase H) — not yet reconciled at the token level.
+        static let records = Color(light: Color(hex: 0x67409B), dark: Color(hex: 0xC6ADFF))
+        /// Rank prominence — the #1 leaderboard row and the "↑ 2 places" movement indicator.
+        /// Nothing else.
+        static let rank = Color(light: Color(hex: 0x84500B), dark: Color(hex: 0xEFC37C))
+        /// Success confirmation and "on" toggle states. Nothing else.
+        static let success = Color(light: Color(hex: 0x176A4A), dark: Color(hex: 0x78D7AC))
+
+        /// Tinted backgrounds for each role above — real per-theme alpha values from the
+        /// prototype's `--brandSoft`/`--accentSoft`/`--goldSoft`/`--goodSoft`, not a flat
+        /// `.opacity()` multiply (the light and dark alphas differ, e.g. brandSoft is 14% in
+        /// dark but 12% in light — a plain `.opacity()` call would get that wrong).
+        static let brandSoft = Color(light: Color(hex: 0x214FA3, opacity: 0.12), dark: Color(hex: 0x91B8FF, opacity: 0.14))
+        static let recordsSoft = Color(light: Color(hex: 0x67409B, opacity: 0.10), dark: Color(hex: 0xC6ADFF, opacity: 0.12))
+        static let rankSoft = Color(light: Color(hex: 0x84500B, opacity: 0.10), dark: Color(hex: 0xEFC37C, opacity: 0.12))
+        static let successSoft = Color(light: Color(hex: 0x176A4A, opacity: 0.10), dark: Color(hex: 0x78D7AC, opacity: 0.12))
+        /// A Late square in a rower's attendance strip: success mixed 45% into `Surface.raised`
+        /// (CoachRower; Present is `success`, Absent `System.error`, Excused `Surface.raised`).
+        static let successMuted = Color(light: Color(hex: 0x83ACA3), dark: Color(hex: 0x4D796A))
+    }
+
+    /// Semantic system colour — not one of the four celebratory accent roles above. Used for
+    /// error and destructive text/controls throughout the app (this absorbs what the old
+    /// `Accent.live` coral was doing everywhere except the capture screen's actual countdown,
+    /// which the redesign removes outright — see CaptureView.swift, phase F).
+    enum System {
+        static let error = Color(light: Color(hex: 0xC93C36), dark: Color(hex: 0xFF766F))
+        /// The area under a chart line drawn in `error` (elevated effort), as `brandSoft` is for brand.
+        static let errorSoft = Color(light: Color(hex: 0xC93C36, opacity: 0.10), dark: Color(hex: 0xFF766F, opacity: 0.14))
+    }
+
+    /// Ground colour — the screen/card base, not the outer page background the web prototype
+    /// also has (native screens have no "outer page" to distinguish).
+    enum Base {
+        static let dark = Color(hex: 0x101114)
+        static let light = Color(hex: 0xEDF0F5)
+        static let ground = Color(light: light, dark: dark)
+        /// The ground laid over a photo so text on it stays readable in both modes (Season Wrapped's
+        /// pages, user 2026-11-03; 5 points lighter in dark mode the same day so more of the photo shows).
+        static let photoScrim = Color(light: Color(hex: 0xEDF0F5, opacity: 0.66), dark: Color(hex: 0x101114, opacity: 0.55))
+        /// How much more contrast a photo under the light-mode scrim gets, so the pale ground doesn't
+        /// wash it out (user, 2026-11-03). Dark mode leaves the photo as it is.
+        static let photoContrastLight: Double = 1.35
+        /// v3 `bg` — the outer background behind full-screen covers and sheets.
+        static let outer = Color(light: Color(hex: 0xDFE3EB), dark: Color(hex: 0x09090B))
+    }
+
+    /// Surface levels above `Base` — new in the redesign. Previously the app only had `Base`
+    /// plus ad hoc `.glassSurface()`; these give flat (non-glass) cards and rows a real,
+    /// consistent two-step elevation instead of opacity-tinted ink.
+    enum Surface {
+        static let card = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0x1B1C21))
+        static let raised = Color(light: Color(hex: 0xDCE2EC), dark: Color(hex: 0x292C34))
+        static let line = Color(light: Color(hex: 0x949EAE), dark: Color(hex: 0x464A56))
+        /// v3 `cardEdge` — the 1 pt border around cards.
+        static let cardEdge = Color(light: Color(hex: 0xA8B1BF), dark: Color(hex: 0x464A56, opacity: 0.7))
+    }
+
+    /// Primary, secondary and tertiary text — three real, hand-tuned values now (matching the
+    /// redesign), not `secondary` computed as `primary.opacity(0.6)` the way it was before.
+    enum Ink {
+        static let primary = Color(light: Color(hex: 0x111723), dark: Color(hex: 0xF7F8FC))
+        static let secondary = Color(light: Color(hex: 0x3E4C61), dark: Color(hex: 0xBBC0CE))
+        static let faint = Color(light: Color(hex: 0x4E5C70), dark: Color(hex: 0xA3ABBA))
+        /// v3 `onBrand` — text and icons on a brand-filled (primary) button.
+        static let onBrand = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0x09090B))
+    }
+
+    /// The v3 liquid-glass layer (docs/design/rowing-pals-v3-spec.md §Liquid glass): segmented
+    /// controls, the bottom nav, the Log button, header icon buttons, secondary buttons, pills.
+    /// Applied by `glassSurface(_:)` — never assembled by hand in a view.
+    enum Glass {
+        static let fill = Color(light: Color(hex: 0xFFFFFF, opacity: 0.52), dark: Color(hex: 0x3A3E4A, opacity: 0.42))
+        /// The selected thumb of a segmented control or tab.
+        static let fillStrong = Color(light: Color(hex: 0xFFFFFF, opacity: 0.92), dark: Color(hex: 0x5C6272, opacity: 0.55))
+        static let edge = Color(light: Color(hex: 0x283755, opacity: 0.16), dark: Color(hex: 0xFFFFFF, opacity: 0.16))
+        /// Inner top highlight — the specular rim.
+        static let highlight = Color(light: Color(hex: 0xFFFFFF, opacity: 0.95), dark: Color(hex: 0xFFFFFF, opacity: 0.28))
+        /// Inner bottom shade — the darkened edge.
+        static let lowlight = Color(light: Color(hex: 0x1E2D4B, opacity: 0.08), dark: Color(hex: 0x000000, opacity: 0.22))
+        static let shadow = Color(light: Color(hex: 0x192846, opacity: 0.12), dark: Color(hex: 0x000000, opacity: 0.22))
+        static let shadowRadius: CGFloat = 11
+        static let shadowY: CGFloat = 7
+    }
+
+    /// v3 corner radii. Interactive controls (buttons, pills, segmented, nav) use a `Capsule`.
+    enum Radius {
+        static let card: CGFloat = 28
+        /// Inputs, club rows, split rows, PB tiles.
+        static let input: CGFloat = 24
+        static let estimate: CGFloat = 22
+        static let photo: CGFloat = 22
+        static let iconChoice: CGFloat = 20
+        /// One comment's bubble (workout screen and the comments thread).
+        static let comment: CGFloat = 20
+        /// The floating "Say something…" composer.
+        static let composer: CGFloat = 25
+        /// An inset panel inside a card (PB history's selected result).
+        static let panel: CGFloat = 20
+        static let workoutLink: CGFloat = 18
+        static let photoInset: CGFloat = 17
+        static let select: CGFloat = 15
+        static let crest: CGFloat = 13
+    }
+
+    /// v3 spacing.
+    /// v4 spacing: an 8-point grid (4, 8, 12, 16, 20…).
+    enum Spacing {
+        static let screen: CGFloat = 16
+        static let headerHorizontal: CGFloat = 16
+        static let card: CGFloat = 16
+        static let tight: CGFloat = 8
+        /// Room either side of a segment's label, so a long one ("Stroke side") shrinks a little
+        /// rather than touching the capsule.
+        static let segmentInset: CGFloat = 8
+        static let gap: CGFloat = 10
+        static let loose: CGFloat = 12
+        static let sectionTop: CGFloat = 20
+        static let sectionBottom: CGFloat = 8
+        /// Above each grouped card in Settings, and above the version line.
+        static let group: CGFloat = 24
+        /// Bottom inset on tab screens so content clears the floating nav.
+        static let tabScrollBottom: CGFloat = 98
+    }
+
+    /// v3 component sizes.
+    enum Size {
+        /// Nothing tappable is smaller than this, in either direction.
+        static let minTap: CGFloat = 44
+        /// The red Delete revealed by a short swipe on a card (decision 60), as wide as iOS's.
+        static let swipeAction: CGFloat = 88
+        /// How far in from the left edge a swipe back may start (decision 61), the same on every
+        /// screen: a full-screen area's root (`edgeSwipeToDismiss()`) and every pushed screen.
+        static let swipeBackEdge: CGFloat = 24
+        static let primaryButton: CGFloat = 51
+        static let secondaryButton: CGFloat = 50
+        static let input: CGFloat = 50
+        static let navHeight: CGFloat = 55
+        /// The floating tab bar's pill and its + / Log button (user 2026-10-17: a little taller than
+        /// the v4 55 pt now the bar holds four tabs).
+        static let tabBarHeight: CGFloat = 62
+        /// The floating bar sits 28 pt in from each side (user 2026-10-17: wider than v4's 44 pt for
+        /// four tabs), 22 pt up, 8 pt from the + / Log button.
+        static let navSideInset: CGFloat = 28
+        static let navBottomInset: CGFloat = 22
+        static let navGap: CGFloat = 8
+        static let headerMinHeight: CGFloat = 61
+        static let iconButton: CGFloat = 42
+        /// v4 at 95% (2026-10-15): segmented controls, glass pills and text buttons draw 40 pt.
+        static let control: CGFloat = 40
+        /// A tile in the Test results grid, and the "+ Add test" tile.
+        static let testTile: CGFloat = 100
+        /// The camera badge on your own profile picture (decision 29).
+        static let avatarBadge: CGFloat = 26
+        /// A comment's author picture.
+        static let commentAvatar: CGFloat = 30
+        /// The composer's height and its round send button.
+        static let composer: CGFloat = 50
+        static let sendButton: CGFloat = 38
+        /// The share-workout image card, in points; rendered at 3× for a 1080 px-wide image.
+        static let shareCardWidth: CGFloat = 360
+        static let shareCardHeight: CGFloat = 450
+        /// A Season Wrapped page (decision 92): story-shaped, 9:16, shared at 3× (1080 × 1920).
+        static let wrappedCardWidth: CGFloat = 360
+        static let wrappedCardHeight: CGFloat = 640
+        /// A "Best in your group" card on Test results (decision 37).
+        static let groupBestCard: CGFloat = 140
+        /// A compact segmented control's segment (Settings' units), tappable across 44 pt.
+        static let compactSegment: CGFloat = 34
+        /// A settings row: with a description line, and without.
+        static let row: CGFloat = 66
+        static let rowCompact: CGFloat = 56
+        /// The round icon at the start of Settings' Switch to coaching / rowing row (decision 67).
+        static let rowIcon: CGFloat = 36
+        /// An account's bar with no Log button sits 52 pt in from each side (CoachOnlyFeed,
+        /// decision 34; widened with the bar, user 2026-10-17).
+        static let navSideInsetNoLog: CGFloat = 52
+        /// Coaching (docs/design/v4/Coach*.dc.html): a rower card's picture, one rower's page
+        /// picture, the weekly-target bar, the volume chart, the zone-mix bar and its legend
+        /// swatches, a flag chip, an onboarding choice card's tick.
+        static let rowerCardAvatar: CGFloat = 40
+        static let rowerPageAvatar: CGFloat = 72
+        static let targetBar: CGFloat = 6
+        static let volumeChart: CGFloat = 120
+        /// The labelled effort chart (decision 59), sized like the PB progression chart's plot.
+        static let effortChart: CGFloat = 200
+        static let zoneBar: CGFloat = 14
+        static let zoneSwatch: CGFloat = 10
+        static let chip: CGFloat = 24
+        static let checkmark: CGFloat = 22
+        /// The round icon at the top of a notice sheet ("UEA Boat Club has coaches").
+        static let noticeIcon: CGFloat = 56
+        /// The profile picture at the top of Edit profile (SettingsProfile).
+        static let editProfileAvatar: CGFloat = 84
+        /// The Log screen's camera frame, width ÷ height: 3:4 upright, the shape the iPhone camera
+        /// saves (decision 55), so the preview shows exactly the photo taken.
+        static let cameraAspect: CGFloat = 3.0 / 4.0
+        /// The front camera's inset, as a share of the frame's width; it keeps the same 3:4 shape.
+        static let cameraInsetShare: CGFloat = 0.27
+        /// The picture in a member's sheet (CoachMakeCoach).
+        static let memberSheetAvatar: CGFloat = 56
+        /// A round tick box in a squad's member list (CoachSquadEdit).
+        static let checkbox: CGFloat = 28
+    }
+
+    /// The Calendar (decision 68; docs/design/v4/RowerCalendar, CoachCalendar): a day's date
+    /// block, the month grid's cells, the Available / Can't control and the availability bars.
+    enum Schedule {
+        static let dateBlockWidth: CGFloat = 44
+        static let dateBlockHeight: CGFloat = 48
+        static let dateBlockRadius: CGFloat = 14
+        /// The start / end times beside a session.
+        static let timeColumn: CGFloat = 44
+        /// Available · Can't, beside a session or a day.
+        static let answerControlWidth: CGFloat = 150
+        /// A day in the month: its number's circle, the dots beneath, the whole cell.
+        static let dayNumber: CGFloat = 32
+        static let dayCell: CGFloat = 46
+        static let dot: CGFloat = 4
+        static let flag: CGFloat = 11
+        /// Who's available at a glance: each session's bar.
+        static let barHeight: CGFloat = 8
+        static let glanceLabelWidth: CGFloat = 76
+        static let glanceCountWidth: CGFloat = 64
+        /// A small round icon in a calendar card (a race's flag, the availability card).
+        static let iconTile: CGFloat = 44
+        static let iconTileRadius: CGFloat = 14
+        /// A rower's attendance strip: nine squares a row, 6 pt apart, 6 pt corners.
+        static let markColumns = 9
+        static let markGap: CGFloat = 6
+        static let markRadius: CGFloat = 6
+    }
+
+    /// A boat drawn as a racing shell from above (CoachBoats, CoachBoatEdit, RowerBoat; decisions 67,
+    /// 74): the small one on cards, the large one to crew it. All values from the canvas design.
+    /// Icon sizes and line weight (decision 80), as the canvas draws its icons: 16 in pills and
+    /// list rows, 18 beside details, 20 in buttons, headers and the tab bar, 24 for the Log plus.
+    enum Icon {
+        /// A lock beside a name.
+        static let badge: CGFloat = 11
+        /// Inside a chip (Water, a rower's flags).
+        static let chip: CGFloat = 14
+        static let small: CGFloat = 16
+        static let detail: CGFloat = 18
+        static let regular: CGFloat = 20
+        static let large: CGFloat = 24
+        /// The one icon on a notice card (who can see it, a private account).
+        static let feature: CGFloat = 26
+        /// The canvas's stroke on its 24 grid: 1.9, a little heavier at 16 and below so small
+        /// icons don't look faint.
+        static func stroke(for size: CGFloat) -> CGFloat { size <= small ? 2.2 : 1.9 }
+    }
+
+    enum Boat {
+        /// The ⇄ that moves an oar to the other side when crewing (custom rigging, decision 74).
+        static let flipButton: CGFloat = 26
+        /// A boat card on the Boats tab and a water session (decision 88).
+        static let cardRadius: CGFloat = 22
+        /// A name button under a seat when crewing, and its corners.
+        static let seatButtonHeight: CGFloat = 48
+        static let seatButtonRadius: CGFloat = 16
+        static let lineWidth: CGFloat = 1.3
+        static let selectedLineWidth: CGFloat = 2.2
+        static let riggerLineWidth: CGFloat = 1.8
+        static let dash: [CGFloat] = [4, 3]
+        /// "Stern" / "Bow" above and below a drawn boat.
+        static let endLabelHeight: CGFloat = 13
+        /// A single on the rower's Feed, drawn on its side across the card (user, 2026-10-17), with the
+        /// same hull, riggers, oars and blades as the bigger boats (decision 86): its height, and how
+        /// much of the hull its cockpit takes.
+        static let singleHeight: CGFloat = 144
+        static let singleCockpitShare: CGFloat = 0.24
+        /// Where along the hull the sculler sits, from the stern.
+        static let singleSeatAt: CGFloat = 0.46
+        /// A single on its side on the coach's screens, where it sits with names in a strip.
+        static let sidewaysSingleLength: CGFloat = 260
+        /// Bigger boats on the rower's Feed, on their side like the single and scrolling sideways
+        /// (decision 82), drawn like a real boat with the oars at the catch (decision 86, draft A):
+        /// a seat every 64 pt, the cox a shorter step, the stern and bow ends, the hull's centre line.
+        static let sidewaysSeatSpacing: CGFloat = 64
+        static let sidewaysCoxStep: CGFloat = 46
+        static let sidewaysEnd: CGFloat = 38
+        static let sidewaysBowEnd: CGFloat = 50
+        static let sidewaysHullCentre: CGFloat = 74
+        static let sidewaysHullHalfWidth: CGFloat = 9
+        /// The hull's colour: the raised card with this much of the secondary ink in it.
+        static let sidewaysHullTint: Double = 0.3
+        static let sidewaysHullLine: CGFloat = 1.2
+        /// A coloured boat's deck: the raised card with this much of the boat's colour (decision 87).
+        static let colouredDeckTint: Double = 0.45
+        /// The colour swatches when crewing, and the ring round the chosen one.
+        static let swatch: CGFloat = 30
+        static let swatchRing: CGFloat = 2.5
+        /// The crewing screen's boat on its side: wider seats so each has its name button under it,
+        /// and the drawing's height with the buttons.
+        static let crewSeatSpacing: CGFloat = 84
+        static let crewHeight: CGFloat = 214
+        /// Where the seat buttons start, under the blades; the tap target on each seat; how far
+        /// towards the stern the ⇄ sits from its seat.
+        static let crewButtonTop: CGFloat = 148
+        static let seatTapTarget: CGFloat = 34
+        static let flipButtonOffset: CGFloat = 24
+        static let sidewaysCentreLine: CGFloat = 0.6
+        static let sidewaysBowBall: CGFloat = 2.8
+        /// The wing rigger: the pin out from the hull's side, how far along the hull its arms
+        /// reach, and its line.
+        static let sidewaysRiggerReach: CGFloat = 13
+        static let sidewaysRiggerSpread: CGFloat = 11
+        static let sidewaysRiggerLine: CGFloat = 1.3
+        static let sidewaysPinRadius: CGFloat = 1.8
+        /// The pin sits a little bow-side of the seat.
+        static let sidewaysPinLead: CGFloat = 4
+        /// The oar at the catch: swept towards the bow by this angle (degrees), the shaft out from the
+        /// pin and in to the handle, and its line.
+        static let sidewaysOarAngle: Double = 38
+        static let sidewaysOarOutboard: CGFloat = 40
+        static let sidewaysOarInboard: CGFloat = 13
+        static let sidewaysOarLine: CGFloat = 1.9
+        /// The spoon blade, squared at the catch, its face to the stern side of the shaft.
+        static let sidewaysBladeLength: CGFloat = 17
+        static let sidewaysBladeWidth: CGFloat = 6.5
+        static let sidewaysBladeLine: CGFloat = 0.6
+        static let sidewaysSeatRadius: CGFloat = 10.5
+        static let sidewaysCoxSeat: CGFloat = 16
+        static let sidewaysCoxSeatCorner: CGFloat = 5
+        static let sidewaysSeatLine: CGFloat = 1.3
+        static let sidewaysMarkFont: CGFloat = 9.5
+        static let sidewaysNameTop: CGFloat = 140
+        static let sidewaysHeight: CGFloat = 174
+        /// How far the edges fade where there's more boat to scroll to.
+        static let sidewaysFade: CGFloat = 22
+        static let sidewaysBarHeight: CGFloat = 3
+    }
+
+    /// Coaching's own radii and the zone-mix shades (docs/design/v4/CoachRower.dc.html).
+    enum Coaching {
+        /// The three stat cards over the Rowers list.
+        static let statRadius: CGFloat = 24
+        /// A volume bar: rounder on top than at its foot.
+        static let barTopRadius: CGFloat = 8
+        static let barFootRadius: CGFloat = 4
+        static let swatchRadius: CGFloat = 3
+        /// A post's square on one rower's page.
+        static let postRadius: CGFloat = 12
+        /// The brand colour's strength for UT2, UT1, AT, TR and AN, easiest first.
+        static let zoneOpacities: [Double] = [1, 0.75, 0.55, 0.38, 0.24]
+        /// A past week's volume bar, against this week's in brand.
+        static let pastBarOpacity: Double = 0.22
+        /// The tint behind a flag card and a red chip.
+        static let flagCardTint: Double = 0.10
+        static let flagChipTint: Double = 0.14
+        static let effortLine: CGFloat = 3
+        static let effortDot: CGFloat = 3.5
+        static let effortDotLatest: CGFloat = 5
+    }
+
+    /// The coach notepad (decision 96; docs/design/v4/CoachNotepad.dc.html).
+    /// The compact grouped-rows style (user, 2026-11-05; on setting a land session first, to spread
+    /// through the app if liked): one card per group, rows divided by hairlines, labels left and
+    /// values right, small corners instead of pills.
+    enum Grouped {
+        static let radius: CGFloat = 12
+        static let rowHeight: CGFloat = 44
+        static let rowPadding: CGFloat = 16
+        /// Hairlines start where a row's text does.
+        static let dividerInset: CGFloat = 16
+        static let hairline: CGFloat = 0.5
+        static let groupGap: CGFloat = 20
+        static let headerGap: CGFloat = 6
+        /// A typed value on the right of a row ("2000", "5:00").
+        static let valueWidth: CGFloat = 88
+        /// A short typed value ("28"), as in a rate range.
+        static let shortValueWidth: CGFloat = 36
+    }
+
+    enum Notepad {
+        /// The Scores table: the erg-number column, the names column, one rep's box.
+        static let ergColumn: CGFloat = 22
+        static let nameColumn: CGFloat = 92
+        /// The most a name takes before it's cut short with "…"; the column is only as wide as the
+        /// longest name needs, up to this.
+        static let nameColumnMax: CGFloat = 150
+        /// The least a name keeps when the reps need the room.
+        static let nameColumnMin: CGFloat = 56
+        /// The smallest a rep's box gets: four still fit on a phone beside the names (user,
+        /// 2026-11-05); with room to spare the boxes share it.
+        static let cellWidth: CGFloat = 56
+        static let cellHeight: CGFloat = 44
+        static let rowHeight: CGFloat = 50
+        static let cellRadius: CGFloat = 12
+        static let selectedBorder: CGFloat = 2
+        /// The dot on a score that came from the rower's own post.
+        static let postedDot: CGFloat = 5
+        static let tableRadius: CGFloat = 24
+        static let textMinLines = 3
+        static let notesMinLines = 5
+        /// The entry bar over the keyboard.
+        static let entryRadius: CGFloat = 28
+        static let rateFieldWidth: CGFloat = 88
+        /// The camera button by each name in the Scores table (NP2), and the column it sits in.
+        static let scanButton: CGFloat = 34
+        static let scanColumn: CGFloat = 40
+        /// Scan a monitor (CoachNotepadScan): the camera's finder, the frame drawn inside it (inset
+        /// as a share of the finder's width and height), and the shutter.
+        static let finderRadius: CGFloat = 28
+        static let finderFrameRadius: CGFloat = 18
+        static let finderFrameInsetX: CGFloat = 0.12
+        static let finderFrameInsetY: CGFloat = 0.18
+        static let finderFrameLine: CGFloat = 2
+        static let finderFrameOpacity: Double = 0.75
+        static let shutter: CGFloat = 74
+        static let shutterDot: CGFloat = 58
+        static let shutterRing: CGFloat = 4
+        /// Summary | Every piece (CoachNotepadPieces): the Done, Avg/Best and Fade columns, and the
+        /// tiles a name opens to, five to a row.
+        static let summaryDoneColumn: CGFloat = 44
+        static let summaryValueColumn: CGFloat = 58
+        static let summaryFadeColumn: CGFloat = 44
+        static let tileHeight: CGFloat = 44
+        static let tilesPerRow = 5
+        static let tileGap: CGFloat = 4
+        /// A test (CoachNotepadTest): the Time, Split and Rate columns.
+        static let testTimeColumn: CGFloat = 66
+        static let testSplitColumn: CGFloat = 58
+        static let testRateColumn: CGFloat = 34
+        /// The pieces read so far: # · Time · Split · Metres · Rate.
+        static let scanRowHeight: CGFloat = 40
+        static let scanNumberColumn: CGFloat = 30
+        static let scanValueColumn: CGFloat = 70
+        static let scanRateColumn: CGFloat = 40
+        static let bannerRadius: CGFloat = 20
+        /// The Notebook (CoachNotebook, NP4): a value column (narrower when there are more than
+        /// four), the names' least width, the page arrows and dots.
+        static let notebookColumn: CGFloat = 62
+        static let notebookColumnTight: CGFloat = 50
+        static let notebookNameMin: CGFloat = 80
+        static let pageArrow: CGFloat = 40
+        static let pageDot: CGFloat = 7
+        static let pageDotGap: CGFloat = 6
+        /// A swipe this far sideways turns the page.
+        static let pageSwipe: CGFloat = 60
+        /// The rower's Feed card (RowerCoachScores): its icon and score tiles.
+        static let scoresIcon: CGFloat = 40
+        static let scoreTileRadius: CGFloat = 18
+        static let scoreTilesPerRow = 3
+    }
+
+    /// The new-PB celebration (docs/design/v2-decisions.md #12): an RGB-LED style glow that
+    /// runs around a post when its test result beat the rower's previous best. Its own palette on
+    /// purpose — no accent role means "celebrate", and borrowing one would blur that role.
+    enum Celebration {
+        static let glow: [Color] = [
+            Color(hex: 0xFF5F6D), Color(hex: 0xFFC371), Color(hex: 0x7CF5B0),
+            Color(hex: 0x5EC8FF), Color(hex: 0xB28BFF), Color(hex: 0xFF5F6D)
+        ]
+        static let lineWidth: CGFloat = 2.5
+        static let blur: CGFloat = 14
+        /// One full lap of the colours.
+        static let period: Double = 4
+    }
+
+    /// v3 motion. Callers skip animation when Reduce Motion is on.
+    enum Motion {
+        /// Press feedback on every button.
+        static let pressScale: CGFloat = 0.96
+        /// The segmented thumb's slide — 0.32 s with a slight overshoot, like the design's
+        /// cubic-bezier(.3, 1.4, .5, 1).
+        static let thumb = Animation.spring(response: 0.32, dampingFraction: 0.72)
+        /// Tapping the selected tab: its list glides back to the top.
+        static let scrollToTop = Animation.easeOut(duration: 0.3)
+    }
+}
+
+// MARK: - Typography
+
+enum Typography {
+
+    struct Style {
+        let size: CGFloat
+        let weight: Font.Weight
+        /// Tracking expressed as a fraction of point size, matching the brief's em units.
+        let trackingEm: CGFloat
+        let uppercase: Bool
+
+        var font: Font { .system(size: size, weight: weight, design: .default) }
+        var tracking: CGFloat { size * trackingEm }
+    }
+
+    // v4 type scale (docs/design/v4, 2026-10-05): Apple's iOS sizes (11, 12, 13, 15, 17, 20, 22,
+    // 34) and weights (medium 500, semibold 600, bold 700), no tight tracking on numbers and
+    // light tracking (0.02 em) on capitals. Set in SF Pro (decision 13).
+
+    /// Large title on tab screens.
+    static let largeTitle = Style(size: 32, weight: .bold, trackingEm: 0, uppercase: false)
+    static let onboardingTitle = Style(size: 32, weight: .bold, trackingEm: 0, uppercase: false)
+    /// Title on pushed screens, centred between the back button and the edge.
+    static let navTitle = Style(size: 17, weight: .semibold, trackingEm: 0, uppercase: false)
+    static let profileName = Style(size: 21, weight: .bold, trackingEm: 0, uppercase: false)
+    /// Every big number (a workout's result, the review screen's total, the rank card's total,
+    /// a PB) is the same 34 pt bold.
+    static let bigResult = Style(size: 32, weight: .bold, trackingEm: 0, uppercase: false)
+    static let reviewResult = Style(size: 32, weight: .bold, trackingEm: 0, uppercase: false)
+    static let heroNumber = Style(size: 32, weight: .bold, trackingEm: 0, uppercase: false)
+    /// The one big number on a Season Wrapped page (decision 92).
+    static let wrappedNumber = Style(size: 56, weight: .bold, trackingEm: 0, uppercase: false)
+    static let bodyV3 = Style(size: 17, weight: .regular, trackingEm: 0, uppercase: false)
+    static let name = Style(size: 15, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// The title of a settings row or switch row.
+    static let rowTitle = Style(size: 15, weight: .semibold, trackingEm: 0, uppercase: false)
+    static let meta = Style(size: 13, weight: .regular, trackingEm: 0, uppercase: false)
+    static let sectionTitle = Style(size: 13, weight: .medium, trackingEm: 0.02, uppercase: true)
+    static let overline = Style(size: 13, weight: .medium, trackingEm: 0.02, uppercase: true)
+    static let metricLabel = Style(size: 13, weight: .medium, trackingEm: 0.02, uppercase: true)
+    static let metricValue = Style(size: 17, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// A rank in a stats card ("#5"), v3 §08's rankings card.
+    static let rankValue = Style(size: 17, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// The label under a rank or stat ("2k test").
+    static let statLabel = Style(size: 12, weight: .regular, trackingEm: 0, uppercase: false)
+    /// PB history's "Current personal best" figure (v3 §10).
+    static let pbValue = Style(size: 32, weight: .bold, trackingEm: 0, uppercase: false)
+    /// A card's own heading ("PB progression").
+    static let cardTitle = Style(size: 17, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// Row text in a list card (PB history dates).
+    static let detail = Style(size: 15, weight: .regular, trackingEm: 0, uppercase: false)
+    /// The chosen result under the PB chart.
+    static let selectedValue = Style(size: 21, weight: .bold, trackingEm: 0, uppercase: false)
+    /// The small label over a form field ("Club name").
+    static let fieldLabel = Style(size: 12, weight: .semibold, trackingEm: 0, uppercase: false)
+    static let navLabel = Style(size: 11, weight: .semibold, trackingEm: 0, uppercase: false)
+    static let segment = Style(size: 15, weight: .semibold, trackingEm: 0, uppercase: false)
+    static let pill = Style(size: 13, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// The small capitals heading a prediction or estimate card ("2K · PREDICTED TODAY").
+    static let cardOverline = Style(size: 11, weight: .medium, trackingEm: 0.02, uppercase: true)
+    /// A rower's level beside their name on a test board ("SENIOR").
+    static let tag = Style(size: 11, weight: .semibold, trackingEm: 0.02, uppercase: true)
+    static let button = Style(size: 17, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// Coaching: a stat card's number (Rowers list), a 4-up stat on one rower's page, a flag
+    /// or info chip.
+    static let coachStat = Style(size: 21, weight: .bold, trackingEm: 0, uppercase: false)
+    static let coachStatSmall = Style(size: 20, weight: .bold, trackingEm: 0, uppercase: false)
+    static let chip = Style(size: 12, weight: .semibold, trackingEm: 0, uppercase: false)
+    /// "TODAY'S WORKOUT" over a set workout (RowerFeedCoaching, RowerLogCoaching).
+    static let kicker = Style(size: 12, weight: .medium, trackingEm: 0.02, uppercase: true)
+    /// The time on a "Best in your group" card.
+    static let groupBestValue = Style(size: 27, weight: .bold, trackingEm: 0, uppercase: false)
+    /// The glyph in a small round button (the comment send arrow).
+    static let buttonGlyph = Style(size: 15, weight: .bold, trackingEm: 0, uppercase: false)
+    /// A comment: its author, its text and when it was written.
+    static let commentAuthor = Style(size: 13, weight: .semibold, trackingEm: 0, uppercase: false)
+    static let commentBody = Style(size: 13, weight: .regular, trackingEm: 0, uppercase: false)
+    static let commentTime = Style(size: 12, weight: .regular, trackingEm: 0, uppercase: false)
+
+    // Pre-v3 styles, still used by screens not yet rebuilt in step 3.
+
+    /// Session totals, PB times. Large, tight tracking, tabular figures.
+    static let displayNumeral = Style(size: 40, weight: .semibold, trackingEm: -0.02, uppercase: false)
+    static let body = Style(size: 17, weight: .regular, trackingEm: 0, uppercase: false)
+    static let bodySecondary = Style(size: 15, weight: .regular, trackingEm: 0, uppercase: false)
+    /// Labels, badges, category chips.
+    static let label = Style(size: 13, weight: .medium, trackingEm: 0.02, uppercase: true)
+}
+
+extension View {
+    /// Applies a `Typography.Style`'s font, tracking and case.
+    func textStyle(_ style: Typography.Style) -> some View {
+        font(style.font)
+            .tracking(style.tracking)
+            .textCase(style.uppercase ? .uppercase : nil)
+    }
+
+    /// Every numeral the user reads must sit in a tabular column. Apply this to any
+    /// Text that displays a number — splits, times, ranks, distances.
+    func tabularNumerals() -> some View {
+        monospacedDigit()
+    }
+}

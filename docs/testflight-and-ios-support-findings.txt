@@ -1,0 +1,160 @@
+ROWING PALS - TESTFLIGHT AND iOS SUPPORT: WHAT WE FOUND
+Written 3 November 2026
+
+==================================================================
+1. WHERE THINGS STAND
+==================================================================
+
+- The App Store Connect app is "Rowing Pals Beta"
+  (bundle rowingpals.Rowing-Pals.beta, team X734984ZF7).
+- TestFlight builds come from the Staging configuration, which uses
+  the dev/staging Supabase database, never production. Testers never
+  touch real data.
+- Build 1.0 (1): uploaded 3 Nov 2026, needs iOS 26.5 or later.
+- Build 1.0 (2): uploaded 3 Nov 2026, needs iOS 26.0 or later.
+  Use this one for testers.
+- The minimum iOS change is committed and pushed (commit 2a1a852).
+- The project file still says build number 1. Build 2 was set when
+  the archive was made, without changing the project file.
+  THE NEXT UPLOAD MUST BE BUILD 3 OR HIGHER. App Store Connect
+  rejects a build number it has already seen.
+
+==================================================================
+2. MINIMUM iOS VERSION
+==================================================================
+
+What we found:
+- The minimum was iOS 26.5, the newest release. That shut out
+  anyone on iOS 26.0 to 26.4, even on new phones.
+- A test build with the minimum set to 26.0 compiled with no
+  errors, so nothing in the app needs a newer iOS than 26.0.
+  That includes Liquid Glass.
+- The in-house PaceEngine package only needs iOS 17, so it doesn't
+  hold anything back.
+- The build shows warnings that joining text with "+" is outdated,
+  in 7 files (TrainedWithLine, ReviewSheetView, RowerCard,
+  TodaysWorkoutCard, SignInView, WeeklyVolumeChart,
+  MetresLeaderboardView). They appear on 26.5 too and don't affect
+  who can install the app.
+
+What changed:
+- In Xcode, the minimum was lowered to iOS 26.0 for the app and
+  both test targets.
+
+Not checked yet:
+- The app hasn't been run on an actual iOS 26.0 device or
+  simulator. Only the iOS 26.5 simulator is installed. Apple fixed
+  some Liquid Glass display glitches in later iOS 26 updates, so a
+  tester on 26.0 might see small visual differences. Everything
+  should still work.
+- To check it yourself: Xcode > Settings > Components > + >
+  iOS 26.0 (a download of several GB).
+
+==================================================================
+3. WHY THE APP CAN'T GO BELOW iOS 17 (OR TO AN iPHONE 8)
+==================================================================
+
+- Liquid Glass (glassEffect) only exists on iOS 26 and later. It is
+  used in 6 files, mostly in DesignSystem/. The project rules say
+  Liquid Glass must stay.
+- The data layer is built on @Observable, which needs iOS 17 or
+  later. Going below iOS 17 would mean rewriting every view model.
+- Supporting iOS 17 or 18 is possible, with a simpler, more solid
+  look on those phones instead of glass, but it's a real piece of
+  work. It still wouldn't reach an iPhone 8.
+
+Which phones can run the app:
+
+  Phone                               Newest iOS   Runs the app?
+  ---------------------------------   ----------   ------------------
+  iPhone SE (2nd gen 2020, 3rd 2022)  iOS 26       Yes, once updated
+  iPhone 8 / 8 Plus / X               iOS 16       No
+  iPhone SE (1st gen 2016)            iOS 15       No
+
+The coach's phone:
+- An iPhone 8 and an iPhone SE (2nd or 3rd gen) look almost the
+  same. Ask the coach to check Settings > General > About >
+  Model Name and iOS Version.
+- If it's an SE 2nd or 3rd gen, update to iOS 26 (Settings >
+  General > Software Update) and the app will install.
+- If it's an iPhone 8 or older, it can't run the app. Options for
+  later: a web view of the coach version, or using another phone.
+
+==================================================================
+4. TWO WAYS TO INVITE TESTERS
+==================================================================
+
+                      Internal testers         External testers
+  Who                 Join your App Store      Anyone with an email
+                      Connect team             or the public link
+  Limit               100                      10,000
+  Apple review        None                     First build needs
+                                               Beta App Review
+                                               (usually < 1 day)
+  Best for            2-3 close friends        The squad and coach
+
+------------------------------------------------------------------
+A) INTERNAL TESTERS (2-3 friends, no review)
+------------------------------------------------------------------
+
+Step 1: Invite them to your team
+ 1. Go to appstoreconnect.apple.com and sign in.
+ 2. Click Users and Access.
+ 3. On the People tab, click the blue + (top left).
+ 4. Enter their first name, last name and the email of the Apple ID
+    on their iPhone (Settings > their name, at the top).
+ 5. Roles: tick only Customer Support.
+ 6. Apps: change All Apps to Specific Apps and tick only
+    Rowing Pals Beta.
+ 7. Click Invite. Repeat for each person.
+ 8. They tap Accept invitation in Apple's email and sign in with
+    their Apple ID.
+
+Step 2: Add them to a testing group (after they've accepted)
+ 1. Apps > Rowing Pals Beta > TestFlight tab.
+ 2. Click the + next to Internal Testing. Name the group, e.g.
+    "Friends", leave Enable automatic distribution ticked, and
+    click Create.
+ 3. Click the + next to Testers, tick your friends, and click Add.
+ 4. Click the + next to Builds and add 1.0 (2).
+ 5. They install TestFlight from the App Store, open the
+    invitation email on their iPhone, tap View in TestFlight,
+    then tap Install.
+
+------------------------------------------------------------------
+B) EXTERNAL TESTERS (squad and coach, via a public link)
+------------------------------------------------------------------
+
+ 1. Apps > Rowing Pals Beta > TestFlight tab.
+ 2. Check build 1.0 (2) has finished processing.
+ 3. Click the + next to External Testing. Name the group, e.g.
+    "UEA Squad", and click Create.
+ 4. Click the + next to Builds, pick 1.0 (2), and click Next.
+ 5. Test Information: a feedback email, and what to test ("Log an
+    erg session by taking the two photos, check the feed and
+    leaderboards").
+ 6. Sign-in information: the email and password of a Staging test
+    account for Apple's reviewer. Make a fresh account, not your
+    own.
+ 7. Click Submit for Review.
+ 8. Once it's approved (you'll get an email), open the group,
+    click Enable Public Link, and copy the link.
+ 9. Testers install TestFlight, tap the link, tap Accept, then
+    tap Install.
+
+------------------------------------------------------------------
+Either way: export compliance
+------------------------------------------------------------------
+If a build shows "Missing Compliance", click it and choose "None
+of the algorithms mentioned above". The app only uses Apple's
+standard HTTPS. Then save.
+
+==================================================================
+5. NEXT TIME A BUILD IS UPLOADED
+==================================================================
+
+- Use build number 3 or higher.
+- Build from the Staging configuration.
+- Testers in a group with automatic distribution get new builds
+  on their own. An external group needs each new build added and
+  submitted, which is usually a faster review than the first.

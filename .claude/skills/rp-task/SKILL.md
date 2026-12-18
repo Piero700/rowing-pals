@@ -39,6 +39,7 @@ The user wants build task **$ARGUMENTS** carried out.
 
 - The hard rules in `CLAUDE.md` are absolute, including never editing the Xcode project file
   and never hardcoding a Supabase key.
-- Use only the three accent tokens in their reserved roles.
+- Every colour keeps its one job in the current CLAUDE.md palette (this file's tasks predate it:
+  where `tasks.md` mentions three accents, gold or coral, the CLAUDE.md palette wins). No gradients.
 - Every numeral a user reads gets `.monospacedDigit()`.
 - Durations are `Int` milliseconds, distances `Int` metres, dates the user's local calendar day.

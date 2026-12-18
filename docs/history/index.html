@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rowing Pals progression map</title>
+<meta name="claude:search" content="A visual history of an iOS rowing app from its first build to App Store review, told in seven eras with screenshots of the most important screens from each design version. Readers scroll a timeline, open each era's screens full size and follow single threads such as the tab bar, colours, boats or logging across every version. Dark, phone-screenshot-led design log, like a product changelog or design retrospective.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#EDF0F5,#101114);--card:light-dark(#FFFFFF,#1B1C21);--raised:light-dark(#DCE2EC,#292C34);--line:light-dark(#949EAE,#464A56);
+--ink:light-dark(#111723,#F7F8FC);--muted:light-dark(#3E4C61,#BBC0CE);--faint:light-dark(#4E5C70,#A3ABBA);
+--brand:light-dark(#214FA3,#91B8FF)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",sans-serif;line-height:1.05;margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,38px)}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:.5em 0;max-width:68ch}
+a{color:var(--brand)}
+img{max-width:100%;display:block}
+.lede{color:var(--muted);font-size:18px;max-width:62ch;margin-top:14px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin:22px 0 0;padding:0;list-style:none}
+.stats b{display:block;font-size:30px;line-height:1.1;color:var(--ink)}
+.stats span{color:var(--faint);font-size:14px}
+.feeds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:34px;align-items:end}
+.feeds figure{margin:0}
+.feeds img{border-radius:22px;border:1px solid var(--line);width:100%;aspect-ratio:393/852;object-fit:cover;object-position:top;cursor:zoom-in}
+.feeds figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+.feeds figcaption b{color:var(--ink);display:block}
+@media(max-width:760px){.feeds{grid-template-columns:repeat(5,64%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.feeds figure{scroll-snap-align:start}}
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+.nav .scroll{display:flex;gap:6px;padding:8px max(5vw,16px);max-width:1340px;margin:0 auto;overflow-x:auto}
+.nav a{flex:none;text-decoration:none;color:var(--muted);font-size:14px;padding:10px 12px;border-radius:99px;min-height:44px;display:flex;align-items:center}
+.nav a:hover,.nav a:focus-visible{background:var(--raised);color:var(--ink)}
+.line{display:flex;height:46px;border-radius:12px;overflow:hidden;margin-top:26px;border:1px solid var(--line)}
+.line a{display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:13px;font-weight:600;border-right:1px solid var(--bg);white-space:nowrap;overflow:hidden;padding:0 4px}
+.line a:last-child{border-right:0}
+.ticks{display:flex;justify-content:space-between;color:var(--faint);font-size:13px;margin-top:6px}
+.era{border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.era .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:end}
+.when{color:var(--faint);font-size:15px;margin-bottom:8px}
+.when i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;vertical-align:-1px}
+.days{color:var(--faint);font-size:14px;text-align:right}
+.days b{display:block;font-size:30px;color:var(--ink);line-height:1}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:28px;margin-top:22px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols ul{margin:0;padding:0;list-style:none}
+.cols li{padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 40%,transparent)}
+.cols li:last-child{border-bottom:0}
+.d{display:inline-block;font-size:13px;color:var(--brand);background:color-mix(in srgb,var(--brand) 14%,transparent);border-radius:6px;padding:0 6px;white-space:nowrap}
+.look{background:var(--card);border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:12px;padding:16px 18px}
+.look p{color:var(--muted);font-size:15px}
+.sw{display:flex;gap:6px;margin:10px 0 4px;flex-wrap:wrap}
+.sw span{width:28px;height:28px;border-radius:8px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+q{color:var(--ink);font-style:italic}
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;margin-top:24px}
+.shots figure{margin:0;flex:none;scroll-snap-align:start}
+.shots img{height:min(440px,62vh);width:auto;max-width:none;border-radius:18px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);cursor:zoom-in;background:var(--card)}
+.shots figure.w img{border-radius:12px}
+.shots figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:300px}
+.shots figure.w figcaption{max-width:520px}
+.shots figcaption b{color:var(--ink);display:block}
+.row-ctl{display:flex;gap:8px;justify-content:flex-end;margin-top:-4px}
+button{font:inherit;color:var(--ink);background:var(--raised);border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:99px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--brand)}
+button:focus-visible,a:focus-visible,img:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+button[aria-pressed=true]{background:var(--brand);color:light-dark(#fff,#09090b);border-color:var(--brand)}
+.threads{background:var(--card);border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+.thread{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:18px 0;border-top:1px solid color-mix(in srgb,var(--line) 45%,transparent)}
+.thread[hidden]{display:none}
+@media(max-width:700px){.thread{grid-template-columns:minmax(0,1fr)}}
+.thread h3{font-size:17px}
+.steps{display:flex;overflow-x:auto;padding-bottom:6px}
+.step{flex:1 0 140px;padding:0 14px 0 0}
+.step:before{content:"";display:block;height:4px;border-radius:2px;background:var(--brand);opacity:.35;margin:8px 0 10px}
+.step:last-child:before{opacity:1}
+.step small{color:var(--faint);font-size:13px;display:block}
+.step div{font-size:15px}
+.end p{color:var(--muted)}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog::backdrop{background:rgba(5,6,8,.86)}
+dialog img{max-height:86vh;max-width:94vw;width:auto;border-radius:14px;margin:0 auto}
+dialog p{color:#F7F8FC;text-align:center;margin:10px auto 0;font-size:15px}
+dialog button{position:fixed;top:14px;right:14px;background:#292C34;color:#F7F8FC}
+.note{font-size:14px;color:var(--faint)}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <h1>Rowing Pals, from first build to App Review</h1>
+    <p class="lede">Seven design eras in 101 days. Each one changed how the app looked and what it was for: a five-tab, BeReal-style erg log became a club app with a coach version, a coach website and race-graphic boats. Below are the most important screens from each era, then single threads (tab bar, colour, logging, boats…) followed across all of them.</p>
+    <ul class="stats">
+      <li><b>8 Sep → 16 Dec</b><span>first commit to App Review</span></li>
+      <li><b>694</b><span>commits</span></li>
+      <li><b>136</b><span>product decisions logged</span></li>
+      <li><b>63</b><span>branches merged</span></li>
+      <li><b>56</b><span>phone test checklists</span></li>
+      <li><b>55</b><span>database migrations</span></li>
+    </ul>
+    <div class="feeds" id="feeds"></div>
+    <div class="line" id="line" aria-label="Eras on a timeline, width by days"></div>
+    <div class="ticks"><span>8 Sep</span><span>1 Oct</span><span>1 Nov</span><span>1 Dec</span><span>18 Dec</span></div>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Eras"><div class="scroll" id="navlinks"></div></nav>
+
+<main id="eras"></main>
+
+<section class="band threads" id="threads">
+  <div class="wrap">
+    <h2>One thing at a time: how each part changed</h2>
+    <p class="lede">Pick a thread to follow it alone. The last step in each row is how it is today.</p>
+    <div class="chips" id="chips" role="group" aria-label="Filter threads"></div>
+    <div id="threadlist"></div>
+  </div>
+</section>
+
+<footer class="band end">
+  <div class="wrap">
+    <h2>Where the pictures come from</h2>
+    <p>Era 1 is the real build of 9 September, still installed in the simulator. Eras 2 to 6 are the design prototypes and canvases you handed over (docs/design), opened in a browser, plus the App Store art of 18 October for the "before" pictures. The launch era uses the App Store screenshots (marketing/app-store, drawn from the app's design) and the live rowingpals.com pages. Every date and decision number comes from the git history and docs/design/v2-decisions.md.</p>
+    <p class="note">Written 18 December 2026. The companion page, "What I learned working with you", is docs/history/what-i-learned.html.</p>
+  </div>
+</footer>
+
+<dialog id="lb"><button id="lbx" aria-label="Close">Close</button><img id="lbi" alt=""><p id="lbc"></p></dialog>
+
+<script>
+{
+const C={e1:'#5ED6E8',e2:'#91B8FF',e3:'#C6ADFF',e4:'#EFC37C',e5:'#78D7AC',e6:'#6FA8DC',e7:'#FF9F8A'};
+
+const feeds=[
+  ['e0-feed','9 Sep','The first build'],
+  ['p2-feed','17 Sep','Redesign v2'],
+  ['v3-frame08','25 Sep','v3 handoff'],
+  ['v4-Main','5 Oct','v4 canvas'],
+  ['as-01-proven','6 Nov → launch','As submitted']
+];
+
+const eras=[
+{id:'first-build',k:'e1',name:'The first build',from:'8 Sep',to:'16 Sep',days:9,
+ title:'A BeReal-style erg log with five tabs and a cyan accent',
+ body:[
+  ['The idea','Your design brief to Claude Design: Instagram’s feed and Strava’s leaderboards for one sport, with a BeReal honesty rule. Two photos at once, the erg monitor and your face, and the numbers read off the monitor fill the post and the leaderboards.'],
+  ['9 Sep','The canvas came back with 9 screens. I built them in SwiftUI the same day as static screens, then the design tokens and native Liquid Glass.'],
+  ['10–16 Sep','Numbered build tasks: Supabase sign-in, club search, one camera then both cameras together, Vision OCR redesigned around the real PM5 “View Detail” layout, the review sheet, the feed, the Metres and Tests leaderboards and the profile.'],
+  ['17 Sep','After trying it on your phone you cancelled the app-wide “Global” scope everywhere. “Everyone” came back, but meaning clubmates and followers only.']
+ ],
+ look:{t:'How it looked',p:'Near-black screens, a cyan accent, five tabs (Feed · Metres · Post · Tests · Profile) and a Following / My Club / Global switch on every list. Posts had a “Photo-verified” chip and PBs a gold card. Post opened a BeReal-style capture window with a countdown.',sw:['#0B0C0E','#1C1D21','#5ED6E8','#E9C25A','#F7F8FC']},
+ shots:[['e0-feed','Feed','Following / My Club / Global, the Photo-verified chip, warm-up / main / cool-down segments.'],['e0-metres','Metres','Weekly volume leaderboard with Male / Female and Erg / Water filters.'],['e0-tests','Tests','A tile per test distance or time.'],['e0-profile','Profile','Metres, week streak, sessions and a PB grid.'],['e0-post','Post','“Capture window open, 8:42 left”: both cameras at once.']]},
+
+{id:'redesign-v2',k:'e2',name:'Redesign v2',from:'16 Sep',to:'24 Sep',days:9,
+ title:'A calmer charcoal look, blue for actions, Rankings in one tab',
+ body:[
+  ['16–17 Sep','You brought a new prototype, an “iOS interface study”, then an updated one with more features. You had said to get the app working first; now you chose to restyle before TestFlight: <q>I will do the test flight once I feel that the app looks good and functions good.</q>'],
+  ['17–19 Sep','Phases A–D: the four-colour palette, Metres and Tests merged into Rankings with one Filters sheet and a rank hero card, a metres/km switch, a profile with four stats and Overview / PBs / Posts, a photo-first post page, a PB history chart.'],
+  ['18 Sep','I reached for a stock iOS tab bar. You said <q>do not cut corners… do everything as the design shows including the split bar</q>, and that the project is of high importance to you. That became the first rule in CLAUDE.md.'],
+  ['23–24 Sep','Decisions 1–7: keep every post, wait for your own prediction algorithm, no CSV export, km only on leaderboard totals, clubs and private accounts. Phases E and F: private accounts and follow requests, a review screen with labels and manual entry.']
+ ],
+ look:{t:'What changed in the look',p:'Cyan went. Each colour got one job: blue for anything you tap, lilac for records and avatars, amber for rank, green for success. The tab bar became Feed · Rankings · Profile on one glass bar, with Log as its own circle on the right.',sw:['#101114','#1B1C21','#91B8FF','#C6ADFF','#EFC37C','#78D7AC']},
+ shots:[['p2-feed','Feed','“Your crew” with Following / Club, the split glass bar and the Log circle.'],['p2-rankings','Rankings','Volume and Test results in one place, with a hero card for your rank.'],['p2-capture','Log workout','Rear and front camera in one frame, Enter session manually under it.'],['p2-profile','Profile','Four stats in a row, Overview / PBs / Posts.']]},
+
+{id:'v3',k:'e3',name:'v3 handoff',from:'25 Sep',to:'4 Oct',days:10,
+ title:'Exact sizes in dark and light, and photos that sort themselves',
+ body:[
+  ['25 Sep','A Claude Design handoff: 12 screens, dark and light, at 393 × 852 with final colours, sizes and spacing. You kept SF Pro over the designer’s Inter <span class="d">D13</span>.'],
+  ['Photos','Every photo goes through OCR and is sorted into monitor or surroundings by itself, never asked <span class="d">D8–9</span>. The most intense piece leads the post <span class="d">D10</span>, and only a real new PB glows <span class="d">D12</span>.'],
+  ['26–29 Sep','Rankings stay My club / Following <span class="d">D17</span>. Another rower’s profile, PB history and All personal bests drawn exactly as v3. Onboarding starts with Find your club.'],
+  ['4–5 Oct','Clubs with roles, invitations and join requests, one club at a time; tapping the tab you’re on scrolls to the top; profile pictures; a comments thread; you see a post only if you follow its author or share a club <span class="d">D25–33</span>.']
+ ],
+ look:{t:'What changed in the look',p:'Same palette, now exact: rounder cards with a fine edge, large titles, hatched placeholders where photos go, and a full light mode drawn screen by screen rather than inverted.',sw:['#101114','#1B1C21','#292C34','#91B8FF','#C6ADFF','#EDF0F5']},
+ shots:[['v3-frame02','Find your club','Onboarding step one, with the sticky Continue button.'],['v3-frame08','Feed','Your crew, Following / Club, the lead piece’s numbers.'],['v3-frame12','Rankings','Weekly volume hero, gender and level filters.'],['v3-frame20','Review session','Check the numbers: every field editable, splits and a main workout label.'],['v3-frame24','Profile','Overview, Top personal bests, the estimated 2k card.'],['v3-frame40','PB history','PB progression over 3 months, 6 months or all time.'],['v3-frame48','Your crew','The clubs hub: find, create or continue without a club.']]},
+
+{id:'v4',k:'e4',name:'v4 canvas',from:'5 Oct',to:'4 Nov',days:31,
+ title:'Apple’s type scale, a coach’s own app, and boats drawn as boats',
+ body:[
+  ['5 Oct','The canvas moved everything onto Apple’s iOS type sizes and an 8-point grid <span class="d">D42</span>. Rankings gained Challenges and open on your own group <span class="d">D37</span>. Predictions carry a ± in seconds <span class="d">D48</span>. The Coaching section began.'],
+  ['14 Oct','Erg only: water logging removed <span class="d">D54</span>. A 3:4 camera frame <span class="d">D55</span>. Every time typed as digits with the colon put in for you <span class="d">D53, 56</span>. Swipe back from the left edge on every screen <span class="d">D61</span>.'],
+  ['16–17 Oct','Coaches get their own app: Rowers · Workouts · Boats · Calendar with a + <span class="d">D67</span>. Rowers’ bar becomes Feed · Rankings · Calendar · Profile + Log, answering availability a week ahead <span class="d">D68</span>. A roomier 62 pt tab bar <span class="d">D72</span>. Boats drawn as racing shells, stern at the top <span class="d">D74</span>.'],
+  ['18 Oct','Boats turned on their side like the Feed’s, with colours, coxes and a coxed quad <span class="d">D76–88</span>. The canvas’s own thin icons replaced Apple’s <span class="d">D80</span>. Usernames, challenges and Season Wrapped <span class="d">D85, 91, 92</span>.'],
+  ['3 Nov','Friends: following has to go both ways <span class="d">D95</span>. “Split”, never “pace”, in anything a rower reads <span class="d">D94</span>.']
+ ],
+ look:{t:'What changed in the look',p:'Text and spacing follow iOS exactly. A fourth tab, Calendar, appears, and a whole second app for coaches. Boats become drawings of real shells with riggers and oars, first upright, then on their side.',sw:['#101114','#1B1C21','#91B8FF','#C6ADFF','#EFC37C','#2F7D4E']},
+ shots:[['v4-Main','Feed','Feed · Rankings · Calendar · Profile and the + button.'],['v4-RankingsVolume','Rankings','Volume · Test results · Challenges, opened on your group.'],['v4-Profile','Profile','@username, the 2k predicted today.'],['v4-LogWorkout','Log workout','The 3:4 frame, Selfie switch, Together or One at a time.'],['v4-CoachRowers','Coach · Rowers','Behind target, flags, attendance, predicted 2k.'],['v4-CoachCalendar','Coach · Calendar','Practices, availability and the week’s register.'],['v4-BoatShellsDesign','Boats as rowing shells, 17 Oct','Every boat type from above, stern at the top.','w'],['v4-FeedBoatsRealisticDesign','Boats on their side, 18 Oct','Drafts for “Your boat” on the Feed, oars at the catch.','w'],['icons-dark','The canvas’s icons','Thin outlines on a 24 grid replace SF Symbols.','w'],['v4-SeasonWrappedDesign','Season Wrapped','A season as story pages, dark and light.','w']]},
+
+{id:'polish',k:'e5',name:'One style everywhere',from:'5 Nov',to:'25 Nov',days:21,
+ title:'Grouped rows, solid colours, a rounder Feed, and ready for the public',
+ body:[
+  ['5 Nov','The coach notepad for writing scores during pieces <span class="d">D96</span>. Grouped rows across the whole app: one card per group, 12 pt corners, a fine edge, 44 pt rows, Save top right <span class="d">D97, 99</span>. Helper text that hides after a week <span class="d">D98</span>.'],
+  ['5 Nov','<q>remove all gradients, they look tacky and cheap. Use solid colours instead</q> <span class="d">D100</span>. Only the glass rim kept its shine.'],
+  ['6 Nov','The Feed’s corners 1.5 times rounder, 18 pt, picked from a sheet of drafts <span class="d">D101</span>. Monitor photo first, then your face, one at a time <span class="d">D103</span>. Legal wording and full account deletion <span class="d">D102</span>.'],
+  ['9–13 Nov','Any piece at a test distance goes on the leaderboard by itself <span class="d">D104</span>. Predictions learn from every erg post <span class="d">D105</span>.'],
+  ['17–19 Nov','Private posts with a crossed-out eye <span class="d">D106</span>, a minimum age of 13 <span class="d">D107</span>, club verification in the app <span class="d">D108</span>, a five-card first-run tour <span class="d">D109</span>, and for rowers without an iPhone a WhatsApp picture of the week plus rowingpals.com/go <span class="d">D110</span>.']
+ ],
+ look:{t:'What changed in the look',p:'The same screens, quieter: no gradients on buttons or cards, forms as grouped rows like iOS Settings, and only the Feed with extra-round corners.',sw:['#101114','#1B1C21','#292C34','#91B8FF','#464A56']},
+ shots:[['asold-01-proven','App Store art, 18 Oct','Before: a gradient glow behind the phone.'],['as-01-proven','App Store art, 6 Nov','After: solid colours, a realistic monitor and the otter.'],['v4-CoachNotepad','Coach notepad','Scores per rower per rep, text and table blocks.'],['feed-corners-compare','Feed corner drafts','The sheet you picked 18 pt from.','w'],['v4-RowerTour','First-run tour','A glass card over the real tab bar.'],['share-week-card-example','Share week','The picture a coach sends to the WhatsApp group.','w']]},
+
+{id:'race-boats',k:'e6',name:'Photos, race boats, the Duo',from:'26 Nov',to:'12 Dec',days:17,
+ title:'Boats like the World Rowing graphics, and room for a bigger screen',
+ body:[
+  ['26 Nov','Several library photos at once, joined monitor screens, a zoomable viewer, interval reps as a table <span class="d">D111</span>. Rowing in turns: one person posts, everyone gets their own post <span class="d">D112</span>.'],
+  ['4 Dec','I drew three cleaned-up boat options (A, B, C). You wanted them <q>like the world rowing graphics you find in the videos but top down</q>: to scale, on blue water, crew balanced <span class="d">D113</span>, then on every screen, crewing too <span class="d">D114</span>.'],
+  ['4 Dec','The rower’s Calendar as a month with your week opened into chips <span class="d">D115</span>. Weights and mixed sessions <span class="d">D116</span>.'],
+  ['11–12 Dec','iPhone Duo layouts. The first version added extras; you revised it to the phone’s content, side by side and bigger, nothing added <span class="d">D118</span>. The tab bar stands upright in the side strip. Library photos count as tests <span class="d">D117</span>, posts can be edited and their photos put themselves in order <span class="d">D119</span>.'],
+  ['13 Dec','Intervals asked on Review <span class="d">D120</span>, photos swipe with dots <span class="d">D121</span>, the coach Calendar looks like the rower’s <span class="d">D122</span>, Who’s available by group <span class="d">D123</span>.']
+ ],
+ look:{t:'What changed in the look',p:'Boats stopped being diagrams. Each one sits on blue water, top down and to scale, with riggers, blades and buoy lines, and the coach’s colour on hull and kit. Calendars became months with the current week opened.',sw:['#101114','#16324D','#D98236','#91B8FF','#F7F8FC']},
+ shots:[['asold-09-coach-boats','Boats, 18 Oct','An eight standing upright, names beside the seats.'],['v4-BoatRedesignOptions','Three options, 4 Dec','A, B and C: tidier, but still diagrams. Not chosen.','w'],['as-10-coach-boats','Race-graphic boats','To scale on blue water, the coach’s view.'],['as-07-your-boat','Your boat','What a rower sees on the Feed before an outing.'],['v4-RowerCalendar','Rower Calendar','The month with your week opened, Available · Can’t.']]},
+
+{id:'web-launch',k:'e7',name:'The web and the launch',from:'13 Dec',to:'18 Dec',days:6,
+ title:'Coaches get a desk tool, and the app goes to Apple',
+ body:[
+  ['13 Dec','The coach web app at rowingpals.com/coach: everything the iPhone coach version does, for a laptop or iPad <span class="d">D124</span>.'],
+  ['14 Dec','A usability pass <span class="d">D125</span>, then a denser Linear-style look for a desk tool, not “the app, bigger” <span class="d">D126</span>. The busiest day of the project: 89 commits.'],
+  ['15 Dec','/go got the same look, then one version of each page in the cooler greys <span class="d">D127–128</span>. Your review PDF of the website was built in three phases the same day: one page per session, a week you plan faster, rowers on /go <span class="d">D129–133</span>. The main website refreshed with real boats and a coach section <span class="d">D134</span>, sign-in pages restyled <span class="d">D135</span>. Production database set up.'],
+  ['16 Dec','Adding and editing beside the week instead of on a new page <span class="d">D136</span>. rowingpals.com switched to the production database, and version 1.0 (5), iPhone only, went to App Review.']
+ ],
+ look:{t:'What changed in the look',p:'The web apps took their own look: Inter, 13 px text, 32 px rows, a quiet sidebar and at most one blue button per page, in cool greys. The phone app kept its own, and the marketing site kept its separate style.',sw:['#0F1115','#16181D','#2A2E36','#5B8DEF','#E6E8EE']},
+ shots:[['web-coach-dense','Coach web, 14 Dec','The mockup: as built at the top, Linear’s density below.','w'],['web-site','rowingpals.com','Every metre. Proven. With the coach site and sign-in.','w'],['web-coach-signin','rowingpals.com/coach','The sign-in page in the new look.','w'],['web-go','rowingpals.com/go','The rowers’ page on a phone.'],['as-02-capture','App Store: capture','Two cameras, one shot.'],['as-04-rankings','App Store: rankings','Climb the rankings.'],['as-05-challenges','App Store: challenges','Turn the winter into a contest.'],['as-08-coach-rowers','App Store: coach','Know every rower.'],['as-09-coach-notepad','App Store: notepad','Write down the scores.']]}
+];
+
+const threads=[
+ {g:'Tab bar',s:[['9 Sep','Five tabs: Feed · Metres · Post · Tests · Profile'],['17 Sep','Feed · Rankings · Profile on glass, Log as its own circle'],['16 Oct','Calendar added; coaches get their own bar'],['17 Oct','62 pt tall, closer to the edges'],['18 Oct','The canvas’s icons, not SF Symbols'],['12 Dec','Stands upright in the iPhone Duo’s side strip']]},
+ {g:'Colour',s:[['9 Sep','Cyan on near-black'],['17 Sep','Four jobs: blue, lilac, amber, green'],['25 Sep','Exact light mode, screen by screen'],['5 Nov','Gradients removed, solid colours only'],['15 Dec','Web apps in cool greys, phone unchanged']]},
+ {g:'Logging',s:[['13 Sep','Both cameras at once, OCR of the PM5'],['25 Sep','Photos sorted into monitor or surroundings by themselves'],['14 Oct','Erg only; 3:4 frame; times typed with the colon'],['6 Nov','Monitor first, then your face, one at a time'],['26 Nov','Several library photos; joined screens'],['13–15 Dec','Edit posts, intervals asked, rows that don’t add up flagged']]},
+ {g:'Rankings',s:[['9 Sep','Metres and Tests tabs, with Global'],['17 Sep','One Rankings tab, Filters sheet, rank hero'],['26 Sep','My club / Following only'],['5 Oct','Opens on your own group; Challenges'],['13 Nov','Any piece at a test distance counts by itself'],['11 Dec','Library photos and entered bests count']]},
+ {g:'Boats',s:[['16 Oct','Saved boats and crewing begin'],['17 Oct','Racing shells from above, stern at the top'],['18 Oct','On their side, with colours and coxes'],['4 Dec','Three tidier options drawn, not chosen'],['4 Dec','World Rowing race graphics, to scale, on water'],['15 Dec','Realistic boats everywhere, web included']]},
+ {g:'Coaching',s:[['5 Oct','A Coaching section inside the rower app'],['16 Oct','A coach version with its own tabs'],['5 Nov','The notepad'],['19 Nov','WhatsApp picture and /go for rowers'],['13 Dec','rowingpals.com/coach'],['16 Dec','Add and edit beside the week']]},
+ {g:'Privacy',s:[['17 Sep','Global dropped; Everyone means clubmates + followers'],['23 Sep','Private accounts and follow requests'],['3 Nov','Friends: following has to go both ways'],['17 Nov','Private posts; minimum age 13']]}
+];
+
+const $=s=>document.querySelector(s);
+const img=(f,alt)=>'<img src="img/'+f+'.jpg" alt="'+alt+'" loading="lazy" tabindex="0" data-c="'+alt+'">';
+
+$('#feeds').innerHTML=feeds.map(f=>'<figure>'+img(f[0],f[2]+', '+f[1])+'<figcaption><b>'+f[2]+'</b>'+f[1]+'</figcaption></figure>').join('');
+const total=eras.reduce((a,e)=>a+e.days,0);
+$('#line').innerHTML=eras.map(e=>'<a href="#'+e.id+'" style="width:'+(e.days/total*100)+'%;background:'+C[e.k]+';color:#101114" title="'+e.name+', '+e.from+' to '+e.to+'">'+(e.days>16?e.name:e.days>5?e.from:'')+'</a>').join('');
+$('#navlinks').innerHTML=eras.map(e=>'<a href="#'+e.id+'">'+e.name+'</a>').join('')+'<a href="#threads">Threads</a>';
+
+$('#eras').innerHTML=eras.map((e,i)=>'<section class="band era" id="'+e.id+'"><div class="wrap">'+
+ '<div class="head"><div><div class="when"><i style="background:'+C[e.k]+'"></i>Era '+(i+1)+' · '+e.name+' · '+e.from+' to '+e.to+'</div><h2>'+e.title+'</h2></div>'+
+ '<div class="days"><b>'+e.days+'</b>days</div></div>'+
+ '<div class="cols"><ul>'+e.body.map(b=>'<li><b>'+b[0]+'.</b> '+b[1]+'</li>').join('')+'</ul>'+
+ '<div><div class="look"><h3>'+e.look.t+'</h3><div class="sw">'+e.look.sw.map(c=>'<span style="background:'+c+'" title="'+c+'"></span>').join('')+'</div><p>'+e.look.p+'</p></div></div></div>'+
+ '<div class="shots" id="s-'+e.id+'">'+e.shots.map(s=>'<figure'+(s[3]?' class="w"':'')+'>'+img(s[0],s[1]+': '+s[2])+'<figcaption><b>'+s[1]+'</b>'+s[2]+'</figcaption></figure>').join('')+'</div>'+
+ '<div class="row-ctl"><button data-s="s-'+e.id+'" data-d="-1" aria-label="Previous screens">←</button><button data-s="s-'+e.id+'" data-d="1" aria-label="Next screens">→</button></div>'+
+ '</div></section>').join('');
+
+$('#chips').innerHTML='<button aria-pressed="true" data-g="All">All</button>'+threads.map(t=>'<button aria-pressed="false" data-g="'+t.g+'">'+t.g+'</button>').join('');
+$('#threadlist').innerHTML=threads.map(t=>'<div class="thread" data-g="'+t.g+'"><h3>'+t.g+'</h3><div class="steps">'+t.s.map(s=>'<div class="step"><small>'+s[0]+'</small><div>'+s[1]+'</div></div>').join('')+'</div></div>').join('');
+$('#chips').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const g=b.dataset.g;
+ document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ document.querySelectorAll('.thread').forEach(t=>{t.hidden=!(g==='All'||t.dataset.g===g)});
+ try{localStorage.setItem('rp-thread',g)}catch(_){}});
+try{const g=localStorage.getItem('rp-thread');if(g){const b=document.querySelector('#chips button[data-g="'+g+'"]');if(b)b.click()}}catch(_){}
+
+document.addEventListener('click',ev=>{const b=ev.target.closest('button[data-s]');if(!b)return;const s=document.getElementById(b.dataset.s);s.scrollBy({left:(+b.dataset.d)*s.clientWidth*0.8,behavior:'smooth'})});
+document.addEventListener('keydown',ev=>{const s=ev.target.closest&&ev.target.closest('.shots');if(!s||!/Arrow(Left|Right)/.test(ev.key))return;s.scrollBy({left:(ev.key==='ArrowRight'?1:-1)*s.clientWidth*0.8,behavior:'smooth'})});
+
+const lb=$('#lb');
+const open=el=>{$('#lbi').src=el.src;$('#lbi').alt=el.alt;$('#lbc').textContent=el.dataset.c;lb.showModal()};
+document.addEventListener('click',ev=>{const el=ev.target.closest('.shots img,.feeds img');if(el)open(el)});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches&&ev.target.matches('.shots img,.feeds img'))open(ev.target)});
+$('#lbx').addEventListener('click',()=>lb.close());
+lb.addEventListener('click',ev=>{if(ev.target===lb)lb.close()});
+}
+</script>
+</body>
+</html>
