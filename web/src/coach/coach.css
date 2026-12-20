@@ -902,6 +902,22 @@
   font-size: var(--font-body);
 }
 
+/* A dialog's title with Cancel at its right (the rule went with the old Add a boat screen; the dialogs kept the class). */
+.bt-add-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.bt-add-head h2 {
+  margin: 0;
+}
+
+.pe-dialog .bt-add-head {
+  margin-bottom: var(--space-1);
+}
+
 .pe-dialog p {
   margin: 0 0 var(--space-2);
   color: var(--ink-secondary);

@@ -170,7 +170,7 @@ export function amountText(m: FeeMember): string {
 
 /** The menu items under ⋯, in the spec's order. */
 export type MenuItem = "not_yet" | "part_paid" | "waived" | "undo";
-export const MENU_LABEL: Record<MenuItem, string> = { not_yet: "Not yet", part_paid: "Part paid", waived: "Waived", undo: "Undo" };
+export const MENU_LABEL: Record<MenuItem, string> = { not_yet: "Not yet", part_paid: "Part paid", waived: "Waive", undo: "Undo" };
 
 /** A row's buttons: Confirm or Mark paid beside it, and what ⋯ holds. A fee saved with Can pay in parts off has no Part paid,
  *  except to set right a row that is already part paid. */
@@ -337,6 +337,8 @@ export function feeNotifySummary(s: {
   isNew: boolean; kind: FeeKind; rowers: number; squadNames: readonly string[]; amountPence: number | null;
   /** Editing: the amount it had. */
   oldAmountPence?: number | null;
+  /** The admin making it is one of the rowers it covers: on a group fee they owe it too, without an alert. */
+  includesMe?: boolean;
 }): string {
   if (!s.isNew) {
     if (s.kind !== "pick" && s.amountPence !== null && s.oldAmountPence !== undefined && s.oldAmountPence !== s.amountPence) {
@@ -344,12 +346,13 @@ export function feeNotifySummary(s: {
     }
     return "No one is notified";
   }
-  if (s.rowers === 0) return "No one is notified";
+  const meToo = s.kind === "group" && s.includesMe === true;
+  if (s.rowers === 0) return meToo ? "Only you are on it · no one is notified" : "No one is notified";
   const who = `${countText(s.rowers, "rower")} (${s.squadNames.length === 0 ? "whole club" : s.squadNames.join(", ")})`;
   const get = s.rowers === 1 ? "gets" : "get";
   switch (s.kind) {
     case "group":
-      return `${who} ${get} an alert that they owe ${s.amountPence === null ? "it" : penceText(s.amountPence)}`;
+      return `${who} ${get} an alert that they owe ${s.amountPence === null ? "it" : penceText(s.amountPence)}${meToo ? " · you’re on it too" : ""}`;
     case "signup":
       return `${who} ${get} an alert asking if they want a place`;
     case "pick":

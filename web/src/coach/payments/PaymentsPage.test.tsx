@@ -129,16 +129,23 @@ describe("Payments", () => {
     open("/payments/mem");
     fireEvent.click(await screen.findByRole("button", { name: "More for Eve Elm" }));
     const menu = screen.getByRole("menu", { name: "More for Eve Elm" });
-    expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Not yet", "Part paid", "Waived", "Undo"]);
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Waived" }));
+    expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Not yet", "Part paid", "Waive", "Undo"]);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Waive" }));
     await waitFor(() => expect(svc.setFeeMember).toHaveBeenCalledWith(expect.anything(), "mem", "eve", "waived", undefined));
+  });
+
+  it("saysAClosedFeeTakesNobodyNew", async () => {
+    svc.loadPayments.mockResolvedValue(payData([{ ...membership, closedAt: "2026-12-20T10:00:00Z" }], people, squads));
+    open("/payments/mem");
+    expect(await screen.findByText(/It’s closed: nobody new is added/)).toBeInTheDocument();
+    expect(screen.queryByText(/until you close it/)).not.toBeInTheDocument();
   });
 
   it("withCanPayInPartsOffThereIsNoPartPaidAndMarkPaidAsksForTheWholeAmount", async () => {
     svc.loadPayments.mockResolvedValue(payData([{ ...membership, canPayInParts: false }], people, squads));
     open("/payments/mem");
     fireEvent.click(await screen.findByRole("button", { name: "More for Eve Elm" }));
-    expect(within(screen.getByRole("menu", { name: "More for Eve Elm" })).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Not yet", "Waived", "Undo"]);
+    expect(within(screen.getByRole("menu", { name: "More for Eve Elm" })).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Not yet", "Waive", "Undo"]);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Mark Cal Cole paid" }));
     const dialog = screen.getByRole("dialog", { name: "Mark paid · Cal Cole" });

@@ -181,6 +181,12 @@ describe("who is told about a new fee", () => {
       .toBe("18 rowers (Senior men, Senior women) get an alert asking if they want a place");
     expect(feeNotifySummary({ isNew: true, kind: "group", rowers: 1, squadNames: [], amountPence: 12000 })).toBe("1 rower (whole club) gets an alert that they owe £120");
     expect(feeNotifySummary({ isNew: true, kind: "pick", rowers: 0, squadNames: [], amountPence: null })).toBe("No one is notified");
+    // The admin making a group fee is on it too, without an alert: say so, or "2 rowers" reads as the fee's whole count.
+    expect(feeNotifySummary({ isNew: true, kind: "group", rowers: 2, squadNames: [], amountPence: 100, includesMe: true }))
+      .toBe("2 rowers (whole club) get an alert that they owe £1 · you’re on it too");
+    expect(feeNotifySummary({ isNew: true, kind: "group", rowers: 0, squadNames: [], amountPence: 100, includesMe: true })).toBe("Only you are on it · no one is notified");
+    expect(feeNotifySummary({ isNew: true, kind: "signup", rowers: 2, squadNames: [], amountPence: 100, includesMe: true }))
+      .toBe("2 rowers (whole club) get an alert asking if they want a place");
     expect(feeNotifySummary({ isNew: false, kind: "group", rowers: 5, squadNames: [], amountPence: 13000, oldAmountPence: 12000 }))
       .toBe("Those who haven’t paid anything will owe £130 · no one is notified");
     expect(feeNotifySummary({ isNew: false, kind: "group", rowers: 5, squadNames: [], amountPence: 12000, oldAmountPence: 12000 })).toBe("No one is notified");

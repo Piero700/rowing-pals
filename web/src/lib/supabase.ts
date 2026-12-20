@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { noStoreFetch } from "./noStoreFetch";
 
 let client: SupabaseClient | null = null;
 
@@ -12,6 +13,6 @@ export function getSupabase(): SupabaseClient {
       "Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. Copy web/.env.example to web/.env.staging and fill them in.",
     );
   }
-  client = createClient(url, anonKey, { auth: { persistSession: true } });
+  client = createClient(url, anonKey, { auth: { persistSession: true }, global: { fetch: noStoreFetch } });
   return client;
 }

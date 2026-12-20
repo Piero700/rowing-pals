@@ -214,3 +214,17 @@ buttons below.
   "Not asked for yet"; empty safety fields say **Add**.
 - The tour (not in the drafts): each coach card opens its page behind it, as the iPhone's tour changes tab; the last card of each tour
   says where to see it again (Profile, Account); Show the tour again sits under a **Help** heading on Profile.
+
+## Fixed while testing on staging (20 Dec 2026)
+
+Already checked on staging; listed so you know they changed.
+
+- [ ] Payments: a fee with items (a kit order) loads. Before the fix the whole Payments page said "Couldn't load payments" once any fee
+      existed (two links between items and fees made the database refuse to choose).
+- [ ] New fee: the line above Add fee says "· you're on it too" when you row in the group the fee covers (you owe it, without an alert).
+- [ ] A closed fee says "It's closed: nobody new is added" under its table, not "until you close it".
+- [ ] The ⋯ menu on a row says **Waive** (the status stays Waived).
+- [ ] Dialogs (Mark paid, Add people, and the Club page's squad, member, invite, document, committee and club test dialogs): Cancel sits at
+      the right of the title again, not under it. This had been broken since 15 Dec.
+- [ ] Sign in on rowingpals.com after an outage: the pages no longer let the browser keep database answers, so a fixed problem can't
+      stay stuck in someone's browser.

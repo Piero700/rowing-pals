@@ -53,10 +53,12 @@ export function FeeForm({ fee, data, closeTo, client, onSaved }: {
   const ordered = (fee?.orders.length ?? 0) > 0;
   const problem = formProblem(state);
   const reach = useMemo(() => audienceIds(data.people.values(), state.squadIds, data.squads, data.myId), [data, state.squadIds]);
+  // On a group fee the admin making it owes it too when they row in the squads it covers (audienceIds leaves them out of the alert).
+  const includesMe = useMemo(() => audienceIds(data.people.values(), state.squadIds, data.squads, "").includes(data.myId), [data, state.squadIds]);
   const squadNames = data.squads.filter((s) => state.squadIds.includes(s.id)).map((s) => s.name);
   const summary = feeNotifySummary({
     isNew, kind: state.kind, rowers: reach.length, squadNames, amountPence: parsePounds(state.amount),
-    oldAmountPence: fee ? fee.amountPence : undefined,
+    oldAmountPence: fee ? fee.amountPence : undefined, includesMe,
   });
 
   async function save() {

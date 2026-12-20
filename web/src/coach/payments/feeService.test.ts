@@ -48,6 +48,15 @@ describe("Payments' reads", () => {
     expect(calls.find((c) => c.table === "fee_members")?.filters).toContainEqual(["eq", "fees.club_id", "c-1"]);
   });
 
+  it("namesTheLinkToItsFeeSoTheJoinIsNeverAmbiguous", async () => {
+    // fee_orders links fee_items and fees too, so a bare fees(...) from fee_items is refused (PGRST201, found on staging).
+    const { client, calls } = fakeClient({ fees: { data: [feeRow], error: null } });
+    await loadFees(client, "c-1");
+    for (const table of ["fee_squads", "fee_people", "fee_items", "fee_members", "fee_orders"]) {
+      expect(calls.find((c) => c.table === table)?.select).toContain(`fees!${table}_fee_id_fkey!inner(club_id)`);
+    }
+  });
+
   it("isNullBeforeTheMigrationHasRun", async () => {
     const { client } = fakeClient({ fees: { data: null, error: { code: "42P01", message: "relation does not exist" } } });
     expect(await loadFees(client, "c-1")).toBeNull();

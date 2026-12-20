@@ -72,8 +72,9 @@ export async function loadFees(client: SupabaseClient, clubId: string): Promise<
   }
   const rows = (first.data ?? []) as unknown as Json[];
   if (rows.length === 0) return [];
+  // The link is named: fee_orders also joins fee_items to fees, and a bare fees(...) is then refused as ambiguous.
   const ofClub = <T,>(table: string, columns: string, order: string) => fetchAllPages<T>((a, b) =>
-    client.from(table).select(`${columns}, fees!inner(club_id)`).eq("fees.club_id", clubId).order(order).range(a, b) as unknown as PromiseLike<{ data: T[] | null; error: unknown }>);
+    client.from(table).select(`${columns}, fees!${table}_fee_id_fkey!inner(club_id)`).eq("fees.club_id", clubId).order(order).range(a, b) as unknown as PromiseLike<{ data: T[] | null; error: unknown }>);
   const [squads, people, items, members, orders] = await Promise.all([
     ofClub<Json>("fee_squads", "fee_id, squad_id", "fee_id"),
     ofClub<Json>("fee_people", "fee_id, user_id", "fee_id"),

@@ -232,7 +232,7 @@ export function FeeDetail({ fee, data, today, client, show, onShow, tab, onTab, 
           )}
           <p className="pay-hint">
             {fee.kind === "group" && fee.audience !== "people"
-              ? `Anyone who joins ${fee.audience === "club" ? "the club" : "these squads"} is added to this fee until you close it. A coach who doesn’t row isn’t on it unless you add them.`
+              ? `${fee.closedAt ? "It’s closed: nobody new is added." : `Anyone who joins ${fee.audience === "club" ? "the club" : "these squads"} is added to this fee until you close it.`} A coach who doesn’t row isn’t on it unless you add them.`
               : fee.kind === "signup" ? "Rowers tap I want a place on their phone, and only then owe it."
                 : kit ? "Rowers pick items and sizes on their phone until it closes; what they pick is what they owe." : "Everyone crewed for the race owes it."}
             {" "}
