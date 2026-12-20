@@ -529,6 +529,18 @@ await test("admins keep documents; every member reads them", async () => {
 
 // MARK: - Nothing else changed
 
+await test("no new link between two tables that were already there (keeps the app's lookups working)", async () => {
+  // A second link between two existing tables makes PostgREST's embeds (`profiles → clubs(name)`) ambiguous (PGRST201) and
+  // broke signing in for everyone on 20 Dec 2026. So a column this file adds to an existing table may only link to a new table.
+  const created = new Set([...MIGRATION.matchAll(/create table if not exists (\w+)/gi)].map((m) => m[1]));
+  const added = [...MIGRATION.matchAll(/alter table (\w+) add column if not exists (\w+)[^;]*?references (\w+)/gi)]
+    .filter((m) => !created.has(m[1]) && !created.has(m[3]))
+    .map((m) => `${m[1]}.${m[2]} → ${m[3]}`);
+  eq(added, []);
+  // And on the database itself: neither link survives a second run over an older setup.
+  eq(await sql("select conname from pg_constraint where conname in ('clubs_water_set_by_fkey', 'practices_launch_driver_id_fkey')"), []);
+});
+
 await test("nobody signed out calls the new functions", async () => {
   await refused(/permission denied/, async () => {
     await db.exec("set role anon");

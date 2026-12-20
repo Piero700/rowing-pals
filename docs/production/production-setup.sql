@@ -11263,7 +11263,10 @@ alter table clubs add column if not exists water_note text;
 alter table clubs drop constraint if exists clubs_water_note_check;
 alter table clubs add constraint clubs_water_note_check check (water_note is null or char_length(water_note) <= 120);
 alter table clubs add column if not exists water_set_at timestamptz;
-alter table clubs add column if not exists water_set_by uuid references profiles on delete set null;
+-- No foreign key to profiles: a second link between clubs and profiles makes PostgREST's `profiles → clubs(name)`
+-- embed ambiguous (PGRST201) and breaks signing in on the web and the iPhone app. set_water_flag writes auth.uid() only.
+alter table clubs add column if not exists water_set_by uuid;
+alter table clubs drop constraint if exists clubs_water_set_by_fkey;
 
 -- Green, amber or red with a short note ("crews of 8 and 4 only"); null takes the flag down.
 create or replace function set_water_flag(p_flag text, p_note text)
@@ -11280,7 +11283,9 @@ begin
   where id = v_club;
 end $$;
 
-alter table practices add column if not exists launch_driver_id uuid references profiles on delete set null;
+-- No foreign key to profiles, for the same reason (practices ↔ profiles embeds). set_launch_driver checks the person.
+alter table practices add column if not exists launch_driver_id uuid;
+alter table practices drop constraint if exists practices_launch_driver_id_fkey;
 
 -- Who drives the launch for an outing; null for nobody yet.
 create or replace function set_launch_driver(p_practice uuid, p_user uuid)
