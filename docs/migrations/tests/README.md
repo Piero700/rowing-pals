@@ -19,3 +19,5 @@ helpers.
 Who may upload, see and delete photos is in `photo-uploads.test.mjs`: it uploads as a signed-in rower.
 
 Every line should start with `ok`, ending with `All passed.`
+
+Delete fee (`2026-12-20-delete-fee.sql`) is in `delete-fee.test.mjs`, run the same way.

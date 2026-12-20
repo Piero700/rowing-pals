@@ -324,6 +324,12 @@ export function feesCsv(fees: readonly Fee[], nameOf: (id: string) => string): s
   return `﻿${lines.map((l) => l.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 
+/** Delete fee is offered only while nobody has any money recorded against it: no one Paid, Part paid or Says they've paid
+ *  (Waived and Not this time don't count). Once someone has, it can only be closed. delete_fee checks the same. */
+export function canDeleteFee(fee: Fee): boolean {
+  return !fee.members.some((m) => m.status === "paid" || m.status === "part_paid" || m.status === "says_paid" || m.paidPence > 0);
+}
+
 // MARK: - New fee
 
 /** The rowers a new fee reaches: every rower in the club, or in the squads ticked; not the admin making it (they get no alert). */

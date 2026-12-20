@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, Link, RouterProvider, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { at, water } from "../rules/testFixtures";
+import { at, practice, water } from "../rules/testFixtures";
 import { BoatsPage } from "./BoatsPage";
 import { boat, member, savedBoat } from "./boatFixtures";
 
@@ -11,7 +11,7 @@ const svc = vi.hoisted(() => ({
   sessionById: vi.fn(), saveWaterSession: vi.fn(), addSavedBoat: vi.fn(),
 }));
 vi.mock("./boatService", async (importActual) => ({ ...(await importActual<typeof import("./boatService")>()), ...svc }));
-const cal = vi.hoisted(() => ({ loadMembers: vi.fn() }));
+const cal = vi.hoisted(() => ({ loadMembers: vi.fn(), practicesBetween: vi.fn() }));
 vi.mock("../calendar/calendarService", async (importActual) => ({ ...(await importActual<typeof import("../calendar/calendarService")>()), ...cal }));
 
 // The crewing page has its own tests; here it only says what it was opened for.
@@ -42,6 +42,7 @@ beforeEach(() => {
     "ws-2": [],
   };
   svc.sessionsFrom.mockResolvedValue([today, later]);
+  cal.practicesBetween.mockResolvedValue([]);
   svc.sessionById.mockImplementation(async (_c: unknown, id: string) => [today, later].find((s) => s.id === id));
   svc.savedBoats.mockResolvedValue([savedBoat("s1", ["m0", "m1"], { name: "Novice four", uses: 3 }), savedBoat("s2", ["m2"], { name: "Single", boatType: "1x", uses: 1 })]);
   svc.boatsOfSessions.mockImplementation(async (_c: unknown, ids: string[]) => ids.flatMap((id) => boatsOf[id] ?? []));
@@ -158,6 +159,24 @@ describe("Boats", () => {
     open();
     expect(await screen.findByText(/^No outings coming up\./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New outing" })).toHaveAttribute("href", expect.stringMatching(/^\/calendar\/practice\/new\?day=.*&kind=outing$/));
+  });
+});
+
+describe("outings on the Calendar with no boats yet", () => {
+  it("showsAComingOutingWithNoBoatsPlannedAndOpensItsBoatsTab", async () => {
+    svc.sessionsFrom.mockResolvedValue([]);
+    cal.practicesBetween.mockResolvedValue([practice(at(2026, 12, 16, 17, 30), { id: "pr-9", title: "Evening water", activity: "water" })]);
+    open();
+    const card = (await screen.findByText("Evening water")).closest(".bt-card") as HTMLElement;
+    expect(within(card).getByText("No boats yet. Open the outing to add them.")).toBeInTheDocument();
+    expect(within(card).getByRole("link")).toHaveAttribute("href", "/session/pr-9?tab=boats");
+    expect(screen.queryByText(/^No outings coming up\./)).not.toBeInTheDocument();
+  });
+
+  it("asksForTheNextTwoWeeksFromToday", async () => {
+    open();
+    await screen.findByText("Morning row");
+    expect(cal.practicesBetween).toHaveBeenCalledWith(expect.anything(), "c-1", at(2026, 12, 14), at(2026, 12, 28));
   });
 });
 

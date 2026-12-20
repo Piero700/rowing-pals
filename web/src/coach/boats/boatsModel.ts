@@ -1,8 +1,9 @@
 // The Boats page's rules (CoachBoatsViewModel): today's and upcoming sessions, the "N boats · N rowers" lines, and who
 // can come to a session but isn't in a boat yet.
 import { dayLabel, time } from "../rules/calendarRules";
-import type { ClubMember, WaterSession } from "../rules/calendarTypes";
+import type { ClubMember, Practice, WaterSession } from "../rules/calendarTypes";
 import type { SessionAvailability, SessionBoat } from "./boatService";
+import { lookOf } from "../calendar/v2/weekAgenda";
 
 const isSameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
@@ -42,4 +43,16 @@ export function unseatedFor(
   if (!availability) return [];
   const seated = new Set((boats.get(session.id) ?? []).flatMap((b) => b.seats.map((s) => s.userId)));
   return members.filter((m) => availability.available.has(m.id) && !seated.has(m.id));
+}
+
+/** How far ahead Boats looks for outings on the Calendar with no boats yet: this week and next, as Needs doing does. */
+export const OUTINGS_AHEAD_DAYS = 14;
+
+/** The Calendar's outings that aren't cancelled and have no boats planned yet, soonest first: Boats lists them beside the
+ *  planned ones, so an outing never looks missing just because nobody has crewed it. */
+export function unplannedOutings(practices: readonly Practice[], sessions: readonly Pick<WaterSession, "practiceId">[]): Practice[] {
+  const planned = new Set(sessions.map((s) => s.practiceId).filter((id): id is string => id !== null && id !== undefined));
+  return practices
+    .filter((p) => !p.cancelled && lookOf(p) === "outing" && !planned.has(p.id))
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 }

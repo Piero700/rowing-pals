@@ -208,6 +208,11 @@
   background: var(--d-hover);
 }
 
+/* Delete fee: red words on the same button, as other destructive rows in the coach app. */
+.coach-v2 .pay-button-destructive {
+  color: var(--d-error);
+}
+
 .coach-v2 .pay-button:disabled {
   opacity: var(--d-disabled);
   cursor: default;

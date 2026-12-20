@@ -93,6 +93,15 @@ export function PaymentsPage({ clubId, client, now }: { clubId: string; client?:
   const show: PeopleFilter = isPeopleFilter(params.get("show")) ? (params.get("show") as PeopleFilter) : "all";
   const tab = params.get("tab") === "order" ? "order" : "people";
   const exportCsv = () => loaded && downloadText(`payments-${today}.csv`, feesCsv(sortFees(loaded.fees, false), (id) => loaded.people.get(id)?.name ?? "Former member"), "text/csv;charset=utf-8");
+  const afterDelete = async () => {
+    try {
+      await read();
+    } catch {
+      setTries((n) => n + 1);
+    }
+    navigate(keep(LIST, ["show", "tab"]));
+  };
+
   const afterSave = async (id: string) => {
     try {
       await read();
@@ -142,7 +151,7 @@ export function PaymentsPage({ clubId, client, now }: { clubId: string; client?:
   if (loaded && editing) {
     const editingFee = isNew ? null : open;
     panel = isNew || editingFee ? (
-      <FeeForm key={isNew ? "new" : editingFee?.id} fee={editingFee} data={loaded} client={db} onSaved={(id) => void afterSave(id)}
+      <FeeForm key={isNew ? "new" : editingFee?.id} fee={editingFee} data={loaded} client={db} onSaved={(id) => void afterSave(id)} onDeleted={() => void afterDelete()}
         closeTo={keep(feeId ? `${LIST}/${encodeURIComponent(feeId)}` : LIST)} />
     ) : <p className="cal-error" role="alert">That fee no longer exists.</p>;
   } else if (loaded && feeId) {

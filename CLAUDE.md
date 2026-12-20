@@ -215,8 +215,9 @@ This week's header, launch driver and incidents on a session, Club › Safety), 
 Documents and New joiners. Needs doing gains the club's jobs (`needs/clubNeeds.ts`, read by `needs/clubNeedsService.ts`). /go
 (`web/src/go/`): To do, a fee's page and kit order, a race's Getting there, My safety details, Report damage, Your club. Medical notes are
 written only by the rower and read only by coaches and the safety officer, never in a list or CSV. Migration
-`docs/migrations/2026-12-20-club-management.sql` (in `MIGRATIONS`): **not yet run on staging or production**; until it has run every new
-part stays hidden. Spec `docs/superpowers/specs/2026-12-20-club-management-design.md`, drafts `docs/design/club-management-drafts/drafts.html`,
+`docs/migrations/2026-12-20-club-management.sql` (in `MIGRATIONS`): **run on production and staging (2026-12-20)**, live on rowingpals.com;
+`send-push` deployed to both. Never add a second foreign key between two tables a page embeds (PGRST201 broke sign-in on 2026-12-20):
+name the link in the select instead. **Delete fee** (`2026-12-20-delete-fee.sql`, in `MIGRATIONS`): not yet run on staging or production. Spec `docs/superpowers/specs/2026-12-20-club-management-design.md`, drafts `docs/design/club-management-drafts/drafts.html`,
 checklist `docs/testing/club-management.md`. Earlier:
 
 **On `main` (2026-12-16): adding and editing beside the week, in the coach web app** (decision 136). `CalendarLayout` (`shell/CoachShell.tsx`) keeps one

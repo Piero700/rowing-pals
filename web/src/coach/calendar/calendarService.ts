@@ -344,6 +344,14 @@ export async function loadMonth(client: SupabaseClient, clubId: string, month: D
   };
 }
 
+/** The club's sessions starting in [from, to), soonest first (Boats lists the outings among them that have no boats yet). */
+export async function practicesBetween(client: SupabaseClient, clubId: string, from: Date, to: Date): Promise<Practice[]> {
+  return (await paged<Json>((a, b) =>
+    client.from("practices").select("*, practice_squads(squad_id)").eq("club_id", clubId)
+      .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString())
+      .order("starts_at").order("id").range(a, b))).map(decodePractice);
+}
+
 /** The practices starting in [from, to) with who each is for and who answered. */
 async function practicesWithAnswers(client: SupabaseClient, clubId: string, from: Date, to: Date, notRowing?: Promise<Set<string>>): Promise<NextWeekData> {
   const reading = notRowing ?? coachesNotRowing(client, clubId);

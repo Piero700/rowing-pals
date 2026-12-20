@@ -8,7 +8,7 @@ import type { PaymentsData } from "./feeTypes";
 vi.mock("../../lib/supabase", () => ({ getSupabase: () => ({ tag: "client" }) }));
 const svc = vi.hoisted(() => ({
   loadPayments: vi.fn(), loadPaymentsAccess: vi.fn(), saveFee: vi.fn(), closeFee: vi.fn(), reopenFee: vi.fn(), setFeeMember: vi.fn(),
-  addFeePeople: vi.fn(), remindFee: vi.fn(),
+  addFeePeople: vi.fn(), remindFee: vi.fn(), deleteFee: vi.fn(),
 }));
 vi.mock("./feeService", () => svc);
 
@@ -232,6 +232,25 @@ describe("Payments", () => {
     expect(ask).toHaveBeenCalledWith("Close this fee without saving your changes?");
     ask.mockRestore();
     await waitFor(() => expect(svc.closeFee).toHaveBeenCalledWith(expect.anything(), "mem"));
+  });
+
+  it("deletesAFeeNobodyHasPaidAfterAsking", async () => {
+    svc.deleteFee.mockResolvedValue(undefined);
+    svc.loadPayments.mockResolvedValue(payData([fee({ id: "oops", title: "Made by mistake", members: [member("eve"), member("cal", { status: "waived" })] })], people, squads));
+    open("/payments/oops/edit");
+    fireEvent.click(await screen.findByRole("button", { name: "Delete fee" }));
+    const ask = screen.getByRole("dialog", { name: "Delete Made by mistake?" });
+    expect(ask).toHaveTextContent("It comes off Payments and everyone’s To do. Nobody has paid it, so no record of money is lost. Nobody is told.");
+    fireEvent.click(within(ask).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(svc.deleteFee).toHaveBeenCalledWith(expect.anything(), "oops"));
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: /Edit/ })).not.toBeInTheDocument());
+  });
+
+  it("aFeeSomeoneHasPaidCanOnlyBeClosed", async () => {
+    open("/payments/mem/edit");
+    expect(await screen.findByRole("heading", { level: 1, name: "Edit Membership 2026/27" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete fee" })).not.toBeInTheDocument();
+    expect(screen.getByText("Someone has paid it, so it can only be closed.")).toBeInTheDocument();
   });
 
   it("addsUpAKitOrder", async () => {

@@ -153,6 +153,8 @@ export async function saveFee(client: SupabaseClient, id: string | null, d: FeeD
 }
 
 export const closeFee = (client: SupabaseClient, fee: string) => call(client, "close_fee", { p_fee: fee }).then(() => undefined);
+/** Deletes a fee nobody has paid (delete_fee refuses once someone has). */
+export const deleteFee = (client: SupabaseClient, fee: string) => call(client, "delete_fee", { p_fee: fee }).then(() => undefined);
 export const reopenFee = (client: SupabaseClient, fee: string) => call(client, "reopen_fee", { p_fee: fee }).then(() => undefined);
 
 export function setFeeMember(client: SupabaseClient, fee: string, user: string, action: MemberAction,

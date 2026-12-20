@@ -7,12 +7,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, matchPath, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { getSupabase } from "../../lib/supabase";
-import { loadMembers } from "../calendar/calendarService";
+import { loadMembers, practicesBetween } from "../calendar/calendarService";
 import { links } from "../calendar/calendarLinks";
 import { CalIcon } from "../calendar/CalIcons";
 import { SeriesChoice } from "../calendar/SeriesChoice";
-import { parseDay } from "../rules/calendarRules";
-import type { ClubMember, WaterSession } from "../rules/calendarTypes";
+import { addDays, parseDay } from "../rules/calendarRules";
+import type { ClubMember, Practice, WaterSession } from "../rules/calendarTypes";
 import { SplitView } from "../shell/SplitView";
 import { useWide } from "../shell/useWide";
 import { Breadcrumb } from "../shared/Breadcrumb";
@@ -21,7 +21,7 @@ import {
   availabilityOf, boatsOfSessions, deleteSavedBoat, deleteSessionBoat, savedBoats as readSavedBoats, sessionsFrom,
 } from "./boatService";
 import type { SavedBoatRecord, SessionBoat } from "./boatService";
-import { sessionsSummary, splitSessions, unseatedFor, whenOf } from "./boatsModel";
+import { OUTINGS_AHEAD_DAYS, sessionsSummary, splitSessions, unplannedOutings, unseatedFor, whenOf } from "./boatsModel";
 import { boatTitle } from "../rules/boatRules";
 import { publishState } from "./waterSessionModel";
 import { CrewBoatPage } from "./CrewBoatPage";
@@ -43,6 +43,8 @@ interface Loaded {
   names: Map<string, string>;
   /** Who can come to each session but is in no boat yet, by session id; a session with nobody has no entry. */
   unseated: Map<string, ClubMember[]>;
+  /** The Calendar's outings in the next two weeks with no boats planned yet. */
+  unplanned: Practice[];
 }
 
 type Open =
@@ -118,7 +120,11 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
         const supabase = client ?? getSupabase();
         const clock = now ?? new Date();
         const start = new Date(clock.getFullYear(), clock.getMonth(), clock.getDate());
-        const [sessions, saved, members] = await Promise.all([sessionsFrom(supabase, clubId, start), readSavedBoats(supabase, clubId), loadMembers(supabase, clubId)]);
+        const [sessions, saved, members, coming] = await Promise.all([
+          sessionsFrom(supabase, clubId, start), readSavedBoats(supabase, clubId), loadMembers(supabase, clubId),
+          // Extra to the boats: if the Calendar can't be read, the planned outings still show.
+          practicesBetween(supabase, clubId, start, addDays(start, OUTINGS_AHEAD_DAYS)).catch((): Practice[] => []),
+        ]);
         const boatList = await boatsOfSessions(supabase, sessions.map((s) => s.id));
         const boats = new Map<string, SessionBoat[]>();
         for (const b of boatList) boats.set(b.sessionId, [...(boats.get(b.sessionId) ?? []), b]);
@@ -128,6 +134,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
         setData({
           sessions, boats, saved, names: new Map(members.map((m) => [m.id, m.displayName])),
           unseated: new Map(sessions.map((s, i) => [s.id, unseatedFor(s, availability[i], boats, members)] as const).filter(([, people]) => people.length > 0)),
+          unplanned: unplannedOutings(coming, sessions),
         });
         setError(null);
       } catch (e) {
@@ -157,6 +164,16 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
 
   const clock = now ?? new Date();
   const { today, upcoming } = splitSessions(data?.sessions ?? [], clock);
+  // An outing on the Calendar with no boats yet sits among the planned ones, in time order, so it never looks missing.
+  const isToday = (d: Date) => d.toDateString() === clock.toDateString();
+  type Entry = { at: Date; session?: WaterSession; outing?: Practice };
+  const inOrder = (sessions: WaterSession[], outings: Practice[]): Entry[] =>
+    [...sessions.map((s) => ({ at: s.startsAt, session: s })), ...outings.map((o) => ({ at: o.startsAt, outing: o }))]
+      .sort((a, b) => a.at.getTime() - b.at.getTime());
+  const unplanned = data?.unplanned ?? [];
+  const todayEntries = inOrder(today, unplanned.filter((o) => isToday(o.startsAt)));
+  const upcomingEntries = inOrder(upcoming, unplanned.filter((o) => !isToday(o.startsAt)));
+  const entryCard = (e: Entry) => (e.session ? sessionCard(e.session) : e.outing ? outingCard(e.outing) : null);
   // Wide, on Saved crews with none open: the first beside the list.
   const first = data?.saved[0];
   const open: Open = found.kind === "none" && wide && tab === "saved" && first ? { kind: "saved", id: first.id } : found;
@@ -183,6 +200,22 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     } catch (e) {
       setError(`Couldn’t delete the boat. ${message(e)}`.trim());
     }
+  }
+
+  /** An outing on the Calendar whose boats haven't been planned: the same card as one planned with no boats, opening its Boats tab. */
+  function outingCard(outing: Practice) {
+    return (
+      <div className="bt-card" key={`outing-${outing.id}`}>
+        <Link className="bt-card-head" to={links.planBoats(outing.id)}>
+          <span className="bt-card-row">
+            <span className="bt-when num">{whenOf(outing)}</span>
+            <span className="bt-water">Water</span>
+          </span>
+          <span className="bt-card-title">{outing.title ?? "Outing"}</span>
+        </Link>
+        <p className="bt-card-empty">No boats yet. Open the outing to add them.</p>
+      </div>
+    );
   }
 
   function sessionCard(session: WaterSession) {
@@ -229,19 +262,19 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
 
   const sessionsList: ReactNode = (
     <>
-      {data && data.sessions.length === 0 && (
+      {data && data.sessions.length === 0 && data.unplanned.length === 0 && (
         <p className="form-notice">No outings coming up. Press New outing to plan one and crew its boats.</p>
       )}
-      {today.length > 0 && (
+      {todayEntries.length > 0 && (
         <>
           <div className="bt-section"><h2 className="pe-heading">Today</h2><span className="bt-summary num">{sessionsSummary(today, data!.boats)}</span></div>
-          {today.map(sessionCard)}
+          {todayEntries.map(entryCard)}
         </>
       )}
-      {upcoming.length > 0 && (
+      {upcomingEntries.length > 0 && (
         <>
           <div className="bt-section"><h2 className="pe-heading">Upcoming</h2></div>
-          {upcoming.map(sessionCard)}
+          {upcomingEntries.map(entryCard)}
         </>
       )}
     </>

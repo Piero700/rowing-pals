@@ -228,3 +228,8 @@ Already checked on staging; listed so you know they changed.
       the right of the title again, not under it. This had been broken since 15 Dec.
 - [ ] Sign in on rowingpals.com after an outage: the pages no longer let the browser keep database answers, so a fixed problem can't
       stay stuck in someone's browser.
+- [ ] **Delete fee** (needs `docs/migrations/2026-12-20-delete-fee.sql` run first): Payments › a fee › Edit shows a red **Delete fee** while
+      nobody has paid, Part paid or said they've paid (Waived doesn't count). It asks first, then the fee is gone from Payments and from
+      the rowers' To do. A fee with any payment shows "Someone has paid it, so it can only be closed." instead.
+- [ ] **Boats › Outings** lists every outing on the Calendar in the next two weeks, also those with no boats planned yet ("No boats yet.
+      Open the outing to add them."), in time order. Clicking one opens its Boats tab. "No outings coming up" only shows when there are none.

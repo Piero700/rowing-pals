@@ -2,11 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
 import { GroupedCard } from "../../components/GroupedCard";
 import { GroupedRow } from "../../components/GroupedRow";
+import { SeriesChoice } from "../calendar/SeriesChoice";
 import { FormFoot, FormHead } from "../calendar/v2/FormPanel";
 import { announce } from "../shared/announce";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
-import { audienceIds, feeNotifySummary, KIND_EXAMPLE, KIND_LABEL } from "./feeRules";
-import { closeFee, saveFee } from "./feeService";
+import { audienceIds, canDeleteFee, feeNotifySummary, KIND_EXAMPLE, KIND_LABEL } from "./feeRules";
+import { closeFee, deleteFee, saveFee } from "./feeService";
 import { emptyForm, formOf, formProblem, newItem, snapshot, toDraft, type FeeFormState, type ItemState } from "./feeFormState";
 import { parsePounds } from "./money";
 import type { Fee, FeeKind, PaymentsData } from "./feeTypes";
@@ -19,7 +20,7 @@ const SQUADS_LABEL: Record<FeeKind, string> = { group: "Who owes it", signup: "W
 
 /** New fee and Edit (draft C), in the right-hand panel like the Calendar's forms: what for, how much, by when, Who pays,
  *  who it's for, How to pay in the club's own words, and the line above the button saying who will be told. */
-export function FeeForm({ fee, data, closeTo, client, onSaved }: {
+export function FeeForm({ fee, data, closeTo, client, onSaved, onDeleted }: {
   /** null for a new fee. */
   fee: Fee | null;
   data: PaymentsData;
@@ -28,6 +29,8 @@ export function FeeForm({ fee, data, closeTo, client, onSaved }: {
   client: () => SupabaseClient;
   /** After a save or a close: read again and open the fee. */
   onSaved: (feeId: string) => void;
+  /** After Delete fee: read again and go back to the list. */
+  onDeleted: () => void;
 }) {
   const isNew = fee === null;
   const [state, setState] = useState<FeeFormState>(() => (fee ? formOf(fee) : emptyForm()));
@@ -35,13 +38,18 @@ export function FeeForm({ fee, data, closeTo, client, onSaved }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState<string | null>(null);
-  const dirty = finished === null && snapshot(state) !== initial;
+  const [asking, setAsking] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  const dirty = finished === null && !deleted && snapshot(state) !== initial;
   useUnsavedGuard(dirty);
 
   // Away once saved: waiting for the render that clears `dirty` keeps the leave guard quiet.
   useEffect(() => {
     if (finished !== null) onSaved(finished);
   }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (deleted) onDeleted();
+  }, [deleted]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const change = (patch: Partial<FeeFormState>) => setState((s) => ({ ...s, ...patch }));
   const changeItem = (key: string, patch: Partial<ItemState>) =>
@@ -88,6 +96,21 @@ export function FeeForm({ fee, data, closeTo, client, onSaved }: {
     } catch (e) {
       setError(`Couldn’t close it. ${message(e)}`.trim());
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    if (!fee) return;
+    setAsking(false);
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteFee(client(), fee.id);
+      announce("Fee deleted.");
+      setDeleted(true);
+    } catch (e) {
+      setError(`Couldn’t delete it. ${message(e)}`.trim());
       setBusy(false);
     }
   }
@@ -225,10 +248,29 @@ export function FeeForm({ fee, data, closeTo, client, onSaved }: {
         </div>
       )}
 
+      {!isNew && (
+        <div className="pe-group">
+          {canDeleteFee(fee) ? (
+            <>
+              <button type="button" className="pay-button pay-button-destructive" disabled={busy} onClick={() => setAsking(true)}>Delete fee</button>
+              <p className="form-notice">For a fee made by mistake. Once someone has paid, it can only be closed.</p>
+            </>
+          ) : <p className="form-notice">Someone has paid it, so it can only be closed.</p>}
+        </div>
+      )}
+
       <FormFoot to={closeTo} action={isNew ? "Add fee" : "Save changes"} disabled={busy || problem !== null} onAction={() => void save()} summary={summary}>
         {problem !== null && dirty && <p className="form-error" role="alert">{problem}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
       </FormFoot>
+      {asking && fee && (
+        <SeriesChoice
+          title={`Delete ${fee.title}?`}
+          message="It comes off Payments and everyone’s To do. Nobody has paid it, so no record of money is lost. Nobody is told."
+          choices={[{ label: "Delete", destructive: true, onChoose: () => void remove() }]}
+          dismissLabel="Cancel" onDismiss={() => setAsking(false)}
+        />
+      )}
     </section>
   );
 }

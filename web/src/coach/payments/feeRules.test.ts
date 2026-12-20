@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  amountText, audienceIds, audienceText, closingTag, feeNotifySummary, feeSums, feesCsv, feeTouchesSquad, filterCount, isAllPaid,
+  amountText, audienceIds, audienceText, canDeleteFee, closingTag, feeNotifySummary, feeSums, feesCsv, feeTouchesSquad, filterCount, isAllPaid,
   orderTable, orderText, orderedText, parseSizes, rowActions, sizesText, sortFees, sortMembers, whenText,
 } from "./feeRules";
 import { fee, member, person } from "./payFixtures";
@@ -190,5 +190,15 @@ describe("who is told about a new fee", () => {
     expect(feeNotifySummary({ isNew: false, kind: "group", rowers: 5, squadNames: [], amountPence: 13000, oldAmountPence: 12000 }))
       .toBe("Those who haven’t paid anything will owe £130 · no one is notified");
     expect(feeNotifySummary({ isNew: false, kind: "group", rowers: 5, squadNames: [], amountPence: 12000, oldAmountPence: 12000 })).toBe("No one is notified");
+  });
+});
+
+describe("Delete fee", () => {
+  it("isOnlyForAFeeWithNoMoneyRecorded", () => {
+    expect(canDeleteFee(fee({ members: [member("a"), member("b", { status: "waived" }), member("c", { status: "declined" })] }))).toBe(true);
+    for (const m of [member("a", { status: "paid", paidPence: 100 }), member("a", { status: "part_paid", paidPence: 50 }), member("a", { status: "says_paid" }),
+      member("a", { status: "owed", paidPence: 1 })]) {
+      expect(canDeleteFee(fee({ members: [m] }))).toBe(false);
+    }
   });
 });
