@@ -10,6 +10,7 @@ import { RaceBoat } from "./drawing/RaceBoat";
 import { SidewaysBoatStrip } from "./drawing/SidewaysBoatStrip";
 import { PUBLISH_LABELS } from "./waterSessionModel";
 import type { PublishState } from "./waterSessionModel";
+import "../fleet/fleet.css";
 
 export type TileFooter = { kind: "sent"; state: PublishState } | { kind: "uses"; count: number };
 
@@ -27,22 +28,25 @@ export interface BoatTileProps {
   selected?: boolean;
   onDelete?: () => void;
   disabled?: boolean;
+  /** "Chet is out of action": the crew's boat can't be used (decision 137). */
+  flag?: string | null;
 }
 
 export function usesText(count: number): string {
   return count === 1 ? "Used once" : `Used ${count} times`;
 }
 
-export function BoatTile({ name: given, setup, seats, names, footer, colour, to, selected = false, onDelete, disabled = false }: BoatTileProps) {
+export function BoatTile({ name: given, setup, seats, names, footer, colour, to, selected = false, onDelete, disabled = false, flag = null }: BoatTileProps) {
   const name = boatTitle(given, setup.type);
   const bySeat = new Map(seats.map((s) => [s.seat, firstName(names.get(s.userId))]));
   return (
     <div className={`bt-tile${selected ? " bt-tile-selected" : ""}`}>
-      <Link className="bt-link" to={to} aria-label={`${name}, ${label(setup.type)}`}>
+      <Link className="bt-link" to={to} aria-label={`${name}, ${label(setup.type)}${flag ? `. ${flag}` : ""}`}>
         <span className="bt-head">
           <span className="bt-name">{name}</span>
           <span className="bt-type num">{label(setup.type)}</span>
           <span className="bt-spacer" />
+          {flag && <span className="fl-flag">{flag}</span>}
           {footer.kind === "sent" ? (
             <span className={`bt-sent${footer.state === "published" ? " bt-sent-yes" : footer.state === "changed" ? " bt-sent-changed" : ""}`}>{PUBLISH_LABELS[footer.state]}</span>
           ) : (

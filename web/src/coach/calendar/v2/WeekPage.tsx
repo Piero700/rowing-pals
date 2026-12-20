@@ -5,6 +5,8 @@ import { getSupabase } from "../../../lib/supabase";
 import { NeedsDoingList } from "../../needs/NeedsDoingList";
 import { useNeedsDoing, useNeedsYou } from "../../needs/NeedsYouContext";
 import { weekName } from "../../needs/needsYouRules";
+import { cardNotes } from "../../needs/clubNeeds";
+import { isTicked } from "../../needs/needsDoing";
 import { SetUpClubCard } from "../../needs/SetUpClubCard";
 import { SquadTotalsCard } from "../../needs/SquadTotalsCard";
 import { addDays, dayLabel, dayText, monthTitle, parseDay, weekStart } from "../../rules/calendarRules";
@@ -17,6 +19,7 @@ import { filterPractices, withFilterQuery, withWeekQuery } from "../../shared/co
 import { countText, periodText } from "../../shared/display";
 import { LoadError } from "../../shared/LoadError";
 import { useCoachFilter } from "../../shared/useCoachFilter";
+import { WaterFlagBadge } from "../../safety/WaterFlag";
 import { ListPanel } from "../../shell/ListPanel";
 import { useWindowWidth } from "../../shell/useWindowWidth";
 import { PANEL_STACK_PX } from "../../tokens";
@@ -70,7 +73,7 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
   const params = useParams();
   const [query, setQuery] = useSearchParams();
   const wide = useWindowWidth() >= PANEL_STACK_PX;
-  const { data: needsData, team, today: needsToday, error: needsError, refresh, showWeek } = useNeedsYou();
+  const { data: needsData, team, today: needsToday, error: needsError, refresh, showWeek, lines: needLines, done: needsDone } = useNeedsYou();
   const { view: inView, doing } = useNeedsDoing();
   const [coachFilter, setCoachFilter] = useCoachFilter();
   const today = useMemo(() => startOfDay(now ?? needsToday), [now, needsToday]);
@@ -187,7 +190,13 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
 
   const shown = useMemo(() => data && inSquads(data, inView, team.squadsOf), [data, inView, team.squadsOf]);
   const context = useMemo<AgendaContext>(() => ({ now: now ?? new Date(), marked }), [now, marked]);
-  const days = useMemo(() => (shown ? weekAgenda(new Date(openWeekTime), shown, today, members, context) : []), [shown, openWeekTime, today, members, context]);
+  // Safety jobs still open on an outing show on its card too (decision 137, draft A).
+  const notes = useMemo(() => cardNotes(needLines ?? [], (l) => isTicked(l, needsDone)), [needLines, needsDone]);
+  const days = useMemo(() => {
+    const week = shown ? weekAgenda(new Date(openWeekTime), shown, today, members, context) : [];
+    if (notes.size === 0) return week;
+    return week.map((d) => ({ ...d, sessions: d.sessions.map((s) => (s.kind === "practice" && notes.has(s.id) ? { ...s, warning: notes.get(s.id) } : s)) }));
+  }, [shown, openWeekTime, today, members, context, notes]);
 
   /** To a day's week, in the view that is open: only Week and Month change the view (decision 136). */
   const goTo = (day: Date) => {
@@ -392,6 +401,8 @@ export function WeekPage({ clubId, client, now, editor }: { clubId: string; clie
         <h1>{title}</h1>
         <Breadcrumb context={view === "week" ? periodText(openWeek, addDays(openWeek, 6)) : null} />
         <div className="cal-head-actions">
+          {/* The water flag the safety officer set (decision 137); nothing when none is up. */}
+          <WaterFlagBadge clubId={clubId} client={client} />
           <Link className="cal-head-button" to={withFilterQuery(links.availableWeek(openWeek), query.toString())}>
             <CalIcon name="peopleCheck" />
             Who’s available

@@ -1,0 +1,324 @@
+/*
+ * Races (decision 137): the Races list and a race's Entries and Travel tabs, in the dense coach look. Every value is a
+ * token from dense-tokens.css or coach-dense.css; nothing here sets a colour or size of its own.
+ */
+
+/* ---- Tones: only what still needs doing is in colour; what is sorted is a green tick ---- */
+.coach-v2 .rc-ok { color: var(--accent-success); }
+.coach-v2 .rc-warn { color: var(--accent-rank); }
+.coach-v2 .rc-faint { color: var(--d-faint); }
+.coach-v2 .rc-sec { color: var(--d-sec); }
+
+/* ---- Tables: the Races list and Entries ---- */
+.coach-v2 .rc-scroll {
+  overflow-x: auto;
+}
+
+.coach-v2 .rc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-v2 .rc-table :is(th, td) {
+  height: var(--d-row);
+  padding: 0 var(--d-gap-2);
+  font-size: var(--d-text);
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+  box-shadow: inset 0 calc(-1 * var(--d-hair)) 0 var(--d-sep);
+}
+
+.coach-v2 .rc-table thead th {
+  height: var(--d-prop-row);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+}
+
+.coach-v2 .rc-table .rc-num {
+  text-align: right;
+}
+
+.coach-v2 .rc-table tbody tr:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .rc-name {
+  color: var(--d-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.coach-v2 .rc-name:hover {
+  text-decoration: underline;
+}
+
+.coach-v2 .rc-hull {
+  color: var(--d-faint);
+  font-weight: 400;
+}
+
+/* The category: reads as text, edits in place. */
+.coach-v2 .rc-category {
+  width: 100%;
+  min-width: var(--d-col-min);
+  min-height: var(--d-hit);
+  padding: 0 var(--d-gap-1);
+  border: var(--d-hair) solid transparent;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font: inherit;
+  font-size: var(--d-text);
+}
+
+.coach-v2 .rc-category:hover,
+.coach-v2 .rc-category:focus {
+  border-color: var(--d-edge);
+  color: var(--d-ink);
+}
+
+.coach-v2 .rc-category::placeholder {
+  color: var(--d-faint);
+}
+
+/* ---- Quiet bordered buttons (Mark entered, Add entry fee to Payments, Edit on a vehicle) ---- */
+.coach-v2 .rc-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-gap-1);
+  min-height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-card);
+  color: var(--d-ink);
+  font: inherit;
+  font-size: var(--d-text);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.coach-v2 .rc-button:hover:not(:disabled) {
+  background: var(--d-hover);
+}
+
+.coach-v2 .rc-button:disabled {
+  opacity: var(--d-disabled);
+  cursor: default;
+}
+
+.coach-v2 .rc-plain {
+  border-color: transparent;
+  background: transparent;
+  color: var(--d-sec);
+}
+
+.coach-v2 .rc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--d-gap-2);
+  margin-top: var(--d-gap-3);
+}
+
+/* ---- The tab's content beside its panel; the panel goes under it on a narrow window ---- */
+.coach-v2 .rc-cols {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--d-gap-4);
+}
+
+.coach-v2 .rc-grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.coach-v2 .rc-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--d-gap-3);
+  width: var(--d-panel-w);
+  padding: var(--d-gap-4);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+}
+
+.coach-v2 .rc-panel h2 {
+  margin: 0;
+  font-size: var(--d-title);
+  font-weight: 600;
+}
+
+@media (max-width: 1023px) {
+  .coach-v2 .rc-cols {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .coach-v2 .rc-panel {
+    width: auto;
+  }
+}
+
+.coach-v2 .rc-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--d-gap-2);
+}
+
+.coach-v2 .rc-stat {
+  display: flex;
+  flex-direction: column;
+  padding: var(--d-gap-2) var(--d-gap-3);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-well);
+}
+
+.coach-v2 .rc-stat b {
+  font-size: var(--d-stat);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-v2 .rc-stat span {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .rc-hint {
+  margin: 0;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .rc-label {
+  margin: var(--d-gap-1) 0 0;
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+/* ---- A card of rows (a vehicle, the panel's lists) ---- */
+.coach-v2 .rc-card {
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-card);
+}
+
+.coach-v2 .rc-row {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+  box-shadow: inset 0 calc(-1 * var(--d-hair)) 0 var(--d-sep);
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-v2 .rc-row:last-child {
+  box-shadow: none;
+}
+
+.coach-v2 .rc-row-head {
+  font-weight: 600;
+}
+
+.coach-v2 .rc-row .rc-value {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-1);
+  margin-left: auto;
+  color: var(--d-sec);
+  text-align: right;
+}
+
+.coach-v2 .rc-row input {
+  min-height: var(--d-hit);
+  padding: 0 var(--d-gap-1);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-card);
+  color: var(--d-ink);
+  font: inherit;
+  font-size: var(--d-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-v2 .rc-pounds {
+  width: var(--d-count-w);
+  min-width: var(--d-bar-w);
+  text-align: right;
+}
+
+.coach-v2 .rc-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--d-text);
+  padding: 0 var(--d-gap-1);
+  border-radius: var(--d-radius-tag);
+  background: var(--d-well);
+  color: var(--d-sec);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+}
+
+/* ---- Travel: the vehicles in a grid, drop targets for names ---- */
+.coach-v2 .rc-vehicles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--d-week-min), 1fr));
+  align-content: start;
+  gap: var(--d-gap-3);
+}
+
+.coach-v2 .rc-drop {
+  outline: var(--d-ring) solid var(--d-brand);
+  outline-offset: calc(-1 * var(--d-ring));
+}
+
+.coach-v2 .rc-person {
+  cursor: grab;
+}
+
+.coach-v2 .rc-person[aria-grabbed="true"] {
+  opacity: var(--d-disabled);
+}
+
+.coach-v2 .rc-menu-wrap {
+  position: relative;
+}
+
+.coach-v2 .rc-menu-wrap .cf-menu {
+  right: 0;
+  left: auto;
+}
+
+/* ---- The vehicle form ---- */
+.coach-v2 .rc-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-gap-3);
+}
+
+.coach-v2 .rc-checks {
+  display: flex;
+  flex-direction: column;
+}
+
+.coach-v2 .rc-check {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+  box-shadow: inset 0 calc(-1 * var(--d-hair)) 0 var(--d-sep);
+}
+
+.coach-v2 .rc-check:last-child {
+  box-shadow: none;
+}

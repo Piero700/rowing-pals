@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 import { CoachShell } from "./CoachShell";
 
@@ -14,6 +14,13 @@ vi.mock("../workouts/WorkoutsPage", () => ({ WorkoutsPage: () => <h1>Sessions &a
 vi.mock("../rowers/v2/RowersPageV2", () => ({ RowersPageV2: () => <h1>Rowers</h1> }));
 vi.mock("../announcements/AnnouncementsPage", () => ({ AnnouncementsPage: () => <h1>Announcements</h1> }));
 vi.mock("../club/v2/ClubPageV2", () => ({ ClubPageV2: () => <h1>Club</h1> }));
+vi.mock("../races/RacesPage", () => ({ RacesPage: () => { const { pathname, search, hash } = useLocation(); return <h1>Races {pathname}{search}{hash}</h1>; } }));
+vi.mock("../payments/PaymentsPage", () => ({ PaymentsPage: () => <h1>Payments</h1> }));
+let admin = false;
+vi.mock("../payments/usePaymentsAccess", () => ({ usePaymentsAccess: () => ({ ready: true, admin }) }));
+beforeEach(() => {
+  admin = false;
+});
 
 function open(path = "/", clubName: string | null = "Riverside BC") {
   render(<RouterProvider router={createMemoryRouter([{ path: "/*", element: <CoachShell name="Sam" clubName={clubName} clubId="c-1" /> }], { initialEntries: [path] })} />);
@@ -24,9 +31,25 @@ test("sideBarOrder", () => {
   open();
   const links = within(screen.getByRole("navigation", { name: "Coach" })).getAllByRole("link");
   expect(links.map((l) => l.textContent)).toEqual([
-    "This week", "Rowers", "Boats", "Sessions & results", "Announcements", "Club", "Rower page", "SSam",
+    "This week", "Rowers", "Boats", "Sessions & results", "Races", "Announcements", "Club", "Rower page", "SSam",
   ]);
   expect(screen.getByRole("link", { name: "Rower page" })).toHaveAttribute("href", "/go/");
+});
+
+test("paymentsIsUnderClubForAdminsOnly", () => {
+  wide = true;
+  admin = true;
+  open();
+  const links = within(screen.getByRole("navigation", { name: "Coach" })).getAllByRole("link");
+  expect(links.map((l) => l.textContent).slice(4, 8)).toEqual(["Races", "Announcements", "Payments", "Club"]);
+  expect(screen.getByRole("link", { name: "Payments" })).toHaveAttribute("href", "/payments");
+});
+
+test("anEventsOldAddressOpensItUnderRaces", async () => {
+  wide = true;
+  open("/calendar/event/e1?outing=o1&boat=b1#boats");
+  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Races /races/e1?outing=o1&boat=b1#boats"));
+  expect(within(screen.getByRole("navigation", { name: "Coach" })).getByRole("link", { name: "Races" })).toHaveAttribute("aria-current", "page");
 });
 
 test("narrowShowsIconsOnly", () => {
@@ -39,7 +62,7 @@ test("narrowShowsIconsOnly", () => {
 
 const PAGES = [
   ["/", "This week"], ["/calendar", "This week"], ["/club-overview", "This week"], ["/boats", "Boats"], ["/workouts", "Sessions & results"], ["/rowers", "Rowers"],
-  ["/announcements", "Announcements"], ["/club", "Club"], ["/profile", "Profile"],
+  ["/announcements", "Announcements"], ["/club", "Club"], ["/profile", "Profile"], ["/races", "Races"], ["/races/e1", "Races /races/e1"], ["/payments/f1", "Payments"],
 ];
 
 test.each(PAGES)("%s shows its page title", (path, title) => {
@@ -72,7 +95,7 @@ test.each([["/rowers", "Rowers"], ["/calendar/2026-12-04", "This week"], ["/work
 test("everyNavItemHasAnSvgIcon", () => {
   wide = false;
   open();
-  const links = within(screen.getByRole("navigation", { name: "Coach" })).getAllByRole("link").slice(0, 6);
+  const links = within(screen.getByRole("navigation", { name: "Coach" })).getAllByRole("link").slice(0, 7);
   for (const l of links) expect(l.querySelector("svg")).not.toBeNull();
 });
 

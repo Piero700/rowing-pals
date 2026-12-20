@@ -16,6 +16,7 @@ export function DayCard({
   items,
   now,
   notes,
+  raceLinks = false,
   errors,
   busyId,
   onPractice,
@@ -26,6 +27,8 @@ export function DayCard({
   items: WeekItem[];
   now: Date;
   notes: boolean;
+  /** Races open their own page (decision 137). */
+  raceLinks?: boolean;
   errors: Record<string, string>;
   busyId: string | null;
   onPractice: (id: string, answer: PracticeAnswer | null, reason?: string) => Promise<boolean>;
@@ -52,7 +55,7 @@ export function DayCard({
               onCheckIn={() => onCheckIn(id)}
             />
           ) : (
-            <EventRow key={id} item={item} notes={notes} over={isOver(item.event.lastDay, now)} error={errors[id] ?? null} busy={busyId === id} onAnswer={(a, r) => onEvent(id, a, r)} />
+            <EventRow key={id} item={item} notes={notes} raceLink={raceLinks} over={isOver(item.event.lastDay, now)} error={errors[id] ?? null} busy={busyId === id} onAnswer={(a, r) => onEvent(id, a, r)} />
           );
         })}
       </GroupedCard>

@@ -54,6 +54,7 @@ MIGRATIONS=(
   2026-12-15-boat-changed.sql
   2026-12-15-web-phase-3.sql
   2026-12-16-photo-uploads.sql
+  2026-12-20-club-management.sql
 )
 SKIPPED=(2026-11-05-delete-all-clubs.sql)
 

@@ -20,6 +20,8 @@ type Kind =
   | "boat_seat" | "announcement" | "rank_change" | "turns_post"
   // docs/migrations/2026-12-15-attendance-and-crews.sql, decision 131.
   | "workout_reminder" | "availability_ask" | "crew_ask"
+  // docs/migrations/2026-12-20-club-management.sql, decision 137.
+  | "fee_new" | "fee_reminder" | "race_travel" | "boat_out"
 
 interface NotificationRow {
   id: string
@@ -43,6 +45,9 @@ interface NotificationRow {
   rank_change_id?: string | null
   // A coach asking for a crew (docs/migrations/2026-12-15-attendance-and-crews.sql, decision 131).
   crew_request_id?: string | null
+  // A fee (fee_new, fee_reminder) or a boat out of action (boat_out) (docs/migrations/2026-12-20-club-management.sql, decision 137).
+  fee_id?: string | null
+  fleet_item_id?: string | null
 }
 
 interface DeviceToken {
@@ -98,7 +103,7 @@ Deno.serve(async (req) => {
     aps: {
       alert,
       "thread-id": row.session_id ?? row.workout_id ?? row.practice_id ?? row.event_id ?? row.boat_id ?? row.announcement_id ??
-        (row.rank_change_id ? "rank_change" : null) ?? row.club_id ?? row.id,
+        row.fee_id ?? row.fleet_item_id ?? (row.rank_change_id ? "rank_change" : null) ?? row.club_id ?? row.id,
       "interruption-level": "active",
       sound: "default",
     },
@@ -110,6 +115,8 @@ Deno.serve(async (req) => {
     ...(row.event_id ? { event_id: row.event_id } : {}),
     ...(row.boat_id ? { boat_id: row.boat_id } : {}),
     ...(row.announcement_id ? { announcement_id: row.announcement_id } : {}),
+    ...(row.fee_id ? { fee_id: row.fee_id } : {}),
+    ...(row.fleet_item_id ? { fleet_item_id: row.fleet_item_id } : {}),
     kind: row.kind,
   }
 
@@ -261,6 +268,47 @@ async function composeAlert(admin: SupabaseClient, row: NotificationRow) {
     const ask = event.asks_availability ? (event.kind === "race" ? " Can you race? Tap to answer." : " Can you come? Tap to answer.") : ""
     return { title: event.name as string, body: `${coach} added it: ${days}${where}.${ask}` }
   }
+  if (row.kind === "fee_new" || row.kind === "fee_reminder") {
+    const { data: fee } = await admin
+      .from("fees")
+      .select("title, due_on, closed_at")
+      .eq("id", row.fee_id)
+      .maybeSingle()
+    if (!fee || fee.closed_at) return null
+    const { data: member } = await admin
+      .from("fee_members")
+      .select("status, amount_due_pence, amount_paid_pence")
+      .eq("fee_id", row.fee_id)
+      .eq("user_id", row.recipient_id)
+      .maybeSingle()
+    const due = fee.due_on ? ` · due ${when(fee.due_on as string, null)}` : ""
+    if (row.kind === "fee_reminder") {
+      // Paid, waived or declined since the reminder was asked for: nothing to say.
+      if (!member || !["owed", "part_paid"].includes(member.status as string)) return null
+      const left = Math.max(0, (member.amount_due_pence as number) - (member.amount_paid_pence as number))
+      return { title: "Payment reminder", body: `You owe ${pounds(left)} for ${fee.title}${due}.` }
+    }
+    if (member && ["owed", "part_paid"].includes(member.status as string)) {
+      return { title: "New payment", body: `You owe ${pounds(member.amount_due_pence as number)} for ${fee.title}${due}.` }
+    }
+    // A sign-up or kit order: nobody owes anything until they answer.
+    return { title: "New from your club", body: `${fee.title}${due}. Tap to see it.` }
+  }
+  if (row.kind === "race_travel") {
+    const { data: event } = await admin.from("club_events").select("name").eq("id", row.event_id).maybeSingle()
+    if (!event) return null
+    return { title: event.name as string, body: "Travel is published. Tap to see your seat." }
+  }
+  if (row.kind === "boat_out") {
+    const { data: item } = await admin
+      .from("fleet_items")
+      .select("name, condition, condition_note")
+      .eq("id", row.fleet_item_id)
+      .maybeSingle()
+    if (!item || item.condition !== "out") return null
+    const note = item.condition_note ? `: ${item.condition_note}` : ""
+    return { title: "Boat out of action", body: `${item.name} is out of action${note}. Check your crews.` }
+  }
   if (!row.session_id) return null
 
   const { data: session } = await admin
@@ -315,6 +363,12 @@ async function composeAlert(admin: SupabaseClient, row: NotificationRow) {
       return { title: club, body: `${actor} posted ${posted}` }
     }
   }
+}
+
+/// "£120", "£12.50".
+function pounds(pence: number) {
+  const whole = pence % 100 === 0
+  return `£${(pence / 100).toLocaleString("en-GB", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`
 }
 
 /// "1st", "2nd", "3rd", "11th", "22nd".

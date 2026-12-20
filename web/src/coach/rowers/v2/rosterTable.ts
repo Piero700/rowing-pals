@@ -6,22 +6,37 @@ import { ROWING_SIDE_LABELS, type WorkoutAttendance } from "../../rules/calendar
 import { attendancePercent, durationMsText, roundHalfAway } from "../../rules/coachingRules";
 import { GROUP_NAMES, ROWER_GROUPS, type RowerGroup } from "../../rules/rowerGroup";
 import { missingText } from "../../shared/display";
+import { brStatus, contactStatus, penceText, testStatus, type RowSafety } from "../../safety/safetyRules";
 import { dayMonth } from "../dayMonth";
 
-export type RosterColumn = "name" | "side" | "twoK" | "line" | "trend" | "attended" | "ergKm" | "answered";
+export type SafetyColumn = "brNumber" | "swimTest" | "capsizeDrill" | "contact" | "owes";
+export type RosterColumn = "name" | "side" | "twoK" | "line" | "trend" | "attended" | "ergKm" | "answered" | SafetyColumn;
 
 export interface RosterRow extends CompareRow {
   /** How many of next week's sessions they answered; null when they weren't asked to any. */
   answered: Answers | null;
+  /** Their safety details (decision 137); null while they can't be read, or before the database has them. Never medical notes. */
+  safety?: RowSafety | null;
+  /** What they still owe in pence, for admins; null for anyone else. */
+  owesP?: number | null;
 }
 
+/** The columns safety adds (decision 137): only there once the database has them, and Owes only for admins. */
+export const SAFETY_COLUMNS: readonly SafetyColumn[] = ["brNumber", "swimTest", "capsizeDrill", "contact", "owes"];
+
 /** In the table's order. */
-export const ROSTER_COLUMNS: readonly RosterColumn[] = ["name", "side", "twoK", "line", "trend", "attended", "ergKm", "answered"];
+export const ROSTER_COLUMNS: readonly RosterColumn[] = ["name", "side", "twoK", "line", "trend", "attended", "ergKm", "answered", ...SAFETY_COLUMNS];
 
 /** A column's plain name, as the Columns menu lists it. */
 export const COLUMN_NAMES: Record<RosterColumn, string> = {
   name: "Rower", side: "Side", twoK: "2k now", line: "2k · 8 wks", trend: "2k trend", attended: "Attended", ergKm: "Erg km", answered: "Answered",
+  brNumber: "British Rowing no.", swimTest: "Swim test", capsizeDrill: "Capsize drill", contact: "Emergency contact", owes: "Owes",
 };
+
+/** The columns there is something for: safety ones once the database has them, Owes only for admins. */
+export function availableColumns(o: { safety: boolean; owes: boolean }): RosterColumn[] {
+  return ROSTER_COLUMNS.filter((c) => (c === "owes" ? o.owes : (SAFETY_COLUMNS as readonly RosterColumn[]).includes(c) ? o.safety : true));
+}
 
 /** A column's heading, with the period it covers. */
 export function headingOf(column: RosterColumn, period: string): string {
@@ -41,9 +56,9 @@ export function headingOf(column: RosterColumn, period: string): string {
 /** The 8-week line is a picture: everything else sorts. */
 export const sorts = (column: RosterColumn): boolean => column !== "line";
 
-/** The direction a column starts in: bigger is the interesting end for attendance and erg km. */
+/** The direction a column starts in: bigger is the interesting end for attendance, erg km and what's owed. */
 export function firstDirection(column: RosterColumn): "asc" | "desc" {
-  return column === "attended" || column === "ergKm" ? "desc" : "asc";
+  return column === "attended" || column === "ergKm" || column === "owes" ? "desc" : "asc";
 }
 
 /** "4 of 5 · 80%", or that there were no sessions to attend. The table and a rower's page say it the same way. */
@@ -86,6 +101,18 @@ function keyOf(row: RosterRow, column: RosterColumn): number | string | null {
       return row.hasErgPosts || row.volumeM > 0 ? row.volumeM : null;
     case "answered":
       return row.answered === null ? null : row.answered.answered / row.answered.of;
+    case "brNumber":
+      return row.safety?.details.brNumber?.trim() || null;
+    case "swimTest":
+      return row.safety?.details.swimTestOn ?? null;
+    case "capsizeDrill":
+      return row.safety?.details.capsizeDrillOn ?? null;
+    case "contact":
+      // Missing first when ascending: who needs chasing.
+      if (!row.safety) return null;
+      return row.safety.missing.contact ? 0 : contactStatus(row.safety.details, false).tone === "ok" ? 2 : 1;
+    case "owes":
+      return row.owesP ? row.owesP : null;
   }
 }
 
@@ -141,8 +168,29 @@ function csvColumn(column: RosterColumn, period: string, days: readonly Date[]):
       return { heads: [headingOf(column, period)], cells: (r) => [r.hasErgPosts || r.volumeM > 0 ? (r.volumeM / 1000).toFixed(1) : ""] };
     case "answered":
       return { heads: [headingOf(column, period), "Asked · next week"], cells: ({ answered: a }) => (a === null ? ["", ""] : [a.answered, a.of]) };
+    // Safety: what the table says, a day as the day itself. Never medical notes, nor the contact's name or number.
+    case "brNumber":
+      return { heads: [COLUMN_NAMES[column]], cells: (r) => [r.safety ? brStatus(r.safety.details.brNumber, r.safety.rule.needsBrToRace).text : ""] };
+    case "swimTest":
+      return { heads: [COLUMN_NAMES[column]], cells: (r) => [r.safety ? r.safety.details.swimTestOn ?? testStatus(null, r.safety.rule.needsSwimTest).text : ""] };
+    case "capsizeDrill":
+      return { heads: [COLUMN_NAMES[column]], cells: (r) => [r.safety ? r.safety.details.capsizeDrillOn ?? testStatus(null, r.safety.rule.needsCapsizeDrill).text : ""] };
+    case "contact":
+      return {
+        heads: [COLUMN_NAMES[column]],
+        cells: (r) => {
+          if (!r.safety) return [""];
+          const s = contactStatus(r.safety.details, r.safety.rule.needsContact);
+          return [s.tone === "ok" ? "Added" : s.text];
+        },
+      };
+    case "owes":
+      return { heads: [`${COLUMN_NAMES[column]} (£)`], cells: (r) => [r.owesP ? (r.owesP / 100).toFixed(2) : r.owesP === 0 ? "0.00" : ""] };
   }
 }
+
+/** What the Owes cell says: "£120", or nothing owed. */
+export const owesText = (pence: number | null | undefined): string | null => (pence ? penceText(pence) : null);
 
 /** One value as a CSV holds it. Text a spreadsheet would run as a formula ("=…", "+…") is marked as text. */
 function csvCell(value: string | number): string {

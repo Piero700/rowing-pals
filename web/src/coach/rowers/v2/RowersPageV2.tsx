@@ -23,6 +23,7 @@ import { LoadError } from "../../shared/LoadError";
 import { useCoachFilter, useFilterPath } from "../../shared/useCoachFilter";
 import { useCoachingTeam } from "../../shared/useCoachingTeam";
 import { ListPanel } from "../../shell/ListPanel";
+import { GROUP_NAMES } from "../../rules/rowerGroup";
 import { AddTestScoreDialog } from "../AddTestScoreDialog";
 import { makeRower } from "../makeRower";
 import { PBHistoryPage } from "../PBHistoryPage";
@@ -30,7 +31,10 @@ import { PostPage } from "../PostPage";
 import { ColumnsMenu } from "./ColumnsMenu";
 import { ComparePanel } from "./ComparePanel";
 import { readHidden, saveHidden } from "./rosterColumns";
-import { ROSTER_COLUMNS, categoryOptions, firstDirection, inCategory, rosterCsv, sortRoster, type RosterColumn, type RosterRow } from "./rosterTable";
+import { availableColumns, categoryOptions, firstDirection, inCategory, rosterCsv, sortRoster, type RosterColumn, type RosterRow } from "./rosterTable";
+import { MissingSafetyChip, RosterSafetyActions } from "../../safety/RosterSafety";
+import { missesAny, rowSafety } from "../../safety/safetyRules";
+import { useClubSafety } from "../../safety/useClubSafety";
 import { RosterTable, type RosterSortState } from "./RosterTableView";
 import { RosterToolbar } from "./RosterToolbar";
 import { RowerPageV2 } from "./RowerPageV2";
@@ -71,6 +75,9 @@ export function RowersPageV2(
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   const team = useCoachingTeam(clubId, client);
+  // Safety and what people owe (decision 137): hidden until the database has them, and for anyone who can't see them.
+  const club = useClubSafety(clubId, client);
+  const safety = club.safety;
   const [coachFilter, setCoachFilter] = useCoachFilter();
   const [sort, setSort] = useState<RosterSortState>({ by: "name", dir: "asc" });
   const [hidden, setHidden] = useState(readHidden);
@@ -148,8 +155,14 @@ export function RowersPageV2(
   const allRows = useMemo<RosterRow[]>(() => {
     if (!loaded) return [];
     const answers = loaded.nextWeek ? answersOf(loaded.nextWeek) : null;
-    return compareRows({ ...loaded.compare, predictions, period: loaded.period, now: asOf }).map((r) => ({ ...r, answered: answers?.get(r.id) ?? null }));
-  }, [loaded, predictions, asOf]);
+    const categories = new Map(loaded.compare.data.profiles.map((p) => [p.id, p.category]));
+    return compareRows({ ...loaded.compare, predictions, period: loaded.period, now: asOf }).map((r) => ({
+      ...r,
+      answered: answers?.get(r.id) ?? null,
+      safety: safety ? rowSafety(r.id, categories.get(r.id), safety.details, safety.rules) : null,
+      owesP: safety?.owed ? safety.owed.get(r.id) ?? 0 : null,
+    }));
+  }, [loaded, predictions, asOf, safety]);
 
   const squads = loaded?.compare.data.squads ?? [];
   // A coach or squad that's gone from the address drops back to everyone.
@@ -160,9 +173,19 @@ export function RowersPageV2(
   const view = useMemo(() => squadsInView(effective, team.squadCoaches, team.myId), [effective, team.squadCoaches, team.myId]);
   const categories = useMemo(() => categoryOptions(allRows), [allRows]);
   const category = categories.find((c) => c.id === params.get("group"))?.id ?? "all";
-  const rows = useMemo(() => sortRoster(inCategory(filterRowers(allRows, view), category), sort.by, sort.dir), [allRows, view, category, sort]);
+  const missingOn = safety !== null && params.get("missing") === "safety";
+  const inView = useMemo(() => inCategory(filterRowers(allRows, view), category), [allRows, view, category]);
+  const missingRows = useMemo(() => inView.filter((r) => r.safety && missesAny(r.safety.missing)), [inView]);
+  const rows = useMemo(() => sortRoster(missingOn ? missingRows : inView, sort.by, sort.dir), [inView, missingRows, missingOn, sort]);
 
-  const columns = ROSTER_COLUMNS.filter((c) => !hidden.has(c));
+  const available = availableColumns({ safety: safety !== null, owes: safety?.owed != null });
+  const columns = available.filter((c) => !hidden.has(c));
+  const pickMissing = (on: boolean) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    if (on) next.set("missing", "safety");
+    else next.delete("missing");
+    return next;
+  });
   const onSort = (column: RosterColumn) =>
     setSort((s) => (s.by === column ? { by: column, dir: s.dir === "asc" ? "desc" : "asc" } : { by: column, dir: firstDirection(column) }));
   const pickCategory = (id: string) => setParams((current) => {
@@ -216,7 +239,7 @@ export function RowersPageV2(
       </div>
       <RosterToolbar period={period} today={today} actions={(
         <>
-          <ColumnsMenu hidden={hidden} onChange={(next) => { setHidden(next); saveHidden(next); }} />
+          <ColumnsMenu hidden={hidden} available={available} onChange={(next) => { setHidden(next); saveHidden(next); }} />
           <button type="button" className="cal-head-button" disabled={!canExport} onClick={exportCsv}>Export CSV</button>
         </>
       )}>
@@ -225,7 +248,9 @@ export function RowersPageV2(
           squadCoaches={team.squadCoaches} myId={team.myId} loaded={team.ready && loaded !== null} error={team.error} onRetry={team.reload}
         />
         <FilterChip label="Category" value={category} options={categories} onPick={pickCategory} />
+        {safety && <MissingSafetyChip on={missingOn} count={missingRows.length} onChange={pickMissing} />}
       </RosterToolbar>
+      {club.error !== null && <LoadError what="safety details" detail={club.error} onRetry={club.reload} />}
       {error !== null && (
         <LoadError what="your rowers" detail={error} onRetry={() => { setAsOf(now ?? new Date()); setTries(tries + 1); }} />
       )}
@@ -237,13 +262,21 @@ export function RowersPageV2(
           {predictionError && <p className="cal-error" role="alert">{`Predictions couldn’t be worked out. ${predictionError}`}</p>}
           {!settled && <p className="cal-note" aria-busy="true">Working out predictions…</p>}
           {rows.length === 0 ? (
-            <p className="cal-note">{allRows.length === 0 ? "Nobody who rows is in your club yet." : "Nobody matches these filters."}</p>
+            <p className="cal-note">{allRows.length === 0 ? "Nobody who rows is in your club yet." : missingOn && inView.length > 0 ? "Everyone has the safety details they need." : "Nobody matches these filters."}</p>
           ) : (
             <RosterTable
               rows={rows} columns={columns} sort={sort} onSort={onSort} selectedId={openId || null} ticked={new Set(ticked.keys())} onTick={onTick}
               periodName={period.name} pending={!settled} failed={predictionError !== null} openTrend={openTrend} onTrend={(id) => setOpenTrend(openTrend === id ? null : id)}
               breakdown={(r) => <TrendBreakdown row={r} period={fresh.period} predictions={predictions} data={fresh.compare.data} />}
               attendanceLoaded={fresh.compare.readsError === null} answersLoaded={fresh.nextWeek !== null}
+            />
+          )}
+          {safety && allRows.length > 0 && (
+            <RosterSafetyActions
+              missing={missingOn ? rows.map((r) => ({ firstName: r.firstName, missing: r.safety!.missing })) : null}
+              people={inView.map((r) => ({ id: r.id, name: r.name, group: GROUP_NAMES[r.group] }))}
+              ticked={[...ticked.keys()].filter((id) => inView.some((r) => r.id === id))}
+              canManage={safety.access.canManage} today={asOf} client={client} onRecorded={club.reload}
             />
           )}
           {allRows.length > 0 && (
@@ -276,6 +309,7 @@ export function RowersPageV2(
             key={selected.id} rower={selected} data={compare.data} startsOn={startsOn} asOf={asOf} clubId={clubId} client={client}
             onScoresChanged={refreshAfterScore} scoresVersion={scoresVersion} predictionsFailed={shown.failed} team={team}
             attended={openRow && loaded?.compare.readsError === null ? { period: loaded.name, count: openRow.attendance } : null}
+            safety={safety} safetyLoading={safety === null && !club.hidden && club.error === null} category={compare.data.profiles.find((p) => p.id === selected.id)?.category ?? null} onSafetyChanged={club.reload}
           />
           {subPage === "test" && subId === "new" && (
             <AddTestScoreDialog

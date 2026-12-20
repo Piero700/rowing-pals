@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { COLUMN_NAMES, ROSTER_COLUMNS, categoryOptions, headingOf, inCategory, rosterCsv, sortRoster, type RosterRow } from "./rosterTable";
+import { DEFAULT_RULES, emptyDetails, rowSafety, type SafetyDetails } from "../../safety/safetyRules";
+import {
+  COLUMN_NAMES, ROSTER_COLUMNS, SAFETY_COLUMNS, availableColumns, categoryOptions, headingOf, inCategory, owesText, rosterCsv, sortRoster, type RosterRow,
+} from "./rosterTable";
+
+const BEFORE_SAFETY = availableColumns({ safety: false, owes: false });
+/** A row's safety from what they've filled in. */
+const safe = (id: string, category: string, over: Partial<SafetyDetails> = {}) =>
+  rowSafety(id, category, new Map([[id, { ...emptyDetails(id), ...over, medicalNotes: "never shown" }]]), DEFAULT_RULES);
 
 function row(id: string, name: string, over: Partial<RosterRow> = {}): RosterRow {
   return {
@@ -38,7 +46,40 @@ describe("sortRoster", () => {
 test("everyHeadingOverAPeriodNamesIt", () => {
   expect(ROSTER_COLUMNS.map((c) => headingOf(c, "this term"))).toEqual([
     "Rower", "Side", "2k now", "2k · 8 wks", "2k trend · this term (s/500m)", "Attended · this term", "Erg km · this term", "Answered · next week",
+    "British Rowing no.", "Swim test", "Capsize drill", "Emergency contact", "Owes",
   ]);
+});
+
+describe("safety columns", () => {
+  test("theyAreThereOnlyOnceTheDatabaseHasThemAndOwesOnlyForAdmins", () => {
+    expect(BEFORE_SAFETY).not.toContain("swimTest");
+    expect(availableColumns({ safety: true, owes: false })).toEqual(ROSTER_COLUMNS.filter((c) => c !== "owes"));
+    expect(availableColumns({ safety: true, owes: true })).toEqual(ROSTER_COLUMNS);
+    expect(SAFETY_COLUMNS.every((c) => ROSTER_COLUMNS.includes(c))).toBe(true);
+  });
+
+  test("theyWriteWhatTheTableSaysAndNeverMedicalNotesOrTheContactsNumber", () => {
+    const ann = row("a", "Ann", { safety: safe("a", "senior", { brNumber: "AB123", swimTestOn: "2026-09-14", emergencyName: "Mum", emergencyPhone: "07700 900123" }), owesP: 12000 });
+    const ben = row("b", "Ben", { safety: safe("b", "novice"), owesP: 0 });
+    const [head, a, b] = rosterCsv([ann, ben], ["name", ...SAFETY_COLUMNS], "4 wks", []).replace("﻿", "").trimEnd().split("\r\n");
+    expect(head).toBe("Rower,Category,British Rowing no.,Swim test,Capsize drill,Emergency contact,Owes (£)");
+    expect(a).toBe("Ann,Senior men,AB123,2026-09-14,Not done,Added,120.00");
+    expect(b).toBe("Ben,Senior men,Not needed yet,Not done,Not done,Missing,0.00");
+    expect(`${a}${b}`).not.toMatch(/never shown|07700|Mum/);
+  });
+
+  test("theySortWithWhoNeedsChasingFirst", () => {
+    const rows = [
+      row("a", "Ann", { safety: safe("a", "senior", { emergencyName: "M", emergencyPhone: "1", swimTestOn: "2026-10-01" }), owesP: 0 }),
+      row("b", "Ben", { safety: safe("b", "senior", { swimTestOn: "2026-09-01" }), owesP: 6000 }),
+      row("c", "Cal", { safety: null, owesP: 12000 }),
+    ];
+    expect(ids(sortRoster(rows, "contact", "asc"))).toEqual(["b", "a", "c"]);
+    expect(ids(sortRoster(rows, "swimTest", "asc"))).toEqual(["b", "a", "c"]);
+    expect(ids(sortRoster(rows, "owes", "desc"))).toEqual(["c", "b", "a"]);
+    expect(owesText(4850)).toBe("£48.50");
+    expect(owesText(0)).toBeNull();
+  });
 });
 
 test("categoriesAreTheOnesWithSomebodyInAndCoxesAreOneOfThem", () => {
@@ -51,7 +92,7 @@ test("categoriesAreTheOnesWithSomebodyInAndCoxesAreOneOfThem", () => {
 
 describe("rosterCsv", () => {
   const days = [new Date(2026, 8, 30), new Date(2026, 9, 7)];
-  const lines = (rows: RosterRow[], columns = ROSTER_COLUMNS) => rosterCsv(rows, columns, "4 wks", days).replace("﻿", "").trimEnd().split("\r\n");
+  const lines = (rows: RosterRow[], columns: readonly (typeof ROSTER_COLUMNS)[number][] = BEFORE_SAFETY) => rosterCsv(rows, columns, "4 wks", days).replace("﻿", "").trimEnd().split("\r\n");
 
   test("itHoldsWhatTheTableShowsWithAColumnForEachFigure", () => {
     const [head, ann, ben] = lines([

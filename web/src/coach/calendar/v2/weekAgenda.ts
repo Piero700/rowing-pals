@@ -27,6 +27,8 @@ export interface AgendaSession {
   audience: number;
   /** The one thing to know about it now, or null. */
   state: CardState | null;
+  /** A safety job still open on it, from Needs doing (decision 137): "No launch driver", "2 with no swim test". */
+  warning?: string;
   boats: string[];
   cancelled: boolean;
   /** Whether anyone was asked: counts show only then (a land or water session, or an event that doesn't ask, has none). */

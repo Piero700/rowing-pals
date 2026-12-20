@@ -3,6 +3,7 @@ import { dayDate, dayLabel } from "../coach/rules/calendarRules";
 import type { EventAnswer, WeekItem } from "./buildWeek";
 import { AnswerNote } from "./AnswerNote";
 import { ReasonSheet } from "./ReasonSheet";
+import { GoLink } from "../go/GoLink";
 
 type Item = Extract<WeekItem, { kind: "event" }>;
 
@@ -17,6 +18,7 @@ export function EventRow({
   over,
   showDate = false,
   notes = false,
+  raceLink = false,
   error,
   busy,
   onAnswer,
@@ -28,6 +30,8 @@ export function EventRow({
   showDate?: boolean;
   /** Whether a note can go with Yes. */
   notes?: boolean;
+  /** Show the race’s own page (getting there, before you race). */
+  raceLink?: boolean;
   error: string | null;
   busy: boolean;
   onAnswer: (answer: EventAnswer | null, reason?: string) => Promise<boolean>;
@@ -85,6 +89,11 @@ export function EventRow({
             />
           )}
         </>
+      )}
+      {raceLink && event.isRace && (
+        <GoLink className="week-text-button" to={`/race/${event.id}`}>
+          Getting there and before you race
+        </GoLink>
       )}
       {error && <p className="form-error week-error" role="alert">{error}</p>}
     </div>

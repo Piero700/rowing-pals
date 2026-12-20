@@ -23,14 +23,18 @@ import { attendedText } from "./rosterTable";
 import { RowerNotes, type NotesTeam } from "./RowerNotes";
 import { LoadError } from "../../shared/LoadError";
 import { useFilterPath } from "../../shared/useCoachFilter";
+import { RowerSafetyTab } from "../../safety/RowerSafetyTab";
+import type { ClubSafety } from "../../safety/useClubSafety";
+import { GROUP_NAMES, rowerGroupOf } from "../../rules/rowerGroup";
 
-export type RowerTab = "overview" | "training" | "tests" | "notes";
+export type RowerTab = "overview" | "training" | "tests" | "notes" | "safety";
 
 const TABS: readonly { key: RowerTab; label: string; path: string }[] = [
   { key: "overview", label: "Overview", path: "" },
   { key: "training", label: "Training", path: "/training" },
   { key: "tests", label: "Tests", path: "/tests" },
   { key: "notes", label: "Notes", path: "/notes" },
+  { key: "safety", label: "Safety", path: "/safety" },
 ];
 
 interface Extras {
@@ -48,14 +52,14 @@ function tabOf(pathname: string): RowerTab | null {
   const rest = pathname.split("/").filter(Boolean).slice(2).map((part) => decodeURIComponent(part));
   if (rest.length === 0) return "overview";
   const [first] = rest;
-  if (first === "training" || first === "tests" || first === "notes") return first;
+  if (first === "training" || first === "tests" || first === "notes" || first === "safety") return first;
   return first === "test" ? "tests" : null;
 }
 
 /** One rower (decision 125): Overview, Training, Tests and Notes as links, so each has an address.
  *  The predicted 2k and the Improved card say what they are made from. Everything shown is today's section components. */
 export function RowerPageV2(
-  { rower, data, startsOn, asOf, clubId, client, onScoresChanged, scoresVersion = 0, predictionsFailed = false, team, attended }:
+  { rower, data, startsOn, asOf, clubId, client, onScoresChanged, scoresVersion = 0, predictionsFailed = false, team, attended, safety = null, safetyLoading = false, category = null, onSafetyChanged }:
   {
     rower: CoachRower; data: RosterData; startsOn: WeekStart; asOf: Date; clubId: string; client?: SupabaseClient;
     onScoresChanged?: () => Promise<void>;
@@ -67,6 +71,13 @@ export function RowerPageV2(
     team: NotesTeam;
     /** Their attendance as the table counts it, and the period it covers; null when it couldn't be read. */
     attended: { period: string; count: WorkoutAttendance } | null;
+    /** The club's safety (decision 137): the Safety tab is there only with it (the database has it and the coach may see it). */
+    safety?: ClubSafety | null;
+    /** Safety is still being read: a /safety address waits for it rather than going to Overview. */
+    safetyLoading?: boolean;
+    /** Their profile's category, for what they need. */
+    category?: string | null;
+    onSafetyChanged?: () => void;
   },
 ) {
   const { pathname } = useLocation();
@@ -107,7 +118,7 @@ export function RowerPageV2(
     };
   }, [client, clubId, rower.id, asOf, tries, scoresVersion]);
 
-  if (tab === null) return <Navigate to={keep(links.rower(rower.id))} />;
+  if (tab === null || (tab === "safety" && safety === null && !safetyLoading)) return <Navigate to={keep(links.rower(rower.id))} />;
 
   const weightKg = extras?.details?.weightKg ?? null;
   const age = extras?.details?.birthDate ? Rules.age(extras.details.birthDate, asOf) : null;
@@ -116,7 +127,7 @@ export function RowerPageV2(
   return (
     <article className="rp-page rp-page-v2" aria-label={rower.displayName}>
       <nav className="rp-tabs" aria-label="Rower sections">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t.key !== "safety" || safety !== null).map((t) => (
           <Link key={t.key} className="rp-tab" to={keep(`${links.rower(rower.id)}${t.path}`)} aria-current={t.key === tab ? "page" : undefined}>{t.label}</Link>
         ))}
       </nav>
@@ -179,6 +190,12 @@ export function RowerPageV2(
             </Section>
           )}
         </div>
+      )}
+
+      {tab === "safety" && safety === null && <p className="cal-note" aria-busy="true">Loading…</p>}
+      {tab === "safety" && safety !== null && (
+        <RowerSafetyTab key={rower.id} rowerId={rower.id} rowerName={rower.displayName} category={category ?? rower.category} group={GROUP_NAMES[rowerGroupOf({ gender: rower.gender, category: category ?? rower.category })]}
+          safety={safety} today={asOf} client={client} onChanged={() => onSafetyChanged?.()} />
       )}
 
       {tab === "notes" && <RowerNotes key={rower.id} rowerId={rower.id} rowerName={rower.displayName} clubId={clubId} team={team} client={client} now={asOf} />}

@@ -40,6 +40,10 @@ vi.mock("../../announcements/announcementService", () => ({
 vi.mock("../../club/challengeService", () => ({ loadChallenges: async () => [] }));
 vi.mock("../../club/ergEventService", () => ({ loadErgEvents: async () => [] }));
 vi.mock("../../boats/boatService", () => ({ boatsOfSessions: async () => [] }));
+const loadClubNeeds = vi.fn(async (..._a: unknown[]): Promise<unknown[]> => []);
+vi.mock("../../needs/clubNeedsService", () => ({ loadClubNeeds: (...a: unknown[]) => loadClubNeeds(...a) }));
+const loadWaterFlag = vi.fn(async (..._a: unknown[]): Promise<unknown> => null);
+vi.mock("../../safety/safetyService", async (original) => ({ ...(await original<object>()), loadWaterFlag: (...a: unknown[]) => loadWaterFlag(...a) }));
 
 // Today is Friday 4 December 2026, 12:00; the week is Mon 30 Nov to Sun 6 Dec.
 const NOW = at(2026, 12, 4, 12);
@@ -78,6 +82,10 @@ async function open(month: MonthData, path = "/calendar/2026-12-04") {
 
 beforeEach(() => {
   withWidth(1024);
+  loadWaterFlag.mockReset();
+  loadClubNeeds.mockReset();
+  loadClubNeeds.mockResolvedValue([]);
+  loadWaterFlag.mockResolvedValue(null);
   loadMarksFor.mockReset();
   loadMarksFor.mockResolvedValue([]);
   loadNeedsWeek.mockReset();
@@ -100,6 +108,29 @@ beforeEach(() => {
 });
 
 describe("WeekPage", () => {
+  it("anOutingsOpenSafetyJobShowsOnItsCard", async () => {
+    const p = practice(at(2026, 12, 5, 7, 0), { title: "UT2 paddle", activity: "water" });
+    loadClubNeeds.mockResolvedValue([{
+      kind: "launchDriver", key: `launchDriver:${p.id}`, stamp: "none", name: "UT2 paddle", text: "No launch driver yet", group: null, facts: [],
+      badge: "S", fix: "open", fixLabel: "Pick a driver", to: `/session/${p.id}`, practiceId: p.id, cardNote: "No launch driver",
+    }]);
+    await open({ ...emptyMonth(), practices: [p], practiceAudiences: { [p.id]: new Set() } });
+    const card = document.querySelector(`[data-session="${p.id}"]`) as HTMLElement;
+    expect(await within(card).findByText("No launch driver")).toBeInTheDocument();
+  });
+
+  it("showsTheWaterFlagInTheHeaderOnlyWhenOneIsUp", async () => {
+    loadWaterFlag.mockResolvedValue({ flag: "amber", note: "crews of 8 and 4 only", setAt: NOW, setBy: "u-me" });
+    await open(emptyMonth());
+    const head = document.querySelector(".cal-head") as HTMLElement;
+    expect(await within(head).findByText("Water: Amber · crews of 8 and 4 only")).toBeInTheDocument();
+    cleanup();
+    loadWaterFlag.mockResolvedValue({ flag: null, note: null, setAt: null, setBy: null });
+    await open(emptyMonth());
+    await waitFor(() => expect(loadWaterFlag).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/^Water:/)).toBeNull();
+  });
+
   it("opensOnTheWeekWithSevenDayRows", async () => {
     await open(emptyMonth());
     expect(screen.getByRole("button", { name: "Week" })).toHaveAttribute("aria-pressed", "true");

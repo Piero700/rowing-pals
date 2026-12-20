@@ -101,3 +101,16 @@ test("only a cox chooses which boats their week shows, and it is kept", async ()
   fireEvent.change(select, { target: { value: "mine" } });
   expect(localStorage.getItem("coxBoats")).toBe("mine");
 });
+
+test("my safety details is reachable from the account page once the database has them", async () => {
+  setup();
+  expect(await screen.findByRole("link", { name: /My safety details/ })).toHaveAttribute("href", expect.stringMatching(/\/safety$/));
+  expect(rpc).toHaveBeenCalledWith("safety_details", { p_users: ["u1"] });
+});
+
+test("my safety details hides before the database has them", async () => {
+  rpc.mockResolvedValue({ data: null, error: { code: "PGRST202" } });
+  setup();
+  expect(await screen.findByText("Test BC")).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /My safety details/ })).toBeNull();
+});

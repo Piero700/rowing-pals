@@ -6,6 +6,7 @@ import type { SquadPredictions } from "../../predictions/computePredictions";
 import { downloadText } from "../../shared/downloadText";
 import { ASOF, ann, ben, prediction, rosterData } from "../rowersFixtures";
 import { RowersPageV2 } from "./RowersPageV2";
+import { DEFAULT_RULES, emptyDetails } from "../../safety/safetyRules";
 
 vi.mock("../../shared/downloadText", () => ({ downloadText: vi.fn() }));
 vi.mock("../../shell/useWide", () => ({ useWide: () => true }));
@@ -24,6 +25,10 @@ const team = vi.hoisted(() => ({ loadMyClubRole: vi.fn(), loadClubMembers: vi.fn
 vi.mock("../../club/clubService", () => ({ loadMyClubRole: team.loadMyClubRole, loadClubMembers: team.loadClubMembers, loadSquads: team.loadSquads }));
 vi.mock("../../club/coachingTeamService", () => ({ loadSquadCoaches: team.loadSquadCoaches, loadFollowUps: team.loadFollowUps }));
 vi.mock("../rowersService", () => ({ rosterAttendance: async () => new Map() }));
+vi.mock("../../shared/useUnsavedGuard", () => ({ useUnsavedGuard: () => {} }));
+// Safety (decision 137): hidden unless a test says otherwise, as before the migration has run.
+const clubSafety = vi.hoisted(() => ({ state: { safety: null, hidden: true, error: null, reload: () => {} } as Record<string, unknown> }));
+vi.mock("../../safety/useClubSafety", () => ({ useClubSafety: () => clubSafety.state }));
 vi.mock("./RowerPageV2", () => ({
   RowerPageV2: ({ rower, onScoresChanged, scoresVersion }: { rower: { displayName: string }; onScoresChanged: () => Promise<void>; scoresVersion: number }) => (
     <>
@@ -88,6 +93,7 @@ beforeEach(() => {
   loadWeekStart.mockReset().mockResolvedValue("monday");
   loadCompare.mockReset();
   loadNextWeek.mockReset();
+  clubSafety.state = { safety: null, hidden: true, error: null, reload: () => {} };
 });
 afterEach(() => {
   cleanup();
@@ -369,5 +375,92 @@ describe("RowersPageV2", () => {
     const headers = within(screen.getAllByRole("table")[0]).getAllByRole("columnheader").slice(1);
     expect(headers.map((th) => within(th).queryByRole("button") !== null)).toEqual([true, true, true, false, true, true, true, true]);
     expect(headers.filter((h) => h.hasAttribute("aria-sort"))).toHaveLength(1);
+  });
+
+  describe("safety (decision 137)", () => {
+    const withSafety = (isAdmin: boolean) => {
+      clubSafety.state = {
+        hidden: false, error: null, reload: () => {},
+        safety: {
+          access: { canManage: true, isAdmin },
+          rules: DEFAULT_RULES,
+          // Ann (novice): swim test done, no capsize drill, no contact. Ben (senior): everything but his British Rowing number.
+          details: new Map([
+            [ann, { ...emptyDetails(ann), swimTestOn: "2026-09-14", medicalNotes: "Asthma" }],
+            [ben, { ...emptyDetails(ben), swimTestOn: "2026-09-14", capsizeDrillOn: "2026-10-01", emergencyName: "Mum", emergencyPhone: "07700 900123" }],
+          ]),
+          owed: isAdmin ? new Map([[ann, 12000]]) : null,
+        },
+      };
+    };
+    const headings = () => within(screen.getAllByRole("table")[0]).getAllByRole("columnheader").map((h) => h.textContent?.replace(/[↑↓]/g, "").trim());
+
+    test("theColumnsAreThereOnceTheDatabaseHasThemWithOwesOnlyForAdmins", async () => {
+      withSafety(false);
+      open();
+      await screen.findByRole("link", { name: "Ann Archer" });
+      expect(headings().slice(-4)).toEqual(["British Rowing no.", "Swim test", "Capsize drill", "Emergency contact"]);
+      expect(cellsOf("Ann Archer").slice(-4)).toEqual(["Not needed yet", "Sep 2026", "Not done", "Missing"]);
+      expect(cellsOf("Ben Brook").slice(-4)).toEqual(["Missing", "Sep 2026", "Oct 2026", "✓Added"]);
+      expect(document.body.textContent).not.toContain("Asthma");
+      cleanup();
+      withSafety(true);
+      open();
+      await screen.findByRole("link", { name: "Ann Archer" });
+      expect(headings().at(-1)).toBe("Owes");
+      expect(cellsOf("Ann Archer").at(-1)).toBe("£120");
+      expect(cellsOf("Ben Brook").at(-1)).toBe("—");
+    });
+
+    test("beforeTheMigrationNothingIsAdded", async () => {
+      open();
+      await screen.findByRole("link", { name: "Ann Archer" });
+      expect(headings()).not.toContain("Swim test");
+      expect(screen.queryByRole("button", { name: /Missing safety details/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Record a swim test…" })).toBeNull();
+    });
+
+    test("missingSafetyDetailsShowsWhoCantGoOnTheWaterYetAndRemindsThem", async () => {
+      withSafety(false);
+      // Ben has his British Rowing number: only Ann is missing anything.
+      (clubSafety.state.safety as { details: Map<string, object> }).details.set(ben, {
+        ...emptyDetails(ben), swimTestOn: "2026-09-14", capsizeDrillOn: "2026-10-01", emergencyName: "Mum", emergencyPhone: "1", brNumber: "AB1",
+      });
+      open();
+      await screen.findByRole("link", { name: "Ann Archer" });
+      const chip = screen.getByRole("button", { name: "Missing safety details · 1" });
+      fireEvent.click(chip);
+      await waitFor(() => expect(rowNames()).toEqual(["Ann Archer"]));
+      expect(screen.getByTestId("where")).toHaveTextContent("missing=safety");
+      const remind = screen.getByRole("link", { name: "Remind the 1" });
+      const text = decodeURIComponent(remind.getAttribute("href")!.split("text=")[1]);
+      expect(text).toBe("Hi Ann, can you add an emergency contact in Rowing Pals? rowingpals.com/go You still need a capsize drill before going on the water: ask your novice captain when the next one is.");
+      fireEvent.click(screen.getByRole("button", { name: "Clear missing safety details" }));
+      await waitFor(() => expect(rowNames()).toEqual(["Ann Archer", "Ben Brook"]));
+      expect(screen.queryByRole("link", { name: /^Remind the/ })).toBeNull();
+    });
+
+    test("recordASwimTestOpensWithTheTickedRowers", async () => {
+      withSafety(false);
+      open();
+      fireEvent.click(await screen.findByRole("checkbox", { name: "Compare Ben Brook" }));
+      fireEvent.click(screen.getByRole("button", { name: "Record a swim test…" }));
+      const dialog = screen.getByRole("dialog", { name: "Record a swim test" });
+      expect(within(dialog).getByRole("checkbox", { name: /Ben Brook/ })).toBeChecked();
+      expect(within(dialog).getByRole("checkbox", { name: /Ann Archer/ })).not.toBeChecked();
+    });
+
+    test("theCsvNeverHasMedicalNotes", async () => {
+      withSafety(true);
+      open();
+      await screen.findByRole("link", { name: "Ann Archer" });
+      await settle();
+      fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+      const text = vi.mocked(downloadText).mock.calls.at(-1)![1] as string;
+      expect(text).toContain("Swim test");
+      expect(text).toContain("120.00");
+      expect(text).not.toContain("Asthma");
+      expect(text).not.toContain("07700");
+    });
   });
 });

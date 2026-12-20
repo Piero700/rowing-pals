@@ -20,8 +20,11 @@ import type { RosterData } from "../predictions/rosterData";
 import { predictedTime } from "../rules/coachingRules";
 import { startOfDay } from "../rules/dates";
 
-export type NeedKind = "notAnswered" | "comingLess" | "notFaster" | "noErgPosts" | "boatUnfinished" | "notCrewed" | "registerNotTaken";
-export type NeedFix = "remind" | "openRower" | "seePieces" | "addTestScore" | "crewBoat" | "takeRegister";
+export type NeedKind = "notAnswered" | "comingLess" | "notFaster" | "noErgPosts" | "boatUnfinished" | "notCrewed" | "registerNotTaken"
+  // The club's own jobs (decision 137, `clubNeeds.ts`): fees, race entries, damage reports and safety on outings.
+  | "feeOverdue" | "feeSaysPaid" | "raceEntriesClosing" | "raceBrMissing" | "damage" | "safetyTests" | "launchDriver";
+/** `open` goes to the line's own `to` with its own `fixLabel`; `remindFee` reminds the line's `userIds` of its fee. */
+export type NeedFix = "remind" | "openRower" | "seePieces" | "addTestScore" | "crewBoat" | "takeRegister" | "open" | "remindFee";
 
 /** One fact opened under a line ("Attendance · 4 wks", "50%"). Only facts that are really known are listed. */
 export interface NeedFact {
@@ -63,6 +66,16 @@ export interface NeedLine {
   aboutKind?: "practice" | "water" | "land";
   /** When the line's reason began, or "never" for a rower with no erg post at all. */
   openSince?: Date | "never";
+  /** What the round mark beside a club line shows instead of initials: "£", "R", "!" or "S" (decision 137). */
+  badge?: string;
+  /** Where an `open` line's button goes, and what it says. A `remindFee` line's button says `fixLabel` too. */
+  to?: string;
+  fixLabel?: string;
+  /** What the session's card on the week says about it while the line is open ("No launch driver", "2 with no swim test"). */
+  cardNote?: string;
+  /** The fee a `remindFee` line reminds, and who of it. */
+  feeId?: string;
+  userIds?: readonly string[];
 }
 
 export const FIX_LABELS: Record<NeedFix, string> = {
@@ -72,6 +85,8 @@ export const FIX_LABELS: Record<NeedFix, string> = {
   addTestScore: "Add a test score",
   crewBoat: "Crew boat",
   takeRegister: "Take register",
+  open: "Open",
+  remindFee: "Remind",
 };
 
 /** What the week's lines are worked out from (NeedsYouService.load). */

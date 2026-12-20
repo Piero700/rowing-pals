@@ -3,8 +3,9 @@ import type { EventAnswer, WeekData } from "./buildWeek";
 import { EventRow } from "./EventRow";
 
 /** Races after next week that a coach is asking about, soonest first. */
-export function ComingUp({ data, errors, busyId, onEvent }: {
+export function ComingUp({ data, errors, busyId, onEvent, raceLinks = false }: {
   data: WeekData;
+  raceLinks?: boolean;
   errors: Record<string, string>;
   busyId: string | null;
   onEvent: (id: string, answer: EventAnswer | null, reason?: string) => Promise<boolean>;
@@ -24,6 +25,7 @@ export function ComingUp({ data, errors, busyId, onEvent }: {
               over={false}
               showDate
               notes={data.keepsNotes ?? false}
+              raceLink={raceLinks}
               error={errors[event.id] ?? null}
               busy={busyId === event.id}
               onAnswer={(a, r) => onEvent(event.id, a, r)}

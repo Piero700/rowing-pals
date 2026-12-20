@@ -13,7 +13,7 @@ import { links } from "./calendarLinks";
 import { useWeekLink } from "./v2/FormPanel";
 import type { CalendarEvent } from "./calendarTypes";
 
-interface Loaded {
+export interface EventPageData {
   event: CalendarEvent;
   squadText: string;
   members: ClubMember[];
@@ -21,22 +21,14 @@ interface Loaded {
   responses: EventResponse[];
 }
 
-/** A race or event as its coach sees it (EventView; decision 68): the summary with how many can race, can't and haven't
- * answered, its boats (decision 130), the three lists, and Edit. A coach who rows answers their own on /go. */
-export function EventPage({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
-  // This class scopes the dense Calendar look to its editors and pages (decision 125).
-  const { id } = useParams();
-  const [query, setQuery] = useSearchParams();
-  const weekOf = useWeekLink();
-  const [data, setData] = useState<Loaded | null>(null);
+/** A race or event with who it's for and their answers, read again by `retry`. Shared by this page and the race's own page
+ * (decision 137). `onLoaded` hears each read that lands. */
+export function useEventPageData(clubId: string, id: string | undefined, client?: SupabaseClient, onLoaded?: (data: EventPageData) => void) {
+  const [data, setData] = useState<EventPageData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  // The race's outing, once it has boats.
-  const [outingId, setOutingId] = useState<string | null>(null);
-  const [removals, setRemovals] = useState(0);
-  // Opened by Crew boats: down to the boats as soon as they're there.
-  const toBoats = useRef(useLocation().hash === "#boats");
-  const boatsAt = useRef<HTMLElement>(null);
+  const told = useRef(onLoaded);
+  told.current = onLoaded;
   useEffect(() => {
     if (!id) return;
     let current = true;
@@ -52,12 +44,9 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
         if (!current) return;
         const names = squads.filter((s) => event.squadIds.includes(s.id)).map((s) => s.name);
         const squadText = event.squadIds.length === 0 ? "Whole club" : names.length === 0 ? "Squads" : names.join(", ");
-        setData({ event, squadText, members, ...answers });
-        // Opened without ?day=: the Calendar beside the page moves to this event's month.
-        if (!query.get("day")) setQuery((q) => {
-          q.set("day", event.firstDay);
-          return q;
-        }, { replace: true });
+        const loaded = { event, squadText, members, ...answers };
+        setData(loaded);
+        told.current?.(loaded);
       } catch (e) {
         if (current) setError(`Couldn’t load this. ${e instanceof Error ? e.message : ""}`.trim());
       }
@@ -65,8 +54,66 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
     return () => {
       current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clubId, id, client, tries]);
+  return { data, error, retry: () => setTries((n) => n + 1) };
+}
+
+/** A race's boats (decision 130): its outing's boats, or one boat open for crewing. `boatLink` and `back` say where a
+ * boat opens and where crewing goes back to, so the Calendar's page and the race's own page (decision 137) both use it. */
+export function RaceBoats({ eventId, clubId, client, crewing, withIds, back, boatLink, scrollOnLoad }: {
+  eventId: string;
+  clubId: string;
+  client?: SupabaseClient;
+  /** The boat open for crewing, from the address; null for the list. */
+  crewing: { outing: string; boat: string } | null;
+  withIds: string[];
+  back: string;
+  boatLink: (outing: string, boat: string | null, withIds?: string[]) => string;
+  /** Called once the boats have loaded, the first time only. */
+  scrollOnLoad?: () => void;
+}) {
+  // The race's outing, once it has boats.
+  const [outingId, setOutingId] = useState<string | null>(null);
+  const [removals, setRemovals] = useState(0);
+  const loaded = useRef(scrollOnLoad);
+  if (crewing) {
+    return (
+      <CrewBoatPage key={`${crewing.outing}:${crewing.boat}`} inside clubId={clubId} client={client} withIds={withIds}
+        mode={{ kind: "session", sessionId: crewing.outing, boatId: crewing.boat === "new" ? null : crewing.boat }}
+        back={back} boatLink={(id) => boatLink(crewing.outing, id)} />
+    );
+  }
+  return (
+    <WaterSessionPage key={`${eventId} ${removals}`} place="race" clubId={clubId} client={client} sessionId={outingId}
+      seed={{ day: null, practiceId: null, eventId }} boatLink={(outing, boat, ids) => boatLink(outing, boat, ids)} onCreated={setOutingId} onExisting={setOutingId}
+      onRemoved={() => {
+        setOutingId(null);
+        setRemovals((n) => n + 1);
+      }}
+      onLoaded={() => {
+        loaded.current?.();
+        loaded.current = undefined;
+      }} />
+  );
+}
+
+/** A race or event as its coach sees it (EventView; decision 68): the summary with how many can race, can't and haven't
+ * answered, its boats (decision 130), the three lists, and Edit. A coach who rows answers their own on /go. */
+export function EventPage({ clubId, client }: { clubId: string; client?: SupabaseClient }) {
+  // This class scopes the dense Calendar look to its editors and pages (decision 125).
+  const { id } = useParams();
+  const [query, setQuery] = useSearchParams();
+  const weekOf = useWeekLink();
+  // Opened by Crew boats: down to the boats as soon as they're there.
+  const toBoats = useRef(useLocation().hash === "#boats");
+  const boatsAt = useRef<HTMLElement>(null);
+  const { data, error, retry } = useEventPageData(clubId, id, client, (loaded) => {
+    // Opened without ?day=: the Calendar beside the page moves to this event's month.
+    if (!query.get("day")) setQuery((q) => {
+      q.set("day", loaded.event.firstDay);
+      return q;
+    }, { replace: true });
+  });
 
   const event = data?.event;
   // A boat opens on its race's page (decision 130).
@@ -89,7 +136,7 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
       {error && (
         <div className="cal-error-row">
           <p className="form-error" role="alert">{error}</p>
-          <button type="button" className="pe-text-button" onClick={() => setTries(tries + 1)}>Try again</button>
+          <button type="button" className="pe-text-button" onClick={retry}>Try again</button>
         </div>
       )}
       {!data && !error && <p className="form-notice" aria-busy="true">Loading…</p>}
@@ -109,22 +156,13 @@ export function EventPage({ clubId, client }: { clubId: string; client?: Supabas
           </div>
           {isRace && (
             <section ref={boatsAt} id="boats" className="ev-boats">
-              {crewing ? (
-                <CrewBoatPage key={`${boatOuting}:${boatId}`} inside clubId={clubId} client={client} withIds={(query.get("with") ?? "").split(",").filter(Boolean)}
-                  mode={{ kind: "session", sessionId: boatOuting, boatId: boatId === "new" ? null : boatId }}
-                  back={links.crewBoats(event.id)} boatLink={(id) => links.boatInRace(event.id, boatOuting, id)} />
-              ) : (
-              <WaterSessionPage key={`${event.id} ${removals}`} place="race" clubId={clubId} client={client} sessionId={outingId}
-                seed={{ day: null, practiceId: null, eventId: event.id }} boatLink={(outing, boat, ids) => links.boatInRace(event.id, outing, boat, ids)} onCreated={setOutingId} onExisting={setOutingId}
-                onRemoved={() => {
-                  setOutingId(null);
-                  setRemovals((n) => n + 1);
-                }}
-                onLoaded={() => {
+              <RaceBoats eventId={event.id} clubId={clubId} client={client} withIds={(query.get("with") ?? "").split(",").filter(Boolean)}
+                crewing={crewing ? { outing: boatOuting!, boat: boatId! } : null} back={links.crewBoats(event.id)}
+                boatLink={(outing, boat, ids) => links.boatInRace(event.id, outing, boat, ids)}
+                scrollOnLoad={() => {
                   if (toBoats.current) boatsAt.current?.scrollIntoView?.({ block: "start" });
                   toBoats.current = false;
                 }} />
-              )}
             </section>
           )}
         </>

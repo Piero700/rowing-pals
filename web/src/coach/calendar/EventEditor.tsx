@@ -12,9 +12,11 @@ import { CalIcon } from "./CalIcons";
 import { FormFoot, FormHead, useFormDraft, useWeekLink } from "./v2/FormPanel";
 import type { Squad } from "./calendarTypes";
 import {
-  EVENT_KIND_LABELS, audienceCount, lastDayOf, newEventState, problem, snapshot, stateFromEvent, titleFor, toDraft, toggleSquad, withMoreThanOneDay,
-  type EventKind, type EventState,
+  EVENT_KIND_LABELS, audienceCount, lastDayOf, newEventState, problem, raceMetaChanged, raceMetaOf, snapshot, stateFromEvent, titleFor, toDraft, toggleSquad,
+  withMoreThanOneDay, type EventKind, type EventState, type RaceMeta,
 } from "./eventEditorModel";
+import { loadRaceMeta, raceMetaAvailable, setRaceEntriesMeta } from "../races/raceService";
+import { announce } from "../shared/announce";
 import { eventNotifySummary } from "./notifySummary";
 import { SeriesChoice } from "./SeriesChoice";
 
@@ -44,6 +46,9 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
   const [asking, setAsking] = useState(false);
   const [finished, setFinished] = useState(false);
   const [tries, setTries] = useState(0);
+  // A race's entries close and fee per seat (decision 137): as loaded, and whether the database has them yet.
+  const [raceMeta, setRaceMeta] = useState<RaceMeta | null>(null);
+  const [metaOn, setMetaOn] = useState(false);
 
   const startKind = query.get("kind");
   const newKind: EventKind = KINDS.includes(startKind as EventKind) ? (startKind as EventKind) : "race";
@@ -65,13 +70,21 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
           setRowers(members.length);
         }
         if (id !== undefined) {
-          loaded = stateFromEvent(await loadEvent(db, id));
+          const [event, meta] = await Promise.all([loadEvent(db, id), loadRaceMeta(db, id)]);
+          loaded = stateFromEvent(event, meta);
+          if (current) {
+            setRaceMeta(meta);
+            setMetaOn(meta !== null);
+          }
           // Opened without ?day=: the Calendar beside the editor moves to this event's month.
           const first = loaded.firstDay;
           if (current && !query.get("day")) setQuery((q) => {
             q.set("day", dayText(first));
             return q;
           }, { replace: true });
+        } else {
+          const on = await raceMetaAvailable(db);
+          if (current) setMetaOn(on);
         }
       } catch (e) {
         if (current) setLoadError(`Couldn’t load this. ${message(e)}`.trim());
@@ -128,7 +141,17 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
     setBusy(true);
     setError(null);
     try {
-      await saveEvent(supabase(), isNew ? null : id!, toDraft(state));
+      const savedId = await saveEvent(supabase(), isNew ? null : id!, toDraft(state));
+      if (metaOn && savedId && raceMetaChanged(state, isNew ? null : raceMeta)) {
+        const meta = raceMetaOf(state);
+        try {
+          await setRaceEntriesMeta(supabase(), savedId, meta.entriesCloseOn, meta.entryFeePence);
+        } catch (e) {
+          // An edit stays open to try again; a new race is made, and its Entries tab can set them.
+          if (!isNew) throw new Error(`The race is saved, but not its entries close day and fee per seat. ${message(e)}`.trim());
+          announce(`Race added, but its entries close day and fee per seat weren’t saved. Set them on its Entries tab.`);
+        }
+      }
       setFinished(true);
     } catch (e) {
       setError(`Couldn’t save it. ${message(e)}`.trim());
@@ -203,6 +226,22 @@ export function EventEditor({ clubId, client }: { clubId: string; client?: Supab
           </GroupedRow>
         </GroupedCard>
       </div>
+
+      {isRace && metaOn && (
+        <div className="pe-group">
+          <GroupedCard>
+            <GroupedRow label="Entries close">
+              <input className="grouped-input num" type="date" aria-label="Entries close" max={dayText(lastDayOf(state))}
+                value={state.entriesCloseOn ? dayText(state.entriesCloseOn) : ""} onChange={(e) => change({ entriesCloseOn: parseDay(e.target.value) })} />
+            </GroupedRow>
+            <GroupedRow label="Fee per seat">
+              <input className="grouped-input num" inputMode="decimal" aria-label="Fee per seat" placeholder="£12" value={state.entryFee}
+                onChange={(e) => change({ entryFee: e.target.value })} />
+            </GroupedRow>
+          </GroupedCard>
+          <p className="form-notice">On the race’s Entries tab, and in Needs doing two weeks before entries close.</p>
+        </div>
+      )}
 
       <div className="pe-group">
         <h2 className="pe-heading">Squads</h2>

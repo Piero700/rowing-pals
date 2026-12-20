@@ -28,7 +28,8 @@ export const links = {
   /** Attendance on its 4 weeks, as This week counts it. */
   attendanceWeeks: "/calendar/attendance?span=weeks",
   shareWeek: "/calendar/share",
-  event: (id: string) => `/calendar/event/${id}`,
+  /** A race's or event's own page, under Races (decision 137). */
+  event: (id: string) => `/races/${id}`,
   /** `day` is the event's first day: the Calendar beside the editor shows that month. */
   editEvent: (id: string, day?: Date) => `/calendar/event/${id}/edit${day ? `?day=${dayText(day)}` : ""}`,
   /** An erg session's form beside the week (decision 136). */
@@ -36,7 +37,7 @@ export const links = {
   editErg: (id: string, day?: Date) => `/calendar/erg/${id}${day ? `?day=${dayText(day)}` : ""}`,
   newEvent: (day: Date, kind: "race" | "event") => `/calendar/event/new?day=${dayText(day)}&kind=${kind}`,
   /** Crew boats for a race, on the race's own page. */
-  crewBoats: (eventId: string) => `/calendar/event/${eventId}#boats`,
+  crewBoats: (eventId: string) => `/races/${eventId}?tab=boats`,
   /** Plan boats for a session, on its Boats tab. */
   planBoats: (practiceId: string) => `/session/${practiceId}?tab=boats`,
   rowers: "/rowers",
@@ -60,7 +61,7 @@ export const links = {
   boatInSession: (practiceId: string, outingId: string, boatId: string | null, withIds: string[] = []) =>
     `/session/${practiceId}?tab=boats&${boatQuery(outingId, boatId, withIds)}`,
   boatInRace: (eventId: string, outingId: string, boatId: string | null, withIds: string[] = []) =>
-    `/calendar/event/${eventId}?${boatQuery(outingId, boatId, withIds)}#boats`,
+    `/races/${eventId}?tab=boats&${boatQuery(outingId, boatId, withIds)}`,
   /** A boat by its outing's own id, which opens on the page the outing belongs to; no boat (`null`) is a new one. `with` puts those rowers at the top of the picker (Rowers). */
   sessionBoat: (sessionId: string, boatId: string | null, withIds: string[] = []) =>
     `/boats/session/${sessionId}/boat/${boatId ?? "new"}${withIds.length > 0 ? `?with=${withIds.join(",")}` : ""}`,

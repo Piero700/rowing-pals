@@ -24,6 +24,7 @@ import { addableSavedBoats, publishState, seatMarks, seatedIn } from "./waterSes
 import type { PublishState } from "./waterSessionModel";
 import { normalisedColour } from "./drawing/boatPalette";
 import { startOfDay } from "../rules/dates";
+import { setBoatFleetItem, setSavedBoatFleetItem } from "../fleet/fleetService";
 
 export type CrewMode =
   | { kind: "session"; sessionId: string; /** Null for a new boat. */ boatId: string | null }
@@ -44,9 +45,11 @@ export interface UseCrewBoatArgs {
 interface Form {
   name: string;
   colour: string | null;
+  /** The club's real boat the crew rows in (decision 137); null for none. */
+  fleetItemId: string | null;
 }
 
-const NEW_FORM: Form = { name: "", colour: null };
+const NEW_FORM: Form = { name: "", colour: null, fleetItemId: null };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 const NO_IDS: readonly string[] = [];
@@ -54,7 +57,7 @@ const NO_IDS: readonly string[] = [];
 /** Everything that makes a boat different from the one last loaded or saved. */
 function snapshot(form: Form, crew: CrewDraft): string {
   return JSON.stringify([
-    form.name, form.colour, crew.type, crew.rigging, crew.sides,
+    form.name, form.colour, form.fleetItemId, crew.type, crew.rigging, crew.sides,
     [...crew.seats].sort((a, b) => a[0] - b[0]),
   ]);
 }
@@ -101,6 +104,10 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
   const [finished, setFinished] = useState(false);
   /** The boat a saved crew was just added as. */
   const [added, setAdded] = useState<string | null>(null);
+  /** The fleet boat as last loaded or saved: Save links it only when it changes. */
+  const fleetSaved = useRef<string | null>(null);
+  /** A new boat already made by a Save whose fleet link then failed: the next Save changes it rather than making another. */
+  const madeId = useRef<string | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -139,7 +146,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
         if (m.kind === "session") {
           const own = boats.find((b) => b.id === m.boatId);
           if (own) {
-            nextForm = { name: own.name, colour: normalisedColour(own.colour) };
+            nextForm = { name: own.name, colour: normalisedColour(own.colour), fleetItemId: own.fleetItemId ?? null };
             nextCrew = fromBoat(own);
           } else if (m.boatId !== null) {
             throw new Error("It may have been deleted.");
@@ -150,7 +157,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
           setPublished(own ? publishState(own) : null);
           setFromCrew(own ? own.savedBoatId !== null : false);
         } else if (savedBoat) {
-          nextForm = { name: savedBoat.name, colour: normalisedColour(savedBoat.colour) };
+          nextForm = { name: savedBoat.name, colour: normalisedColour(savedBoat.colour), fleetItemId: savedBoat.fleetItemId ?? null };
           nextCrew = fromBoat(savedBoat);
         }
         nextCrew = { ...nextCrew, selectedSeat: nextCrew.selectedSeat ?? firstEmpty(nextCrew.type, nextCrew.seats) };
@@ -164,6 +171,8 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
         setRosterData(roster);
         setRosterFailed(rosterMissing);
         setAsOf(day);
+        fleetSaved.current = nextForm.fleetItemId;
+        madeId.current = null;
         setForm(nextForm);
         setCrew(nextCrew);
         setBaseline(snapshot(nextForm, nextCrew));
@@ -258,8 +267,16 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
     };
     try {
       const m = modeRef.current;
-      if (m.kind === "session") await saveSessionBoat(db(), m.boatId, m.sessionId, draft, asCrew ? "crew" : fromCrew ? "linked" : "boat");
-      else await saveSavedBoat(db(), m.id, draft);
+      const known = m.kind === "session" ? m.boatId : m.id;
+      const id = m.kind === "session"
+        ? await saveSessionBoat(db(), known ?? madeId.current, m.sessionId, draft, asCrew ? "crew" : fromCrew ? "linked" : "boat")
+        : await saveSavedBoat(db(), known ?? madeId.current, draft);
+      if (!known) madeId.current = id;
+      if (form.fleetItemId !== fleetSaved.current) {
+        if (m.kind === "session") await setBoatFleetItem(db(), id, form.fleetItemId);
+        else await setSavedBoatFleetItem(db(), id, form.fleetItemId);
+        fleetSaved.current = form.fleetItemId;
+      }
       setBaseline(snapshot(form, crew));
       setFinished(true);
     } catch (e) {
@@ -313,6 +330,7 @@ export function useCrewBoat({ clubId, client, mode, withIds = NO_IDS, now, runne
     form,
     setName: (name: string) => setForm((f) => ({ ...f, name })),
     setColour: (colour: string | null) => setForm((f) => ({ ...f, colour })),
+    setFleetItem: (fleetItemId: string | null) => setForm((f) => ({ ...f, fleetItemId })),
     crew,
     setType: (type: BoatType) => setCrew((c) => Crew.changeType(c, type)),
     setRigging: (rigging: Rigging) => setCrew((c) => Crew.changeRigging(c, rigging)),

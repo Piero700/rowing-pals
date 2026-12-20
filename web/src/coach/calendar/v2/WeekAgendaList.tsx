@@ -42,6 +42,7 @@ function Row({ session, selected, drag, onPick }: { session: AgendaSession; sele
       )}
       {!session.cancelled && <Pills groups={session.groups} />}
       {session.state && <span className={`wa-state wb-state-${session.state.tone} num`}>{session.state.text}</span>}
+      {!session.cancelled && session.warning && <span className="wa-state wb-state-todo num">{session.warning}</span>}
       {session.boats.length > 0 && <span className="wa-boats">{session.boats.join(", ")}</span>}
     </button>
   );

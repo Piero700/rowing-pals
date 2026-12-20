@@ -170,7 +170,7 @@ describe("SessionPanel", () => {
     expect(screen.getByRole("heading", { name: /^Can race ?1$/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Can’t race ?0$/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^No answer yet ?1$/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Crew boats" })).toHaveAttribute("href", "/calendar/event/e1#boats");
+    expect(screen.getByRole("link", { name: "Crew boats" })).toHaveAttribute("href", "/races/e1?tab=boats");
     expect(decodeURIComponent(screen.getByRole("link", { name: "Remind the 1" }).getAttribute("href") ?? ""))
       .toContain("Hi Bo, can you say if you can race at Head on Sun 6 Dec? rowingpals.com/go");
     unmount();

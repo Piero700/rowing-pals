@@ -18,10 +18,10 @@ import { lineText, type NeedLine } from "./needsYouRules";
 import { messageLink, remindAllLink } from "./remind";
 
 /** A group's one action. One line keeps its own; more share one that deals with them together. */
-function GroupAction({ group, myId }: { group: NeedGroup; myId: string }) {
+function GroupAction({ group, myId, client }: { group: NeedGroup; myId: string; client?: SupabaseClient }) {
   const path = useFilterPath();
   const [first] = group.lines;
-  if (group.lines.length === 1) return <FixButton line={first} mine={myId !== "" && first.rowerId === myId} />;
+  if (group.lines.length === 1) return <FixButton line={first} mine={myId !== "" && first.rowerId === myId} client={client} />;
   // Nobody sends themself a reminder.
   const names = group.lines.filter((l) => l.rowerId !== myId).map((l) => firstName(l.name));
   switch (group.kind) {
@@ -53,6 +53,7 @@ interface Actions {
   run: (key: string, change: (sb: SupabaseClient) => Promise<void>) => void;
   onTick: (key: string, lines: readonly NeedLine[], label: string) => void;
   clubId: string;
+  client?: SupabaseClient;
 }
 
 /** Who has it. For owners and co-owners a menu: "Assign to…", or who has it now with Unassign in it. Anyone else reads who
@@ -111,13 +112,13 @@ function Tick({ label, busy, onClick }: { label: string; busy: boolean; onClick:
 }
 
 /** One rower or boat inside an open group. */
-function Member({ line, groupKey, actions: { team, today, busy, onTick } }: { line: NeedLine; groupKey: string; actions: Actions }) {
+function Member({ line, groupKey, actions: { team, today, busy, onTick, client } }: { line: NeedLine; groupKey: string; actions: Actions }) {
   return (
     <li className="nd-member">
       <span className="nd-member-name">{line.name}</span>
       <span className="ny-line-why num">{lineText(line, team.myId)}</span>
       <span className="ny-line-context num">{contextOf(line, today)}</span>
-      <FixButton line={line} mine={team.myId !== "" && line.rowerId === team.myId} />
+      <FixButton line={line} mine={team.myId !== "" && line.rowerId === team.myId} client={client} />
       <Tick label={line.name} busy={busy} onClick={() => onTick(groupKey, [line], line.name)} />
     </li>
   );
@@ -149,12 +150,12 @@ function Group({ group, actions, error }: { group: NeedGroup; actions: Actions; 
   return (
     <li className="ny-line">
       <div className="ny-line-main nd-main">
-        <span className={`ny-avatar num ny-avatar-${(single && first.group) || "boat"}`} aria-hidden="true">{single ? initials(first.name) : group.lines.length}</span>
+        <span className={`ny-avatar num ny-avatar-${(single && first.group) || "boat"}`} aria-hidden="true">{single ? first.badge ?? initials(first.name) : group.lines.length}</span>
         {opens
           ? <button type="button" className="ny-line-text" aria-expanded={open} onClick={() => setOpen(!open)}>{text}</button>
           : <div className="ny-line-text nd-text-still">{text}</div>}
         <Assign group={group} label={label} actions={actions} />
-        <GroupAction group={group} myId={team.myId} />
+        <GroupAction group={group} myId={team.myId} client={actions.client} />
         <Tick label={label} busy={busy} onClick={() => onTick(group.key, group.lines, label)} />
       </div>
       {error && <p className="cal-error nd-error" role="alert">{error}</p>}
@@ -198,7 +199,7 @@ export function NeedsDoingList({ clubId, doing, client }: { clubId: string; doin
     }
   };
   const actions: Actions = {
-    team, today, busy, clubId,
+    team, today, busy, clubId, client,
     run: (key, change) => void attempt(key, async () => {
       assigned.current = { line: doing?.open.find((g) => g.key === key)?.lines[0].key ?? "", before: doing };
       try {

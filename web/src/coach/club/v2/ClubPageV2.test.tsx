@@ -14,6 +14,10 @@ const svc = vi.hoisted(() => ({
 vi.mock("../clubService", async (importActual) => ({ ...(await importActual<typeof import("../clubService")>()), ...svc }));
 const coachSvc = vi.hoisted(() => ({ loadSquadCoaches: vi.fn(), loadFollowUps: vi.fn(), setSquadCoaches: vi.fn() }));
 vi.mock("../coachingTeamService", () => coachSvc);
+const mgmt = vi.hoisted(() => ({ clubManagementReady: vi.fn(), loadCommittee: vi.fn(), loadDocuments: vi.fn() }));
+vi.mock("../committeeService", async (importActual) => ({ ...(await importActual<typeof import("../committeeService")>()), ...mgmt }));
+const safety = vi.hoisted(() => ({ shown: true as boolean | null }));
+vi.mock("../../safety/ClubSafetySection", () => ({ useSafetySection: () => safety.shown, ClubSafetySection: () => <p>safety stub</p> }));
 vi.mock("../SquadsSection", () => ({ SquadsSection: ({ onChanged }: { onChanged?: () => void }) => <><p>squads stub</p><button type="button" onClick={onChanged}>stub squad saved</button></> }));
 vi.mock("../SeasonSection", () => ({ SeasonSection: () => <p>season stub</p> }));
 vi.mock("../ChallengesSection", () => ({ ChallengesSection: () => <p>challenges stub</p> }));
@@ -37,6 +41,10 @@ beforeEach(() => {
   coachSvc.loadFollowUps.mockResolvedValue(new Map());
   coachSvc.setSquadCoaches.mockResolvedValue(undefined);
   svc.deleteClub.mockResolvedValue(undefined);
+  mgmt.clubManagementReady.mockResolvedValue(false);
+  mgmt.loadCommittee.mockResolvedValue([]);
+  mgmt.loadDocuments.mockResolvedValue([]);
+  safety.shown = true;
 });
 
 function open(onClubGone?: () => void) {
@@ -49,14 +57,44 @@ describe("ClubPageV2", () => {
     open();
     const nav = screen.getByRole("navigation", { name: "Club sections" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Details", "Squads", "Members and roles", "Season", "Tests and challenges"]);
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["#details", "#squads", "#members", "#season", "#tests"]);
+    expect(links.map((l) => l.textContent)).toEqual(["Details", "Squads", "Members and roles", "New joiners", "Season", "Tests and challenges"]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["#details", "#squads", "#members", "#joiners", "#season", "#tests"]);
     for (const l of links) {
       const target = document.getElementById(l.getAttribute("href")!.slice(1));
       expect(target).not.toBeNull();
       expect(within(target as HTMLElement).getByRole("heading", { level: 2, name: l.textContent! })).toBeInTheDocument();
     }
     await screen.findByRole("heading", { name: "Owner only" });
+  });
+
+  it("committeeAndDocumentsJoinTheIndexOnceTheMigrationHasRun", async () => {
+    mgmt.clubManagementReady.mockResolvedValue(true);
+    mgmt.loadCommittee.mockResolvedValue([{ id: "r1", title: "Welfare officer", userId: marcus.id, shownToRowers: true, duty: "welfare", position: 0 }]);
+    open();
+    const nav = screen.getByRole("navigation", { name: "Club sections" });
+    await within(nav).findByRole("link", { name: "Committee" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(["Details", "Squads", "Members and roles", "Committee", "Documents", "Safety", "New joiners", "Season", "Tests and challenges"]);
+    expect(within(document.getElementById("safety") as HTMLElement).getByText("safety stub")).toBeInTheDocument();
+    for (const l of links) {
+      const target = document.getElementById(l.getAttribute("href")!.slice(1));
+      expect(within(target as HTMLElement).getByRole("heading", { level: 2, name: l.textContent! })).toBeInTheDocument();
+    }
+    const committee = document.getElementById("committee") as HTMLElement;
+    expect(await within(committee).findByText("Welfare officer")).toBeInTheDocument();
+    expect(within(committee).getByText("Marcus Reilly · admin")).toBeInTheDocument();
+    // The owner is an admin: they edit the committee.
+    expect(within(committee).getByRole("button", { name: "Add a role" })).toBeInTheDocument();
+  });
+
+  it("safetyStaysOutWhenItsPartsAreMissing", async () => {
+    mgmt.clubManagementReady.mockResolvedValue(true);
+    safety.shown = false;
+    open();
+    const nav = screen.getByRole("navigation", { name: "Club sections" });
+    await within(nav).findByRole("link", { name: "Committee" });
+    expect(within(nav).queryByRole("link", { name: "Safety" })).toBeNull();
+    expect(document.getElementById("safety")).toBeNull();
   });
 
   it("theOwnerSeesOwnerOnlyOnceWithVerificationHandOverAndDelete", async () => {

@@ -34,6 +34,9 @@ import { SidewaysBoatStrip } from "./drawing/SidewaysBoatStrip";
 import { useCrewBoat } from "./useCrewBoat";
 import type { CrewMode } from "./useCrewBoat";
 import { useSeatDrag } from "./useSeatDrag";
+import { FleetBoatPicker } from "../fleet/FleetBoatPicker";
+import { outFlag } from "../fleet/fleetRules";
+import { useFleetItems } from "../fleet/useFleetItems";
 
 export interface CrewBoatPageProps {
   clubId: string;
@@ -79,6 +82,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, insid
   const [asking, setAsking] = useState(false);
   const [swapping, setSwapping] = useState<SavedBoatRecord | null>(null);
   const inner = useWidth<HTMLDivElement>();
+  const fleetItems = useFleetItems(clubId, client);
   useUnsavedGuard(c.dirty);
 
   // Back to the session (or the list) once saved or deleted. Waiting for the render that clears `dirty` keeps the leave guard quiet.
@@ -222,6 +226,9 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, insid
     </div>
   ) : null;
 
+  const fleetRow = <FleetBoatPicker items={fleetItems} type={type} value={c.form.fleetItemId} onChange={c.setFleetItem} />;
+  const flag = outFlag(c.form.fleetItemId, fleetItems);
+
   const colourRow = (
     <div className="pe-group">
       <h2 className="pe-heading">Colour</h2>
@@ -279,7 +286,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, insid
       {typeRow}
       {crewCard}
       <div className="cb-columns">
-        <div className="cb-details">{crews}{nameCard}{riggingRow}{colourRow}{keep}{remove}</div>
+        <div className="cb-details">{crews}{nameCard}{fleetRow}{riggingRow}{colourRow}{keep}{remove}</div>
         {(wide || c.pickerTitle !== null) && <div className="cb-side">{picker}</div>}
       </div>
     </>
@@ -291,6 +298,7 @@ export function CrewBoatPage({ clubId, client, mode, withIds, now, runner, insid
       <div className="cb-head">
         <Title className="cb-title">{c.isSessionBoat ? boatTitle(c.form.name, type) : `Saved crew · ${boatTitle(c.form.name, type)}`}</Title>
         {c.published && <span className={`bt-sent${c.published === "published" ? " bt-sent-yes" : ""}`}>{PUBLISH_LABELS[c.published]}</span>}
+        {flag && <span className="fl-flag">{flag}</span>}
         <button type="button" className="cal-pill-button d-primary" disabled={c.saving || c.problem !== null} onClick={() => void c.save()}>
           {c.isSessionBoat ? "Save boat" : "Save crew"}
         </button>

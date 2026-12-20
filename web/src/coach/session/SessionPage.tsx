@@ -33,6 +33,7 @@ import { toPeople, type Person } from "./mentions";
 import { NotesTab } from "./NotesTab";
 import { TAB_LABEL, lookOfSession, openingTab, ownErg, registerOpen, tabsFor, type SessionData, type SessionTab } from "./sessionModel";
 import { loadSession } from "./sessionService";
+import { SessionSafety } from "../safety/SessionSafety";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -61,10 +62,12 @@ interface FrameProps {
   tab: SessionTab;
   to: (tab: SessionTab) => string;
   error: string | null;
+  /** Under the header, before the tabs: safety on an outing (decision 137). */
+  extra?: ReactNode;
   children: ReactNode;
 }
 
-function Frame({ look, title, facts, day, cancelled = false, details = [], actions, tabs, tab, to, error, children }: FrameProps) {
+function Frame({ look, title, facts, day, cancelled = false, details = [], actions, tabs, tab, to, error, extra, children }: FrameProps) {
   const shown = details.filter((d): d is [string, string] => !!d[1]);
   return (
     <section className="coach-page cal-sub-page ss-page">
@@ -84,6 +87,7 @@ function Frame({ look, title, facts, day, cancelled = false, details = [], actio
           ))}
         </dl>
       )}
+      {extra}
       {error && <p className="form-error" role="alert">{error}</p>}
       <nav className="rp-tabs" aria-label="Session sections">
         {tabs.map((t) => <Link key={t} className="rp-tab" to={to(t)} aria-current={t === tab ? "page" : undefined}>{TAB_LABEL[t]}</Link>)}
@@ -195,6 +199,10 @@ export function SessionPage({ practiceId, clubId, clubName, client, now: fixedNo
       facts={[dayLabel(practice.startsAt), `${time(practice.startsAt)}–${time(practice.endsAt)}`, data.squadText, ...(practice.place ? [practice.place] : [])]}
       details={[["Meet at", waters[0]?.meetAt], ["Plan", summary(practice) ?? waters[0]?.plan]]}
       tabs={tabs} tab={tab} to={(t) => links.session(practice.id, t)}
+      extra={(
+        <SessionSafety practiceId={practice.id} clubId={clubId} title={title} startsAt={practice.startsAt} isOuting={look === "outing" || waters.length > 0}
+          cancelled={practice.cancelled} now={now} client={client} />
+      )}
       actions={!practice.cancelled && (
         <>
           <Link className="cal-head-button" to={own ? links.editWorkout(own.id) : links.editSession(practice.id, practice.startsAt)}>Edit</Link>

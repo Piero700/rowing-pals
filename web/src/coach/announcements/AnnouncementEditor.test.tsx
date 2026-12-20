@@ -140,12 +140,19 @@ describe("an existing announcement", () => {
   });
 
   it("savingAnEditNeverAsksForAnAlert", async () => {
-    const done = open("a-1");
-    fireEvent.change(await screen.findByLabelText("Heading"), { target: { value: "Kit order closes Saturday" } });
-    post();
-    await waitFor(() => expect(done).toHaveBeenCalled());
-    expect(svc.postAnnouncement).not.toHaveBeenCalled();
-    expect(svc.updateAnnouncement.mock.calls[0]).toEqual([expect.anything(), "a-1", { heading: "Kit order closes Saturday", message: "Sizes to Sam.", expiresAt: stored.expiresAt, squadIds: [] }]);
+    // Saving checks the end against the clock at that moment: hold the clock at NOW, before the stored end, whatever the real day.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    try {
+      const done = open("a-1");
+      fireEvent.change(await screen.findByLabelText("Heading"), { target: { value: "Kit order closes Saturday" } });
+      post();
+      await waitFor(() => expect(done).toHaveBeenCalled());
+      expect(svc.postAnnouncement).not.toHaveBeenCalled();
+      expect(svc.updateAnnouncement.mock.calls[0]).toEqual([expect.anything(), "a-1", { heading: "Kit order closes Saturday", message: "Sizes to Sam.", expiresAt: stored.expiresAt, squadIds: [] }]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("deleteAsks", async () => {

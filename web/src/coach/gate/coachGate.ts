@@ -12,3 +12,12 @@ export function coachGate(s: SetupState & { clubRole: ClubRole | null }): CoachS
   if (s.isCoach) return "ready";
   return s.clubRole === "owner" || s.clubRole === "co_owner" ? "makeMeCoach" : "askOwner";
 }
+
+/** Which reduced coach pages someone who isn't a coach may still open (decision 137): an owner, co-owner or admin gets
+ *  Payments and Club (the treasurer), the club's safety officer gets Club, whose Safety section is theirs. Null: none. */
+export type StaffAccess = "admin" | "safety";
+
+export function staffAccess(clubRole: ClubRole | null, isSafetyOfficer: boolean): StaffAccess | null {
+  if (clubRole === "owner" || clubRole === "co_owner" || clubRole === "admin") return "admin";
+  return isSafetyOfficer ? "safety" : null;
+}

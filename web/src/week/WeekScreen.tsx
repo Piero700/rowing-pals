@@ -9,6 +9,12 @@ import { type Pending, WAITING, withPending } from "./pending";
 import { isOffline, saveErrorMessage } from "./saveErrorMessage";
 import { WeekSkeleton } from "./WeekSkeleton";
 import { checkIn, load, MovedError, respond, respondEvent } from "./weekService";
+import { answerSignup, saysPaid } from "../go/feeService";
+import { ToDoCard } from "../go/ToDoCard";
+import { WaterFlag } from "../go/WaterFlag";
+import { loadWeekExtras, type WeekExtras } from "../go/weekExtras";
+import { YourClubCard } from "../go/YourClubCard";
+import { GoTour } from "../tour/GoTour";
 
 type Which = "this" | "next";
 
@@ -33,6 +39,60 @@ export function WeekScreen({
   const [moved, setMoved] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
+  // Decision 137: the water flag, To do and Your club. They never stop the week, and hide where the database has none.
+  const [extras, setExtras] = useState<WeekExtras | null>(null);
+  const [extrasBusy, setExtrasBusy] = useState<string | null>(null);
+  const [extrasErrors, setExtrasErrors] = useState<Record<string, string>>({});
+  const [extrasNotice, setExtrasNotice] = useState<string | null>(null);
+  const extrasTicket = useRef(0);
+  // The first read of the extras has come back, or failed: the tour waits for it, so it knows about To do and Your club.
+  const [extrasSettled, setExtrasSettled] = useState(false);
+  const refreshExtras = useCallback(async () => {
+    const ticket = ++extrasTicket.current;
+    try {
+      const next = await loadWeekExtras(getSupabase());
+      if (ticket === extrasTicket.current) setExtras(next);
+    } catch {
+      /* the week shows without them */
+    } finally {
+      setExtrasSettled(true);
+    }
+  }, []);
+  useEffect(() => {
+    void refreshExtras();
+  }, [refreshExtras]);
+  const runExtra = async (feeId: string, action: () => Promise<void>, done: string | null): Promise<boolean> => {
+    setExtrasBusy(feeId);
+    setExtrasNotice(null);
+    setExtrasErrors((e) => {
+      const { [feeId]: _drop, ...rest } = e;
+      return rest;
+    });
+    try {
+      await action();
+      setExtrasNotice(done);
+      await refreshExtras();
+      return true;
+    } catch (err) {
+      if (isSessionExpired(err) && onSessionExpired) {
+        onSessionExpired();
+        return false;
+      }
+      setExtrasErrors((e) => ({ ...e, [feeId]: saveErrorMessage(err) }));
+      return false;
+    } finally {
+      setExtrasBusy(null);
+    }
+  };
+  const toDoActions = {
+    busyId: extrasBusy,
+    errors: extrasErrors,
+    onSaysPaid: (feeId: string, how: string) =>
+      runExtra(feeId, () => saysPaid(getSupabase(), feeId, how), "Thanks. Your treasurer will check it and mark it paid."),
+    onAnswer: (feeId: string, yes: boolean) =>
+      runExtra(feeId, () => answerSignup(getSupabase(), feeId, yes), yes ? "You’re signed up. Pay when you’re ready: it’s on your To do." : null),
+  };
+  const raceLinks = extras?.available ?? false;
 
   // Each load gets a number; a slow earlier load that finishes after a tab switch is ignored.
   const latest = useRef(0);
@@ -158,6 +218,8 @@ export function WeekScreen({
           </button>
         )}
       </header>
+      {extras?.water && <WaterFlag water={extras.water} />}
+      {extras && <ToDoCard items={extras.toDo} notice={extrasNotice} actions={toDoActions} />}
       <div className="week-tabs" role="tablist">
         {(["this", "next"] as const).map((w) => (
           <button
@@ -191,6 +253,7 @@ export function WeekScreen({
               items={d.items}
               now={now}
               notes={shown.keepsNotes ?? false}
+              raceLinks={raceLinks}
               errors={messages}
               busyId={busyId}
               onPractice={onPractice}
@@ -198,9 +261,12 @@ export function WeekScreen({
               onEvent={onEvent}
             />
           ))}
-          <ComingUp data={shown} errors={messages} busyId={busyId} onEvent={onEvent} />
+          <ComingUp data={shown} errors={messages} busyId={busyId} onEvent={onEvent} raceLinks={raceLinks} />
+          {extras && <YourClubCard club={extras.club} />}
         </>
       )}
+      {/* The first-time tour (decision 137): once per person, and again from Account. */}
+      <GoTour ready={shown !== null && extrasSettled} club={extras?.available ?? false} />
     </main>
   );
 }

@@ -8,6 +8,7 @@ import {
   answerLines, attendanceLines, boatLines, fasterTally, progressDays, progressLines, registerLines, type NeedLine, type NeedsWeekData, type ProgressStatus,
 } from "./needsYouRules";
 import { loadNeedsProgress, loadNeedsWeek } from "./needsYouService";
+import { loadClubNeeds } from "./clubNeedsService";
 import { loadFollowUpsDone, setFollowUpsDone, type FollowUpDone } from "./followUpDoneService";
 import { needsDoing, type NeedsDoing } from "./needsDoing";
 import { squadAttendance, squadErgMetres } from "./squadTotals";
@@ -177,6 +178,26 @@ export function NeedsYouProvider(
     };
   }, [loadWeek]);
 
+  // The club's own jobs (decision 137): fees, race entries, damage and safety on the week's outings. Read again with each
+  // load of the week; until they answer (or where they can't) the week's own lines show without them.
+  const [clubLines, setClubLines] = useState<NeedLine[]>([]);
+  const clubRequest = useRef(0);
+  useEffect(() => {
+    const mine = ++clubRequest.current;
+    if (!clubId || !data) {
+      setClubLines([]);
+      return;
+    }
+    (async () => {
+      try {
+        const found = await loadClubNeeds(client ?? getSupabase(), clubId, data, now ?? new Date());
+        if (mine === clubRequest.current) setClubLines(found);
+      } catch (e) {
+        console.warn("Needs doing’s club jobs couldn’t be read:", e instanceof Error ? e.message : e);
+      }
+    })();
+  }, [client, clubId, data, now]);
+
   const showWeek = useCallback((day: Date | null) => setShown(day === null ? null : dayText(day)), []);
 
   const tick = useCallback(async (lines: readonly NeedLine[], on: boolean) => {
@@ -254,8 +275,8 @@ export function NeedsYouProvider(
     // Progress lines wait for the predictions; if the run failed, the line that needs none is still made.
     const input = held !== null && (progress.status === "ready" || progress.status === "noPredictions")
       ? progressLines({ roster: held.roster, members: data.members, predictions: progress.status === "ready" ? held.predictions : null }, today) : [];
-    return [...registerLines(data, moment), ...boatLines(data, today), ...answerLines(data, moment), ...attendanceLines(data, today), ...input];
-  }, [data, held, progress.status, today, now]);
+    return [...registerLines(data, moment), ...boatLines(data, today), ...clubLines, ...answerLines(data, moment), ...attendanceLines(data, today), ...input];
+  }, [data, held, progress.status, today, now, clubLines]);
 
   const totalsFor = useCallback((rowerIds: ReadonlySet<string> | null): SquadTotals | null => {
     if (!data) return null;

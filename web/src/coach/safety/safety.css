@@ -1,0 +1,224 @@
+/*
+ * Safety (decision 137): the Rowers table's safety cells, a rower's Safety tab, the water flag, the session page's launch
+ * driver bar and Club › Safety. Every value is a token from dense-tokens.css, tokens.css or coach-dense.css (.coach-v2).
+ */
+
+/* What a status says: done, needs doing, not needed yet. */
+.coach-v2 .sf-tone-ok { color: var(--accent-success); }
+.coach-v2 .sf-tone-warn { color: var(--accent-rank); }
+.coach-v2 .sf-tone-faint,
+.coach-v2 .sf-faint { color: var(--d-faint); }
+.coach-v2 .sf-tone-plain { color: var(--d-sec); }
+.coach-v2 .sf-small { font-size: var(--d-text-small); }
+.coach-v2 .sf-push { margin-left: auto; }
+
+/* Links and buttons that read as text. */
+.coach-v2 .sf-link { color: var(--d-brand); text-decoration: none; }
+.coach-v2 .sf-link:hover { text-decoration: underline; }
+.coach-v2 .sf-link-button {
+  min-height: var(--d-hit);
+  padding: 0 var(--d-gap-1);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-brand);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.coach-v2 .sf-link-button:hover:not(:disabled) { background: var(--d-hover); }
+.coach-v2 .sf-link-button:disabled { color: var(--d-faint); cursor: default; }
+
+/* Grouped rows: one card, a row per fact, the label left and the value right. */
+.coach-v2 .sf-label {
+  margin: var(--d-gap-4) 0 var(--d-gap-2);
+  color: var(--d-faint);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.coach-v2 .sf-label:first-child { margin-top: 0; }
+.coach-v2 .sf-card {
+  overflow: hidden;
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-card);
+}
+.coach-v2 .sf-row {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: var(--d-gap-1) var(--d-gap-3);
+  border-bottom: var(--d-hair) solid var(--d-sep);
+  font-size: var(--d-text);
+}
+.coach-v2 .sf-row:last-child { border-bottom: 0; }
+.coach-v2 .sf-row-label { color: var(--d-ink); }
+.coach-v2 .sf-row-value {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  margin-left: auto;
+  text-align: right;
+}
+.coach-v2 .sf-notes { white-space: pre-wrap; color: var(--d-ink); line-height: 1.45; }
+
+/* A rower's Safety tab: two columns, one on a narrow panel. */
+.coach-v2 .sf-tab {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--d-gap-6) * 8), 1fr));
+  gap: var(--d-gap-4);
+  align-content: start;
+  padding-top: var(--d-gap-3);
+}
+.coach-v2 .sf-col { min-width: 0; }
+.coach-v2 .sf-switch { display: inline-flex; align-items: center; gap: var(--d-gap-2); min-height: var(--d-hit); cursor: pointer; color: var(--d-sec); }
+
+/* Fields in the dialogs and bars. */
+.coach-v2 .sf-dialog { display: flex; flex-direction: column; gap: var(--d-gap-3); }
+.coach-v2 .sf-field { display: flex; align-items: center; gap: var(--d-gap-2); }
+.coach-v2 .sf-field-block { flex-direction: column; align-items: stretch; }
+.coach-v2 .sf-field-label { color: var(--d-sec); font-size: var(--d-text); white-space: nowrap; }
+.coach-v2 .sf-input {
+  min-height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-card);
+  color: var(--d-ink);
+  font: inherit;
+  font-size: var(--d-text);
+}
+.coach-v2 .sf-input.sf-tone-warn { color: var(--accent-rank); }
+.coach-v2 .sf-textarea { padding: var(--d-gap-2); line-height: 1.45; resize: vertical; }
+
+/* A segmented choice: which test, which flag. */
+.coach-v2 .sf-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--d-gap-1);
+  padding: var(--d-gap-1);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-well);
+}
+.coach-v2 .sf-seg-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-hit);
+  padding: 0 var(--d-gap-3);
+  border: 0;
+  border-radius: var(--d-radius-seg);
+  background: transparent;
+  color: var(--d-sec);
+  font: inherit;
+  font-size: var(--d-text);
+  cursor: pointer;
+}
+.coach-v2 .sf-seg-button[aria-checked="true"] { background: var(--d-raised); color: var(--d-ink); font-weight: 500; }
+
+/* Record a swim test…: who did it. */
+.coach-v2 .sf-pick-head { display: flex; align-items: center; gap: var(--d-gap-2); }
+.coach-v2 .sf-pick-head .sf-input { flex: 1; min-width: 0; }
+.coach-v2 .sf-pick-list {
+  max-height: calc(var(--d-row) * 9);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+}
+.coach-v2 .sf-pick-list > li { border-bottom: var(--d-hair) solid var(--d-sep); }
+.coach-v2 .sf-pick-list > li:last-child { border-bottom: 0; }
+.coach-v2 .sf-pick-list > li.sf-faint { padding: var(--d-gap-2) var(--d-gap-3); }
+.coach-v2 .sf-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+  cursor: pointer;
+}
+.coach-v2 .sf-pick:hover { background: var(--d-hover); }
+.coach-v2 .sf-pick .sf-faint { margin-left: auto; font-size: var(--d-text-small); }
+
+/* The water flag. */
+.coach-v2 .sf-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-btn);
+  padding: 0 var(--d-gap-3);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-well);
+  color: var(--d-ink);
+  font-size: var(--d-text);
+  white-space: nowrap;
+}
+.coach-v2 .sf-flag-dot {
+  display: inline-block;
+  flex: none;
+  width: calc(var(--d-gap-2) + var(--d-ring));
+  height: calc(var(--d-gap-2) + var(--d-ring));
+  border-radius: 50%;
+  background: var(--d-faint);
+}
+.coach-v2 .sf-flag-green .sf-flag-dot,
+.coach-v2 .sf-flag-dot.sf-flag-green { background: var(--accent-success); }
+.coach-v2 .sf-flag-amber .sf-flag-dot,
+.coach-v2 .sf-flag-dot.sf-flag-amber { background: var(--accent-rank); }
+.coach-v2 .sf-flag-red .sf-flag-dot,
+.coach-v2 .sf-flag-dot.sf-flag-red { background: var(--d-error); }
+.coach-v2 .sf-flag-control { display: flex; flex-direction: column; align-items: flex-start; gap: var(--d-gap-2); }
+.coach-v2 .sf-flag-control .sf-field { width: 100%; }
+.coach-v2 .sf-flag-control .sf-field .sf-input { flex: 1; min-width: 0; }
+
+.coach-v2 .sf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-gap-2); margin-top: var(--d-gap-3); }
+.coach-v2 .sf-flag-control .sf-actions { margin-top: 0; }
+
+/* A session's safety bar: the flag, the launch driver, Report an incident. */
+.coach-v2 .sf-session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-gap-3);
+  padding: var(--d-gap-2) 0;
+}
+
+/* Club › Safety. */
+.coach-v2 .sf-club { display: flex; flex-direction: column; }
+.coach-v2 .sf-club > .sf-faint { margin: var(--d-gap-2) 0 0; }
+.coach-v2 .sf-rules { width: 100%; border-collapse: collapse; font-size: var(--d-text); }
+.coach-v2 .sf-rules th,
+.coach-v2 .sf-rules td {
+  height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+  border-bottom: var(--d-hair) solid var(--d-sep);
+  text-align: left;
+  font-weight: 400;
+}
+.coach-v2 .sf-rules thead th { color: var(--d-faint); font-size: var(--d-text-small); font-weight: 500; }
+.coach-v2 .sf-rules thead th:not(:first-child),
+.coach-v2 .sf-rules .sf-rules-cell { width: calc(var(--d-gap-6) * 2); text-align: center; }
+.coach-v2 .sf-rules tr:last-child > * { border-bottom: 0; }
+.coach-v2 .sf-rules-group th { color: var(--d-faint); font-size: var(--d-text-small); font-weight: 500; }
+.coach-v2 .sf-rules-cell input { width: var(--d-hit); height: var(--d-hit); margin: 0; cursor: pointer; }
+.coach-v2 .sf-incident { border-bottom: var(--d-hair) solid var(--d-sep); }
+.coach-v2 .sf-incident .sf-row { border-bottom: 0; }
+.coach-v2 .sf-incident-text {
+  margin: 0;
+  padding: 0 var(--d-gap-3) var(--d-gap-2);
+  color: var(--d-sec);
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.coach-v2 .sf-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}

@@ -73,7 +73,7 @@ describe("the event page", () => {
 
   it("aBoatOpensOnTheRacesPage", async () => {
     const router = await open("/calendar/event/e-1?outing=ws-1&boat=b1");
-    expect(screen.getByTestId("crewing")).toHaveTextContent('[{"kind":"session","sessionId":"ws-1","boatId":"b1"},"/calendar/event/e-1#boats"]');
+    expect(screen.getByTestId("crewing")).toHaveTextContent('[{"kind":"session","sessionId":"ws-1","boatId":"b1"},"/races/e-1?tab=boats"]');
     expect(screen.queryByTestId("boats")).not.toBeInTheDocument();
     expect(screen.queryByText("No answer yet")).not.toBeInTheDocument();
     // Moving the calendar to the race keeps the boat open.

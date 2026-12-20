@@ -207,6 +207,18 @@ After any change:
 **Tested by the user, 2026-12-15: everything looks good.** The user has finished testing everything built so far, the app and
 the web pages (`/coach`, `/go`), so no checklist is waiting on them. Any older note below that says one is open is history.
 
+**On `main` (2026-12-20): club management on the web** (decision 137): the club's money, races, safety, boats and committee, on
+`/coach` and `/go` (the iPhone in the next app update). Nobody pays through the app; it records who has paid. Coach app: **Payments**
+(`coach/payments/`, `/payments`, admins only, under Club), **Races** (`coach/races/`, `/races` and `/races/:id` with Who can race · Boats ·
+Entries · Travel; `/calendar/event/:id` redirects there), Safety (`coach/safety/`: Rowers columns, a rower's Safety tab, the water flag in
+This week's header, launch driver and incidents on a session, Club › Safety), **Boats › Fleet** (`coach/fleet/`), and Club's Committee,
+Documents and New joiners. Needs doing gains the club's jobs (`needs/clubNeeds.ts`, read by `needs/clubNeedsService.ts`). /go
+(`web/src/go/`): To do, a fee's page and kit order, a race's Getting there, My safety details, Report damage, Your club. Medical notes are
+written only by the rower and read only by coaches and the safety officer, never in a list or CSV. Migration
+`docs/migrations/2026-12-20-club-management.sql` (in `MIGRATIONS`): **not yet run on staging or production**; until it has run every new
+part stays hidden. Spec `docs/superpowers/specs/2026-12-20-club-management-design.md`, drafts `docs/design/club-management-drafts/drafts.html`,
+checklist `docs/testing/club-management.md`. Earlier:
+
 **On `main` (2026-12-16): adding and editing beside the week, in the coach web app** (decision 136). `CalendarLayout` (`shell/CoachShell.tsx`) keeps one
 `WeekPage` mounted; every Calendar form opens in its right-hand panel with `FormHead` / `FormFoot` (`calendar/v2/FormPanel.tsx`) and tells the week
 its day through `useFormDraft` (the dashed card). Clicking a week in the Month opens it there. `calendar/TakeOff.tsx` is the one Cancel session / Delete button. No

@@ -33,3 +33,16 @@ test("makeMeCoachShowsDatabaseError", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Make me a coach" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Only the owner and co-owners");
 });
+
+test("anAdminWhoIsNotACoachCanOpenPaymentsAndClub", () => {
+  const onOpen = vi.fn();
+  render(<NotCoachScreen canMakeMeCoach={false} onDone={() => {}} staff="admin" onOpenStaff={onOpen} />);
+  expect(screen.getByText(/As an admin you can still use Payments and Club\./)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Open Payments and Club" }));
+  expect(onOpen).toHaveBeenCalled();
+});
+
+test("theSafetyOfficerCanOpenClub", () => {
+  render(<NotCoachScreen canMakeMeCoach={false} onDone={() => {}} staff="safety" onOpenStaff={() => {}} />);
+  expect(screen.getByRole("button", { name: "Open Club and Safety" })).toBeInTheDocument();
+});

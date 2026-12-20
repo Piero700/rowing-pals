@@ -7,6 +7,10 @@ import { getSupabase } from "../lib/supabase";
 import { deleteMyAccount } from "../setup/setupService";
 import { leaveClub, loadClubName, loadIsCox, signOut } from "./accountService";
 import { loadCoxBoats, saveCoxBoats, type CoxBoats } from "../week/coxBoats";
+import { GoCard } from "../go/GoCard";
+import { GoLink } from "../go/GoLink";
+import { hasSafetyDetails } from "../go/safetyService";
+import { requestReplay } from "../tour/tourStore";
 
 type Confirming = "leave" | "delete" | null;
 
@@ -26,6 +30,8 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  // My safety details (decision 137): only where the database has them.
+  const [safety, setSafety] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -34,6 +40,9 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
       .catch(() => undefined);
     loadIsCox(getSupabase())
       .then((cox) => live && setIsCox(cox))
+      .catch(() => undefined);
+    hasSafetyDetails(getSupabase())
+      .then((there) => live && setSafety(there))
       .catch(() => undefined);
     return () => {
       live = false;
@@ -79,6 +88,17 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
         <GroupedRow label="Username">{username ? `@${username}` : ""}</GroupedRow>
         <GroupedRow label="Club">{clubName ?? ""}</GroupedRow>
       </GroupedCard>
+      {safety && (
+        <>
+          <div className="form-gap" />
+          <GoCard>
+            <GoLink className="go-link-row" to="/safety">
+              <span>My safety details</span>
+              <span className="go-row-value go-faint">Emergency contact, medical notes</span>
+            </GoLink>
+          </GoCard>
+        </>
+      )}
       {isCox && (
         <>
           <div className="form-gap" />
@@ -99,6 +119,16 @@ export function AccountScreen({ username, onBack, onLeftClub, onSignedOut }: Pro
           </GroupedCard>
         </>
       )}
+      <div className="form-gap" />
+      <GroupedCard>
+        {/* The first-time tour (decision 137): back to the week, where it shows again. */}
+        <button className="grouped-button" type="button" onClick={() => {
+          requestReplay("go");
+          onBack();
+        }}>
+          <GroupedRow label="Show the tour again" />
+        </button>
+      </GroupedCard>
       <div className="form-gap" />
       <GroupedCard>
         <button className="grouped-button form-link-destructive" type="button" disabled={busy} onClick={() => setConfirming("leave")}>

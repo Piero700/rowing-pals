@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coachGate } from "./coachGate";
+import { coachGate, staffAccess } from "./coachGate";
 import type { ClubRole } from "./coachGate";
 
 const base = { signedIn: true, username: "jo", birthDate: "2000-01-01", clubStatus: "member" as const, isCoach: false, clubRole: "member" as ClubRole | null };
@@ -19,4 +19,16 @@ describe("coachGate", () => {
   it("coOwnerNotCoachMayMakeThemselvesCoach", () => expect(coachGate({ ...base, clubRole: "co_owner" })).toBe("makeMeCoach"));
   it("adminNotCoachAsksOwner", () => expect(coachGate({ ...base, clubRole: "admin" })).toBe("askOwner"));
   it("memberNotCoachAsksOwner", () => expect(coachGate({ ...base, clubRole: "member" })).toBe("askOwner"));
+});
+
+describe("staffAccess", () => {
+  it("anAdminWhoIsNotACoachGetsPaymentsAndClub", () => {
+    for (const role of ["admin", "co_owner", "owner"] as const) expect(staffAccess(role, false)).toBe("admin");
+  });
+  it("theSafetyOfficerGetsClub", () => expect(staffAccess("member", true)).toBe("safety"));
+  it("anAdminWhoIsAlsoTheSafetyOfficerKeepsPayments", () => expect(staffAccess("admin", true)).toBe("admin"));
+  it("aRowerGetsNothing", () => {
+    expect(staffAccess("member", false)).toBeNull();
+    expect(staffAccess(null, false)).toBeNull();
+  });
 });

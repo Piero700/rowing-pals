@@ -67,8 +67,12 @@ function groupText(kind: NeedKind, lines: readonly NeedLine[]): string {
   }
 }
 
-/** What comes first: a register nobody took, then boats, then answers, then the rowers to keep an eye on. */
-const ORDER: NeedKind[] = ["registerNotTaken", "notCrewed", "boatUnfinished", "notAnswered", "comingLess", "notFaster", "noErgPosts"];
+/** What comes first: a register nobody took, then boats, then the club's own jobs in the order draft A lists them (decision
+ * 137: fees, race entries, damage, safety on outings), then answers, then the rowers to keep an eye on. */
+const ORDER: NeedKind[] = [
+  "registerNotTaken", "notCrewed", "boatUnfinished", "feeOverdue", "feeSaysPaid", "raceEntriesClosing", "raceBrMissing", "damage",
+  "safetyTests", "launchDriver", "notAnswered", "comingLess", "notFaster", "noErgPosts",
+];
 
 function grouped(lines: readonly NeedLine[], { followUps, myId }: NeedsDoingInput): NeedGroup[] {
   const groups = new Map<string, NeedLine[]>();

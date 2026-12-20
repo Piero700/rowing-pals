@@ -15,6 +15,9 @@ const s = vi.hoisted(() => ({
 vi.mock("./needsYouService", () => ({ loadNeedsWeek: s.loadNeedsWeek, loadNeedsProgress: s.loadNeedsProgress }));
 vi.mock("./followUpDoneService", () => ({ loadFollowUpsDone: s.loadFollowUpsDone, setFollowUpsDone: s.setFollowUpsDone }));
 vi.mock("../club/clubService", () => ({ loadMyClubRole: s.loadMyClubRole, loadClubMembers: s.loadClubMembers, loadSquads: s.loadSquads }));
+const club = vi.hoisted(() => ({ loadClubNeeds: vi.fn(), remindFee: vi.fn() }));
+vi.mock("./clubNeedsService", () => ({ loadClubNeeds: club.loadClubNeeds }));
+vi.mock("../payments/feeService", () => ({ remindFee: club.remindFee }));
 vi.mock("../club/coachingTeamService", () => ({ loadSquadCoaches: s.loadSquadCoaches, loadFollowUps: s.loadFollowUps, assignFollowUp: s.assignFollowUp, clearFollowUp: s.clearFollowUp }));
 
 const roster: RosterData = { profiles: [], squads: [], totals: [], sessions: [], twoKs: [], privateDetails: {}, declaredBests: [] };
@@ -31,6 +34,8 @@ async function open(path = "/") {
 
 beforeEach(() => {
   for (const fn of Object.values(s)) fn.mockReset();
+  for (const fn of Object.values(club)) fn.mockReset();
+  club.loadClubNeeds.mockResolvedValue([]);
   const past = pastFour();
   const { nextWeek } = nextWeekFor(["ben", "tom"], [], "Ergs");
   s.loadNeedsWeek.mockResolvedValue(weekData({
@@ -124,5 +129,41 @@ describe("Needs doing", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("offline");
     expect(screen.getByRole("link", { name: /^Erg km/ })).toHaveTextContent("—");
     expect(screen.getByRole("link", { name: /^2k trend/ })).toHaveTextContent("Couldn’t be worked out");
+  });
+
+  test("theClubsJobsShowWithTheirMarkAndOneButtonEach", async () => {
+    club.loadClubNeeds.mockResolvedValue([
+      { kind: "feeOverdue", key: "fee-overdue:f1", stamp: "s", name: "Membership 2026/27", text: "2 people haven’t paid · was due Fri 11 Dec", group: null, facts: [],
+        badge: "£", fix: "remindFee", fixLabel: "Remind the 2", feeId: "f1", userIds: ["ben", "tom"], to: "/payments/f1?show=owed" },
+      { kind: "raceEntriesClosing", key: "race:e1", stamp: "s", name: "Head of the Cam", text: "Entries close Mon 11 Jan · W8+ not entered yet", group: null, facts: [],
+        badge: "R", fix: "open", fixLabel: "Open entries", to: "/races/e1?tab=entries" },
+    ]);
+    club.remindFee.mockResolvedValue(2);
+    await open();
+    const fee = (await screen.findByText("Membership 2026/27")).closest("li") as HTMLElement;
+    expect(within(fee).getByText("£")).toBeInTheDocument();
+    expect(within(fee).getByText("2 people haven’t paid · was due Fri 11 Dec")).toBeInTheDocument();
+    const race = screen.getByText("Head of the Cam").closest("li") as HTMLElement;
+    expect(within(race).getByRole("link", { name: "Open entries" })).toHaveAttribute("href", "/races/e1?tab=entries");
+    expect(within(race).getByRole("button", { name: "Done: Head of the Cam" })).toBeInTheDocument();
+    // Fees come before the race, and both before answers.
+    const names = [...document.querySelectorAll(".ny-lines > li strong")].map((x) => x.textContent);
+    expect(names.slice(0, 2)).toEqual(["Membership 2026/27", "Head of the Cam"]);
+
+    const before = s.loadNeedsWeek.mock.calls.length;
+    fireEvent.click(within(fee).getByRole("button", { name: "Remind the 2" }));
+    await waitFor(() => expect(club.remindFee).toHaveBeenCalledWith({}, "f1", ["ben", "tom"]));
+    await waitFor(() => expect(s.loadNeedsWeek.mock.calls.length).toBeGreaterThan(before));
+  });
+
+  test("aFeeReminderThatFailsSaysWhyBesideIt", async () => {
+    club.loadClubNeeds.mockResolvedValue([
+      { kind: "feeOverdue", key: "fee-overdue:f1", stamp: "s", name: "Membership", text: "1 person hasn’t paid · was due Fri 11 Dec", group: null, facts: [],
+        badge: "£", fix: "remindFee", fixLabel: "Remind the 1", feeId: "f1", userIds: ["ben"] },
+    ]);
+    club.remindFee.mockRejectedValue(new Error("Only admins can do that."));
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "Remind the 1" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only admins can do that.");
   });
 });

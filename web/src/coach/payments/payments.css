@@ -1,0 +1,503 @@
+/*
+ * Payments (decision 137), drafts B, C and D in docs/design/club-management-drafts/drafts.html. Under .coach-v2 like
+ * coach-dense.css, and only its tokens: no colour, size or spacing of its own.
+ */
+
+/* ---- The page: the fees on the left, the chosen fee beside them; a form takes the right-hand panel ---- */
+.coach-v2 .pay-page .list-panel-side {
+  grid-template-columns: var(--d-detail) minmax(0, 1fr);
+  gap: 0;
+}
+
+.coach-v2 .pay-page.pay-editing .list-panel-side {
+  grid-template-columns: minmax(0, 1fr) var(--d-panel-w);
+}
+
+.coach-v2 .pay-page .list-panel-side > .list-panel-list {
+  min-width: 0;
+  padding-right: var(--d-gap-4);
+}
+
+.coach-v2 .pay-page .list-panel-side > .list-panel-panel {
+  align-self: stretch;
+  min-width: 0;
+  padding: 0 0 var(--d-gap-3) var(--d-gap-4);
+  border-left: var(--d-hair) solid var(--d-sep);
+}
+
+/* The form is a card of its own that stays in view, as the Calendar's is. */
+.coach-v2 .pay-page.pay-editing .list-panel-side > .list-panel-panel {
+  position: sticky;
+  top: var(--d-inset);
+  align-self: start;
+  max-height: calc(100vh - var(--d-panel-top));
+  overflow-y: auto;
+  padding: var(--d-gap-3) var(--d-gap-4);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+  background: var(--d-card);
+}
+
+.coach-v2 .pay-page.pay-editing .list-panel-side > .list-panel-list {
+  opacity: var(--d-disabled);
+}
+
+.coach-v2 .pay-page .list-panel-stack > .list-panel-panel {
+  padding-top: var(--d-gap-3);
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .pay-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-toolbar);
+}
+
+.coach-v2 .pay-toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  margin-left: auto;
+}
+
+/* ---- Tables: 28 px heads, 32 px rows under a hairline, tabular figures ---- */
+.coach-v2 .pay-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--d-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-v2 .pay-table th {
+  height: var(--d-prop-row);
+  padding: 0 var(--d-gap-2);
+  border-bottom: var(--d-hair) solid var(--d-sep);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.coach-v2 .pay-table tbody th {
+  height: var(--d-row);
+  color: var(--d-ink);
+  font-size: var(--d-text);
+  font-weight: 400;
+}
+
+.coach-v2 .pay-table td {
+  height: var(--d-row);
+  padding: 0 var(--d-gap-2);
+  border-bottom: var(--d-hair) solid var(--d-sep);
+  white-space: nowrap;
+}
+
+.coach-v2 .pay-table :is(th, td).pay-num {
+  text-align: right;
+}
+
+.coach-v2 .pay-table .pay-wrap {
+  white-space: normal;
+}
+
+.coach-v2 .pay-table .pay-total td {
+  font-weight: 600;
+}
+
+.coach-v2 .pay-scroll {
+  overflow-x: auto;
+}
+
+/* The fee list: a whole row is the link to its fee. */
+.coach-v2 .pay-fee-row {
+  cursor: pointer;
+}
+
+.coach-v2 .pay-fee-row:hover {
+  background: var(--d-hover);
+}
+
+.coach-v2 .pay-fee-link {
+  color: var(--d-ink);
+  text-decoration: none;
+}
+
+.coach-v2 .pay-fee-row[aria-current="true"] {
+  background: var(--d-hover);
+}
+
+.coach-v2 .pay-fee-row[aria-current="true"] > :first-child {
+  box-shadow: inset var(--d-select-bar) 0 0 var(--d-brand);
+}
+
+.coach-v2 .pay-fee-row[aria-current="true"] .pay-fee-link {
+  font-weight: 600;
+}
+
+/* ---- Status words ---- */
+.coach-v2 .pay-ok {
+  color: var(--accent-success);
+}
+
+.coach-v2 .pay-warn {
+  color: var(--accent-rank);
+}
+
+.coach-v2 .pay-brand {
+  color: var(--d-brand);
+}
+
+.coach-v2 .pay-sec {
+  color: var(--d-sec);
+}
+
+.coach-v2 .pay-faint {
+  color: var(--d-faint);
+}
+
+/* ---- The chosen fee ---- */
+.coach-v2 .pay-kicker {
+  margin: 0;
+  color: var(--d-faint);
+}
+
+.coach-v2 .pay-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-gap-2);
+  margin-top: var(--d-gap-1);
+}
+
+.coach-v2 .pay-title-row h2 {
+  margin: 0;
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.coach-v2 .pay-title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--d-gap-2);
+  margin-left: auto;
+}
+
+.coach-v2 .pay-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-gap-1);
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-card);
+  color: var(--d-ink);
+  font: inherit;
+  font-size: var(--d-text);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.coach-v2 .pay-button:hover:not(:disabled) {
+  background: var(--d-hover);
+}
+
+.coach-v2 .pay-button:disabled {
+  opacity: var(--d-disabled);
+  cursor: default;
+}
+
+.coach-v2 .pay-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--d-chip);
+  padding: 0 var(--d-gap-2);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-well);
+  color: var(--d-sec);
+  font-size: var(--d-text-tiny);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.coach-v2 .pay-tag.pay-warn {
+  color: var(--accent-rank);
+}
+
+.coach-v2 .pay-meta {
+  margin: var(--d-gap-1) 0 0;
+  color: var(--d-sec);
+}
+
+.coach-v2 .pay-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-4);
+  margin-top: var(--d-gap-3);
+}
+
+.coach-v2 .pay-bar {
+  flex: 1;
+  height: var(--d-bar-h);
+  overflow: hidden;
+  border-radius: var(--d-track-inset);
+  background: var(--d-well);
+}
+
+.coach-v2 .pay-bar-fill {
+  height: 100%;
+  background: var(--accent-success);
+}
+
+.coach-v2 .pay-progress-text {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+/* The People / Order tabs: a track as wide as its two halves. */
+.coach-v2 .pay-tabs {
+  display: flex;
+  max-width: var(--d-list-min);
+  margin-top: var(--d-gap-3);
+}
+
+.coach-v2 .pay-tabs .cal-segment-button {
+  flex: 1;
+}
+
+/* Filter chips that are toggles. */
+.coach-v2 .pay-chip {
+  gap: var(--d-gap-1);
+  padding: 0 var(--d-gap-2);
+  background: transparent;
+  font: inherit;
+  font-size: var(--d-text);
+  cursor: pointer;
+}
+
+.coach-v2 .pay-chip.cf-chip-set {
+  background: var(--d-well);
+}
+
+.coach-v2 .pay-search {
+  height: var(--d-chip);
+  padding: 0 var(--d-gap-2);
+  border: var(--d-hair) dashed var(--d-edge);
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-ink);
+  font: inherit;
+  font-size: var(--d-text);
+}
+
+.coach-v2 .pay-search:not(:placeholder-shown) {
+  border-style: solid;
+  background: var(--d-well);
+}
+
+.coach-v2 .pay-row-actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: var(--d-gap-1);
+}
+
+.coach-v2 .pay-more {
+  min-width: var(--d-hit);
+  min-height: var(--d-hit);
+  padding: 0 var(--d-gap-1);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font: inherit;
+  cursor: pointer;
+}
+
+.coach-v2 .pay-more:hover {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .pay-menu-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.coach-v2 .pay-menu-wrap .cf-menu {
+  right: 0;
+  left: auto;
+}
+
+.coach-v2 .pay-hint {
+  margin: var(--d-gap-2) 0 0;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .pay-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--d-hit);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--d-brand);
+  font: inherit;
+  font-size: var(--d-text-small);
+  cursor: pointer;
+}
+
+/* ---- A kit order's Order tab, with its Items beside it ---- */
+.coach-v2 .pay-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--d-gap-4);
+  padding-top: var(--d-gap-3);
+}
+
+.coach-v2 .pay-order-main {
+  flex: 1 1 var(--d-list-min);
+  min-width: 0;
+}
+
+.coach-v2 .pay-order-side {
+  display: flex;
+  flex: 0 1 var(--d-detail);
+  flex-direction: column;
+  gap: var(--d-gap-3);
+  padding: var(--d-gap-4);
+  border: var(--d-hair) solid var(--d-edge);
+  border-radius: var(--d-radius-panel);
+}
+
+.coach-v2 .pay-order-side h3 {
+  margin: 0;
+  font-size: var(--d-title);
+  font-weight: 600;
+}
+
+.coach-v2 .pay-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--d-gap-2);
+  margin-top: var(--d-gap-3);
+}
+
+.coach-v2 .pay-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--d-gap-2);
+}
+
+.coach-v2 .pay-stat {
+  padding: var(--d-gap-2) var(--d-gap-3);
+  border-radius: var(--d-radius-btn);
+  background: var(--d-well);
+}
+
+.coach-v2 .pay-stat b {
+  display: block;
+  font-size: var(--d-stat);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-v2 .pay-stat span {
+  color: var(--d-sec);
+  font-size: var(--d-text-small);
+}
+
+/* ---- The form: Who pays as radio rows, a kit order's items ---- */
+.coach-v2 .pay-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+  cursor: pointer;
+}
+
+.coach-v2 .pay-choice + .pay-choice {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .pay-choice input {
+  accent-color: var(--d-brand);
+}
+
+.coach-v2 .pay-choice-example {
+  margin-left: auto;
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+}
+
+.coach-v2 .pay-choice[aria-disabled="true"] {
+  cursor: default;
+  opacity: var(--d-disabled);
+}
+
+.coach-v2 .pay-item {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: var(--d-gap-1) var(--d-gap-3);
+}
+
+.coach-v2 .pay-item + .pay-item {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .pay-item .grouped-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.coach-v2 .pay-item-add {
+  padding: var(--d-gap-2) var(--d-gap-3);
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .pay-howto {
+  width: 100%;
+  min-height: calc(var(--d-row) * 3);
+  padding: var(--d-gap-2) var(--d-gap-3);
+  border: 0;
+  background: transparent;
+  color: var(--d-ink);
+  font: inherit;
+  font-size: var(--d-text);
+  resize: vertical;
+}
+
+/* ---- Add people: a list of names to tick ---- */
+.coach-v2 .pay-pick-list {
+  max-height: var(--rt-height);
+  overflow-y: auto;
+}
+
+.coach-v2 .pay-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--d-row);
+  padding: 0 var(--d-gap-3);
+  cursor: pointer;
+}
+
+.coach-v2 .pay-pick + .pay-pick {
+  border-top: var(--d-hair) solid var(--d-sep);
+}
+
+.coach-v2 .pay-pick input {
+  accent-color: var(--d-brand);
+}

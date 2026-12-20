@@ -12,6 +12,8 @@ import { dayText, parseDay, time as clock, dayLabel } from "../rules/calendarRul
 import { links } from "../calendar/calendarLinks";
 import { announce } from "../shared/announce";
 import { BoatTile } from "./BoatTile";
+import { outFlag } from "../fleet/fleetRules";
+import { useFleetItems } from "../fleet/useFleetItems";
 import { boatsSummary } from "./boatsModel";
 import { useWaterSession } from "./useWaterSession";
 import { useWaterSessionLeave } from "./useWaterSessionLeave";
@@ -47,6 +49,8 @@ const NO_SEED: Seed = { day: null, practiceId: null, eventId: null };
 export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, withIds = [], onChanged, onCreated, onExisting, boatLink = links.sessionBoat, openBoatId = null, place = "page", onLoaded, onRemoved }: WaterSessionPageProps) {
   const navigate = useNavigate();
   const s = useWaterSession({ clubId, client, sessionId, seed, quiet: place !== "page", onChanged, onCreated, onExisting });
+  // Crews in a boat that's out of action are flagged (decision 137).
+  const fleetItems = useFleetItems(clubId, client);
   useWaterSessionLeave(s);
   const [askingDelete, setAskingDelete] = useState(false);
   const [boatToDelete, setBoatToDelete] = useState<{ id: string; name: string } | null>(null);
@@ -169,7 +173,7 @@ export function WaterSessionPage({ clubId, client, sessionId, seed = NO_SEED, wi
         <div className="bt-boats">
           {s.boats.map((boat) => (
             <BoatTile key={boat.id} name={boat.name} setup={{ type: boat.boatType, rigging: boat.rigging, sides: boat.sides }} seats={boat.seats}
-              names={s.names} footer={{ kind: "sent", state: publishState(boat) }} colour={boat.colour}
+              names={s.names} footer={{ kind: "sent", state: publishState(boat) }} colour={boat.colour} flag={outFlag(boat.fleetItemId, fleetItems)}
               to={boatLink(boat.sessionId, boat.id, [])} selected={openBoatId === boat.id} disabled={s.working}
               onDelete={() => setBoatToDelete({ id: boat.id, name: boat.name })} />
           ))}

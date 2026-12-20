@@ -8,8 +8,10 @@ import { GROUP_NAMES, type RowerGroup } from "../../rules/rowerGroup";
 import { useFilterPath } from "../../shared/useCoachFilter";
 import { kmText, missingText } from "../../shared/display";
 import { NEEDS } from "../../tokens";
-import { attendedText, headingOf, sorts, type RosterColumn, type RosterRow } from "./rosterTable";
+import { brStatus, contactStatus, testStatus, type StatusText } from "../../safety/safetyRules";
+import { attendedText, headingOf, owesText, sorts, type RosterColumn, type RosterRow } from "./rosterTable";
 import { Sparkline } from "./Sparkline";
+import "../../safety/safety.css";
 
 export type RosterSortState = { by: RosterColumn; dir: "asc" | "desc" };
 
@@ -38,6 +40,13 @@ export interface RosterTableProps {
 }
 
 const faint = (text: string) => <span className="cmp-faint">{text}</span>;
+
+/** A safety cell: Not done and Missing stand out, Not needed yet is faint, a ✓ is green. */
+function statusCell(s: StatusText): ReactNode {
+  if (s.tone === "faint") return faint(s.text);
+  if (s.tone === "ok") return <span className="sf-tone-ok" title="Added"><span aria-hidden="true">✓</span><span className="coach-visually-hidden">Added</span></span>;
+  return <span className={`sf-tone-${s.tone}`}>{s.text}</span>;
+}
 
 /** Why a rower who isn't a cox has no figure from their erg: no posts yet, or posts but nothing to show. */
 const unknown = (row: RosterRow) => faint(row.hasErgPosts ? missingText("notRecorded") : missingText("none", "erg posts"));
@@ -81,6 +90,16 @@ function cell(r: RosterRow, column: RosterColumn, p: RosterTableProps, keep: (pa
       return r.hasErgPosts || r.volumeM > 0 ? kmText(r.volumeM) : faint(missingText("none", "erg posts"));
     case "answered":
       return !p.answersLoaded ? faint(missingText("notLoaded")) : r.answered === null ? faint(missingText("na")) : `${r.answered.answered} of ${r.answered.of}`;
+    case "brNumber":
+      return r.safety ? statusCell(brStatus(r.safety.details.brNumber, r.safety.rule.needsBrToRace)) : faint(missingText("notLoaded"));
+    case "swimTest":
+      return r.safety ? statusCell(testStatus(r.safety.details.swimTestOn, r.safety.rule.needsSwimTest)) : faint(missingText("notLoaded"));
+    case "capsizeDrill":
+      return r.safety ? statusCell(testStatus(r.safety.details.capsizeDrillOn, r.safety.rule.needsCapsizeDrill)) : faint(missingText("notLoaded"));
+    case "contact":
+      return r.safety ? statusCell(contactStatus(r.safety.details, r.safety.rule.needsContact)) : faint(missingText("notLoaded"));
+    case "owes":
+      return owesText(r.owesP) ?? faint(missingText("na"));
   }
 }
 

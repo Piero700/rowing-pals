@@ -25,6 +25,8 @@ export interface WeekEvent {
   place: string | null;
   note: string | null;
   asksAvailability: boolean;
+  /** A race: it has its own page (getting there, entry fee) once decision 137 is in the database. */
+  isRace?: boolean;
 }
 
 /** A workout the coach set for the rower (as the app's Calendar: "Workout: …", "From your coach"). */

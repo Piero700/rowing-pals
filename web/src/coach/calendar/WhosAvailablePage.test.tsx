@@ -184,7 +184,7 @@ describe("the page", () => {
     }));
     const card = screen.getByRole("link", { name: /Head of the River/ });
     expect(card).toHaveTextContent("1 can race · 1 can’t · 1 no answer");
-    expect(card).toHaveAttribute("href", `/calendar/event/${head.id}`);
+    expect(card).toHaveAttribute("href", `/races/${head.id}`);
   });
 
   it("noPracticesSaysSo", async () => {

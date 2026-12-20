@@ -27,6 +27,8 @@ export interface SessionBoat {
   /** "#RRGGBB" or null (decision 87). */
   colour: string | null;
   seats: BoatSeat[];
+  /** The club's real boat it rows in (decision 137); null or missing before the migration has run. */
+  fleetItemId?: string | null;
 }
 
 /** Core/Models/SavedBoat with everything the database holds, and how often it has been added to a session. */
@@ -34,6 +36,8 @@ export interface SavedBoatRecord extends SavedBoat {
   sides: string | null;
   colour: string | null;
   uses: number;
+  /** The club's real boat it rows in (decision 137). */
+  fleetItemId?: string | null;
 }
 
 /** BoatService.SessionDraft. */
@@ -101,6 +105,7 @@ export function decodeSessionBoat(r: Json): SessionBoat {
     lastSentAt: typeof r.last_sent_at === "string" ? new Date(r.last_sent_at) : null,
     colour: optStr(r.colour),
     seats: decodeSeats(r.session_boat_seats),
+    fleetItemId: optStr(r.fleet_item_id),
   };
 }
 
@@ -115,6 +120,7 @@ export function decodeSavedBoat(r: Json): SavedBoatRecord {
     colour: optStr(r.colour),
     seats: decodeSeats(r.saved_boat_seats),
     uses: typeof counts[0]?.count === "number" ? counts[0].count : 0,
+    fleetItemId: optStr(r.fleet_item_id),
   };
 }
 

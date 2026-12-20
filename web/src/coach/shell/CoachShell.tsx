@@ -4,7 +4,6 @@ import { AnnouncementsPage } from "../announcements/AnnouncementsPage";
 import { AttendancePage } from "../calendar/AttendancePage";
 import { WeekPage } from "../calendar/v2/WeekPage";
 import { EventEditor } from "../calendar/EventEditor";
-import { EventPage } from "../calendar/EventPage";
 import { links } from "../calendar/calendarLinks";
 import { withFilterQuery } from "../shared/coachFilter";
 import { PracticeEditor } from "../calendar/PracticeEditor";
@@ -18,12 +17,16 @@ import { WorkoutsPage } from "../workouts/WorkoutsPage";
 import { RowersPageV2 } from "../rowers/v2/RowersPageV2";
 import { NeedsYouProvider } from "../needs/NeedsYouContext";
 import { ProfilePage } from "../profile/ProfilePage";
+import { PaymentsPage } from "../payments/PaymentsPage";
+import { RacesPage } from "../races/RacesPage";
 import { Announcer } from "../shared/announce";
 import { usePageTitle } from "./pageTitle";
 import { ErgSessionPage, SessionPage } from "../session/SessionPage";
 import { SideBar } from "./SideBar";
+import { CoachTour } from "../../tour/CoachTour";
 import { useWide } from "./useWide";
 import { PANEL_STACK_PX } from "../tokens";
+import type { StaffAccess } from "../gate/coachGate";
 
 /** A form or event page on a Calendar address, and a race's boat, which needs the whole page to crew it. */
 const IN_PANEL = /^\/calendar\/(practice|event|erg)\//;
@@ -70,6 +73,12 @@ function ErgSessionRoute({ clubId, clubName }: { clubId: string; clubName: strin
   return <ErgSessionPage key={id} workoutId={id} clubId={clubId} clubName={clubName} />;
 }
 
+/** A race's or event's old address (decision 137): its own page under Races, keeping a boat being crewed and #boats. */
+function EventAddress() {
+  const { search, hash } = useLocation();
+  return <Navigate to={`/races/${encodeURIComponent(useParams().id ?? "")}${search}${hash}`} replace />;
+}
+
 /** The register's old address. */
 function RegisterAddress() {
   return <Navigate to={links.register(useParams().id ?? "")} replace />;
@@ -85,13 +94,36 @@ function CompareAddress() {
 }
 
 /** The signed-in coach's frame: side bar on the left, the chosen screen in the main area. */
-export function CoachShell({ name, clubName = null, clubId = null, onClubChanged, onSignedOut }: { name: string; clubName?: string | null; clubId?: string | null; onClubChanged?: () => void; onSignedOut?: () => void }) {
+export function CoachShell({ name, clubName = null, clubId = null, limited = null, onClubChanged, onSignedOut }: {
+  name: string; clubName?: string | null; clubId?: string | null;
+  /** Not a coach (decision 137): an admin gets only Payments and Club, the safety officer only Club. */
+  limited?: StaffAccess | null;
+  onClubChanged?: () => void; onSignedOut?: () => void;
+}) {
   const wide = useWide();
   usePageTitle();
+  if (limited) {
+    return (
+      <NeedsYouProvider clubId={null}>
+      <div className="coach-shell coach-v2">
+        <SideBar name={name} clubName={clubName} wide={wide} clubId={clubId} limited={limited} />
+        <main className="coach-main">
+          <Routes>
+            <Route path="/profile" element={<ProfilePage clubName={clubName} onSignedOut={onSignedOut} />} />
+            {clubId && limited === "admin" && <Route path="/payments/*" element={<PaymentsPage clubId={clubId} />} />}
+            {clubId && <Route path="/club" element={<ClubPageV2 clubId={clubId} clubName={clubName} onClubGone={onClubChanged} onClubChanged={onClubChanged} />} />}
+            <Route path="*" element={<Navigate to={limited === "admin" ? "/payments" : "/club"} replace />} />
+          </Routes>
+        </main>
+        <Announcer />
+      </div>
+      </NeedsYouProvider>
+    );
+  }
   return (
     <NeedsYouProvider clubId={clubId}>
     <div className="coach-shell coach-v2">
-      <SideBar name={name} clubName={clubName} wide={wide} />
+      <SideBar name={name} clubName={clubName} wide={wide} clubId={clubId} />
       <main className="coach-main">
         <Routes>
           <Route path="/profile" element={<ProfilePage clubName={clubName} onSignedOut={onSignedOut} />} />
@@ -107,8 +139,10 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
                 <Route path="/calendar/erg/:id" element={<Keyed>{(k) => <LandSessionEditor key={k} clubId={clubId} workoutId={k} inWeek />}</Keyed>} />
                 <Route path="/calendar/event/new" element={<Keyed>{(k) => <EventEditor key={k} clubId={clubId} />}</Keyed>} />
                 <Route path="/calendar/event/:id/edit" element={<Keyed>{(k) => <EventEditor key={k} clubId={clubId} />}</Keyed>} />
-                <Route path="/calendar/event/:id" element={<Keyed>{(k) => <EventPage key={k} clubId={clubId} />}</Keyed>} />
               </Route>
+              <Route path="/calendar/event/:id" element={<EventAddress />} />
+              <Route path="/races/*" element={<RacesPage clubId={clubId} />} />
+              <Route path="/payments/*" element={<PaymentsPage clubId={clubId} />} />
               <Route path="/club-overview" element={<Navigate to="/" replace />} />
               <Route path="/calendar/available" element={<WhosAvailablePage clubId={clubId} />} />
               <Route path="/calendar/share" element={<ShareWeekPage clubId={clubId} clubName={clubName} />} />
@@ -132,6 +166,8 @@ export function CoachShell({ name, clubName = null, clubId = null, onClubChanged
         </Routes>
       </main>
       <Announcer />
+      {/* The first-time tour (decision 137): once per person, and again from Profile. */}
+      {clubId && <CoachTour clubId={clubId} />}
     </div>
     </NeedsYouProvider>
   );

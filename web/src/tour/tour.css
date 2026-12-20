@@ -1,0 +1,149 @@
+/*
+ * The first-time tour (decision 137, part 7): the page dimmed except round one part, and a card beside it.
+ * Both sites: the coach site's card sits under .coach-v2 and takes its dense type and buttons, /go's sits under .go and
+ * takes its 44 px phone buttons. Every value is a variable from the token block below or the shared tokens
+ * (../dense-tokens.css, coach/coach-dense.css, go.css).
+ */
+
+/* ---- Tour tokens ---- */
+.coach-v2,
+.go {
+  --tour-scrim: rgba(0, 0, 0, 0.55);
+  --tour-card-w: 320px;
+  --tour-gap: 12px; /* between the part pointed at and the card */
+  --tour-margin: 12px; /* the card never comes closer than this to the window's edge */
+  --tour-hole-inset: 4px; /* the lit area reaches this far round the part */
+  --tour-hole-radius: 8px;
+  --tour-radius: 12px;
+  --tour-z: 100; /* over the side bar (30) and menus (20) */
+  --tour-time: 160ms;
+  --tour-line: 1.45;
+}
+
+.go {
+  --tour-card-w: 340px;
+}
+
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: var(--tour-z);
+}
+
+.tour-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--tour-scrim);
+}
+
+/* The lit part: a clear box whose shadow dims the rest of the window. */
+.tour-hole {
+  position: fixed;
+  box-sizing: content-box;
+  padding: var(--tour-hole-inset);
+  transform: translate(calc(-1 * var(--tour-hole-inset)), calc(-1 * var(--tour-hole-inset)));
+  border-radius: var(--tour-hole-radius);
+  box-shadow: 0 0 0 100vmax var(--tour-scrim);
+  pointer-events: none;
+}
+
+/* Takes clicks on the page behind, lit part included, so nothing behind the tour is pressed by mistake. */
+.tour-catch {
+  position: fixed;
+  inset: 0;
+}
+
+.tour-card {
+  position: fixed;
+  box-sizing: border-box;
+  width: min(var(--tour-card-w), calc(100vw - 2 * var(--tour-margin)));
+  padding: var(--d-gap-4);
+  border: var(--g-hair, var(--d-hair)) solid var(--d-edge);
+  border-radius: var(--tour-radius);
+  background: var(--d-card);
+  color: var(--d-ink);
+  font-family: var(--d-font);
+  font-size: var(--d-text);
+}
+
+.tour-card:focus {
+  outline: none;
+}
+
+.tour-card:focus-visible {
+  outline: var(--g-ring, var(--d-ring)) solid var(--d-brand);
+  outline-offset: calc(-1 * var(--g-ring, var(--d-ring)));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-card,
+  .tour-hole {
+    transition:
+      top var(--tour-time) ease,
+      left var(--tour-time) ease,
+      width var(--tour-time) ease,
+      height var(--tour-time) ease;
+  }
+}
+
+.tour-progress {
+  margin: 0 0 var(--d-gap-1);
+  color: var(--d-faint);
+  font-size: var(--d-text-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tour-title {
+  margin: 0 0 var(--d-gap-1);
+  color: var(--d-ink);
+  font-size: var(--d-detail-title);
+  font-weight: 600;
+}
+
+.go .tour-title {
+  font-size: var(--g-title);
+}
+
+.tour-body {
+  margin: 0;
+  color: var(--d-sec);
+  line-height: var(--tour-line);
+}
+
+.tour-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  margin-top: var(--d-gap-4);
+}
+
+.tour-grow {
+  flex: 1;
+}
+
+/* The coach site's quiet buttons, as its header's text buttons, at least its 24 px hit area. */
+.coach-v2 .tour-quiet {
+  min-width: var(--d-hit);
+  min-height: var(--d-btn);
+  height: var(--d-btn);
+  padding: 0 var(--d-gap-2);
+  border: 0;
+  border-radius: var(--d-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font: inherit;
+  font-size: var(--d-text);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.coach-v2 .tour-quiet:hover {
+  background: var(--d-hover);
+  color: var(--d-ink);
+}
+
+.coach-v2 .tour-main {
+  min-width: var(--d-hit);
+  cursor: pointer;
+}

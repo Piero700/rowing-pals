@@ -330,7 +330,7 @@ describe("old addresses", () => {
     const session = go("/boats/new?practice=pr-2");
     await waitFor(() => expect(session()).toBe("/session/pr-2?tab=boats"));
     const race = go("/boats/new?event=e-1");
-    await waitFor(() => expect(race()).toBe("/calendar/event/e-1#boats"));
+    await waitFor(() => expect(race()).toBe("/races/e-1?tab=boats"));
   });
 
   it("aSessionsBoatsOpenOnItsPageWithTheRowersAsked", async () => {
@@ -343,7 +343,7 @@ describe("old addresses", () => {
     await waitFor(() => expect(where()).toBe("/session/pr-2?tab=boats&outing=ws-2&boat=b7"));
     svc.sessionById.mockResolvedValue({ ...later, practiceId: null, eventId: "e-1" });
     const race = go("/boats/session/ws-2/boat/new?with=m1");
-    await waitFor(() => expect(race()).toBe("/calendar/event/e-1?outing=ws-2&boat=new&with=m1#boats"));
+    await waitFor(() => expect(race()).toBe("/races/e-1?tab=boats&outing=ws-2&boat=new&with=m1"));
   });
 
   it("anOldOutingOfItsOwnKeepsItsPage", async () => {

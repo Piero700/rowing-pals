@@ -103,6 +103,7 @@ export async function load(client: SupabaseClient, which: "this" | "next", today
       place: (r.place as string | null) ?? null,
       note: (r.note as string | null) ?? null,
       asksAvailability: r.asks_availability !== false,
+      isRace: r.kind === "race",
     }));
   // my_events returns everything ending on or after the start: those overlapping the week, and the races after next week.
   const events = allEvents.filter((e) => e.firstDay <= lastKey);

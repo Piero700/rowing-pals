@@ -5,6 +5,7 @@ import { getSupabase } from "../../lib/supabase";
 import { normalised, problem as usernameProblem } from "../../rules/username";
 import { deleteMyAccount, setUsername, usernameAvailable } from "../../setup/setupService";
 import { useUnsavedGuard } from "../shared/useUnsavedGuard";
+import { requestReplay } from "../../tour/tourStore";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { prepareAvatar } from "./avatarImage";
 import { avatarUrl, loadMyProfile, removeAvatar, saveDisplayName, setAvatar, type MyProfile } from "./profileService";
@@ -233,6 +234,16 @@ export function ProfilePage({ clubName = null, onSignedOut, client }: { clubName
           </div>
           {usernameNote && <p id={`${usernameId}-note`} className={free === true && !usernameIssue ? "cd-success" : "cal-error"}>{usernameNote}</p>}
           {nameError && <p className="cal-error" role="alert">{nameError}</p>}
+
+          {clubName && (
+            <>
+              <h2 className="pe-heading">Help</h2>
+              <div className="cm-card">
+                {/* The first-time tour (decision 137): This week shows it at once. */}
+                <button type="button" className="cm-card-button" onClick={() => requestReplay("coach")}>Show the tour again</button>
+              </div>
+            </>
+          )}
 
           <h2 className="pe-heading">Account</h2>
           <div className="cm-card">

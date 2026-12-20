@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Club management drafts · coach website and /go</title>
+<!-- The website's real tokens, so the greys, font and type are the coach site's own. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=block">
+<link rel="stylesheet" href="../../../web/src/tokens.css">
+<link rel="stylesheet" href="../../../web/src/dense-tokens.css">
+<style>
+  body { background: #c9d0db; margin: 0; padding: 32px; font-family: var(--d-font); }
+  .note { width: 1280px; margin: 0 0 12px; font: 14px/1.5 var(--d-font); color: #111723; }
+  .note b { font-size: 16px; display: block; margin-bottom: 4px; }
+  .note ul { margin: 4px 0 0; padding-left: 18px; }
+  .note li b, .note p b { display: inline; font-size: 14px; }
+  .frame { margin-bottom: 56px; }
+
+  /* Shell: matched to the real coach site's screenshots (side bar, card, header, toolbar). */
+  .app, .phone { font-family: "Inter", var(--d-font); font-feature-settings: "cv11"; }
+  .app { display: flex; width: 1280px; height: 800px; background: var(--d-ground); color: var(--d-ink); font-size: var(--d-text); overflow: hidden; }
+  .side { width: 200px; flex: none; padding: 16px 8px; display: flex; flex-direction: column; }
+  .side .club { font-weight: 600; font-size: var(--d-text); padding: 0 8px 12px; }
+  .side a { display: flex; align-items: center; gap: 8px; height: 29px; padding: 0 8px; border-radius: 6px; color: var(--d-sec); text-decoration: none; }
+  .side a.on { background: var(--d-raised); color: var(--d-ink); font-weight: 500; }
+  .side a .n { margin-left: auto; font-size: var(--d-text-small); color: var(--d-faint); font-variant-numeric: tabular-nums; }
+  .side .group { font-size: var(--d-text-small); color: var(--d-faint); padding: 16px 8px 4px; }
+  .side .foot { margin-top: auto; }
+  .side .new { margin-left: auto; font-size: var(--d-text-tiny); color: var(--d-brand); }
+  svg.i { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .main { flex: 1; margin: 8px 8px 8px 0; background: var(--d-card); border: 1px solid var(--d-edge); border-radius: 8px; padding: 22px 24px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .head { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--d-sep); }
+  .head h1 { font-size: var(--d-title); font-weight: 600; margin: 0; }
+  .crumb { color: var(--d-faint); }
+  .head .acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .back { color: var(--d-sec); margin-bottom: 4px; }
+  .kicker { color: var(--d-faint); display: flex; gap: 6px; align-items: center; }
+  .meta { color: var(--d-sec); margin-top: 6px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; padding: 12px 0; }
+  .toolbar .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  .btn { height: 28px; padding: 0 10px; border: 1px solid var(--d-edge); border-radius: 6px; background: var(--d-card); color: var(--d-ink); font: 500 var(--d-text) "Inter", var(--d-font); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn.plain { border-color: transparent; background: none; color: var(--d-sec); padding: 0 6px; }
+  .btn.primary { background: var(--d-brand); border-color: var(--d-brand); color: var(--d-card); }
+  .btn.danger { color: var(--d-error); border-color: var(--d-error); }
+  .btn.tick { width: 28px; justify-content: center; padding: 0; color: var(--accent-success); }
+  .btn.big { height: 40px; padding: 0 16px; }
+  .chip { height: 26px; padding: 0 9px; border: 1px dashed var(--d-edge); border-radius: 6px; color: var(--d-sec); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .chip.on { border-style: solid; background: var(--d-well); color: var(--d-ink); }
+  .seg { display: inline-flex; background: var(--d-well); border-radius: 6px; padding: 2px; }
+  .seg span { padding: 4px 12px; border-radius: 5px; color: var(--d-sec); white-space: nowrap; }
+  .seg span.on { background: var(--d-raised); color: var(--d-ink); font-weight: 500; }
+  .tabs { display: flex; background: var(--d-well); border-radius: 6px; padding: 2px; margin-top: 14px; }
+  .tabs span { flex: 1; text-align: center; padding: 4px 0; border-radius: 5px; color: var(--d-sec); }
+  .tabs span.on { background: var(--d-raised); color: var(--d-ink); font-weight: 500; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; font-size: var(--d-text-small); color: var(--d-faint); height: 28px; border-bottom: 1px solid var(--d-sep); padding: 0 8px; white-space: nowrap; }
+  td { height: 32px; border-bottom: 1px solid var(--d-sep); padding: 0 8px; white-space: nowrap; }
+  td.num, th.num { text-align: right; }
+  tr.sel td { background: var(--d-hover); }
+  .faint { color: var(--d-faint); }
+  .sec { color: var(--d-sec); }
+  .ok { color: var(--accent-success); }
+  .warn { color: var(--accent-rank); }
+  .bad { color: var(--d-error); }
+  .brand { color: var(--d-brand); }
+  .small { font-size: var(--d-text-small); }
+  .tiny { font-size: var(--d-text-tiny); }
+  .b { font-weight: 600; }
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 10px; font-size: var(--d-text-tiny); font-weight: 500; background: var(--d-well); color: var(--d-sec); white-space: nowrap; }
+  .tag.ok { color: var(--accent-success); }
+  .tag.warn { color: var(--accent-rank); }
+  .tag.brand { color: var(--d-brand); }
+  .bar { height: 4px; background: var(--d-well); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent-success); }
+
+  .cols { display: flex; gap: 16px; flex: 1; min-height: 0; padding-top: 12px; }
+  .grow { flex: 1; min-width: 0; overflow: hidden; }
+  .panel { width: 340px; flex: none; border: 1px solid var(--d-edge); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .panel h2 { font-size: var(--d-title); font-weight: 600; margin: 0; }
+  .group-card { border: 1px solid var(--d-edge); border-radius: 8px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-bottom: 1px solid var(--d-sep); }
+  .row:last-child { border-bottom: 0; }
+  .row .v { margin-left: auto; color: var(--d-sec); text-align: right; display: flex; gap: 6px; align-items: center; }
+  .label { font-size: var(--d-text-tiny); color: var(--d-faint); letter-spacing: .04em; text-transform: uppercase; margin: 4px 0 6px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { background: var(--d-well); border-radius: 6px; padding: 8px 10px; }
+  .stat b { display: block; font-size: var(--d-stat); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--d-sec); font-size: var(--d-text-small); }
+  .hint { color: var(--d-faint); font-size: var(--d-text-small); line-height: 1.45; margin: 0; }
+  .needs .row { min-height: 35px; }
+  .badge { width: 22px; height: 22px; border: 1px solid var(--d-edge); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: var(--d-text-tiny); color: var(--d-brand); flex: none; }
+  .section-title { font-size: var(--d-title); font-weight: 600; margin: 18px 0 8px; }
+  .radio { width: 14px; height: 14px; border: 1.5px solid var(--d-faint); border-radius: 50%; flex: none; }
+  .radio.on { border: 4px solid var(--d-brand); }
+  .box { width: 14px; height: 14px; border: 1.5px solid var(--d-faint); border-radius: 3px; flex: none; }
+  .box.on { background: var(--d-brand); border-color: var(--d-brand); }
+  .textarea { border: 1px solid var(--d-edge); border-radius: 6px; padding: 8px 10px; color: var(--d-sec); line-height: 1.45; }
+  .flag { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 6px; background: var(--d-well); white-space: nowrap; }
+  .flag i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-rank); }
+
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .day { border-top: 2px solid var(--d-sep); padding-top: 8px; }
+  .day.today { border-color: var(--d-brand); }
+  .day h4 { margin: 0 0 8px; font-weight: 500; font-size: var(--d-text); }
+  .day.today h4 { color: var(--d-brand); }
+  .sess { border: 1px solid var(--d-edge); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; line-height: 1.4; }
+
+  .phones { display: flex; gap: 32px; }
+  .phone { width: 375px; height: 812px; border-radius: 44px; border: 10px solid #1b1c21; background: var(--d-ground); overflow: hidden; font-size: 15px; color: var(--d-ink); }
+  .phone .bar-top { height: 44px; }
+  .phone .pg { padding: 4px 16px; }
+  .phone h1 { font-size: 22px; margin: 2px 0 4px; }
+  .phone .card { background: var(--d-card); border: 1px solid var(--d-edge); border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
+  .phone .card .row { min-height: 44px; padding: 0 14px; }
+  .phone .btn { height: 36px; font-size: 15px; padding: 0 14px; border-radius: 8px; }
+  .phone .chip { height: 30px; font-size: 14px; }
+  .phone .label { margin: 12px 2px 6px; }
+  .phone .small { font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- ===================================================================== A. This week -->
+<section class="frame">
+  <div class="note"><b>A · This week: the new jobs arrive in Needs doing</b>
+    A new job shows up here only when something needs doing: people who still owe after the date, race entries closing,
+    a damage report, rowers going on the water with no swim test. Each line has the one button that does it and a ✓ to clear it. The safety officer sets
+    <b style="display:inline;font-size:14px">Water: Amber</b> in the header. It shows on every outing, the session page and rowers' phones.
+  </div>
+  <div class="app" data-side="week">
+    <main class="main">
+      <div class="head"><h1>This week</h1><span class="crumb">/ 14–20 Dec</span>
+        <div class="acts"><span class="flag"><i></i>Water: Amber · crews of 8 and 4 only</span><span class="btn plain">Who's available</span><span class="btn plain">Share week</span></div></div>
+      <div class="toolbar"><span class="seg"><span class="on">Week</span><span>Month</span></span><span class="chip">Squad: All</span><div class="right"><span class="btn plain">‹</span><span class="btn plain">Today</span><span class="btn plain">›</span></div></div>
+      <div class="week">
+        <div class="day"><h4>Mon 14 Dec</h4><span class="faint">Nothing on</span></div>
+        <div class="day"><h4>Tue 15 Dec</h4><div class="sess"><span class="sec small">06:30 · Outing</span><br><b>Water</b><br><span class="small faint">Senior men</span></div></div>
+        <div class="day"><h4>Wed 16 Dec</h4><div class="sess"><span class="sec small">18:00 · Gym session</span><br><b>Circuits</b></div></div>
+        <div class="day"><h4>Thu 17 Dec</h4><div class="sess"><span class="sec small">06:30 · Outing</span><br><b>Water</b><br><span class="small warn">No launch driver</span></div></div>
+        <div class="day today"><h4>Fri 18 Dec</h4><div class="sess"><span class="sec small">Erg session</span><br><b>4 × 500m</b></div></div>
+        <div class="day"><h4>Sat 19 Dec</h4><div class="sess"><span class="sec small">07:00 · Outing</span><br><b>UT2 paddle</b><br><span class="small warn">2 with no swim test</span></div></div>
+        <div class="day"><h4>Sun 20 Dec</h4><div class="sess"><span class="sec small">Race</span><br><b>Norwich Head</b><br><span class="small faint">2 crews entered</span></div></div>
+      </div>
+      <div class="section-title">Needs doing <span class="faint">7</span></div>
+      <div class="group-card needs">
+        <div class="row"><span class="badge">£</span><b>Membership 2026/27</b><span class="sec">6 people haven't paid · was due Fri 11 Dec</span><span class="v"><span class="btn">Remind the 6</span></span><span class="btn tick">✓</span></div>
+        <div class="row"><span class="badge">£</span><b>Norwich Head entry</b><span class="sec">2 say they've paid · check and confirm</span><span class="v"><span class="btn">Check payments</span></span><span class="btn tick">✓</span></div>
+        <div class="row"><span class="badge">R</span><b>Head of the Cam</b><span class="sec">Entries close Mon 11 Jan · W8+ and NM4+ not entered yet</span><span class="v"><span class="btn">Open entries</span></span><span class="btn tick">✓</span></div>
+        <div class="row"><span class="badge">R</span><b>Head of the Cam</b><span class="sec">2 rowers in the W8+ have no British Rowing number</span><span class="v"><span class="btn">See who</span></span><span class="btn tick">✓</span></div>
+        <div class="row"><span class="badge">!</span><b>Wensum (8+)</b><span class="sec">Damage reported by Ann Ash · bow rigger loose · crewed for Sat</span><span class="v"><span class="btn">Open report</span></span><span class="btn tick">✓</span></div>
+        <div class="row"><span class="badge">S</span><b>UT2 paddle</b><span class="sec">Sat 19 Dec · 2 rowers coming have no swim test</span><span class="v"><span class="btn">See who</span></span><span class="btn tick">✓</span></div>
+        <div class="row"><span class="badge">S</span><b>Water</b><span class="sec">Thu 17 Dec · no launch driver yet</span><span class="v"><span class="btn">Pick a driver</span></span><span class="btn tick">✓</span></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== B. Payments: one fee -->
+<section class="frame">
+  <div class="note"><b>B · Payments: a new page in the side bar, under Club. It tracks who has paid; nobody pays through the app.</b>
+    <ul>
+      <li>On the left, every <b>fee</b>: membership, race entries, tickets, camps, kit. Each shows how many have paid and what is still owed. Fully paid ones move to <b>All paid</b>.</li>
+      <li>On the right, the people on the one you pick. The treasurer ticks <b>Mark paid</b> as payments come in. A rower who taps <b>I've paid</b> on their phone shows as <b>Says they've paid</b> until the treasurer confirms it against the bank, so nobody has to ask.</li>
+      <li><b>⋯</b> has Not yet, Part paid, Waived (someone the club lets off) and Undo. <b>Remind</b> sends an alert only to those who haven't paid. Export CSV is for the club's accounts.</li>
+      <li>Only owners, co-owners and admins see this page; the treasurer is made an admin. Rowers only ever see their own fees.</li>
+    </ul>
+  </div>
+  <div class="app" data-side="pay">
+    <main class="main">
+      <div class="head"><h1>Payments</h1><span class="crumb">/ £1,146 still owed</span><div class="acts"><span class="btn">Export CSV</span><span class="btn primary">New fee</span></div></div>
+      <div class="toolbar"><span class="seg"><span class="on">Still owed 4</span><span>All paid 9</span></span><span class="chip">Squad: All</span></div>
+      <div class="cols" style="padding-top:0">
+        <div style="width:300px;flex:none">
+          <table>
+            <tr><th>Fee</th><th class="num">Paid</th><th class="num">Owed</th></tr>
+            <tr class="sel"><td><b>Membership 2026/27</b></td><td class="num">18 of 24</td><td class="num">£720</td></tr>
+            <tr><td>Norwich Head entry</td><td class="num">6 of 9</td><td class="num">£54</td></tr>
+            <tr><td>Winterball ticket</td><td class="num">31 of 34</td><td class="num">£132</td></tr>
+            <tr><td>Kit order · Autumn</td><td class="num">14 of 20</td><td class="num">£240</td></tr>
+          </table>
+          <p class="hint" style="margin-top:12px">A race's entry fee is added from the race page, with its crews already filled in.</p>
+        </div>
+        <div class="grow" style="border-left:1px solid var(--d-sep);padding-left:16px">
+          <div class="kicker">Everyone in a group</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:2px"><h2 style="font-size:var(--d-detail-title);margin:0">Membership 2026/27</h2><span class="tag">£120 each</span><span class="tag warn">Was due Fri 11 Dec</span>
+            <div style="margin-left:auto;display:flex;gap:8px"><span class="btn">Edit</span><span class="btn">Remind the 6</span></div></div>
+          <div class="meta">Whole club · 24 people · Pay by bank transfer, reference your name + SUBS</div>
+          <div style="display:flex;gap:16px;align-items:center;margin:12px 0 0">
+            <div class="bar" style="flex:1"><i style="width:75%"></i></div><span class="sec small">£2,160 of £2,880 paid</span></div>
+          <div class="toolbar"><span class="chip on">All 24</span><span class="chip">Not paid 4</span><span class="chip">Says they've paid 2</span><span class="chip">Part paid 1</span><span class="chip">Paid 17</span><div class="right"><span class="chip">Search</span></div></div>
+          <table>
+            <tr><th>Name</th><th>Status</th><th>When</th><th>How</th><th class="num">Amount</th><th></th></tr>
+            <tr><td>Eve Elm</td><td class="brand">● Says they've paid</td><td class="sec">Wed 16 Dec</td><td class="sec">Bank transfer</td><td class="num">£120</td><td class="num"><span class="btn">Confirm</span> <span class="btn plain">⋯</span></td></tr>
+            <tr><td>Ben Burr</td><td class="brand">● Says they've paid</td><td class="sec">Thu 17 Dec</td><td class="sec">Cash to Jo</td><td class="num">£120</td><td class="num"><span class="btn">Confirm</span> <span class="btn plain">⋯</span></td></tr>
+            <tr><td>Fay Fox</td><td class="warn">Part paid</td><td class="sec">Sat 5 Dec</td><td class="sec">Bank transfer</td><td class="num">£60 of £120</td><td class="num"><span class="btn">Mark paid</span> <span class="btn plain">⋯</span></td></tr>
+            <tr><td>Cal Cole</td><td class="warn">Not paid</td><td class="faint">Reminded Mon</td><td></td><td class="num">£120</td><td class="num"><span class="btn">Mark paid</span> <span class="btn plain">⋯</span></td></tr>
+            <tr><td>Dan Dale</td><td class="warn">Not paid</td><td class="faint">Reminded Mon</td><td></td><td class="num">£120</td><td class="num"><span class="btn">Mark paid</span> <span class="btn plain">⋯</span></td></tr>
+            <tr><td>Gus Hart</td><td class="warn">Not paid</td><td></td><td></td><td class="num">£120</td><td class="num"><span class="btn">Mark paid</span> <span class="btn plain">⋯</span></td></tr>
+            <tr><td>Ann Ash</td><td class="ok">✓ Paid</td><td class="sec">Tue 6 Oct</td><td class="sec">Bank transfer</td><td class="num">£120</td><td class="num"><span class="btn plain">⋯</span></td></tr>
+            <tr><td>Hal Ince</td><td class="ok">✓ Paid</td><td class="sec">Fri 9 Oct</td><td class="sec">Bank transfer</td><td class="num">£120</td><td class="num"><span class="btn plain">⋯</span></td></tr>
+            <tr><td>Ivy Jones</td><td class="ok">✓ Paid</td><td class="sec">Fri 9 Oct</td><td class="sec">Cash to Jo</td><td class="num">£120</td><td class="num"><span class="btn plain">⋯</span></td></tr>
+          </table>
+          <p class="hint" style="margin-top:8px">Anyone who joins the club is added to this fee until you close it. A coach who doesn't row isn't on it unless you add them.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== C. Payments: new charge -->
+<section class="frame">
+  <div class="note"><b>C · New fee: one form for every kind of payment</b>
+    The treasurer answers what it's for, how much, who owes it and by when. <b style="display:inline;font-size:14px">Who pays</b> covers every case in one list: everyone in a group (membership),
+    only those who sign up (the Winterball, a training camp: rowers tap <i>I want a place</i>, and only then owe), or what each person picks (kit, with items and sizes).
+    <b style="display:inline;font-size:14px">How to pay</b> is the club's own words, shown to rowers; the app never holds bank details or money. As elsewhere on the site, the line above the button says who will be told.
+  </div>
+  <div class="app" data-side="pay">
+    <main class="main">
+      <div class="head"><h1>Payments</h1><span class="crumb">/ £1,146 still owed</span><div class="acts"><span class="btn">Export CSV</span><span class="btn primary">New fee</span></div></div>
+      <div class="toolbar"><span class="seg"><span class="on">Still owed 4</span><span>All paid 9</span></span><span class="chip">Squad: All</span></div>
+      <div class="cols" style="padding-top:0">
+        <div class="grow" style="opacity:.5">
+          <table>
+            <tr><th>Fee</th><th class="num">Paid</th><th class="num">Owed</th></tr>
+            <tr><td>Membership 2026/27</td><td class="num">18 of 24</td><td class="num">£720</td></tr>
+            <tr><td>Norwich Head entry</td><td class="num">6 of 9</td><td class="num">£54</td></tr>
+            <tr><td>Winterball ticket</td><td class="num">31 of 34</td><td class="num">£132</td></tr>
+            <tr><td>Kit order · Autumn</td><td class="num">14 of 20</td><td class="num">£240</td></tr>
+          </table>
+        </div>
+        <div class="panel" style="width:430px">
+          <h2>New fee</h2>
+          <div class="group-card">
+            <div class="row">What for<span class="v" style="color:var(--d-ink)">Training camp · Easter</span></div>
+            <div class="row">Amount each<span class="v" style="color:var(--d-ink)">£185</span></div>
+            <div class="row">Pay by<span class="v" style="color:var(--d-ink)">Fri 29 Jan 2027</span></div>
+          </div>
+          <div>
+            <div class="label">Who pays</div>
+            <div class="group-card">
+              <div class="row"><span class="radio"></span>Everyone in a group<span class="v small faint">Membership</span></div>
+              <div class="row"><span class="radio on"></span>Only those who sign up<span class="v small faint">Tickets, camps</span></div>
+              <div class="row"><span class="radio"></span>What each person picks<span class="v small faint">Kit</span></div>
+            </div>
+          </div>
+          <div class="group-card">
+            <div class="row">Who can sign up<span class="v"><span class="tag">Senior men</span><span class="tag">Senior women</span></span></div>
+            <div class="row">Places<span class="v" style="color:var(--d-ink)">24</span></div>
+            <div class="row">Sign up by<span class="v" style="color:var(--d-ink)">Fri 15 Jan 2027</span></div>
+            <div class="row"><span class="box on"></span>Can pay in parts<span class="v small faint">Shows Part paid</span></div>
+          </div>
+          <div>
+            <div class="label">How to pay</div>
+            <div class="textarea">Bank transfer to the club account (see Club › Documents). Reference: your name + CAMP. A £50 deposit holds your place.</div>
+          </div>
+          <p class="hint" style="margin-top:auto">18 rowers (Senior men, Senior women) get an alert asking if they want a place</p>
+          <div style="display:flex;gap:8px"><span class="btn big">Close</span><span class="btn big primary" style="flex:1;justify-content:center">Add fee</span></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== D. Payments: kit order -->
+<section class="frame">
+  <div class="note"><b>D · A kit order is a fee where each person picks</b>
+    Rowers choose items and sizes on their phone before the closing date, and what they pick is what they owe. The <b style="display:inline;font-size:14px">Order</b> tab adds the sizes up into the list the kit
+    secretary sends to the supplier, so nobody has to count a spreadsheet by hand. The <b style="display:inline;font-size:14px">People</b> tab is the same paid / not paid list as any fee, plus what each person ordered, for handing kit out.
+  </div>
+  <div class="app" data-side="pay">
+    <main class="main">
+      <div class="head"><h1>Payments</h1><span class="crumb">/ Kit order · Autumn</span><div class="acts"><span class="btn">Export CSV</span><span class="btn primary">New fee</span></div></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><h2 style="font-size:var(--d-detail-title);margin:0">Kit order · Autumn</h2><span class="tag">What each person picks</span><span class="tag">Closed Fri 11 Dec</span>
+        <div style="margin-left:auto;display:flex;gap:8px"><span class="btn">Reopen</span><span class="btn">Remind the 6</span></div></div>
+      <div class="meta">Whole club · 20 people ordered · £1,020 ordered, £780 paid</div>
+      <div class="tabs" style="width:420px"><span>People 20</span><span class="on">Order</span></div>
+      <div class="cols">
+        <div class="grow">
+          <table>
+            <tr><th>Item</th><th class="num">Price</th><th class="num">XS</th><th class="num">S</th><th class="num">M</th><th class="num">L</th><th class="num">XL</th><th class="num">Total</th><th class="num">Cost</th></tr>
+            <tr><td><b>All-in-one (AIO)</b></td><td class="num">£48</td><td class="num">2</td><td class="num">5</td><td class="num">6</td><td class="num">3</td><td class="num">1</td><td class="num b">17</td><td class="num">£816</td></tr>
+            <tr><td><b>Splash jacket</b></td><td class="num">£35</td><td class="num faint">0</td><td class="num">1</td><td class="num">2</td><td class="num">1</td><td class="num faint">0</td><td class="num b">4</td><td class="num">£140</td></tr>
+            <tr><td><b>Club hoodie</b></td><td class="num">£32</td><td class="num faint">0</td><td class="num faint">0</td><td class="num">1</td><td class="num">1</td><td class="num faint">0</td><td class="num b">2</td><td class="num">£64</td></tr>
+            <tr><td class="b">Total</td><td></td><td class="num">2</td><td class="num">6</td><td class="num">9</td><td class="num">5</td><td class="num">1</td><td class="num b">23</td><td class="num b">£1,020</td></tr>
+          </table>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:12px"><span class="btn">Copy order</span><span class="hint">Copies this table to paste into an email to the supplier.</span></div>
+        </div>
+        <div class="panel">
+          <h2>Items</h2>
+          <div class="group-card">
+            <div class="row">All-in-one (AIO)<span class="v">£48 · XS–XL</span></div>
+            <div class="row">Splash jacket<span class="v">£35 · XS–XL</span></div>
+            <div class="row">Club hoodie<span class="v">£32 · XS–XL</span></div>
+          </div>
+          <p class="hint">Items and prices are fixed once someone has ordered, so nobody's total changes under them.</p>
+          <div class="stats"><div class="stat"><b>14</b><span>Paid</span></div><div class="stat"><b>6</b><span>Not paid</span></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== R. Races -->
+<section class="frame">
+  <div class="note"><b>R · Races: a section of its own in the side bar</b>
+    Every race of the season in one list, so the captain can see at a glance what needs doing before each one: crews entered, the closing date,
+    British Rowing numbers, entry fees paid and whether travel is sorted. Clicking a race opens its page, with the tabs <b style="display:inline;font-size:14px">Who can race · Boats · Entries · Travel</b>.
+    Races still appear on This week and the calendar as they do today; this page is where they're organised. Past races keep their crews and results.
+  </div>
+  <div class="app" data-side="races">
+    <main class="main">
+      <div class="head"><h1>Races</h1><span class="crumb">/ 2026/27 season</span><div class="acts"><span class="btn primary">Add race</span></div></div>
+      <div class="toolbar"><span class="seg"><span class="on">Coming up 4</span><span>Past 3</span></span><span class="chip">Squad: All</span></div>
+      <table>
+        <tr><th>Race</th><th>Date</th><th>Place</th><th class="num">Crews</th><th>Entered</th><th>Entries close</th><th>British Rowing no.</th><th>Entry fees</th><th>Travel</th></tr>
+        <tr><td><b>Norwich Head</b></td><td class="sec">Sun 20 Dec</td><td class="sec">Norwich</td><td class="num">2</td><td class="ok">✓ 2 of 2</td><td class="faint">Closed</td><td class="ok">✓ All</td><td class="warn">6 of 9 paid</td><td class="ok">✓ Published</td></tr>
+        <tr class="sel"><td><b>Head of the Cam</b></td><td class="sec">Sat 23 Jan</td><td class="sec">Cambridge</td><td class="num">3</td><td class="warn">1 of 3</td><td class="warn">Mon 11 Jan</td><td class="warn">2 missing</td><td class="faint">Not in Payments yet</td><td class="faint">Not started</td></tr>
+        <tr><td><b>BUCS Head</b></td><td class="sec">Sat 20 Feb</td><td class="sec">Nottingham</td><td class="num">2</td><td class="faint">0 of 2</td><td class="sec">Fri 29 Jan</td><td class="ok">✓ All</td><td class="faint">–</td><td class="faint">Not started</td></tr>
+        <tr><td><b>Head of the River Race</b></td><td class="sec">Sat 13 Mar</td><td class="sec">London</td><td class="num faint">0</td><td class="faint">No crews yet</td><td class="sec">Fri 19 Feb</td><td class="faint">–</td><td class="faint">–</td><td class="faint">–</td></tr>
+      </table>
+      <p class="hint" style="margin-top:12px">Only what still needs doing is in colour; everything sorted is a green tick. The same items come up in Needs doing on This week as each date gets close.</p>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== E. Race: entries -->
+<section class="frame">
+  <div class="note"><b>E · A race: the Entries tab</b>
+    The captain works down the crews already on the race's Boats tab: entered or not, which category, and is anyone missing a British Rowing number. The real entry is still made on
+    British Rowing's own site; this is the checklist beside it, with the closing date in Needs doing. <b style="display:inline;font-size:14px">Add entry fee to Payments</b> makes one fee with exactly these crews, coxes included, so nobody types names twice.
+  </div>
+  <div class="app" data-side="races">
+    <main class="main">
+      <div class="back">‹ Races</div>
+      <div class="kicker">Race</div>
+      <div style="display:flex;align-items:center"><h1 style="font-size:var(--d-title);margin:0">Head of the Cam</h1><div style="margin-left:auto;display:flex;gap:8px"><span class="btn">Edit</span><span class="btn danger">Cancel race</span></div></div>
+      <div class="meta">Sat 23 Jan · Cambridge · <span class="warn">Entries close Mon 11 Jan</span></div>
+      <div class="tabs"><span>Who can race</span><span>Boats</span><span class="on">Entries</span><span>Travel</span></div>
+      <div class="cols">
+        <div class="grow">
+          <table>
+            <tr><th>Crew</th><th>Category</th><th>British Rowing no.</th><th>Entry</th><th class="num">Fee</th><th></th></tr>
+            <tr><td><b>M8+ A</b> <span class="faint">· Yare</span></td><td class="sec">Senior · IM3</td><td class="ok">✓ All 9</td><td><span class="ok">✓ Entered</span></td><td class="num">£108</td><td class="num"><span class="btn plain">⋯</span></td></tr>
+            <tr><td><b>W8+</b> <span class="faint">· Bure</span></td><td class="sec">Senior · IM3</td><td class="warn">2 missing</td><td class="warn">Not entered</td><td class="num">£108</td><td class="num"><span class="btn">Mark entered</span></td></tr>
+            <tr><td><b>NM4+</b> <span class="faint">· Tas</span></td><td class="sec">Novice</td><td class="ok">✓ All 5</td><td class="warn">Not entered</td><td class="num">£60</td><td class="num"><span class="btn">Mark entered</span></td></tr>
+            <tr><td class="faint">M8+ B</td><td class="faint">Not crewed yet</td><td></td><td class="faint">–</td><td></td><td class="num"><span class="btn plain">Crew boat</span></td></tr>
+          </table>
+          <div style="display:flex;gap:8px;margin-top:12px"><span class="btn">Remind Eve Elm and Fay Fox to add their number</span><span class="btn">Add entry fee to Payments</span></div>
+        </div>
+        <div class="panel">
+          <h2>Entries</h2>
+          <div class="stats"><div class="stat"><b>1</b><span>Entered</span></div><div class="stat"><b>2</b><span>Not entered</span></div></div>
+          <div class="group-card">
+            <div class="row">Entries close<span class="v warn">Mon 11 Jan</span></div>
+            <div class="row">Fee per seat<span class="v">£12</span></div>
+            <div class="row">Entry fees<span class="v">Not in Payments yet</span></div>
+          </div>
+          <p class="hint">Rowers add their own British Rowing number on their phone. It stays on their page for every race after this one.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== F. Race: travel -->
+<section class="frame">
+  <div class="note"><b>F · A race: the Travel tab</b>
+    Rowers who can drive say so on their phone, with how many seats. Everyone in a crew needs a seat, and nobody else is listed. The captain moves people into cars, and the trailer gets its
+    tow driver, boats and loading time. After <b style="display:inline;font-size:14px">Publish travel</b>, each rower sees only their own line: "Ann's car, leaves Uni Village 06:15".
+  </div>
+  <div class="app" data-side="races">
+    <main class="main">
+      <div class="back">‹ Races</div>
+      <div class="kicker">Race</div>
+      <div style="display:flex;align-items:center"><h1 style="font-size:var(--d-title);margin:0">Head of the Cam</h1><div style="margin-left:auto;display:flex;gap:8px"><span class="btn">Edit</span><span class="btn">Publish travel</span></div></div>
+      <div class="meta">Sat 23 Jan · Cambridge · 23 racing</div>
+      <div class="tabs"><span>Who can race</span><span>Boats</span><span>Entries</span><span class="on">Travel</span></div>
+      <div class="cols">
+        <div class="grow" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-content:start">
+          <div class="group-card"><div class="row b">Trailer<span class="v small">Tow: Jo Kay</span></div>
+            <div class="row sec">Load Fri 22 Jan, 17:00</div><div class="row">Yare (8+)</div><div class="row">Bure (8+)</div><div class="row">Tas (4+)</div><div class="row faint">Oars: 3 sets</div></div>
+          <div class="group-card"><div class="row b">Minibus<span class="v small">Hal Ince · 15 seats</span></div>
+            <div class="row sec">Leaves boathouse 06:00</div><div class="row">Ann Ash</div><div class="row">Ben Burr</div><div class="row">Cal Cole</div><div class="row faint">+ 9 more · 2 seats free</div></div>
+          <div class="group-card"><div class="row b">Ann's car<span class="v small">4 seats</span></div>
+            <div class="row sec">Leaves Uni Village 06:15</div><div class="row">Eve Elm</div><div class="row">Fay Fox</div><div class="row faint">1 seat free</div></div>
+          <div class="group-card"><div class="row b">Gus's car<span class="v small">3 seats</span></div>
+            <div class="row sec">Leaves boathouse 06:00</div><div class="row">Dan Dale</div><div class="row faint">1 seat free</div></div>
+        </div>
+        <div class="panel">
+          <h2>No seat yet <span class="faint">4</span></h2>
+          <div class="group-card">
+            <div class="row">Ivy Jones<span class="v"><span class="btn plain">Move to…</span></span></div>
+            <div class="row">Kim Lee<span class="v"><span class="btn plain">Move to…</span></span></div>
+            <div class="row">Max Nye<span class="v"><span class="btn plain">Move to…</span></span></div>
+            <div class="row">Ola Park <span class="tag">Cox</span><span class="v"><span class="btn plain">Move to…</span></span></div>
+          </div>
+          <p class="hint">4 free seats. Drag a name onto a car, or use Move to…</p>
+          <div class="label">Can drive</div>
+          <div class="group-card"><div class="row">Ann Ash<span class="v">Car · 4 seats</span></div><div class="row">Gus Hart<span class="v">Car · 3 seats</span></div><div class="row">Hal Ince<span class="v">Minibus</span></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== G. Rowers: safety columns -->
+<section class="frame">
+  <div class="note"><b>G · Rowers: safety and money as columns on the table you already have</b>
+    No new page. The Columns menu gains British Rowing number, Swim test, Capsize drill, Emergency contact and Owes, and the filter
+    <b style="display:inline;font-size:14px">Missing safety details</b> shows who can't go on the water yet. Medical notes are never a column and never go in the CSV.
+  </div>
+  <div class="app" data-side="rowers">
+    <main class="main">
+      <div class="head"><h1>Rowers</h1><span class="crumb">/ 24 rowers</span><div class="acts"><span class="btn">Export CSV</span></div></div>
+      <div class="toolbar"><span class="chip">This term</span><span class="chip">Category: All</span><span class="chip on">Missing safety details · 5 ×</span><div class="right"><span class="chip">Columns</span></div></div>
+      <table>
+        <tr><th>Name</th><th>Squad</th><th>British Rowing no.</th><th>Swim test</th><th>Capsize drill</th><th>Emergency contact</th><th class="num">Owes</th><th class="num">Attendance</th></tr>
+        <tr><td>Ben Burr</td><td class="sec">Novice men</td><td class="faint">Not needed yet</td><td class="warn">Not done</td><td class="warn">Not done</td><td class="ok">✓</td><td class="num">£120</td><td class="num">92%</td></tr>
+        <tr><td>Dan Dale</td><td class="sec">Novice men</td><td class="faint">Not needed yet</td><td class="warn">Not done</td><td class="warn">Not done</td><td class="warn">Missing</td><td class="num">£120</td><td class="num">71%</td></tr>
+        <tr><td>Eve Elm</td><td class="sec">Senior women</td><td class="warn">Missing</td><td class="sec">Sep 2026</td><td class="sec">Oct 2026</td><td class="ok">✓</td><td class="num faint">–</td><td class="num">88%</td></tr>
+        <tr><td>Fay Fox</td><td class="sec">Novice women</td><td class="warn">Missing</td><td class="sec">Oct 2026</td><td class="warn">Not done</td><td class="ok">✓</td><td class="num">£60</td><td class="num">80%</td></tr>
+        <tr><td>Kim Lee</td><td class="sec">Novice women</td><td class="faint">Not needed yet</td><td class="sec">Oct 2026</td><td class="sec">Oct 2026</td><td class="warn">Missing</td><td class="num faint">–</td><td class="num">95%</td></tr>
+      </table>
+      <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><span class="btn">Remind the 5</span><span class="btn">Record a swim test…</span></div>
+      <p class="hint" style="margin-top:10px">Record a swim test ticks a whole group at once, e.g. everyone at Tuesday's pool session, instead of one rower at a time.<br>Which details each category needs before the water or a race is set in Club › Safety. "Not needed yet" means this rower doesn't need it yet.</p>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== H. Rower page: safety -->
+<section class="frame">
+  <div class="note"><b>H · A rower's page: a Safety tab, with what they owe</b>
+    The rower fills in their emergency contact and medical notes themselves, on their phone. Coaches and the safety officer can read them here, e.g. to call someone's contact from the boathouse
+    after an accident. The medical notes say plainly who can see them, so rowers know before they write anything.
+  </div>
+  <div class="app" data-side="rowers">
+    <main class="main">
+      <div class="back">‹ Rowers</div>
+      <div style="display:flex;align-items:center;gap:10px"><h1 style="font-size:var(--d-title);margin:0">Dan Dale</h1><span class="tag">Novice men</span></div>
+      <div class="tabs"><span>Overview</span><span>Tests</span><span>Attendance</span><span>Notes</span><span class="on">Safety</span></div>
+      <div class="cols">
+        <div class="grow" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:start">
+          <div>
+            <div class="label">Before going on the water</div>
+            <div class="group-card">
+              <div class="row">Swim test<span class="v"><span class="warn">Not done</span><span class="btn plain">Record</span></span></div>
+              <div class="row">Capsize drill<span class="v"><span class="warn">Not done</span><span class="btn plain">Record</span></span></div>
+              <div class="row">Emergency contact<span class="v warn">Not added</span></div>
+            </div>
+            <div class="label" style="margin-top:16px">Before racing</div>
+            <div class="group-card">
+              <div class="row">British Rowing number<span class="v faint">Not needed yet</span></div>
+            </div>
+            <div class="label" style="margin-top:16px">Owes</div>
+            <div class="group-card">
+              <div class="row">Membership 2026/27<span class="v warn">£120 · was due 11 Dec</span></div>
+              <div class="row">Kit order · Autumn<span class="v ok">✓ Paid £48</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="label">Emergency contact</div>
+            <div class="group-card">
+              <div class="row warn">Dan hasn't added one yet</div>
+              <div class="row"><span class="btn">Remind Dan</span></div>
+            </div>
+            <div class="label" style="margin-top:16px">Medical notes</div>
+            <div class="group-card">
+              <div class="row">Asthma: inhaler in kit bag</div>
+              <div class="row small faint">Written by Dan, Tue 6 Oct · Only coaches and the safety officer see this</div>
+            </div>
+            <div class="label" style="margin-top:16px">Can drive</div>
+            <div class="group-card">
+              <div class="row">Launch<span class="v faint">No</span></div>
+              <div class="row">Car to races<span class="v faint">No</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== I. Boats: fleet -->
+<section class="frame">
+  <div class="note"><b>I · Boats: the club's boats and oars, with damage reports</b>
+    A <b style="display:inline;font-size:14px">Fleet</b> tab beside Crewing on the Boats page. Anyone can report damage from their phone (pick the boat, say what's wrong, add a photo). The boatman sees it here and in Needs doing,
+    then marks it <b style="display:inline;font-size:14px">Out of action</b> or <b style="display:inline;font-size:14px">Fixed</b>. An out-of-action boat can't be picked when crewing, and a crew already in it is flagged, so nobody turns up to a broken boat.
+  </div>
+  <div class="app" data-side="boats">
+    <main class="main">
+      <div class="head"><h1>Boats</h1><span class="crumb">/ Fleet</span><div class="acts"><span class="btn">Add boat or oars</span></div></div>
+      <div class="toolbar"><span class="seg"><span>Crewing</span><span class="on">Fleet</span></span><span class="chip">Type: All</span><span class="chip">Needs attention 3</span></div>
+      <div class="cols" style="padding-top:0">
+        <div class="grow">
+          <table>
+            <tr><th>Boat</th><th>Type</th><th>Make</th><th>Crew weight</th><th>Condition</th><th>Next used</th></tr>
+            <tr class="sel"><td><b>Wensum</b></td><td class="sec">8+</td><td class="sec">Hughes</td><td class="sec">75–85 kg</td><td class="bad">Damage reported</td><td class="sec">Sat 19 Dec</td></tr>
+            <tr><td><b>Yare</b></td><td class="sec">8+</td><td class="sec">Hughes</td><td class="sec">80–90 kg</td><td class="ok">OK</td><td class="sec">Sat 19 Dec</td></tr>
+            <tr><td><b>Bure</b></td><td class="sec">8+</td><td class="sec">Empacher</td><td class="sec">65–75 kg</td><td class="ok">OK</td><td class="sec">Sat 23 Jan</td></tr>
+            <tr><td><b>Tas</b></td><td class="sec">4+</td><td class="sec">Janousek</td><td class="sec">70–80 kg</td><td class="ok">OK</td><td class="sec">Sat 23 Jan</td></tr>
+            <tr><td><b>Chet</b></td><td class="sec">4x</td><td class="sec">Filippi</td><td class="sec">70–80 kg</td><td class="bad">Out of action</td><td class="faint">–</td></tr>
+            <tr><td><b>Ant</b></td><td class="sec">1x</td><td class="sec">Hudson</td><td class="sec">60–75 kg</td><td class="ok">OK</td><td class="faint">–</td></tr>
+            <tr><td>Sweep oars · blue</td><td class="sec">8 + 1 spare</td><td class="sec">Concept2</td><td></td><td class="ok">OK</td><td></td></tr>
+            <tr><td>Sculls · white</td><td class="sec">4 pairs</td><td class="sec">Croker</td><td></td><td class="warn">1 blade cracked</td><td></td></tr>
+          </table>
+        </div>
+        <div class="panel">
+          <div class="kicker">Damage report</div>
+          <h2>Wensum · bow rigger loose</h2>
+          <div class="meta" style="margin:0">Reported by Ann Ash · Thu 17 Dec, 08:12, after the Water outing</div>
+          <div style="height:120px;border-radius:6px;background:var(--d-well);display:flex;align-items:center;justify-content:center" class="faint small">Ann's photo</div>
+          <div class="textarea" style="color:var(--d-ink)">Bow rigger moves when you push it. A bolt is missing on the backstay.</div>
+          <div class="group-card"><div class="row">In a crew for<span class="v warn">Sat 19 Dec · UT2 paddle</span></div></div>
+          <div style="display:flex;gap:8px;margin-top:auto"><span class="btn danger">Out of action</span><span class="btn">Fixed</span></div>
+          <p class="hint">Out of action tells Saturday's coach straight away, so they can move the crew to another boat.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== J. Club -->
+<section class="frame">
+  <div class="note"><b>J · Club: committee, documents, safety and new joiners, as sections of the Club page</b>
+    <ul>
+      <li><b>Committee</b>: who's president, treasurer, captains, welfare officer. The welfare and safety officers are shown to every rower, so they know who to talk to.</li>
+      <li><b>Documents</b>: links to the safeguarding policy, safety plan, constitution and how to pay the club. Rowers can open them; only admins add them.</li>
+      <li><b>Safety</b>: the water flag, which details rowers need before going on the water or racing, and incident reports (made from a session page; seen only by the safety officer and admins).</li>
+      <li><b>Invite link and new joiners</b>: the link for the WhatsApp group, and who joined with it lately. In September the novice captain puts freshers in a squad here instead of searching Members.</li>
+    </ul>
+  </div>
+  <div class="app" data-side="club">
+    <main class="main">
+      <div class="head"><h1>Club</h1><span class="crumb">/ Riverside BC</span></div>
+      <div class="cols">
+        <div style="width:140px;flex:none;line-height:2.1" class="sec">Details<br>Members<br>Squads<br><span style="color:var(--d-ink);font-weight:500">Committee</span><br>Documents<br>Safety<br>Invite link<br>Verification<br>Challenges<br>Club tests</div>
+        <div class="grow" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:start">
+          <div>
+            <div class="label">Committee</div>
+            <div class="group-card">
+              <div class="row">President<span class="v">Ann Ash</span></div>
+              <div class="row">Treasurer<span class="v">Jo Kay · admin</span></div>
+              <div class="row">Men's captain<span class="v">Hal Ince</span></div>
+              <div class="row">Women's captain<span class="v">Eve Elm</span></div>
+              <div class="row">Novice captains<span class="v">Ivy Jones, Gus Hart</span></div>
+              <div class="row">Welfare officer<span class="v">Kim Lee<span class="tag brand">Shown to rowers</span></span></div>
+              <div class="row">Safety officer<span class="v">Max Nye<span class="tag brand">Shown to rowers</span></span></div>
+              <div class="row brand">Add a role</div>
+            </div>
+            <div class="label" style="margin-top:16px">Documents</div>
+            <div class="group-card">
+              <div class="row">Safeguarding policy<span class="v faint">Link · Sep 2026</span></div>
+              <div class="row">Safety plan and river rules<span class="v faint">PDF</span></div>
+              <div class="row">How to pay the club<span class="v faint">Text</span></div>
+              <div class="row">Constitution<span class="v faint">Link</span></div>
+              <div class="row brand">Add a document</div>
+            </div>
+          </div>
+          <div>
+            <div class="label">Safety</div>
+            <div class="group-card">
+              <div class="row">Water flag<span class="v"><span class="flag" style="height:22px"><i></i>Amber</span></span></div>
+              <div class="row">Before going on the water<span class="v">Swim test, capsize drill, contact</span></div>
+              <div class="row">Before racing<span class="v">British Rowing number</span></div>
+              <div class="row">Incident reports<span class="v">1 this term · Thu 10 Dec</span></div>
+            </div>
+            <div class="label" style="margin-top:16px">Invite link</div>
+            <div class="group-card">
+              <div class="row">rowingpals.com/join/RVB7K2<span class="v"><span class="btn">Copy</span><span class="btn">Share</span></span></div>
+              <div class="row small faint">Make a new link · the old one stops working</div>
+            </div>
+            <div class="label" style="margin-top:16px">New joiners · last 14 days <span class="faint">3</span></div>
+            <div class="group-card">
+              <div class="row">Nia Owen<span class="faint small">joined Tue</span><span class="v"><span class="chip">Pick a squad</span></span></div>
+              <div class="row">Oli Pratt<span class="faint small">joined Tue</span><span class="v"><span class="chip">Pick a squad</span></span></div>
+              <div class="row">Pip Quinn<span class="faint small">joined Mon</span><span class="v"><span class="chip on">Novice women</span></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ===================================================================== K. /go -->
+<section class="frame">
+  <div class="note"><b>K · /go (and the iPhone): what the rower does</b>
+    Everything above depends on rowers filling things in, so their side has to be quick. One <b style="display:inline;font-size:14px">To do</b> card at the top of their week holds money owed, missing details and sign-ups, each with one tap.
+    The rest lives where a rower would look anyway: their race (seat, can I drive, entry fee), the kit order, and <b style="display:inline;font-size:14px">Report damage</b>.
+  </div>
+  <div class="phones" style="width:1280px">
+    <div class="phone"><div class="bar-top"></div><div class="pg">
+      <div class="faint small">Riverside BC</div><h1>This week</h1>
+      <div class="flag" style="margin:4px 0 6px"><i></i>Water: Amber · crews of 8 and 4 only</div>
+      <div class="label">To do · 4</div>
+      <div class="card">
+        <div class="row" style="padding:10px 14px;display:block"><b>Membership 2026/27</b> <span class="warn">£120</span><br><span class="sec small">Was due Fri 11 Dec · bank transfer, reference your name + SUBS</span>
+          <div style="margin-top:8px;display:flex;gap:8px"><span class="btn primary">I've paid</span><span class="btn">How to pay</span></div></div>
+        <div class="row" style="padding:10px 14px;display:block"><b>Training camp · Easter</b> <span class="sec">£185</span><br><span class="sec small">Sign up by Fri 15 Jan · 6 places left</span>
+          <div style="margin-top:8px;display:flex;gap:8px"><span class="btn">I want a place</span><span class="btn plain">Not this time</span></div></div>
+        <div class="row">Add an emergency contact<span class="v brand">Add</span></div>
+        <div class="row">Swim test<span class="v faint small">Ask your novice captain</span></div>
+      </div>
+      <div class="label">Saturday</div>
+      <div class="card"><div class="row" style="display:block;padding:10px 14px"><span class="sec small">07:00 · Outing</span><br><b>UT2 paddle</b> · <span class="ok">Available</span></div></div>
+      <div class="label">Your club</div>
+      <div class="card"><div class="row">Welfare officer<span class="v">Kim Lee</span></div><div class="row">Safety officer<span class="v">Max Nye</span></div><div class="row">Documents<span class="v faint">4</span></div></div>
+    </div></div>
+
+    <div class="phone"><div class="bar-top"></div><div class="pg">
+      <div class="faint small">‹ This week</div><h1>Head of the Cam</h1>
+      <div class="sec small">Sat 23 Jan · Cambridge · You're in the W8+</div>
+      <div class="label">Getting there</div>
+      <div class="card"><div class="row" style="display:block;padding:10px 14px"><b>Ann's car</b><br><span class="sec small">Leaves Uni Village 06:15 · with Fay Fox</span></div>
+        <div class="row">I can drive<span class="v"><span class="seg"><span class="on">No</span><span>Car</span></span></span></div></div>
+      <div class="label">Before you race</div>
+      <div class="card"><div class="row">British Rowing number<span class="v warn">Add</span></div><div class="row">Entry fee · £12<span class="v brand">I've paid</span></div></div>
+      <div class="label">Something broken?</div>
+      <div class="card"><div class="row">Report damage to a boat<span class="v brand">Report</span></div></div>
+    </div></div>
+
+    <div class="phone"><div class="bar-top"></div><div class="pg">
+      <div class="faint small">‹ This week</div><h1>Kit order · Autumn</h1>
+      <div class="sec small">Closes Fri 11 Dec · pay by bank transfer, reference your name + KIT</div>
+      <div class="label">Pick what you want</div>
+      <div class="card">
+        <div class="row">All-in-one (AIO) · £48<span class="v"><span class="chip on">M</span><span class="chip">× 1</span></span></div>
+        <div class="row">Splash jacket · £35<span class="v"><span class="chip">Size</span></span></div>
+        <div class="row">Club hoodie · £32<span class="v"><span class="chip">Size</span></span></div>
+      </div>
+      <div class="card"><div class="row b">Total<span class="v" style="color:var(--d-ink)">£48</span></div></div>
+      <div style="display:flex"><span class="btn primary" style="flex:1;justify-content:center;height:44px">Order</span></div>
+      <p class="hint" style="margin:8px 2px;font-size:13px">You can change your order until it closes on Friday.</p>
+    </div></div>
+  </div>
+</section>
+
+<script>
+  // One side bar for every frame, as on the real site. Races and Payments are the new items.
+  const I = {
+    week: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+    rowers: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/>',
+    boats: '<path d="M12 3v18M6 7l12 10M18 7 6 17"/>',
+    sessions: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/>',
+    ann: '<path d="M3 10v4h3l6 4V6L6 10H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
+    pay: '<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6 15h4"/>',
+    races: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    club: '<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V10z"/><path d="M9 21v-6h6v6"/>',
+    swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>'
+  };
+  const icon = (k) => `<svg class="i" viewBox="0 0 24 24">${I[k]}</svg>`;
+  const link = (k, label, on, n = "") => `<a class="${on === k ? "on" : ""}">${icon(k)}${label}${n}</a>`;
+  document.querySelectorAll(".app[data-side]").forEach((app) => {
+    const on = app.dataset.side;
+    const side = document.createElement("nav");
+    side.className = "side";
+    side.innerHTML = `<div class="club">Riverside BC</div>
+      ${link("week", "This week", on, '<span class="n">7</span>')}${link("rowers", "Rowers", on)}${link("boats", "Boats", on)}${link("sessions", "Sessions & results", on)}${link("races", "Races", on, '<span class="new">New</span>')}
+      <div class="group">Club</div>${link("ann", "Announcements", on)}${link("pay", "Payments", on, '<span class="new">New</span>')}${link("club", "Club", on)}
+      <div class="foot">${link("swap", "Rower page", on)}<a><span class="badge" style="width:16px;height:16px;color:var(--d-ink)">M</span>me</a></div>`;
+    app.prepend(side);
+  });
+  document.querySelectorAll(".app, .phone").forEach((el) => el.classList.add("coach-v2"));
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { makeRower } from "../makeRower";
 import { ASOF, ann, ben, prediction, predictions, rosterData } from "../rowersFixtures";
 import { RowerPageV2 } from "./RowerPageV2";
+import { DEFAULT_RULES } from "../../safety/safetyRules";
 
 vi.mock("../../../lib/supabase", () => ({ getSupabase: () => ({}) }));
 const athleteDetails = vi.fn();
@@ -24,6 +25,9 @@ const typed = vi.fn();
 const notes = vi.hoisted(() => ({ loadNotesAbout: vi.fn(), addRowerNote: vi.fn(), updateRowerNote: vi.fn(), deleteRowerNote: vi.fn() }));
 vi.mock("../../session/sessionService", () => notes);
 vi.mock("../enteredTests", async (actual) => ({ ...(await actual<object>()), enteredTests: (...a: unknown[]) => typed(...a) }));
+vi.mock("../../safety/RowerSafetyTab", () => ({
+  RowerSafetyTab: (p: { rowerId: string; category: string }) => <p data-testid="safety-tab">{`${p.rowerId}:${p.category}`}</p>,
+}));
 vi.mock("../../workouts/useSessionList", () => ({
   useSessionList: () => ({ data: { today: "2026-10-07", ergs: [], gyms: [], rowers: [], squads: [] }, error: null, retry: () => {} }),
 }));
@@ -236,5 +240,33 @@ describe("RowerPageV2", () => {
     expect(line).toHaveTextContent("6:40.0");
     expect(line).toHaveTextContent("Entered");
     expect(line.querySelector(".rp-pb")).toBeNull();
+  });
+
+  describe("the Safety tab (decision 137)", () => {
+    const safety = { access: { canManage: true, isAdmin: false }, rules: DEFAULT_RULES, details: new Map(), owed: null };
+    const openWith = (path: string, withSafety: boolean, loading = false) => {
+      const data = rosterData();
+      const card = makeRower(data, predictions({ [ann]: high(), [ben]: null }), ann, ASOF, "monday");
+      return show(path, <RowerPageV2 rower={card} data={data} startsOn="monday" asOf={ASOF} clubId="c-1" team={team} attended={null} safety={withSafety ? safety : null} safetyLoading={loading} />);
+    };
+
+    test("whileSafetyIsBeingReadItsAddressWaits", async () => {
+      openWith("/rowers/ann/safety", false, true);
+      expect(screen.getByTestId("where")).toHaveTextContent("/rowers/ann/safety");
+      expect(screen.getAllByText("Loading…").length).toBeGreaterThan(0);
+    });
+
+    test("itIsTheLastTabOnceTheDatabaseHasSafety", async () => {
+      openWith("/rowers/ann/safety", true);
+      expect(tabs().getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Training", "Tests", "Notes", "Safety"]);
+      expect(tabs().getByRole("link", { name: "Safety" })).toHaveAttribute("aria-current", "page");
+      expect(await screen.findByTestId("safety-tab")).toHaveTextContent("ann:novice");
+    });
+
+    test("withoutItTheTabIsNotThereAndItsAddressGoesToOverview", async () => {
+      openWith("/rowers/ann/safety", false);
+      await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/rowers\/ann$/));
+      expect(tabs().queryByRole("link", { name: "Safety" })).toBeNull();
+    });
   });
 });

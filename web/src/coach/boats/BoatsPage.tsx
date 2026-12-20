@@ -27,8 +27,13 @@ import { publishState } from "./waterSessionModel";
 import { CrewBoatPage } from "./CrewBoatPage";
 import { OutingAddress } from "./OutingAddress";
 import { WaterSessionPage } from "./WaterSessionPage";
+import { FleetView } from "../fleet/FleetView";
+import type { FleetEditing } from "../fleet/FleetView";
+import { fleetLink, outFlag } from "../fleet/fleetRules";
+import { loadFleet } from "../fleet/fleetService";
+import type { FleetData } from "../fleet/fleetService";
 
-type Tab = "sessions" | "saved";
+type Tab = "sessions" | "saved" | "fleet";
 const TABS: { id: Tab; label: string }[] = [{ id: "sessions", label: "Outings" }, { id: "saved", label: "Saved crews" }];
 
 interface Loaded {
@@ -45,11 +50,15 @@ type Open =
   | { kind: "session"; id: string }
   | { kind: "new" }
   | { kind: "boat"; sessionId: string; boatId: string }
-  | { kind: "saved"; id: string };
+  | { kind: "saved"; id: string }
+  | { kind: "fleet"; itemId: string | null };
 
 function openFor(pathname: string): Open | null {
   if (pathname === "/boats" || pathname === "/boats/") return { kind: "none" };
   if (matchPath("/boats/new", pathname)) return { kind: "new" };
+  if (pathname === "/boats/fleet" || pathname === "/boats/fleet/") return { kind: "fleet", itemId: null };
+  const item = matchPath("/boats/fleet/:itemId", pathname);
+  if (item) return { kind: "fleet", itemId: item.params.itemId! };
   const boat = matchPath("/boats/session/:id/boat/:boatId", pathname);
   if (boat) return { kind: "boat", sessionId: boat.params.id!, boatId: boat.params.boatId! };
   const session = matchPath("/boats/session/:id", pathname);
@@ -69,13 +78,37 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   const wide = useWide();
 
   // The address holds the tab, so changing it asks first when a crew has unsaved changes.
-  const tab: Tab = found?.kind === "saved" || (found?.kind === "none" && query.get("tab") === "saved") ? "saved" : "sessions";
+  const tab: Tab = found?.kind === "fleet" ? "fleet" : found?.kind === "saved" || (found?.kind === "none" && query.get("tab") === "saved") ? "saved" : "sessions";
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
   // Counted into the crewing page's key when a boat is saved or deleted, so the next one opens fresh (even at the same address).
   const [crewEpoch, setCrewEpoch] = useState(0);
   const [asking, setAsking] = useState<{ title: string; message: string; remove: () => Promise<void> } | null>(null);
+  // The club's boats and oars (decision 137): undefined while loading, null until the migration has run (the Fleet hides).
+  const [fleet, setFleet] = useState<FleetData | null | undefined>(undefined);
+  const [fleetError, setFleetError] = useState<string | null>(null);
+  const [fleetReloads, setFleetReloads] = useState(0);
+  const [fleetEditing, setFleetEditing] = useState<FleetEditing>(null);
+
+  useEffect(() => {
+    let current = true;
+    (async () => {
+      try {
+        const loaded = await loadFleet(client ?? getSupabase(), clubId);
+        if (!current) return;
+        setFleet(loaded);
+        setFleetError(null);
+      } catch (e) {
+        if (!current) return;
+        setFleetError(`Couldn’t load the fleet. ${message(e)}`.trim());
+        setFleet((f) => f ?? null);
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [clubId, client, fleetReloads, location.pathname]);
 
   // Only the latest load applies; the page keeps what it shows while a newer one is on its way.
   useEffect(() => {
@@ -116,6 +149,8 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   const withParam = query.get("with") ?? "";
   const withIds = useMemo(() => withParam.split(",").filter((id) => id !== ""), [withParam]);
   if (found === null) return <Navigate to={links.boats} replace />;
+  // Before the migration has run there is no Fleet.
+  if (found.kind === "fleet" && fleet === null && fleetError === null) return <Navigate to={links.boats} replace />;
   // Planning boats for a session or a race happens on its own page now (decision 130).
   if (found.kind === "new" && query.get("practice")) return <Navigate to={links.planBoats(query.get("practice")!)} replace />;
   if (found.kind === "new" && query.get("event")) return <Navigate to={links.crewBoats(query.get("event")!)} replace />;
@@ -170,7 +205,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
           <div className="bt-boats">
             {boats.map((boat) => (
               <BoatTile key={boat.id} name={boat.name} setup={{ type: boat.boatType, rigging: boat.rigging, sides: boat.sides }} seats={boat.seats}
-                names={data!.names} footer={{ kind: "sent", state: publishState(boat) }} colour={boat.colour}
+                names={data!.names} footer={{ kind: "sent", state: publishState(boat) }} colour={boat.colour} flag={outFlag(boat.fleetItemId, fleet?.items ?? null)}
                 to={session.practiceId ? links.boatInSession(session.practiceId, session.id, boat.id) : session.eventId ? links.boatInRace(session.eventId, session.id, boat.id) : links.sessionBoat(session.id, boat.id)} selected={openBoatId === boat.id}
                 onDelete={() => setAsking({
                   title: `Delete ${boatTitle(boat.name, boat.boatType)}?`,
@@ -237,6 +272,14 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
     </>
   );
 
+  // Crewing · Fleet, once the club has a fleet to show.
+  const sections = fleet ? (
+    <div className="cal-segment" role="group" aria-label="Boats or fleet">
+      <button type="button" className="cal-segment-button" aria-pressed={tab !== "fleet"} onClick={() => tab === "fleet" && navigate(links.boats)}>Crewing</button>
+      <button type="button" className="cal-segment-button" aria-pressed={tab === "fleet"} onClick={() => tab !== "fleet" && navigate(fleetLink())}>Fleet</button>
+    </div>
+  ) : null;
+
   const tabs = (
     <div className="pe-segments" role="radiogroup" aria-label="Boats">
       {TABS.map((t) => (
@@ -276,6 +319,31 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
   if (open.kind === "session") openTitle = data?.sessions.find((s) => s.id === open.id)?.title ?? null;
   else if (open.kind === "boat") openTitle = data?.boats.get(open.sessionId)?.find((b) => b.id === open.boatId)?.name ?? null;
   else if (open.kind === "saved") openTitle = data?.saved.find((b) => b.id === open.id)?.name ?? null;
+  else if (open.kind === "fleet") openTitle = "Fleet";
+
+  if (open.kind === "fleet") {
+    return (
+      <section className="coach-page bt-page">
+        <div className="bt-head-row">
+          <h1>Boats</h1>
+          <Breadcrumb context={openTitle} />
+          <button type="button" className="cal-pill-button d-primary" disabled={!fleet} onClick={() => setFleetEditing("new")}><CalIcon name="plus" />Add boat or oars</button>
+        </div>
+        {fleetError && (
+          <div className="pe-retry">
+            <p className="form-error" role="alert">{fleetError}</p>
+            <button type="button" className="pe-text-button" onClick={() => setFleetReloads((n) => n + 1)}>Try again</button>
+          </div>
+        )}
+        {fleet === undefined ? (
+          <p className="form-notice" aria-busy="true">Loading…</p>
+        ) : fleet && (
+          <FleetView fleet={fleet} selectedId={open.itemId} client={client} toolbarStart={sections}
+            editing={fleetEditing} onEdit={setFleetEditing} onChanged={() => setFleetReloads((n) => n + 1)} />
+        )}
+      </section>
+    );
+  }
 
   let detail: ReactNode = null;
   if (open.kind === "session") {
@@ -308,7 +376,7 @@ export function BoatsPage({ clubId, client, now }: { clubId: string; client?: Su
         <Link className="cal-pill-button d-primary" to={links.newOuting(now ?? new Date())}><CalIcon name="plus" />New outing</Link>
       </div>
       {/* On a narrow window an open session or boat takes over the page, so the list's tabs go with the list. */}
-      {(wide || detail === null) && <div className="bt-toolbar">{tabs}</div>}
+      {(wide || detail === null) && <div className="bt-toolbar">{sections}{tabs}</div>}
       {asking && (
         <SeriesChoice title={asking.title} message={asking.message}
           choices={[{ label: "Delete", destructive: true, onChoose: () => { const a = asking; setAsking(null); void a.remove(); } }]}

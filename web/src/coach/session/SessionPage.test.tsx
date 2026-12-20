@@ -25,6 +25,10 @@ const boatsOpened = vi.hoisted(() => vi.fn());
 // Each has its own tests.
 vi.mock("../boats/CrewBoatPage", () => ({ CrewBoatPage: (p: { mode: object; back: string; withIds: string[] }) => <div data-testid="crewing">{JSON.stringify([p.mode, p.back, p.withIds])}</div> }));
 vi.mock("../boats/WaterSessionPage", () => ({ WaterSessionPage: (p: { sessionId: string | null; withIds: string[] }) => { useEffect(() => void boatsOpened(), []); return <div data-testid="boats">{JSON.stringify([p.sessionId, p.withIds])}</div>; } }));
+// Safety on the page has its own tests (safety/SessionSafety.test.tsx): here, only what it is given.
+vi.mock("../safety/SessionSafety", () => ({
+  SessionSafety: (p: { practiceId: string; isOuting: boolean; title: string }) => <div data-testid="safety">{JSON.stringify([p.practiceId, p.isOuting, p.title])}</div>,
+}));
 vi.mock("../calendar/RegisterTab", () => ({ RegisterTab: () => <div>The register</div> }));
 vi.mock("../workouts/ResultsTab", () => ({ ResultsTab: (p: { workoutId: string; named?: boolean }) => <div data-testid="results">{JSON.stringify([p.workoutId, p.named ?? false])}</div> }));
 const refresh = vi.hoisted(() => vi.fn());
@@ -318,5 +322,17 @@ describe("Move to… (decision 133)", () => {
     await act(async () => {});
     expect(screen.getByTestId("crewing")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Move to…" })).toBeNull();
+  });
+});
+
+describe("safety (decision 137)", () => {
+  it("anOutingGetsTheWaterFlagAndLaunchDriverAndAnyOtherSessionJustTheIncidentReport", async () => {
+    await open(session());
+    expect(screen.getByTestId("safety")).toHaveTextContent(JSON.stringify(["p-1", true, "Steady"]));
+  });
+
+  it("aGymSessionIsNotAnOuting", async () => {
+    await open(session({ activity: null, kind: "weights", title: "Circuits" }));
+    expect(screen.getByTestId("safety")).toHaveTextContent(JSON.stringify(["p-1", false, "Circuits"]));
   });
 });

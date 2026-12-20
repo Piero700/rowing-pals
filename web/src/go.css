@@ -405,6 +405,349 @@
   white-space: nowrap;
 }
 
+/* ---- Club management (decision 137): the water flag, To do, fees, kit orders, races, safety details, Your club ---- */
+.go .go-card {
+  overflow: hidden;
+  border: var(--g-hair) solid var(--d-edge);
+  border-radius: var(--g-radius);
+  background: var(--d-card);
+}
+
+.go .go-card > :not(:first-child) {
+  border-top: var(--g-hair) solid var(--d-sep);
+}
+
+/* To do sits above the week's tabs. */
+.go .go-todo {
+  margin-bottom: var(--d-gap-4);
+}
+
+.go .go-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d-gap-2);
+  min-height: var(--g-chip);
+  margin: 0 0 var(--d-gap-1);
+  padding: 0 var(--d-gap-3);
+  border-radius: var(--g-radius-btn);
+  background: var(--d-well);
+  color: var(--d-ink);
+  font-size: var(--d-text);
+}
+
+.go .go-flag-dot {
+  flex: none;
+  width: var(--d-gap-3);
+  height: var(--d-gap-3);
+  border-radius: 50%;
+}
+
+.go .go-flag-green {
+  background: var(--accent-success);
+}
+
+.go .go-flag-amber {
+  background: var(--accent-rank);
+}
+
+.go .go-flag-red {
+  background: var(--d-error);
+}
+
+.go .go-todo-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--d-gap-1);
+  padding: var(--d-gap-3);
+}
+
+.go .go-todo-title {
+  margin: 0;
+  color: var(--d-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.go .go-todo-title .num {
+  font-weight: 500;
+}
+
+.go .go-todo-row .week-sub,
+.go .go-page-sub {
+  margin: 0;
+}
+
+.go .go-page-sub {
+  margin: 0 var(--d-gap-1) var(--d-gap-2);
+}
+
+.go .go-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--d-gap-2);
+  margin-top: var(--d-gap-2);
+}
+
+.go .go-page-buttons {
+  margin: var(--d-gap-3) 0 0;
+}
+
+.go .go-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--g-hit);
+  min-height: var(--g-btn);
+  padding: 0 var(--d-gap-4);
+  border: var(--g-hair) solid var(--d-edge);
+  border-radius: var(--g-radius-btn);
+  background: var(--d-card);
+  color: var(--d-ink);
+  font: inherit;
+  font-size: var(--d-text);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.go .go-action-main {
+  border-color: var(--d-brand);
+  background: var(--d-brand);
+  color: var(--d-ground);
+  font-weight: 600;
+}
+
+.go .go-action-plain {
+  border-color: transparent;
+  background: transparent;
+  color: var(--d-sec);
+}
+
+.go .go-action-on {
+  border-color: var(--d-brand);
+  background: var(--d-raised);
+  color: var(--d-brand);
+}
+
+.go .go-action:disabled {
+  opacity: var(--g-disabled);
+  cursor: default;
+}
+
+.go .go-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--d-gap-3);
+  width: 100%;
+  min-height: var(--g-row);
+  padding: var(--d-gap-1) var(--d-gap-3);
+  border: 0;
+  background: transparent;
+  color: var(--d-ink);
+  font: inherit;
+  font-size: var(--d-text);
+  text-align: left;
+  text-decoration: none;
+}
+
+.go a.go-link-row,
+.go button.go-link-row,
+.go label.go-link-row {
+  cursor: pointer;
+}
+
+.go .go-row-value {
+  flex: none;
+  max-width: 60%;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.go .go-row-button {
+  min-height: var(--g-hit);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.go .go-row-inset {
+  padding: 0 var(--d-gap-3);
+}
+
+.go .go-row-error {
+  padding: 0 var(--d-gap-3);
+}
+
+.go .go-sec {
+  color: var(--d-sec);
+}
+
+.go .go-faint {
+  color: var(--d-faint);
+}
+
+.go .go-brand {
+  color: var(--d-brand);
+}
+
+.go .go-warn {
+  color: var(--accent-rank);
+}
+
+.go .go-ok {
+  color: var(--accent-success);
+}
+
+.go .go-error {
+  color: var(--d-error);
+}
+
+.go .go-text {
+  margin: 0;
+  padding: var(--d-gap-3);
+  color: var(--d-ink);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.go .go-pre {
+  white-space: pre-line;
+}
+
+.go .go-clip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.go .go-kit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--d-gap-2) var(--d-gap-3);
+  min-height: var(--g-row);
+  padding: var(--d-gap-2) var(--d-gap-3);
+}
+
+.go .go-kit-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.go .go-kit-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--d-gap-1);
+}
+
+.go .go-kit-line {
+  display: flex;
+  gap: var(--d-gap-2);
+}
+
+.go .go-select {
+  min-width: var(--g-hit);
+  min-height: var(--g-hit);
+  padding: 0 var(--d-gap-2);
+  border: var(--g-hair) solid var(--d-edge);
+  border-radius: var(--g-radius-btn);
+  background: var(--d-well);
+  color: var(--d-ink);
+  font: inherit;
+  font-size: var(--g-input);
+}
+
+.go .go-total {
+  font-weight: 600;
+}
+
+.go .go-total .go-row-value {
+  color: var(--d-ink);
+}
+
+.go .go-textarea {
+  display: block;
+  width: 100%;
+  min-height: calc(3 * var(--g-row));
+  padding: var(--d-gap-3);
+  border: 0;
+  background: transparent;
+  color: var(--d-ink);
+  font: inherit;
+  font-size: var(--g-input);
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.go .grouped-input::placeholder,
+.go .go-textarea::placeholder {
+  color: var(--d-faint);
+}
+
+.go .go-seg {
+  display: inline-flex;
+  padding: var(--d-gap-1);
+  border-radius: var(--g-radius-btn);
+  background: var(--d-well);
+}
+
+.go .go-seg-option {
+  min-width: var(--g-hit);
+  min-height: var(--g-hit);
+  padding: 0 var(--d-gap-3);
+  border: 0;
+  border-radius: var(--g-radius-btn);
+  background: transparent;
+  color: var(--d-sec);
+  font: inherit;
+  font-size: var(--d-text);
+  cursor: pointer;
+}
+
+.go .go-seg-on {
+  background: var(--d-raised);
+  color: var(--d-ink);
+  font-weight: 500;
+}
+
+.go .go-seg-option:disabled {
+  opacity: var(--g-disabled);
+  cursor: default;
+}
+
+.go .go-field-label {
+  flex: none;
+}
+
+.go .go-check {
+  width: var(--d-gap-5);
+  height: var(--d-gap-5);
+  accent-color: var(--d-brand);
+}
+
+.go .go-file:focus-within {
+  outline: var(--g-ring) solid var(--d-brand);
+  outline-offset: calc(-1 * var(--g-ring));
+}
+
+@media (hover: hover) {
+  .go a.go-link-row:hover,
+  .go button.go-link-row:hover,
+  .go label.go-link-row:hover,
+  .go .go-action:not(:disabled):not(.go-action-main):hover {
+    background: var(--d-hover);
+  }
+}
+
 /* ---- Hover (a mouse only) and keyboard focus ---- */
 @media (hover: hover) {
   .go .form-link:not(:disabled):hover,

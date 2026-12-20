@@ -9,3 +9,14 @@ export async function makeMeCoach(client: SupabaseClient): Promise<void> {
   const { error } = await client.rpc("set_club_coach", { p_user: id, p_on: true });
   if (error) throw error;
 }
+
+/** Whether the signed-in person is their club's safety officer (decision 137). A database without the club-management
+ *  migration, or any failure, reads as no. */
+export async function loadIsSafetyOfficer(client: SupabaseClient, clubId: string): Promise<boolean> {
+  try {
+    const { data, error } = await client.rpc("is_safety_officer", { p_club: clubId });
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}

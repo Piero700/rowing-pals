@@ -42,6 +42,7 @@ export function SessionCard({ session: s, selected = false, drag = NO_DRAG, onPi
       {!s.cancelled && s.asksAvailability && <WhoCanCome session={s} />}
       {s.cancelled && <span className="wb-state">Cancelled</span>}
       {s.state && <span className={`wb-state wb-state-${s.state.tone} num`}>{s.state.text}</span>}
+      {!s.cancelled && s.warning && <span className="wb-state wb-state-todo num">{s.warning}</span>}
     </button>
   );
 }

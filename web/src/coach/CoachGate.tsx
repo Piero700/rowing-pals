@@ -7,7 +7,8 @@ import { isSessionExpired } from "../setup/sessionExpired";
 import { loadSetupState, SIGNED_OUT } from "../setup/setupService";
 import { UsernameScreen } from "../setup/UsernameScreen";
 import { WaitingScreen } from "../setup/WaitingScreen";
-import { coachGate } from "./gate/coachGate";
+import { coachGate, staffAccess, type StaffAccess } from "./gate/coachGate";
+import { loadIsSafetyOfficer } from "./gate/gateService";
 import { CreateClubScreen } from "./club/CreateClubScreen";
 import { NotCoachScreen } from "./gate/NotCoachScreen";
 import { CoachShell } from "./shell/CoachShell";
@@ -20,10 +21,18 @@ export function CoachGate() {
   const [state, setState] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const [creatingClub, setCreatingClub] = useState(false);
+  // Someone who isn't a coach but runs part of the club (decision 137): what they may open, and whether they chose to.
+  const [staff, setStaff] = useState<StaffAccess | null>(null);
+  const [staffOpen, setStaffOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      setState(await loadSetupState(getSupabase()));
+      const loaded = await loadSetupState(getSupabase());
+      const step = coachGate(loaded);
+      const officer = (step === "askOwner" && loaded.clubId) ? await loadIsSafetyOfficer(getSupabase(), loaded.clubId) : false;
+      setStaff(step === "makeMeCoach" || step === "askOwner" ? staffAccess(loaded.clubRole, officer) : null);
+      setStaffOpen(false);
+      setState(loaded);
       setFailed(false);
     } catch (e) {
       if (isSessionExpired(e)) {
@@ -75,9 +84,11 @@ export function CoachGate() {
     case "waiting":
       return <WaitingScreen clubName={state.requestClub?.name ?? null} onDone={load} />;
     case "makeMeCoach":
-      return <NotCoachScreen canMakeMeCoach onDone={load} />;
     case "askOwner":
-      return <NotCoachScreen canMakeMeCoach={false} onDone={load} />;
+      if (staff && staffOpen && state.clubId) {
+        return <CoachShell name={state.username ?? "Coach"} clubName={state.clubName} clubId={state.clubId} limited={staff} onClubChanged={load} onSignedOut={load} />;
+      }
+      return <NotCoachScreen canMakeMeCoach={coachGate(state) === "makeMeCoach"} onDone={load} staff={state.clubId ? staff : null} onOpenStaff={() => setStaffOpen(true)} />;
     case "ready":
       return <CoachShell name={state.username ?? "Coach"} clubName={state.clubName} clubId={state.clubId} onClubChanged={load} onSignedOut={load} />;
   }
