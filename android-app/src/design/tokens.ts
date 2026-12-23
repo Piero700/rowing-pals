@@ -26,6 +26,20 @@ const light: Colours = {
   scrim: "rgba(0,0,0,0.45)", onPhoto: "#FFFFFF", onPhotoFaint: "rgba(255,255,255,0.45)", photoGlass: "rgba(20,21,26,0.55)", photoGround: "#000000",
 };
 
+/** A boat drawn on open water, the same colours as the iPhone and the websites. */
+const boatDark = {
+  water: "#0D2A45", grid: "rgba(255,255,255,0.05)", buoy: "rgba(255,255,255,0.45)", buoyMark: "#F0B429", wake: "rgba(255,255,255,0.22)", puddle: "rgba(255,255,255,0.12)",
+  shell: "#E3E7EE", sheen: "#F7F9FC", hullEdge: "rgba(0,0,0,0.55)", cockpit: "rgba(4,14,26,0.42)", rigger: "#AEB6C3", oar: "#D7DCE4", blade: "#F7F8FC", bladeEdge: "rgba(0,0,0,0.6)",
+  kit: "#7F8EA5", cap: "#F3F5F8", legs: "#262D3A", tag: "rgba(3,10,20,0.82)", tagBlock: "#F7F8FC", tagBlockInk: "#09090B", tagInk: "#F7F8FC", leader: "rgba(255,255,255,0.24)", inkOnMine: "#09090B",
+};
+export type BoatColours = typeof boatDark;
+const boatLight: BoatColours = {
+  water: "#174A78", grid: "rgba(255,255,255,0.07)", buoy: "rgba(255,255,255,0.55)", buoyMark: "#F0B429", wake: "rgba(255,255,255,0.28)", puddle: "rgba(255,255,255,0.16)",
+  shell: "#F4F6F9", sheen: "#FFFFFF", hullEdge: "rgba(9,24,40,0.55)", cockpit: "rgba(9,24,40,0.3)", rigger: "#C9D0DA", oar: "#E8ECF1", blade: "#FFFFFF", bladeEdge: "rgba(9,24,40,0.6)",
+  kit: "#6F7F96", cap: "#FFFFFF", legs: "#2D3748", tag: "rgba(9,24,40,0.78)", tagBlock: "#FFFFFF", tagBlockInk: "#111723", tagInk: "#FFFFFF", leader: "rgba(255,255,255,0.28)", inkOnMine: "#FFFFFF",
+};
+export const boatPalettes = { dark: boatDark, light: boatLight };
+
 export const palettes = { dark, light };
 
 export const radius = {
@@ -42,7 +56,13 @@ export const size = {
   tabSide: 28, tabSideNoLog: 52, tabBottom: 22, tabGap: 8, header: 61, avatar: 40, avatarSmall: 30, avatarLarge: 72,
   sendButton: 38, composer: 50, rowIcon: 36, shutter: 74, shutterDot: 58, hairline: 0.5, repNumber: 28,
   dateBlockWidth: 44, dateBlockHeight: 48, testTile: 100, bar: 6, chart: 120, thumb: 64, formMax: 600, dot: 6, hero: 420, heroSelfieWidth: 86, heroSelfieHeight: 116, reaction: 52,
-  shutterRing: 6, shutterEdge: 2, cameraButton: 48, segmentThumb: 64, segmentThumbWidth: 48, galleryThumb: 84, removeDot: 24, box: 54, toggleRow: 66, caption: 82, repColumn: 20, rankRow: 72, rankColumn: 24, rankBar: 3, boardAvatar: 32, groupBest: 150,
+  shutterRing: 6, shutterEdge: 2, cameraButton: 48, segmentThumb: 64, segmentThumbWidth: 48, galleryThumb: 84, removeDot: 24, box: 54, toggleRow: 66, caption: 82, repColumn: 20, stripBar: 3, rankRow: 72, rankColumn: 24, rankBar: 3, boardAvatar: 32, groupBest: 150,
+};
+
+/** The rower's month with one week opened. */
+export const month = {
+  week: 44, weekRadius: 10, dayRadius: 8, number: 30, dotRow: 9, dot: 5, dotGap: 3, chip: 36, chipGap: 4, chipIcon: 12, chipMark: 11, foot: 8,
+  otherMonth: 0.4, past: 0.7, pastDot: 0.45, ring: 7, ringLine: 1.2, todayRing: 1.5, timeColumn: 44, answer: 150, iconTile: 44, arrow: 34,
 };
 
 /** The camera shows the shape the photo is saved in, 3:4 upright; the small picture is this share of it. */
@@ -73,6 +93,7 @@ export const type = {
   label: style(12, 16, "400"),
   labelStrong: style(12, 16, "600"),
   nav: style(11, 14, "600"),
+  note: style(11, 14, "500"),
   tag: style(11, 14, "600", true),
 };
 export type TypeName = keyof typeof type;

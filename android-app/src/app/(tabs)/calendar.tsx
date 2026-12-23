@@ -1,16 +1,18 @@
-import { View } from "react-native";
+import { ActivityIndicator } from "react-native";
+import { CalendarView } from "@/calendar/CalendarView";
+import { useCalendar } from "@/calendar/useCalendar";
+import { PrimaryButton } from "@/design/Buttons";
+import { Notice } from "@/shell/Notice";
 import { MessageCard } from "@/design/MessageCard";
-import { useColours } from "@/design/theme";
-import { space } from "@/design/tokens";
-import { TabHeader } from "@/shell/TabHeader";
+import { TabScroll } from "@/shell/TabScroll";
 
-/** Not built yet. */
 export default function CalendarScreen() {
-  const colours = useColours();
+  const calendar = useCalendar();
+  const { data, error, saveError, reload } = calendar;
   return (
-    <View style={{ flex: 1, backgroundColor: colours.ground }}>
-      <TabHeader title="Calendar" />
-      <View style={{ paddingHorizontal: space.screen }}><MessageCard title="Not in this test version yet" body="This part of the Android app is still being built." /></View>
-    </View>
+    <TabScroll tab="calendar" title="Calendar" onRefresh={reload} overlay={saveError ? <Notice text={saveError} onClose={calendar.dismissError} /> : null}>
+      {error ? <MessageCard title="Couldn’t load your calendar" body={error}><PrimaryButton title="Try again" onPress={() => void reload()} /></MessageCard> : null}
+      {data ? <CalendarView data={data} calendar={calendar} /> : error ? null : <ActivityIndicator accessibilityLabel="Loading" />}
+    </TabScroll>
   );
 }

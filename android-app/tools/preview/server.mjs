@@ -29,7 +29,19 @@ const days = [0, 1, 2, 4, 5].map((n) => { const d = new Date(Date.now() - n * 86
 
 const offset = (n) => { const d = new Date(Date.now() + n * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const own = [["5k", 5000, 1_165_000], ["500m", 500, 98_300]].map(([distance_key, distance_m, time_ms]) => ({ user_id: ID(1), session_id: ID(202), distance_key, distance_m, time_ms, split_ms: time_ms, gender_at_time: "M", category_at_time: "novice", set_at: ago(900), profiles: people[0], segments: null }));
+/** This week's days, Monday first, however far through it today is. */
+const at = (dayFromToday, hour, minute = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + dayFromToday, hour, minute).toISOString(); };
+const practice = (id, day, hour, values = {}) => ({ id: ID(id), club_id: ID(100), series_id: ID(500), starts_at: at(day, hour), ends_at: at(day, hour + 2), title: null, place: "Boathouse", remind: true, cancelled: false, created_by: ID(5), kind: "practice", plan: [], rounds: 1, ...values });
+const practices = [
+  practice(601, -1, 6, { title: "Erg session" }), practice(602, 0, 23, { title: "Core", place: "Gym" }), practice(603, 1, 6, { title: "Water outing" }),
+  practice(604, 1, 17, { title: "Weights", place: "Gym", kind: "weights", plan: [{ type: "exercise", name: "Back squat", sets: 4, reps: 6, unit: "reps", load: { kind: "percent", value: 70 }, note: "Slow on the way down." }, { type: "exercise", name: "Plank", sets: 3, reps: 45, unit: "seconds", load: { kind: "bodyweight" } }, { type: "erg", measure: "time", value: 1_200_000, rate: 20 }] }),
+  practice(605, 3, 9, { title: "Long erg" }), practice(606, 6, 6), practice(607, 8, 6), practice(608, -3, 9),
+];
+const boat = (id, position, name, boat_type, who, colour = null) => ({ id: ID(id), session_id: ID(650), position, name, boat_type, rigging: "stroke", sides: null, saved_boat_id: null, sent_at: ago(4), last_sent_at: null, colour, session_boat_seats: who.map(([seat, person]) => ({ seat, user_id: ID(person) })) });
 const answers = {
+  my_practices: practices,
+  my_workouts: [{ id: ID(620), title: "3 × 20 min UT2", workout_date: at(3, 9).slice(0, 10), start_time: "09:00:00" }],
+  my_events: [{ id: ID(630), club_id: ID(100), kind: "race", name: "Norwich Head", first_day: offset(4), last_day: offset(4), place: "River Yare", note: "Trailer loads on Friday at 16:00.", asks_availability: true }, { id: ID(631), club_id: ID(100), kind: "event", name: "Club dinner", first_day: offset(20), last_day: offset(20), place: "The Boathouse", note: null, asks_availability: true }],
   username_available: true,
   challenge_standings: [[1, 64_000], [2, 101_400], [3, 88_250], [4, 12_000], [5, 0]].map(([who, metres]) => ({ user_id: ID(who), display_name: people[who - 1].display_name, metres, squad_ids: [] })),
   erg_event_board: [[2, 422400], [1, 431000]].map(([who, time_ms]) => ({ user_id: ID(who), display_name: people[who - 1].display_name, gender: "M", category: "senior", distance_m: 2000, time_ms, session_id: ID(201) })),
@@ -47,6 +59,11 @@ const tables = {
     { id: ID(303), club_id: ID(100), kind: "club_total", title: "2,000km together", target_m: 2_000_000, squad_ids: [], starts_on: offset(-60), ends_on: offset(-20) }],
   squads: [{ id: ID(401), name: "Top squad", club_id: ID(100), squad_members: [{ user_id: ID(1) }, { user_id: ID(2) }] }, { id: ID(402), name: "Development", club_id: ID(100), squad_members: [{ user_id: ID(3) }, { user_id: ID(4) }, { user_id: ID(5) }] }],
   erg_events: [{ id: ID(311), club_id: ID(100), title: "Club 2k day", distance_m: 2000, duration_ms: null, starts_at: ago(3), ends_at: ago(-5) }],
+  practices, club_events: [{ id: ID(630), club_id: ID(100), kind: "race", name: "Norwich Head", first_day: offset(4), last_day: offset(4), place: "River Yare", note: "Trailer loads on Friday at 16:00.", asks_availability: true, event_squads: [{ squad_id: ID(401) }] }],
+  attendance_responses: [[601, "going", null], [603, "going", "I can bring the launch key"], [604, "cant", "Exam until 19:00"], [608, "going", null]].map(([p, answer, reason]) => ({ practice_id: ID(p), user_id: ID(1), answer, reason, checked_in_at: null })),
+  event_responses: [], attendance_marks: [{ practice_id: ID(601), user_id: ID(1), mark: "present", set_by: ID(5), set_at: at(-1, 8) }, { practice_id: ID(608), user_id: ID(1), mark: "absent", set_by: ID(5), set_at: at(-3, 11) }], crew_requests: [{ id: ID(640), practice_id: ID(603), boat_type: "8+", asked_at: ago(3) }],
+  water_sessions: [{ id: ID(650), club_id: ID(100), practice_id: ID(603), event_id: null, title: "Morning outing", starts_at: at(1, 6), ends_at: at(1, 8), meet_at: "the boathouse, 05:45", plan: "Two laps of steady state, then 3 × 500m at race rate.", created_by: ID(5) }],
+  session_boats: [boat(651, 0, "M1 four", "4+", [[0, 5], [1, 2], [2, 3], [3, 4], [4, 1]], "#F76B15"), boat(652, 1, "Novice eight", "8+", [[0, 2], [1, 3], [2, 4], [3, 5], [8, 2]]), boat(653, 2, "Double", "2x", [[1, 3], [2, 4]], "#0090FF")],
   reactions: posts.flatMap((p) => p.reactions.map((r) => ({ ...r, session_id: p.id }))),
   comments: ["Huge.", "That last 500 though", "See you at the 5k then", "Coffee is on you"].map((body, i) => ({ id: ID(800 + i), session_id: ID(201), user_id: ID(i + 1), body, created_at: ago(1.9 - i * 0.4), profiles: people[i] })),
   test_results: [[2, 422400, 201], [3, 418000, 0], [2, 431000, 0], [5, 425000, 0]].map(([who, time_ms, s]) => ({ user_id: ID(who), session_id: ID(s), distance_key: "2k", distance_m: 2000, time_ms, gender_at_time: "M", category_at_time: "novice", distance: 0, split_ms: time_ms / 4, set_at: ago(who * 40), profiles: people[who - 1], segments: { was_edited: who === 3 } })).concat(own),
@@ -65,7 +82,7 @@ const user = { id: ID(1), aud: "authenticated", role: "authenticated", email: "t
 const session = { access_token: `x.${Buffer.from(JSON.stringify({ sub: user.id, exp: 4e9 })).toString("base64url")}.x`, refresh_token: "r", token_type: "bearer", expires_in: 1e8, expires_at: 4e9, user };
 
 /** Answers every request the app makes to its server. `changes` replaces tables, for empty and first-time screens. */
-export async function mock(page, { signedIn = true, changes = {} } = {}) {
+export async function mock(page, { signedIn = true, changes = {}, rpc = {} } = {}) {
   const rows = { ...tables, ...changes };
   if (signedIn) await page.addInitScript((value) => localStorage.setItem("sb-preview-auth-token", JSON.stringify(value)), session);
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "*" };
@@ -82,7 +99,7 @@ export async function mock(page, { signedIn = true, changes = {} } = {}) {
     if (url.pathname.includes("/storage/v1/object/") && request.method() !== "GET") return json({ Id: ID(998), Key: url.pathname });
     if (url.pathname.includes("/auth/v1/token")) return json(session);
     if (url.pathname.includes("/auth/v1/user")) return json(user);
-    if (url.pathname.includes("/rpc/")) return json(answers[url.pathname.split("/").at(-1)] ?? []);
+    if (url.pathname.includes("/rpc/")) return json({ ...answers, ...rpc }[url.pathname.split("/").at(-1)] ?? []);
     const table = url.pathname.split("/").at(-1);
     const one = (request.headers().accept ?? "").includes("vnd.pgrst.object");
     if (request.method() === "POST") {
