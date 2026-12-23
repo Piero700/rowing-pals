@@ -1,7 +1,7 @@
 {
-  "name": "android-app",
+  "name": "rowing-pals-android",
   "version": "1.0.0",
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
     "@react-native-async-storage/async-storage": "^2.2.0",
@@ -39,9 +39,10 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web"
+    "android": "expo run:android",
+    "web": "expo start --web",
+    "test": "TZ=Europe/London vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "private": true
 }

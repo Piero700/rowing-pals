@@ -1,25 +1,33 @@
 {
   "expo": {
-    "name": "android-app",
-    "slug": "android-app",
+    "name": "Rowing Pals",
+    "slug": "rowing-pals",
+    "scheme": "rowingpals",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true
-    },
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#101114",
+    "platforms": ["android", "web"],
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+      "package": "com.rowingpals.android",
+      "versionCode": 1,
+      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#101114" },
+      "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "resize",
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "web": { "output": "single" },
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", { "backgroundColor": "#101114", "image": "./assets/icon.png", "imageWidth": 120 }],
+      ["expo-camera", {
+        "cameraPermission": "Rowing Pals uses the camera to photograph the erg monitor and you.",
+        "recordAudioAndroid": false,
+        "barcodeScannerEnabled": false
+      }],
+      ["expo-image-picker", { "photosPermission": "Rowing Pals lets you choose monitor photos you've already taken.", "microphonePermission": false }]
+    ],
+    "experiments": { "typedRoutes": false }
   }
 }
