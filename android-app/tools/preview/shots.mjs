@@ -1,5 +1,5 @@
 import path from "node:path";
-import { ID, people } from "./server.mjs";
+import { ID, people, posts } from "./server.mjs";
 
 const sample = (name) => path.resolve(import.meta.dirname, "../../../docs/ocr-samples", name);
 /** Words a monitor could show, one list per photo in the order they're read: [text, centre x, centre y]. */
@@ -27,6 +27,7 @@ const newcomer = (page) => ({ signedIn: true, changes: { profiles: [{ id: "00000
 const as = (role, more = {}) => ({ profiles: people.map((person, i) => (i === 0 ? { ...person, club_role: role, ...more } : i === 1 ? { ...person, club_role: "admin", is_coach: true, club_joined_at: "2025-10-02T10:00:00Z" } : person)) });
 const asking = { club_join_requests: [{ club_id: ID(100), user_id: ID(5), status: "pending", profiles: people[4] }], club_invites: [{ club_id: ID(100), user_id: ID(4), status: "pending", invitee: people[3] }, { club_id: ID(100), user_id: ID(5), status: "declined", invitee: people[4] }] };
 const clubless = { profiles: people.map((person, i) => (i === 0 ? { ...person, club_id: null, clubs: null } : person)), club_join_requests: [{ user_id: ID(1), status: "pending", clubs: { id: ID(101), name: "Riverside Rowing Club" } }], club_invites: [{ user_id: ID(1), status: "pending", clubs: { id: ID(100), name: "Example Boat Club", is_verified: true } }] };
+const madeForMe = { sessions: posts.map((post) => (post.id === ID(202) ? { ...post, posted_by: ID(3), poster: { display_name: "Ben Sample" }, is_ranked: true, segments: [post.segments[1]] } : post)) };
 export const shots = {
   "sign-in": { signedIn: false },
   "sign-up": { signedIn: false, go: (page) => page.getByRole("button", { name: "New here? Create an account" }).click().then(() => page.getByPlaceholder("Display name").fill("Zoë Okafor-Reid")) },
@@ -38,6 +39,16 @@ export const shots = {
   post: { path: "/post/00000000-0000-4000-8000-000000000201", height: 1500 },
   "post-mine": { path: "/post/00000000-0000-4000-8000-000000000202", height: 1500 },
   "post-menu": { path: "/post/00000000-0000-4000-8000-000000000202", go: (page) => page.getByRole("button", { name: "More options" }).click() },
+  "post-for-you": { path: "/post/00000000-0000-4000-8000-000000000202", height: 1500, changes: madeForMe },
+  "edit-post": { path: "/post/00000000-0000-4000-8000-000000000202/edit", height: 3300 },
+  "edit-leave": { path: "/post/00000000-0000-4000-8000-000000000202/edit", go: async (page) => { await page.getByLabel("Caption").fill("Better than last week."); await page.getByRole("button", { name: "Back" }).click(); } },
+  "edit-saved": { path: "/post/00000000-0000-4000-8000-000000000202/edit", rpc: { edit_session: [] }, go: async (page) => {
+    page.on("request", (r) => r.method() === "POST" && r.url().includes("edit_session") && console.log(r.postData()));
+    await page.getByLabel("Caption").fill("Better than last week.");
+    await page.getByRole("button", { name: "Save post" }).click();
+    await page.waitForTimeout(1500);
+  } },
+  splits: { path: "/post/00000000-0000-4000-8000-000000000202/splits", height: 1500, light: true, changes: madeForMe, go: async (page) => { await page.getByLabel("Rep 2, metres").fill(""); } },
   comments: { path: "/post/00000000-0000-4000-8000-000000000201/comments" },
   volume: { path: "/rankings" },
   "volume-light": { path: "/rankings", light: true },

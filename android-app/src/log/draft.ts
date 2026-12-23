@@ -39,6 +39,10 @@ export type Piece = {
   splitRows: MonitorRow[];
   /** The reps as corrected; null until one is changed. */
   editedReps: Rep[] | null;
+  /** A post being edited whose numbers already differed from its photos. */
+  alreadyEdited: boolean;
+  /** A post being edited: its splits as posted, kept until its screens or its kind change, because the rows they came from aren't stored. */
+  keptSplits: number[] | null;
   read: { distanceM: number | null; timeMs: number | null; rate: number; doesntAddUp: boolean };
 };
 
@@ -50,7 +54,7 @@ export const distanceFor = (timeMs: number, splitMs: number) => (timeMs > 0 && s
 export function typedPiece(label: PieceLabel): Piece {
   return {
     id: newId(), label, screens: [], distanceM: 0, timeMs: 0, splitMs: 0, rate: 0, ocrConfidence: 0, lowConfidence: [], wasEdited: false, repDistanceM: null,
-    isInterval: false, intervalAnswered: false, repRows: [], splitRows: [], editedReps: null, read: { distanceM: null, timeMs: null, rate: 0, doesntAddUp: false },
+    isInterval: false, intervalAnswered: false, repRows: [], splitRows: [], editedReps: null, alreadyEdited: false, keptSplits: null, read: { distanceM: null, timeMs: null, rate: 0, doesntAddUp: false },
   };
 }
 
@@ -122,7 +126,7 @@ export function withRep(piece: Piece, index: number, rep: Rep): Piece {
 function restitched(piece: Piece): Piece {
   const screens = screenOrder(piece.screens, piece.isInterval).map((index) => piece.screens[index]);
   const rows = stitch(screens.map((screen) => screen.rows));
-  return { ...piece, screens, repRows: piece.isInterval ? rows : [], splitRows: piece.isInterval ? [] : rows, editedReps: null };
+  return { ...piece, screens, repRows: piece.isInterval ? rows : [], splitRows: piece.isInterval ? [] : rows, editedReps: null, keptSplits: null };
 }
 
 const inferredRepDistance = (piece: Piece) => equalRepDistance(piece.screens.flatMap((s) => s.rows), piece.read.distanceM ?? piece.distanceM);
@@ -155,6 +159,7 @@ function splitRowsAreComplete(rows: readonly MonitorRow[], distanceM: number, ti
 /** A continuous piece's splits: only when they cover it all, and its metres are still the ones read. */
 export function postedSplits(piece: Piece): number[] | null {
   const { distanceM, timeMs } = piece.read;
+  if (piece.keptSplits && distanceM === piece.distanceM) return piece.keptSplits;
   if (distanceM === null || distanceM !== piece.distanceM || distanceM <= 0 || !splitRowsAreComplete(piece.splitRows, distanceM, timeMs ?? 0)) return null;
   return piece.splitRows.map((row) => row.splitMs!);
 }
@@ -162,6 +167,7 @@ export function postedSplits(piece: Piece): number[] | null {
 /** Whether what will be posted differs from what the photos said: the post then says EDITED. */
 export function numbersEdited(piece: Piece): boolean {
   if (isTyped(piece)) return piece.wasEdited;
+  if (piece.alreadyEdited) return true;
   const { distanceM, timeMs, rate } = piece.read;
   if ((distanceM !== null && distanceM !== piece.distanceM) || (timeMs !== null && timeMs !== piece.timeMs) || Math.abs(rate - piece.rate) >= 0.05) return true;
   return piece.editedReps !== null && JSON.stringify(piece.editedReps) !== JSON.stringify(readReps(piece));

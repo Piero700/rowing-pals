@@ -17,7 +17,7 @@ const post = (id, who, hours, values) => ({
   session_date: ago(hours).slice(0, 10), zone: "AN", rpe: 9, posted_at: ago(hours), profiles: people[who], segments: [piece(id + 500, {})], session_photos: [], reactions: [], comments: [{ count: 0 }], ...values,
 });
 const reps = [105000, 104200, 105800, 103900, 106100, 105500, 104800, 102700];
-const posts = [
+export const posts = [
   post(201, 1, 2, { caption: "Finally under seven oh three. Legs gone.", workout_label: "2k test", is_new_pb: true, reactions: [{ kind: "fire", user_id: ID(3) }, { kind: "fire", user_id: ID(1) }, { kind: "clap", user_id: ID(4) }], comments: [{ count: 4 }], session_photos: [{ position: 0, path: "a/extra.jpg" }] }),
   post(202, 0, 26, { workout_label: "8 × 500m", total_distance_m: 8000, total_time_ms: 2100000, segments: [
     piece(711, { label: "warmup", distance_m: 2000, time_ms: 560000, split_ms: 140000, rate: 20 }),

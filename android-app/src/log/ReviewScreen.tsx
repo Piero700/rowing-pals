@@ -37,12 +37,13 @@ type Edit = (change: (review: Review) => Review) => void;
 
 export function ReviewScreen({ start, onBack, onPosted }: { start: ReviewStart; onBack: () => void; onPosted: () => void }) {
   const colours = useColours();
-  const { review, change, read, reading, note, people, posting, error, canPost, post } = useReview(start);
+  const isEdit = start.editing !== undefined;
+  const { review, change, isChanged, read, reading, note, people, posting, error, canPost, post } = useReview(start);
   const [sheet, setSheet] = useState<"add" | "leave" | null>(null);
   const [camera, setCamera] = useState(false);
   const [libraryError, setLibraryError] = useState<string | null>(null);
-  const isEmpty = review.gallery.length === 0 && review.caption === "" && review.pieces.every((piece) => isTyped(piece) && !piece.wasEdited);
-  const leave = useCallback(() => (posting !== null ? undefined : isEmpty ? onBack() : setSheet("leave")), [isEmpty, onBack, posting]);
+  const nothingToLose = isEdit ? !isChanged : review.gallery.length === 0 && review.caption === "" && review.pieces.every((piece) => isTyped(piece) && !piece.wasEdited);
+  const leave = useCallback(() => (posting !== null ? undefined : nothingToLose ? onBack() : setSheet("leave")), [nothingToLose, onBack, posting]);
   useEffect(() => {
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
       if (camera) setCamera(false);
@@ -72,11 +73,12 @@ export function ReviewScreen({ start, onBack, onPosted }: { start: ReviewStart; 
         }} />
     );
   }
+  const finish = async () => (await post()) && onPosted();
   const addAny = () => setSheet("add");
   const lead = review.pieces.length > 1 ? leadId(review) : null;
   return (
     <>
-      <Page title="Review session" onBack={leave} footer={<PostBar review={review} reading={reading} posting={posting} error={error} canPost={canPost} onPost={async () => (await post()) && onPosted()} />}>
+      <Page title={isEdit ? "Edit post" : "Review session"} onBack={leave} footer={<PostBar title={isEdit ? "Save post" : "Post session"} review={review} reading={reading} posting={posting} error={error} canPost={canPost} onPost={() => void finish()} />}>
         <View style={{ gap: space.chip, padding: space.card, borderRadius: radius.card, borderWidth: size.hairline, borderColor: colours.cardEdge, backgroundColor: colours.card }}>
           <Txt kind="section" colour="inkSecondary">Workout total</Txt>
           <Txt kind="title">{totalMetres(review) > 0 ? <>{grouped(totalMetres(review))}<Txt colour="inkSecondary"> m</Txt></> : "–"}</Txt>
@@ -123,7 +125,17 @@ export function ReviewScreen({ start, onBack, onPosted }: { start: ReviewStart; 
           <Hint kind="meta">A photo of the erg monitor is read and added as a piece. Any other photo is added to the post’s photos.</Hint>
         </Sheet>
       ) : null}
-      {sheet === "leave" ? (
+      {sheet === "leave" && isEdit ? (
+        <Sheet title="Save your changes?" onClose={() => setSheet(null)}>
+          <Txt kind="meta" colour="inkSecondary">You’ve changed this post since it was posted.</Txt>
+          <Group>
+            <GroupButton title="Save post" disabled={!canPost} onPress={() => { setSheet(null); void finish(); }} />
+            <GroupButton title="Keep editing" onPress={() => setSheet(null)} />
+            <GroupButton title="Discard changes" destructive onPress={onBack} />
+          </Group>
+        </Sheet>
+      ) : null}
+      {sheet === "leave" && !isEdit ? (
         <Sheet title="Leave without posting?" onClose={() => setSheet(null)}>
           <Txt kind="meta" colour="inkSecondary">The photos and numbers on this screen will be lost.</Txt>
           <Group>
@@ -145,15 +157,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-type PostBarProps = { review: Review; reading: boolean; posting: string | null; error: string | null; canPost: boolean; onPost: () => void };
-function PostBar({ review, reading, posting, error, canPost, onPost }: PostBarProps) {
+type PostBarProps = { title: string; review: Review; reading: boolean; posting: string | null; error: string | null; canPost: boolean; onPost: () => void };
+function PostBar({ title, review, reading, posting, error, canPost, onPost }: PostBarProps) {
   const colours = useColours();
   const insets = useSafeAreaInsets();
   const reason = posting ?? (reading ? "Reading your photo…" : blocker(review));
   return (
     <View style={{ width: "100%", maxWidth: size.formMax, alignSelf: "center", gap: space.chip, paddingHorizontal: space.screen, paddingTop: space.gap, paddingBottom: space.tight + insets.bottom, backgroundColor: colours.ground }}>
       {error && !posting ? <Txt kind="meta" colour="error" accessibilityLiveRegion="polite">{error}</Txt> : reason ? <Txt kind="meta" colour="inkSecondary">{reason}</Txt> : null}
-      <PrimaryButton title="Post session" busy={posting !== null} disabled={!canPost} onPress={onPost} />
+      <PrimaryButton title={title} busy={posting !== null} disabled={!canPost} onPress={onPost} />
     </View>
   );
 }

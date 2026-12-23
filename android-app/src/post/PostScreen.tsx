@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useAction } from "@/auth/useAction";
 import { PrimaryButton, TextButton } from "@/design/Buttons";
-import { Group, GroupButton } from "@/design/Grouped";
+import { Group, GroupButton, GroupLink } from "@/design/Grouped";
 import { MessageCard } from "@/design/MessageCard";
 import { goBack, Page } from "@/design/Page";
 import { PhotoViewer } from "@/design/PhotoViewer";
@@ -60,7 +60,7 @@ export function PostScreen({ id }: { id: string }) {
         <View style={{ marginTop: -radius.feedCard, borderTopLeftRadius: radius.feedCard, borderTopRightRadius: radius.feedCard, backgroundColor: colours.ground }}>
           <View style={{ width: "100%", maxWidth: size.formMax, alignSelf: "center", gap: space.card, padding: space.card, paddingTop: space.section }}>
             {error ? <Txt colour="error">{error}</Txt> : null}
-            {loaded.postedBy ? <Txt colour="inkSecondary">{`${loaded.postedBy} posted this for you, because you rowed in turns.`}</Txt> : null}
+            {loaded.postedBy ? <Group><GroupLink label="Check your splits" detail={`Posted for you by ${loaded.postedBy}`} onPress={() => router.push(`/post/${id}/splits`)} /></Group> : null}
             {post.is_private ? <Txt kind="meta" colour="inkSecondary">Private: only you can see this post.</Txt> : null}
             {loaded.banner ? <TestCard banner={loaded.banner} /> : null}
             <TotalsCard post={post} />
@@ -123,10 +123,15 @@ function PostMenu({ loaded, onClose, onDelete, onBlock, onReport, onPrivate }: M
     tellPosts({ kind: "corrected", id: post.id });
     onClose();
   });
+  const open = (path: "edit" | "splits") => {
+    onClose();
+    router.push(`/post/${post.id}/${path}`);
+  };
   return (
     <Sheet title="This post" onClose={onClose}>
       {isMine ? (
         <Group footer={post.is_private ? null : "A private post is seen only by you, and its metres don’t count on the leaderboards."}>
+          {loaded.postedBy ? <GroupButton title="Check your splits" disabled={busy} onPress={() => open("splits")} /> : <GroupButton title="Edit" disabled={busy} onPress={() => open("edit")} />}
           <GroupButton title={post.is_private ? "Make visible" : "Make private"} disabled={busy} onPress={() => void privacy()} />
           <GroupButton title="Delete post" destructive disabled={busy} onPress={onDelete} />
         </Group>

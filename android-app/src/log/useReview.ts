@@ -5,23 +5,24 @@ import { tellPosts } from "@/lib/postEvents";
 import { getSupabase, rowsOf } from "@/lib/supabase";
 import { currentViewer } from "@/lib/viewer";
 import { clubmatesWhoRow } from "@/post/TagPicker";
-import { clubTest, sortTests, type ClubTestRow, type ErgEvent } from "./tests";
+import { hasChanges, savePost, type EditedPost } from "./editPost";
 import type { TakenPhoto } from "./photoFiles";
 import { postSession } from "./postSession";
+import { clubTests, openEvents } from "./testService";
 import { addPhoto, blocker, MAX_GALLERY, startReview, withClubTests, type Person, type Review } from "./review";
 import type { TodaysWorkout } from "./todaysWorkouts";
 
 /** What Log hands to Review: photos (or none, to type it in) and today's workout if it's for that. */
-export type ReviewStart = { photos: TakenPhoto[]; selfie: string | null; isLive: boolean; workout: TodaysWorkout | null };
-const EVENT_GRACE_MS = 6 * 3_600_000;
+export type ReviewStart = { photos: TakenPhoto[]; selfie: string | null; isLive: boolean; workout: TodaysWorkout | null; editing?: EditedPost };
 
 export function useReview(start: ReviewStart) {
-  const [review, setReview] = useState(() => startReview({ selfie: start.selfie, isLive: start.isLive, typed: start.photos.length === 0, workout: start.workout }));
-  const [people, setPeople] = useState<Person[]>([]);
+  const [review, setReview] = useState(() => start.editing?.review ?? startReview({ selfie: start.selfie, isLive: start.isLive, typed: start.photos.length === 0, workout: start.workout }));
+  const [people, setPeople] = useState<readonly Person[]>(start.editing?.people ?? []);
   const [reading, setReading] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const [posting, setPosting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const editing = start.editing;
   const queue = useRef(Promise.resolve());
   const change = useCallback((edit: (review: Review) => Review) => setReview(edit), []);
 
@@ -47,30 +48,31 @@ export function useReview(start: ReviewStart) {
     if (started.current) return;
     started.current = true;
     if (start.photos.length > 0) read(start.photos, true);
-    const client = getSupabase();
     void (async () => {
       const viewer = await currentViewer();
-      setReview((r) => ({ ...r, me: viewer.userId }));
-      if (viewer.clubId) {
-        const now = Date.now();
-        const [tests, events] = await Promise.all([
-          client.from("club_tests").select("id, label, distance_m, duration_ms").eq("club_id", viewer.clubId),
-          client.from("erg_events").select("*").eq("club_id", viewer.clubId).lte("starts_at", new Date(now).toISOString()).gte("ends_at", new Date(now - EVENT_GRACE_MS).toISOString()).order("starts_at"),
-        ]);
-        setReview((r) => ({ ...withClubTests(r, sortTests(((tests.data ?? []) as ClubTestRow[]).map(clubTest))), events: (events.data ?? []) as ErgEvent[] }));
+      if (!editing) {
+        setReview((r) => ({ ...r, me: viewer.userId }));
+        const [tests, events] = await Promise.all([clubTests(viewer.clubId), openEvents(viewer.clubId)]);
+        setReview((r) => ({ ...withClubTests(r, tests), events }));
       }
-      setPeople(await turnPartners(viewer.userId, viewer.followingIds));
+      const partners = await turnPartners(viewer.userId, viewer.followingIds);
+      setPeople((known) => [...partners, ...known.filter((person) => !partners.some((other) => other.id === person.id))]);
       // Without these the session can still be posted, just not as a club test or in turns.
     })().catch(() => undefined);
-  }, [read, start]);
+  }, [editing, read, start]);
 
   const canPost = blocker(review) === null && reading === 0 && posting === null;
-  /** Posts it; true once it's up. */
+  /** Posts it, or saves a post being edited; true once that's done. */
   const post = async (): Promise<boolean> => {
     if (!canPost) return false;
     setError(null);
-    setPosting("Posting…");
+    setPosting(editing ? "Saving…" : "Posting…");
     try {
+      if (editing) {
+        await savePost(getSupabase(), editing, review, setPosting);
+        tellPosts({ kind: "corrected", id: editing.id });
+        return true;
+      }
       const id = await postSession(getSupabase(), review, setPosting);
       tellPosts({ kind: "posted", id });
       return true;
@@ -81,7 +83,8 @@ export function useReview(start: ReviewStart) {
       setPosting(null);
     }
   };
-  return { review, change, read, reading: reading > 0, note, people, posting, error, canPost, post };
+  const isChanged = editing !== undefined && (reading > 0 || hasChanges(editing.review, review));
+  return { review, change, isChanged, read, reading: reading > 0, note, people, posting, error, canPost, post };
 }
 
 /** Clubmates who row, and friends: people you follow who follow you back. */

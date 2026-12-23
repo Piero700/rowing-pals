@@ -24,6 +24,8 @@ export type Person = { id: string; name: string };
 
 export type Review = {
   selfie: DraftPhoto | null;
+  /** A posted session opened again: it stays one person's post, so turns aren't offered. */
+  isEdit: boolean;
   /** Taken with Log's shutter, with or without a selfie. */
   isLive: boolean;
   pieces: Piece[];
@@ -52,7 +54,7 @@ export type Review = {
 export function startReview(start: { selfie: string | null; isLive: boolean; typed: boolean; workout: TodaysWorkout | null }): Review {
   const zone = ZONES.find((z) => z.key === start.workout?.zone)?.key ?? "UT2";
   return {
-    selfie: start.selfie ? { uri: start.selfie } : null, isLive: start.isLive, pieces: start.typed ? [typedPiece("main")] : [], gallery: [], caption: "", zone, test: null, effort: null,
+    selfie: start.selfie ? { uri: start.selfie } : null, isEdit: false, isLive: start.isLive, pieces: start.typed ? [typedPiece("main")] : [], gallery: [], caption: "", zone, test: null, effort: null,
     visibility: "everyone", onLeaderboards: true, workout: start.workout, clubTests: [], events: [], countsForEvent: true, askedAbout: null, tagged: [], me: null, inTurns: false, rowers: [], moved: {},
   };
 }
@@ -168,7 +170,7 @@ export function readAsMonitor(r: Review, id: string): Review {
 }
 
 /** Turns are offered once two or more turns were read off photos. */
-export const offersTurns = (r: Review) => turnsIn(r.pieces).filter((turn) => turn.photographed).length >= 2;
+export const offersTurns = (r: Review) => !r.isEdit && turnsIn(r.pieces).filter((turn) => turn.photographed).length >= 2;
 export const turnsOn = (r: Review) => r.inTurns && offersTurns(r);
 export const turnOwners = (r: Review) => ownersOf(turnsIn(r.pieces), r.rowers, r.moved);
 export function turnsProblem(r: Review): string | null {
