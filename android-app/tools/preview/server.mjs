@@ -40,7 +40,14 @@ const practices = [
 const boat = (id, position, name, boat_type, who, colour = null) => ({ id: ID(id), session_id: ID(650), position, name, boat_type, rigging: "stroke", sides: null, saved_boat_id: null, sent_at: ago(4), last_sent_at: null, colour, session_boat_seats: who.map(([seat, person]) => ({ seat, user_id: ID(person) })) });
 const answers = {
   my_practices: practices,
-  my_workouts: [{ id: ID(620), title: "3 × 20 min UT2", workout_date: at(3, 9).slice(0, 10), start_time: "09:00:00" }],
+  my_workouts: (body) => body?.p_from === body?.p_to ? [{ id: ID(622), club_id: ID(100), title: "3 × 2000m", description: "Even splits. Last one is the fastest.", zone: "AT", test_key: null, created_by: ID(5), audience: "squads", workout_date: offset(0), pieces: [{ kind: "distance", value: 2000, reps: 3, rest_ms: 300_000, rate_min: 24, rate_max: 26, split_ms: 112_000 }], coach_workout_targets: [{ squad_id: ID(401), user_id: null }] }] : [{ id: ID(620), title: "3 × 20 min UT2", workout_date: at(3, 9).slice(0, 10), start_time: "09:00:00" }],
+  my_boats: [{ id: ID(651), session_id: ID(650) }],
+  my_notepad_scores: [[0, 106400, false], [1, 105900, false], [2, null, true], [3, 104700, false]].map(([piece_index, split_ms, sat_out]) => ({ workout_id: ID(621), title: "4 × 1000m", workout_date: offset(-1), pieces: [{ kind: "distance", value: 1000, reps: 4 }], test_key: null, erg: 4, piece_index, split_ms, sat_out, posted_avg_split_ms: null })),
+  current_streak: [{ active_days: 6, rest_used_this_week: 1 }],
+  season_wrapped: { metres: 412_350, sessions: 58, days: 49, time_ms: 101_880_000, longest_streak: 17, biggest_week: { start: offset(-40), metres: 61_200 }, busiest_month: { start: offset(-50), metres: 168_000 },
+    pbs: [{ key: "500m", distance_m: 500, time_ms: 98_300, day: offset(-60) }, { key: "5k", distance_m: 5000, time_ms: 1_165_000, day: offset(-30) }, { key: "2k", distance_m: 2000, time_ms: 424_100, day: offset(-20) }], best_2k_ms: 424_100, best_2k_before_ms: 431_600,
+    club_place: { place: 3, of: 24, group: "senior men" }, trained_with: [{ user_id: ID(3), name: people[2].display_name, sessions: 14 }, { user_id: ID(4), name: people[3].display_name, sessions: 1 }], challenges_done: ["100km in October"],
+    zones: [{ zone: "UT2", time_ms: 61_000_000 }, { zone: "UT1", time_ms: 24_000_000 }, { zone: "AT", time_ms: 9_000_000 }, { zone: "TR", time_ms: 4_000_000 }], time_of_day: { morning: 31, afternoon: 8, evening: 19 } },
   my_events: [{ id: ID(630), club_id: ID(100), kind: "race", name: "Norwich Head", first_day: offset(4), last_day: offset(4), place: "River Yare", note: "Trailer loads on Friday at 16:00.", asks_availability: true }, { id: ID(631), club_id: ID(100), kind: "event", name: "Club dinner", first_day: offset(20), last_day: offset(20), place: "The Boathouse", note: null, asks_availability: true }],
   username_available: true,
   challenge_standings: [[1, 64_000], [2, 101_400], [3, 88_250], [4, 12_000], [5, 0]].map(([who, metres]) => ({ user_id: ID(who), display_name: people[who - 1].display_name, metres, squad_ids: [] })),
@@ -67,6 +74,7 @@ const tables = {
   reactions: posts.flatMap((p) => p.reactions.map((r) => ({ ...r, session_id: p.id }))),
   comments: ["Huge.", "That last 500 though", "See you at the 5k then", "Coffee is on you"].map((body, i) => ({ id: ID(800 + i), session_id: ID(201), user_id: ID(i + 1), body, created_at: ago(1.9 - i * 0.4), profiles: people[i] })),
   test_results: [[2, 422400, 201], [3, 418000, 0], [2, 431000, 0], [5, 425000, 0]].map(([who, time_ms, s]) => ({ user_id: ID(who), session_id: ID(s), distance_key: "2k", distance_m: 2000, time_ms, gender_at_time: "M", category_at_time: "novice", distance: 0, split_ms: time_ms / 4, set_at: ago(who * 40), profiles: people[who - 1], segments: { was_edited: who === 3 } })).concat(own),
+  club_terms: [{ id: ID(950), club_id: ID(100), name: "Autumn", starts_on: offset(-100), ends_on: offset(-6) }, { id: ID(951), club_id: ID(100), name: "Spring 2026", starts_on: offset(-340), ends_on: offset(-240) }],
   announcements: [{ id: ID(901), club_id: ID(100), heading: "Boathouse shut on Saturday", message: "The river board is up. Land training at 9:00 in the gym instead.", expires_at: ago(-40), created_at: ago(5), created_by: ID(5) }],
 };
 const matches = (row, key, test) => {
@@ -99,7 +107,10 @@ export async function mock(page, { signedIn = true, changes = {}, rpc = {} } = {
     if (url.pathname.includes("/storage/v1/object/") && request.method() !== "GET") return json({ Id: ID(998), Key: url.pathname });
     if (url.pathname.includes("/auth/v1/token")) return json(session);
     if (url.pathname.includes("/auth/v1/user")) return json(user);
-    if (url.pathname.includes("/rpc/")) return json({ ...answers, ...rpc }[url.pathname.split("/").at(-1)] ?? []);
+    if (url.pathname.includes("/rpc/")) {
+      const answer = { ...answers, ...rpc }[url.pathname.split("/").at(-1)] ?? [];
+      return json(typeof answer === "function" ? answer(request.postDataJSON()) : answer);
+    }
     const table = url.pathname.split("/").at(-1);
     const one = (request.headers().accept ?? "").includes("vnd.pgrst.object");
     if (request.method() === "POST") {

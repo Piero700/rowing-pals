@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { messageFor } from "@web/auth/authService";
 import { photoUrls, selfiePath } from "@/lib/photos";
 import { usePostEvents } from "@/lib/postEvents";
 import { getSupabase } from "@/lib/supabase";
 import { currentViewer, forgetViewer, type Viewer } from "@/lib/viewer";
 import { liveAnnouncements, loadPosts, loadStreaks, loadTags, PAGE, peopleIn, pendingClub, readOnlyAmong, setReaction, type Announcement, type Scope } from "./feedService";
+import { loadTopCards, NO_CARDS } from "./loadTopCards";
 import { photosOf, type Post, type Tag } from "./post";
 import { withReaction } from "./reactions";
 
@@ -34,6 +36,7 @@ export function useFeed(scope: Scope) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [extras, setExtras] = useState(NO_EXTRAS);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [cards, setCards] = useState(NO_CARDS);
   const [waitingFor, setWaitingFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState<"none" | "ready" | "loading">("none");
@@ -69,10 +72,27 @@ export function useFeed(scope: Scope) {
     void load();
   }, [load]);
 
+  /** What's above the posts is the same for both scopes, so changing scope doesn't ask for it again. */
+  const heldCards = useRef(NO_CARDS);
+  const loadCards = useCallback(async () => {
+    const found = await loadTopCards(heldCards.current).catch(() => null);
+    if (!found) return;
+    heldCards.current = found;
+    setCards(found);
+  }, []);
+  useEffect(() => {
+    void loadCards();
+    // Coming back to the app may be on a new day, with another workout or boat.
+    const back = AppState.addEventListener("change", (state) => {
+      if (state === "active") void loadCards();
+    });
+    return () => back.remove();
+  }, [loadCards]);
+
   const refresh = useCallback(async () => {
     forgetViewer();
-    await load();
-  }, [load]);
+    await Promise.all([load(), loadCards()]);
+  }, [load, loadCards]);
 
   const loadMore = async () => {
     if (more !== "ready" || !posts || !viewer) return;
@@ -113,5 +133,5 @@ export function useFeed(scope: Scope) {
     else void refresh();
   });
 
-  return { viewer, posts, extras, announcements, waitingFor, error, isLoadingMore: more === "loading", refresh, loadMore, react };
+  return { viewer, posts, extras, announcements, cards, waitingFor, error, isLoadingMore: more === "loading", refresh, loadMore, react };
 }

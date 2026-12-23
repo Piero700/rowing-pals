@@ -5,22 +5,24 @@ import { eventWhen, eventWindow, progress, subtitle, when } from "@web/coach/rul
 import { Press } from "@/design/Press";
 import { space } from "@/design/tokens";
 import { Txt } from "@/design/Txt";
+import { PanelLink } from "@/design/PanelLink";
 import { Bar, Card, Kind } from "./ChallengeBits";
 
-type Props = { item: ListItem; standings?: readonly ChallengeStanding[]; squads: readonly SquadLike[]; me: string };
+type Props = { item: ListItem; standings?: readonly ChallengeStanding[]; squads: readonly SquadLike[]; me: string; action?: { title: string; onPress: () => void } };
 
 /** A challenge or an erg event in a list, with how it's going. */
-export function ChallengeCard({ item, standings, squads, me }: Props) {
+export function ChallengeCard({ item, standings, squads, me, action }: Props) {
   if (item.type === "event") {
     const { event } = item;
     return (
-      <Press onPress={() => router.push({ pathname: "/erg-event/[id]", params: { id: event.id } })}>
-        <Card>
+      <Card>
+        <Press onPress={() => router.push({ pathname: "/erg-event/[id]", params: { id: event.id } })} style={{ gap: space.tight }}>
           <Top kind={`Erg event · ${pieceLabel(event)}`} when={eventWhen(event)} />
           <Txt kind="heading">{event.title}</Txt>
           <Txt kind="meta" colour="inkSecondary">{eventWindow(event)}</Txt>
-        </Card>
-      </Press>
+        </Press>
+        {action ? <PanelLink title={action.title} icon="plus" onPress={action.onPress} /> : null}
+      </Card>
     );
   }
   const { challenge } = item;

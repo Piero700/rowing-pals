@@ -11,6 +11,7 @@ import { AnnouncementCard } from "@/feed/AnnouncementCard";
 import type { Scope } from "@/feed/feedService";
 import type { Post } from "@/feed/post";
 import { PostCard } from "@/feed/PostCard";
+import { TopCards } from "@/feed/TopCards";
 import { useFeed } from "@/feed/useFeed";
 import { selfiePath } from "@/lib/photos";
 import { trackBar } from "@/shell/barVisibility";
@@ -23,7 +24,7 @@ export default function FeedScreen() {
   const colours = useColours();
   const [scope, setScope] = useState<Scope>("club");
   const [pulling, setPulling] = useState(false);
-  const { viewer, posts, extras, announcements, waitingFor, error, isLoadingMore, refresh, loadMore, react } = useFeed(scope);
+  const { viewer, posts, extras, announcements, cards, waitingFor, error, isLoadingMore, refresh, loadMore, react } = useFeed(scope);
   const list = useRef<FlatList<Post>>(null);
   useReselect("index", useCallback(() => {
     list.current?.scrollToOffset({ offset: 0 });
@@ -47,6 +48,7 @@ export default function FeedScreen() {
             <Segmented label="Whose workouts" options={["Following", "Club"]} selected={SCOPES.indexOf(scope)} onSelect={(index) => setScope(SCOPES[index])} trackRadius={radius.feedInset} segmentRadius={radius.input} />
             <Txt kind="meta" colour="inkSecondary">{caption}</Txt>
             {announcements.map((announcement) => <AnnouncementCard key={announcement.id} announcement={announcement} />)}
+            <TopCards cards={cards} />
             {error && posts?.length ? <Txt kind="meta" colour="error">{error}</Txt> : null}
           </View>
         }
