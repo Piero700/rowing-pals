@@ -65,6 +65,7 @@ export async function mock(page, { signedIn = true, changes = {} } = {}) {
       return json(paths.map((p) => ({ path: p, error: null, signedURL: `/object/sign/photo/${url.pathname.split("/").at(-1)}/${p}?token=t` })));
     }
     if (url.pathname.includes("/object/sign/photo/")) return route.fulfill({ headers, contentType: "image/jpeg", body: readFileSync(path.join(samples, url.pathname.includes("/selfies/") ? "HR-0002.jpeg" : url.pathname.includes("extra") ? "IMG_0593.jpeg" : "IMG_0046.jpeg")) });
+    if (url.pathname.includes("/storage/v1/object/") && request.method() !== "GET") return json({ Id: ID(998), Key: url.pathname });
     if (url.pathname.includes("/auth/v1/token")) return json(session);
     if (url.pathname.includes("/auth/v1/user")) return json(user);
     if (url.pathname.includes("/rpc/")) return json(url.pathname.endsWith("username_available") ? true : []);

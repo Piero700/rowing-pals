@@ -27,12 +27,13 @@ export function PieceCard({ piece, isLead, onChange, onAddPhoto, onRemove, onNot
   const colours = useColours();
   const typed = isTyped(piece);
   const unsure = piece.lowConfidence.length;
+  const nothingRead = !typed && piece.distanceM === 0 && piece.timeMs === 0;
   const splits = splitsCaption(piece);
   return (
     <View style={{ gap: space.loose, padding: space.card, borderRadius: radius.card, borderWidth: size.hairline, borderColor: colours.cardEdge, backgroundColor: colours.card }}>
       {typed ? null : <PieceStrip uris={photosOfPiece(piece).map((photo) => photo.uri)} />}
       <Numbers piece={piece} onChange={onChange} />
-      {unsure > 0 ? <Txt kind="label" colour="brand">{`${plural(unsure, "value")} read with low confidence, so worth a check.`}</Txt> : null}
+      {nothingRead ? <Txt kind="label" colour="brand">The numbers couldn’t be read from this photo. Type them in.</Txt> : unsure > 0 ? <Txt kind="label" colour="brand">{`${plural(unsure, "value")} read with low confidence, so worth a check.`}</Txt> : null}
       {totalInDoubt(piece) ? <Txt kind="label" colour="brand">The monitor’s time, metres and split don’t add up. Check the time and metres against your photo.</Txt> : null}
       {splits ? <Txt kind="label" colour="brand">{splits}</Txt> : null}
       {typed ? null : <IntervalQuestion piece={piece} onChange={onChange} />}

@@ -18,14 +18,16 @@ const server = createServer((request, response) => {
   response.end(readFileSync(real));
 }).listen(0);
 const base = `http://localhost:${server.address().port}`;
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 for (const [name, shot] of Object.entries(shots)) {
   if (only.length > 0 && !only.includes(name)) continue;
   const page = await browser.newPage({ viewport: { width: 412, height: shot.height ?? 915 }, deviceScaleFactor: 1 });
+  page.setDefaultTimeout(8000);
   page.on("pageerror", (error) => console.log(`${name}: ${error.message}`));
   page.on("console", (message) => message.type() === "error" && console.log(`${name}: ${message.text().slice(0, 300)}`));
   await mock(page, shot);
   if (shot.light) await page.addInitScript(() => localStorage.setItem("appearance", "light"));
+  await shot.before?.(page);
   await page.goto(base + (shot.path ?? "/"));
   await page.waitForTimeout(1200);
   try {

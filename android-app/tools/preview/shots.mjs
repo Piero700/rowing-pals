@@ -1,3 +1,26 @@
+import path from "node:path";
+
+const sample = (name) => path.resolve(import.meta.dirname, "../../../docs/ocr-samples", name);
+/** Words a monitor could show, one list per photo in the order they're read: [text, centre x, centre y]. */
+const table = (title, rows) => [["View Detail", 0.35, 0.2], [title, 0.3, 0.25], ["time", 0.3, 0.32], ["meter", 0.42, 0.32], ["/500m", 0.55, 0.32], ["s/m", 0.66, 0.32],
+  ...rows.flatMap((row, i) => row.map((text, j) => [text, [0.3, 0.42, 0.55, 0.66][j], 0.37 + i * 0.035]))];
+const twoK = table("2000m", [["7:02.4", "2000", "1:45.6", "31"], ["1:46.0", "500", "1:46.0", "30"], ["1:46.4", "1000", "1:46.4", "30"], ["1:46.1", "1500", "1:46.1", "31"], ["1:43.9", "2000", "1:43.9", "34"]]);
+const reps = table("4x500m/2:00r", [["6:59.0", "2000", "1:44.7", "29"], ["1:45.0", "500", "1:45.0", "28"], ["1:44.2", "500", "1:44.2", "28"], ["1:45.8", "500", "1:45.8", "29"], ["1:44.0", "500", "1:44.0", "30"]]);
+const reads = (...photos) => (page) => page.addInitScript((all) => {
+  let next = 0;
+  globalThis.previewReader = { readText: async (_, region) => {
+    if (region) throw new Error("no closer look");
+    const words = all[next++] ?? [];
+    return { photoHeight: 1600, words: words.map(([text, x, y]) => ({ text, confidence: 1, x: x - 0.03, y: 1 - y - 0.01, width: 0.06, height: 0.02 })) };
+  } };
+}, photos);
+const choose = async (page, ...names) => {
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Choose from library" }).click();
+  await (await chooser).setFiles(names.map(sample));
+  await page.getByText("Review session").waitFor();
+  await page.waitForTimeout(2500);
+};
 const newcomer = (page) => ({ signedIn: true, changes: { profiles: [{ id: "00000000-0000-4000-8000-000000000001", display_name: "Test Rower", username: "test.rower", club_id: null, category: "novice", onboarded_at: null }] }, ...page });
 export const shots = {
   "sign-in": { signedIn: false },
@@ -11,4 +34,20 @@ export const shots = {
   "post-mine": { path: "/post/00000000-0000-4000-8000-000000000202", height: 1500 },
   "post-menu": { path: "/post/00000000-0000-4000-8000-000000000202", go: (page) => page.getByRole("button", { name: "More options" }).click() },
   comments: { path: "/post/00000000-0000-4000-8000-000000000201/comments" },
+  log: { path: "/log" },
+  "log-light": { path: "/log", light: true },
+  "log-help": { path: "/log", go: (page) => page.getByRole("button", { name: "Help" }).click() },
+  "log-second": { path: "/log", go: async (page) => { await page.getByRole("tab", { name: "One at a time" }).click(); await page.getByRole("button", { name: "Take photo" }).click(); await page.waitForTimeout(1500); } },
+  "review-unread": { path: "/log", height: 2300, go: (page) => choose(page, "IMG_0046.jpeg") },
+  "review-manual": { path: "/log", height: 1700, go: (page) => page.getByRole("button", { name: "Enter session manually" }).click() },
+  "review-reps": { path: "/log", height: 2600, before: reads(reps, []), go: (page) => choose(page, "IMG_0593.jpeg", "HR-0002.jpeg") },
+  "review-light": { path: "/log", height: 2300, light: true, before: reads(twoK), go: (page) => choose(page, "IMG_0046.jpeg") },
+  "review-posted": { path: "/log", before: reads(reps, []), go: async (page) => {
+    page.on("request", (r) => r.method() !== "GET" && r.method() !== "OPTIONS" && console.log(r.method(), new URL(r.url()).pathname, (r.headers()["content-type"] ?? "").includes("json") ? r.postData() : ""));
+    await choose(page, "IMG_0593.jpeg", "HR-0002.jpeg");
+    await page.getByRole("button", { name: "Yes" }).first().click();
+    await page.getByRole("button", { name: "Post session" }).click();
+    await page.waitForTimeout(2500);
+  } },
+  "review-leave": { path: "/log", before: reads(twoK), go: async (page) => { await choose(page, "IMG_0046.jpeg"); await page.getByRole("button", { name: "Back" }).click(); } },
 };

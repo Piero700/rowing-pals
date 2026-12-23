@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { countOpenedDay } from "@/design/Hint";
 import { ThemeProvider, useTheme } from "@/design/theme";
 import { SignInFlow } from "@/auth/SignInFlow";
 import { stepFor } from "@/lib/account";
@@ -9,6 +10,8 @@ import { BirthDateStep } from "@/onboarding/BirthDateStep";
 import { Onboarding } from "@/onboarding/Onboarding";
 import { UsernameStep } from "@/onboarding/UsernameStep";
 import { Splash } from "@/shell/Splash";
+
+void countOpenedDay();
 
 export default function RootLayout() {
   return (
