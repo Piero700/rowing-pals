@@ -1,10 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllPages } from "@web/lib/fetchAllPages";
+import { isoDay } from "@/lib/dates";
 import { rowsOf } from "@/lib/supabase";
-import { earliestStreakDay, streakDays } from "@/lib/streak";
+import { earliestStreakDay, reachesBack, streakDays } from "@/lib/streak";
 import type { Viewer } from "@/lib/viewer";
 import type { Post, Tag } from "./post";
 
 export const PAGE = 20;
+const RECENT_DAYS = 60;
 export type Scope = "following" | "club";
 const PIECE = "id, label, position, distance_m, time_ms, split_ms, monitor_photo_path, screen_photo_paths, is_lead, was_edited, is_interval, rep_times_ms, rep_distances_m, rep_rates";
 const COLUMNS = `id, user_id, caption, workout_label, total_distance_m, total_time_ms, avg_split_ms, avg_rate, photo_verified, logged_late, is_new_pb, posted_at,
@@ -24,11 +27,23 @@ export async function loadTags(client: SupabaseClient, ids: readonly string[]): 
   return rowsOf(await client.from("session_tags").select("session_id, user_id, profiles(display_name)").in("session_id", ids).order("created_at"));
 }
 
-export async function loadStreaks(client: SupabaseClient, people: readonly string[]): Promise<Map<string, number>> {
-  if (people.length === 0) return new Map();
-  type Row = { user_id: string; day: string; session_count: number };
-  const rows = rowsOf<Row[]>(await client.from("daily_totals").select("user_id, day, session_count").in("user_id", people).gte("day", earliestStreakDay()));
-  return new Map(people.map((id) => [id, streakDays(new Set(rows.filter((row) => row.user_id === id && row.session_count > 0).map((row) => row.day)))]));
+/** Days in a row for each person. Most streaks are short, so the last two months are read first and only a longer one asks for the rest. */
+export async function loadStreaks(client: SupabaseClient, people: readonly string[], today = new Date()): Promise<Map<string, number>> {
+  const recent = isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() - RECENT_DAYS));
+  const days = async (ids: readonly string[], since: string) => {
+    const active = new Map(ids.map((id) => [id, new Set<string>()]));
+    if (ids.length === 0) return active;
+    type Row = { user_id: string; day: string };
+    const rows = await fetchAllPages<Row>((from, to) =>
+      client.from("daily_totals").select("user_id, day, session_count").in("user_id", ids).gte("day", since).gt("session_count", 0).order("user_id").order("day").range(from, to));
+    for (const row of rows) active.get(row.user_id)?.add(row.day);
+    return active;
+  };
+  const latest = await days(people, recent);
+  const streaks = new Map([...latest].map(([id, active]) => [id, streakDays(active, today)]));
+  const unbroken = people.filter((id) => reachesBack(latest.get(id)!, recent, today));
+  for (const [id, active] of await days(unbroken, earliestStreakDay(today))) streaks.set(id, streakDays(active, today));
+  return streaks;
 }
 
 /** Posts a coach can read but not react to or comment on (a private rower they don't follow). */

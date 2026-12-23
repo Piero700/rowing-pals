@@ -5,7 +5,8 @@ export type PostEvent =
   | { kind: "posted" | "corrected" | "tagged"; id: string }
   | { kind: "deleted"; id: string }
   | { kind: "comments"; id: string; count: number }
-  | { kind: "clubChanged" };
+  | { kind: "clubChanged" }
+  | { kind: "challengesChanged" };
 
 const listeners = new Set<(event: PostEvent) => void>();
 export const tellPosts = (event: PostEvent) => listeners.forEach((tell) => tell(event));

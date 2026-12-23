@@ -42,7 +42,7 @@ export const size = {
   tabSide: 28, tabSideNoLog: 52, tabBottom: 22, tabGap: 8, header: 61, avatar: 40, avatarSmall: 30, avatarLarge: 72,
   sendButton: 38, composer: 50, rowIcon: 36, shutter: 74, shutterDot: 58, hairline: 0.5, repNumber: 28,
   dateBlockWidth: 44, dateBlockHeight: 48, testTile: 100, bar: 6, chart: 120, thumb: 64, formMax: 600, dot: 6, hero: 420, heroSelfieWidth: 86, heroSelfieHeight: 116, reaction: 52,
-  shutterRing: 6, shutterEdge: 2, cameraButton: 48, segmentThumb: 64, segmentThumbWidth: 48, galleryThumb: 84, removeDot: 24, box: 54, toggleRow: 66, caption: 82, repColumn: 20,
+  shutterRing: 6, shutterEdge: 2, cameraButton: 48, segmentThumb: 64, segmentThumbWidth: 48, galleryThumb: 84, removeDot: 24, box: 54, toggleRow: 66, caption: 82, repColumn: 20, rankRow: 72, rankColumn: 24, rankBar: 3, boardAvatar: 32, groupBest: 150,
 };
 
 /** The camera shows the shape the photo is saved in, 3:4 upright; the small picture is this share of it. */

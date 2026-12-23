@@ -1,4 +1,4 @@
-import { isoDay } from "./dates";
+import { dayDate, isoDay } from "./dates";
 
 const LIMIT_DAYS = 730;
 const daysBefore = (day: Date, count: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate() - count);
@@ -21,4 +21,13 @@ export function streakDays(activeDays: ReadonlySet<string>, today = new Date()):
     restsByWeek.set(week, rests + 1);
   }
   return count;
+}
+
+/** Whether a streak might go on before `since`, the first day looked at: it was still running in that week. */
+export function reachesBack(activeDays: ReadonlySet<string>, since: string, today = new Date()): boolean {
+  const unknown = new Set(activeDays);
+  const first = dayDate(since);
+  // If a day just before made the streak longer, the days looked at didn't end it.
+  for (let back = 1; back <= 7; back += 1) unknown.add(isoDay(daysBefore(first, back)));
+  return streakDays(unknown, today) > streakDays(activeDays, today);
 }

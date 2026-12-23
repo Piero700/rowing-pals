@@ -22,3 +22,11 @@ export function pace(splitMs: number | null | undefined, display: PaceDisplay): 
 }
 export const splitOf = (timeMs: number, distanceM: number): number => (distanceM > 0 ? Math.round((timeMs * 500) / distanceM) : 0);
 export const plural = (count: number, one: string, many = `${one}s`): string => `${grouped(count)} ${count === 1 ? one : many}`;
+
+export type DistanceUnit = "metres" | "kilometres";
+/** A leaderboard total, its unit apart so it can be drawn smaller: "116,250" "m", or "116.3" "km". */
+export const distanceParts = (value: number, unit: DistanceUnit) => (unit === "metres" ? { value: grouped(value), unit: "m" } : { value: (Math.round(value / 100) / 10).toFixed(1), unit: "km" });
+export function distanceIn(value: number, unit: DistanceUnit): string {
+  const parts = distanceParts(value, unit);
+  return parts.value + parts.unit;
+}

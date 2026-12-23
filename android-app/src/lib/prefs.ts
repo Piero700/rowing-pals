@@ -38,3 +38,4 @@ export const CORNERS: readonly { value: Corner; name: string }[] = [
 export const insetCorner = pref<Corner>("insetCornerPreference", CORNERS.map((c) => c.value), "topTrailing");
 /** Helper text: the person's own choice, or "auto" until they make one. */
 export const helperText = pref("guidanceChoice", ["auto", "on", "off"], "auto");
+export const distanceUnit = pref("distanceUnitPreference", ["metres", "kilometres"], "metres");
