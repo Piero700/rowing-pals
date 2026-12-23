@@ -1,0 +1,84 @@
+// Serves the web build with made-up data, so screens can be looked at without an account or a server.
+// Used only for checking screens; nothing here is in the app.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+const dir = path.resolve(import.meta.dirname, "../..");
+const samples = path.resolve(dir, "../docs/ocr-samples");
+const ID = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const ago = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString();
+const people = ["Test Rower", "Amy Example", "Ben Sample", "Cat Placeholder", "Dan Demo"].map((display_name, i) => ({
+  id: ID(i + 1), display_name, username: display_name.toLowerCase().replace(" ", "."), category: i % 2 ? "senior" : "novice", gender: i % 2 ? "F" : "M", club_id: ID(100), club_role: "member",
+  is_coach: false, is_rower: true, side: "both", avatar_path: null, is_private: false, onboarded_at: ago(900), clubs: { id: ID(100), name: "Example Boat Club", is_verified: true },
+}));
+const piece = (id, values) => ({ id: ID(id), label: "main", position: 0, distance_m: 2000, time_ms: 422400, split_ms: 105600, rate: 31, monitor_photo_path: `${ID(1)}/m.jpg`, screen_photo_paths: null, is_lead: false, was_edited: false, is_interval: false, rep_times_ms: null, rep_distances_m: null, rep_rates: null, ...values });
+const post = (id, who, hours, values) => ({
+  id: ID(id), user_id: people[who].id, caption: null, workout_label: null, total_distance_m: 2000, total_time_ms: 422400, avg_split_ms: 105600, avg_rate: 31, photo_verified: true, logged_late: false, is_new_pb: false, is_private: false,
+  posted_at: ago(hours), profiles: people[who], segments: [piece(id + 500, {})], session_photos: [], reactions: [], comments: [{ count: 0 }], ...values,
+});
+const reps = [105000, 104200, 105800, 103900, 106100, 105500, 104800, 102700];
+const posts = [
+  post(201, 1, 2, { caption: "Finally under seven oh three. Legs gone.", workout_label: "2k test", is_new_pb: true, reactions: [{ kind: "fire", user_id: ID(3) }, { kind: "fire", user_id: ID(1) }, { kind: "clap", user_id: ID(4) }], comments: [{ count: 4 }], session_photos: [{ position: 0, path: "a/extra.jpg" }] }),
+  post(202, 0, 26, { workout_label: "8 × 500m", total_distance_m: 8000, total_time_ms: 2100000, segments: [
+    piece(711, { label: "warmup", distance_m: 2000, time_ms: 560000, split_ms: 140000, rate: 20 }),
+    piece(712, { position: 1, distance_m: 4000, time_ms: reps.reduce((a, b) => a + b), split_ms: 104750, rate: 28, is_interval: true, rep_times_ms: reps, rep_distances_m: reps.map(() => 500), rep_rates: [28, 28, 29, 28, 28, 0, 30, 32], was_edited: true }),
+    piece(713, { position: 2, label: "cooldown", distance_m: 2000, time_ms: 580000, split_ms: 145000, rate: 18 })] }),
+  post(203, 2, 80, { photo_verified: false, logged_late: true, segments: [piece(721, { monitor_photo_path: null, distance_m: 12000, time_ms: 3000000, split_ms: 125000 })], total_distance_m: 12000, total_time_ms: 3000000, workout_label: "UT2" }),
+];
+const days = [0, 1, 2, 4, 5].map((n) => { const d = new Date(Date.now() - n * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+
+/** Rows for a table, before the filters in the address are applied. */
+const tables = {
+  profiles: people, sessions: posts, athlete_private: [{ user_id: ID(1), birth_date: "2004-02-01" }], follows: [], club_join_requests: [], blocks: [], club_tests: [], declared_bests: [],
+  clubs: [{ id: ID(100), name: "Example Boat Club", location: "Norwich", join_policy: "open", is_verified: true, profiles: [{ count: 48 }] }, { id: ID(101), name: "Riverside Rowing Club", location: "York", join_policy: "approval", is_verified: false, profiles: [{ count: 1 }] }, { id: ID(102), name: "Tideway Scullers", location: null, join_policy: "invite", is_verified: false, profiles: [{ count: 12 }] }],
+  session_tags: [{ session_id: ID(201), user_id: ID(3), profiles: people[2] }, { session_id: ID(201), user_id: ID(4), profiles: people[3] }],
+  daily_totals: days.map((day) => ({ user_id: ID(2), day, session_count: 1 })),
+  reactions: posts.flatMap((p) => p.reactions.map((r) => ({ ...r, session_id: p.id }))),
+  comments: ["Huge.", "That last 500 though", "See you at the 5k then", "Coffee is on you"].map((body, i) => ({ id: ID(800 + i), session_id: ID(201), user_id: ID(i + 1), body, created_at: ago(1.9 - i * 0.4), profiles: people[i] })),
+  test_results: [[2, 422400, 201], [3, 418000, 0], [2, 431000, 0], [5, 425000, 0]].map(([who, time_ms, s]) => ({ user_id: ID(who), session_id: ID(s), distance_key: "2k", distance_m: 2000, time_ms, gender_at_time: "F", category_at_time: "senior" })),
+  announcements: [{ id: ID(901), club_id: ID(100), heading: "Boathouse shut on Saturday", message: "The river board is up. Land training at 9:00 in the gym instead.", expires_at: ago(-40), created_at: ago(5), created_by: ID(5) }],
+};
+const matches = (row, key, test) => {
+  if (!(key in row)) return true;
+  const value = String(row[key]);
+  if (test.startsWith("eq.")) return value === test.slice(3);
+  if (test.startsWith("neq.")) return value !== test.slice(4);
+  if (test.startsWith("in.(")) return test.slice(4, -1).replaceAll('"', "").split(",").includes(value);
+  if (test.startsWith("ilike.")) return value.toLowerCase().includes(test.slice(6).replace(/%/g, "").toLowerCase());
+  return true;
+};
+const user = { id: ID(1), aud: "authenticated", role: "authenticated", email: "test@example.com", app_metadata: {}, user_metadata: {}, created_at: ago(999) };
+const session = { access_token: `x.${Buffer.from(JSON.stringify({ sub: user.id, exp: 4e9 })).toString("base64url")}.x`, refresh_token: "r", token_type: "bearer", expires_in: 1e8, expires_at: 4e9, user };
+
+/** Answers every request the app makes to its server. `changes` replaces tables, for empty and first-time screens. */
+export async function mock(page, { signedIn = true, changes = {} } = {}) {
+  const rows = { ...tables, ...changes };
+  if (signedIn) await page.addInitScript((value) => localStorage.setItem("sb-preview-auth-token", JSON.stringify(value)), session);
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "*" };
+  await page.route("https://preview.invalid/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const json = (body, status = 200, more = {}) => route.fulfill({ status, headers: { ...headers, ...more }, contentType: "application/json", body: JSON.stringify(body) });
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 200, headers });
+    if (url.pathname.includes("/object/sign/") && request.method() === "POST") {
+      const { paths } = request.postDataJSON();
+      return json(paths.map((p) => ({ path: p, error: null, signedURL: `/object/sign/photo/${url.pathname.split("/").at(-1)}/${p}?token=t` })));
+    }
+    if (url.pathname.includes("/object/sign/photo/")) return route.fulfill({ headers, contentType: "image/jpeg", body: readFileSync(path.join(samples, url.pathname.includes("/selfies/") ? "HR-0002.jpeg" : url.pathname.includes("extra") ? "IMG_0593.jpeg" : "IMG_0046.jpeg")) });
+    if (url.pathname.includes("/auth/v1/token")) return json(session);
+    if (url.pathname.includes("/auth/v1/user")) return json(user);
+    if (url.pathname.includes("/rpc/")) return json(url.pathname.endsWith("username_available") ? true : []);
+    const table = url.pathname.split("/").at(-1);
+    const one = (request.headers().accept ?? "").includes("vnd.pgrst.object");
+    if (request.method() === "POST") {
+      const body = request.postDataJSON();
+      return json({ id: ID(999), created_at: new Date().toISOString(), profiles: people[0], ...body }, 201);
+    }
+    const reserved = new Set(["select", "order", "limit", "offset", "or"]);
+    let found = rows[table] ?? [];
+    for (const [key, test] of url.searchParams) if (!reserved.has(key)) found = found.filter((row) => matches(row, key, test));
+    if (table === "test_results") found = [...found].sort((a) => (a.session_id === ID(201) ? -1 : 1));
+    if (one) return found[0] ? json(found[0]) : json({ code: "PGRST116", details: "The result contains 0 rows", message: "none" }, 406);
+    return json(found, 200, { "content-range": `0-${found.length}/${found.length}` });
+  });
+}

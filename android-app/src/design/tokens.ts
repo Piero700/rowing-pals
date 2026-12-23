@@ -9,7 +9,7 @@ const dark = {
   glassFill: "rgba(58,62,74,0.42)", glassFillStrong: "rgba(92,98,114,0.55)", glassEdge: "rgba(255,255,255,0.16)",
   glassHighlight: "rgba(255,255,255,0.28)", glassLowlight: "rgba(0,0,0,0.22)", glassShadow: "rgba(0,0,0,0.22)",
   seniorMen: "#F59E5B", seniorWomen: "#A6E06A", noviceMen: "#4FC8D6", noviceWomen: "#F38BB8",
-  scrim: "rgba(0,0,0,0.62)",
+  scrim: "rgba(0,0,0,0.62)", onPhoto: "#FFFFFF", onPhotoFaint: "rgba(255,255,255,0.45)", photoGlass: "rgba(20,21,26,0.55)", photoGround: "#000000",
 };
 
 export type Colours = typeof dark;
@@ -23,7 +23,7 @@ const light: Colours = {
   glassFill: "rgba(255,255,255,0.52)", glassFillStrong: "rgba(255,255,255,0.92)", glassEdge: "rgba(40,55,85,0.16)",
   glassHighlight: "rgba(255,255,255,0.95)", glassLowlight: "rgba(30,45,75,0.08)", glassShadow: "rgba(25,40,70,0.12)",
   seniorMen: "#A85413", seniorWomen: "#4D7A12", noviceMen: "#0E7C88", noviceWomen: "#B0306A",
-  scrim: "rgba(0,0,0,0.45)",
+  scrim: "rgba(0,0,0,0.45)", onPhoto: "#FFFFFF", onPhotoFaint: "rgba(255,255,255,0.45)", photoGlass: "rgba(20,21,26,0.55)", photoGround: "#000000",
 };
 
 export const palettes = { dark, light };
@@ -41,7 +41,7 @@ export const size = {
   tap: 44, row: 44, listRow: 56, primaryButton: 46, input: 44, control: 40, iconButton: 42, segment: 34, tabBar: 62,
   tabSide: 28, tabSideNoLog: 52, tabBottom: 22, tabGap: 8, header: 61, avatar: 40, avatarSmall: 30, avatarLarge: 72,
   sendButton: 38, composer: 50, rowIcon: 36, shutter: 74, shutterDot: 58, hairline: 0.5, repNumber: 28,
-  dateBlockWidth: 44, dateBlockHeight: 48, testTile: 100, bar: 6, chart: 120, thumb: 64, formMax: 600, dot: 6,
+  dateBlockWidth: 44, dateBlockHeight: 48, testTile: 100, bar: 6, chart: 120, thumb: 64, formMax: 600, dot: 6, hero: 420, heroSelfieWidth: 86, heroSelfieHeight: 116, reaction: 52,
 };
 
 export const icon = { badge: 11, chip: 14, small: 16, detail: 18, regular: 20, large: 24, feature: 26 };

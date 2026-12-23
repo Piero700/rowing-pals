@@ -4,10 +4,7 @@
     "strict": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@web/*": ["../web/src/*"],
-      "@supabase/supabase-js": ["./node_modules/@supabase/supabase-js"],
-      "react": ["./node_modules/@types/react"],
-      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"]
+      "@web/*": ["../web/src/*"]
     }
   },
   "include": ["src", "modules", "types.d.ts", "expo-env.d.ts"]
