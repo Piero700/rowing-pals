@@ -25,6 +25,7 @@ async function shoot(name, shot) {
   page.on("pageerror", (error) => console.log(`${name}: ${error.message}`));
   page.on("console", (message) => message.type() === "error" && console.log(`${name}: ${message.text().slice(0, 300)}`));
   await mock(page, shot);
+  if (!shot.tour) await page.addInitScript(() => localStorage.setItem("tourSeenRowing", "yes"));
   if (shot.light) await page.addInitScript(() => localStorage.setItem("appearance", "light"));
   await shot.before?.(page);
   await page.goto(base + (shot.path ?? "/"));

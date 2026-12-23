@@ -18,14 +18,13 @@ import { AuthFrame } from "./AuthFrame";
 import { CodeField, isCompleteCode } from "./CodeField";
 import { continueWithGoogle } from "./google";
 import { GoogleG } from "./GoogleG";
+import { PRIVACY, TERMS } from "./legal";
 import { createAccount, finishProfile, suggestedUsername } from "./signUp";
 import { useAction } from "./useAction";
 import { UsernameNote, useUsernameFree } from "./UsernameNote";
 
 type Step = "signIn" | "signUp" | "verify" | "forgot" | "newPassword";
 const BACK: Record<Step, Step | null> = { signIn: null, signUp: "signIn", verify: "signUp", forgot: "signIn", newPassword: "forgot" };
-const TERMS = "https://rowingpals.com/terms";
-const PRIVACY = "https://rowingpals.com/privacy";
 export const startingBirthDate = () => new Date(new Date().getFullYear() - 20, 0, 1);
 
 export function SignInFlow() {

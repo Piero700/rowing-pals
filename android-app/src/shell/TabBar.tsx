@@ -8,6 +8,7 @@ import { useColours } from "@/design/theme";
 import { icon, motion, radius, size, space } from "@/design/tokens";
 import { Txt } from "@/design/Txt";
 import { useReduceMotion } from "@/design/useReduceMotion";
+import { tourTarget } from "@/tour/tourState";
 import { useBarExpanded } from "./barVisibility";
 
 export type TabItem = { key: string; label: string; icon: IconName };
@@ -41,20 +42,24 @@ export function TabBar({ items, selected, onSelect, onLog }: Props) {
               <Animated.View style={{ position: "absolute", top: 0, bottom: 0, width: each, borderRadius: radius.full, borderWidth: 1, borderColor: colours.glassEdge, borderTopColor: colours.glassHighlight, backgroundColor: colours.glassFillStrong, transform: [{ translateX: x }] }} />
             ) : null}
             {items.map((item, index) => (
-              <Press key={item.key} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: index === selected }} onPress={() => onSelect(index)}
+              <View key={item.key} ref={tourTarget(item.key)} collapsable={false} style={{ flex: 1 }}>
+              <Press accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: index === selected }} onPress={() => onSelect(index)}
                 outer={{ flex: 1 }} style={{ height: "100%", alignItems: "center", justifyContent: "center", gap: space.hair }}>
                 <Icon name={item.icon} colour={index === selected ? "brand" : "inkSecondary"} />
                 <Txt kind="nav" colour={index === selected ? "brand" : "inkSecondary"} maxFontSizeMultiplier={1.1} numberOfLines={1}>{item.label}</Txt>
               </Press>
+              </View>
             ))}
           </View>
         </Glass>
       </Animated.View>
       {onLog ? (
         <Animated.View style={{ transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
+          <View ref={tourTarget("log")} collapsable={false}>
           <Press accessibilityLabel="Log workout" onPress={onLog} style={{ width: size.tabBar, height: size.tabBar, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colours.brand, boxShadow: `0 6px 18px ${colours.brandSoft}` }}>
             <Icon name="plus" size={icon.large} colour="onBrand" />
           </Press>
+          </View>
         </Animated.View>
       ) : null}
     </View>

@@ -65,6 +65,9 @@ export const profile = {
   gridAcross: 3, gridGap: 4, photo: 12, pbChart: 220, pbLine: 3, pbDot: 5, pbDotShown: 7, thumb: 30, track: 34, wrappedWidth: 360, wrappedHeight: 640, sharedWidth: 1080, sharedHeight: 1920,
 };
 
+/** The first-run tour: how far the clear hole reaches past what a card points at, and the gap to the card. */
+export const tour = { inset: 4, gap: 12, waitMs: 700 };
+
 /** The rower's month with one week opened. */
 export const month = {
   week: 44, weekRadius: 10, dayRadius: 8, number: 30, dotRow: 9, dot: 5, dotGap: 3, chip: 36, chipGap: 4, chipIcon: 12, chipMark: 11, foot: 8,

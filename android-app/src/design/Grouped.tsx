@@ -38,12 +38,12 @@ export function GroupRow({ label, children }: { label: string; children?: ReactN
 }
 
 /** A row that opens something: label left, value right, chevron. */
-export function GroupLink({ label, value, placeholder, onPress, leading }: { label: string; value?: string | null; placeholder?: string; onPress: () => void; leading?: IconName }) {
+export function GroupLink({ label, detail, value, placeholder, onPress, leading }: { label: string; detail?: string; value?: string | null; placeholder?: string; onPress: () => void; leading?: IconName }) {
   return (
-    <Press onPress={onPress} accessibilityLabel={value ? `${label}, ${value}` : label} style={line}>
+    <Press onPress={onPress} accessibilityLabel={[label, value, detail].filter(Boolean).join(", ")} style={[line, { paddingVertical: detail ? space.tight : 0 }]}>
       {leading ? <Icon name={leading} size={iconSize.detail} colour="inkSecondary" /> : null}
-      <Txt numberOfLines={1}>{label}</Txt>
-      <Txt colour={value ? "inkSecondary" : "brand"} numberOfLines={1} style={{ flex: 1, textAlign: "right" }}>{value ?? placeholder ?? ""}</Txt>
+      {detail ? <View style={{ flex: 1 }}><Txt>{label}</Txt><Txt kind="label" colour="inkSecondary">{detail}</Txt></View> : <Txt numberOfLines={1}>{label}</Txt>}
+      <Txt colour={value ? "inkSecondary" : "brand"} numberOfLines={1} style={{ flex: detail ? undefined : 1, textAlign: "right" }}>{value ?? placeholder ?? ""}</Txt>
       <Icon name="chevronRight" size={iconSize.small} colour="inkFaint" />
     </Press>
   );
@@ -68,6 +68,32 @@ export function GroupToggle({ label, detail, value, onChange, disabled }: { labe
       <Switch accessibilityLabel={label} value={value} onValueChange={onChange} disabled={disabled}
         trackColor={{ true: colours.brand, false: colours.raised }} thumbColor={value ? colours.onBrand : colours.ink} />
     </View>
+  );
+}
+
+/** A row whose control needs the whole width: its name and what it does, then the control under them. */
+export function GroupStack({ label, detail, children }: { label: string; detail?: string | null; children: ReactNode }) {
+  return (
+    <View style={{ gap: space.tight, paddingHorizontal: space.card, paddingVertical: space.loose }}>
+      <View>
+        <Txt>{label}</Txt>
+        {detail ? <Txt kind="label" colour="inkSecondary">{detail}</Txt> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** One of a few choices listed in full, with a tick beside the one that's on. */
+export function GroupChoice({ label, detail, selected, onPress, disabled }: { label: string; detail?: string; selected: boolean; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Press accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={detail ? `${label}, ${detail}` : label} disabled={disabled} onPress={onPress} style={[line, { paddingVertical: space.tight }]}>
+      <View style={{ flex: 1 }}>
+        <Txt>{label}</Txt>
+        {detail ? <Txt kind="label" colour="inkSecondary">{detail}</Txt> : null}
+      </View>
+      {selected ? <Icon name="check" size={iconSize.detail} colour="brand" /> : null}
+    </Press>
   );
 }
 

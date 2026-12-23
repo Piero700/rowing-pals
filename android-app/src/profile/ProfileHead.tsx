@@ -17,7 +17,7 @@ import { Avatar } from "@/people/Avatar";
 import { ClubName } from "@/people/ClubName";
 import { followLabel } from "@/people/FollowPill";
 import { follow, unfollow } from "@/people/follows";
-import { pickAvatar, removeAvatar, saveAvatar } from "./avatarService";
+import { MyPicture } from "./MyPicture";
 import type { Profile } from "./profileService";
 
 /** Who it is: picture, name, club, then following. */
@@ -26,7 +26,7 @@ export function ProfileHead({ profile, asMine, onChanged }: { profile: Profile; 
   const level = asMine && profile.isRower && profile.category ? capitalised(profile.category) : null;
   return (
     <View style={{ alignItems: "center", gap: space.caption, paddingTop: space.tight }}>
-      {asMine ? <MyPicture profile={profile} /> : <Avatar id={profile.id} name={profile.name} diameter={sizes.avatar} streakDays={stats?.streak ?? 0} />}
+      {asMine ? <MyPicture id={profile.id} name={profile.name} streakDays={stats?.streak ?? 0} /> : <Avatar id={profile.id} name={profile.name} diameter={sizes.avatar} streakDays={stats?.streak ?? 0} />}
       <Txt kind="name" accessibilityRole="header" style={{ marginTop: space.chip, textAlign: "center" }}>{profile.name}</Txt>
       {profile.username ? <Txt kind="meta" colour="inkSecondary">{`@${profile.username}`}</Txt> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.caption }}>
@@ -71,43 +71,5 @@ function FollowRow({ profile, onChanged }: { profile: Profile; onChanged: () => 
       <Button title={followLabel(profile.follow, profile.followsYou)} busy={busy} onPress={press} />
       {error ? <Txt kind="meta" colour="error">{error}</Txt> : null}
     </View>
-  );
-}
-
-function MyPicture({ profile }: { profile: Profile }) {
-  const colours = useColours();
-  const [choosing, setChoosing] = useState(false);
-  const { busy, error, run } = useAction();
-  const has = useAvatarUrl(profile.id) !== null;
-  const choose = (from: "camera" | "library") => {
-    setChoosing(false);
-    void run(async () => {
-      const uri = await pickAvatar(from);
-      if (uri) await saveAvatar(uri);
-    });
-  };
-  return (
-    <>
-      <Press accessibilityLabel="Change profile picture" disabled={busy} onPress={() => setChoosing(true)}>
-        <Avatar id={profile.id} name={profile.name} diameter={sizes.avatar} streakDays={profile.stats?.streak ?? 0} />
-        {busy ? <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colours.scrim }]}><ActivityIndicator color={colours.onPhoto} /></View> : null}
-        <View style={{ position: "absolute", right: -space.hair, bottom: -space.hair, width: sizes.avatarBadge, height: sizes.avatarBadge, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: sizes.badgeRing, borderColor: colours.ground, backgroundColor: colours.brand }}>
-          <Icon name="camera" size={icon.chip} colour="onBrand" />
-        </View>
-      </Press>
-      {error ? <Txt kind="meta" colour="error" style={{ textAlign: "center" }}>{error}</Txt> : null}
-      {choosing ? (
-        <Sheet title="Profile picture" onClose={() => setChoosing(false)}>
-          <Group>
-            <GroupButton title="Take photo" onPress={() => choose("camera")} />
-            <GroupButton title="Choose from library" onPress={() => choose("library")} />
-            {has ? <GroupButton title="Remove photo" destructive onPress={() => {
-              setChoosing(false);
-              void run(removeAvatar);
-            }} /> : null}
-          </Group>
-        </Sheet>
-      ) : null}
-    </>
   );
 }

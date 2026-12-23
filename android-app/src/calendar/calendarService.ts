@@ -52,7 +52,7 @@ async function clubWeekStart(viewer: Viewer): Promise<WeekStart> {
   return data?.week_starts_on === "sunday" ? "sunday" : "monday";
 }
 
-const mayChooseScope = (viewer: Viewer) => viewer.isCoach || viewer.clubRole !== "member";
+export const mayChooseScope = (viewer: Viewer) => viewer.isCoach || viewer.clubRole !== "member";
 /** Coaches, admins and coxes may ask for the whole club's boats; everyone else is sent only the ones they sit in. */
 export const onlyMyBoats = (viewer: Viewer): boolean => (mayChooseScope(viewer) || viewer.side === "cox" ? waterScope.get() === "mine" : true);
 

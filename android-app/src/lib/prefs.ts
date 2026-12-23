@@ -41,3 +41,5 @@ export const helperText = pref("guidanceChoice", ["auto", "on", "off"], "auto");
 export const distanceUnit = pref("distanceUnitPreference", ["metres", "kilometres"], "metres");
 /** Whose boats the Calendar shows, for those who may see the whole club's (coaches, admins and coxes). */
 export const waterScope = pref("waterCalendarScope", ["club", "mine"], "club");
+/** Whether this phone has shown the first-run tour. */
+export const tourSeen = pref("tourSeenRowing", ["no", "yes"], "no");
