@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.rowingpals.monitorreader'
+version = '1.0.0'
+
+android {
+  namespace 'com.rowingpals.monitorreader'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // The bundled reader: it works offline and nothing leaves the phone.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+  implementation 'androidx.exifinterface:exifinterface:1.4.2'
+}
