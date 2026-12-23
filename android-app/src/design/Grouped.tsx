@@ -102,9 +102,9 @@ export function GroupField({ label, style, ...input }: TextInputProps & { label?
   const colours = useColours();
   const field = (
     <TextInput placeholderTextColor={colours.inkFaint} selectionColor={colours.brand} maxFontSizeMultiplier={1.4} accessibilityLabel={label ?? input.placeholder} {...input}
-      style={[label ? type.detail : type.body, { flex: 1, minHeight: size.row, paddingVertical: space.tight, color: colours.ink, fontVariant: ["tabular-nums"], textAlign: label ? "right" : "left", lineHeight: undefined }, style]} />
+      style={[label ? type.detail : type.body, { flex: 1, minWidth: 0, minHeight: size.row, paddingVertical: space.tight, color: colours.ink, fontVariant: ["tabular-nums"], textAlign: label ? "right" : "left", lineHeight: undefined }, style]} />
   );
-  return <View style={line}>{label ? <Txt>{label}</Txt> : null}{field}</View>;
+  return <View style={line}>{label ? <Txt style={{ flexShrink: 0 }}>{label}</Txt> : null}{field}</View>;
 }
 
 export function GroupNote({ children, error = false }: { children: string; error?: boolean }) {
