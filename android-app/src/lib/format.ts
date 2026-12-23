@@ -30,3 +30,4 @@ export function distanceIn(value: number, unit: DistanceUnit): string {
   const parts = distanceParts(value, unit);
   return parts.value + parts.unit;
 }
+export const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

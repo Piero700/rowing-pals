@@ -11,6 +11,7 @@ import { useColours } from "@/design/theme";
 import { icon, profile as sizes, radius, size, space } from "@/design/tokens";
 import { Txt } from "@/design/Txt";
 import { useAvatarUrl } from "@/lib/avatars";
+import { capitalised } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase";
 import { Avatar } from "@/people/Avatar";
 import { ClubName } from "@/people/ClubName";
@@ -22,7 +23,7 @@ import type { Profile } from "./profileService";
 /** Who it is: picture, name, club, then following. */
 export function ProfileHead({ profile, asMine, onChanged }: { profile: Profile; asMine: boolean; onChanged: () => Promise<void> }) {
   const { stats } = profile;
-  const level = asMine && profile.isRower && profile.category ? profile.category.charAt(0).toUpperCase() + profile.category.slice(1) : null;
+  const level = asMine && profile.isRower && profile.category ? capitalised(profile.category) : null;
   return (
     <View style={{ alignItems: "center", gap: space.caption, paddingTop: space.tight }}>
       {asMine ? <MyPicture profile={profile} /> : <Avatar id={profile.id} name={profile.name} diameter={sizes.avatar} streakDays={stats?.streak ?? 0} />}

@@ -9,7 +9,7 @@ const dark = {
   glassFill: "rgba(58,62,74,0.42)", glassFillStrong: "rgba(92,98,114,0.55)", glassEdge: "rgba(255,255,255,0.16)",
   glassHighlight: "rgba(255,255,255,0.28)", glassLowlight: "rgba(0,0,0,0.22)", glassShadow: "rgba(0,0,0,0.22)",
   seniorMen: "#F59E5B", seniorWomen: "#A6E06A", noviceMen: "#4FC8D6", noviceWomen: "#F38BB8",
-  scrim: "rgba(0,0,0,0.62)", onPhoto: "#FFFFFF", onPhotoFaint: "rgba(255,255,255,0.45)", photoGlass: "rgba(20,21,26,0.55)", photoGround: "#000000",
+  scrim: "rgba(0,0,0,0.62)", onPhoto: "#FFFFFF", onPhotoFaint: "rgba(255,255,255,0.45)", photoGlass: "rgba(20,21,26,0.55)", photoGround: "#000000", photoScrim: "rgba(16,17,20,0.55)",
 };
 
 export type Colours = typeof dark;
@@ -23,7 +23,7 @@ const light: Colours = {
   glassFill: "rgba(255,255,255,0.52)", glassFillStrong: "rgba(255,255,255,0.92)", glassEdge: "rgba(40,55,85,0.16)",
   glassHighlight: "rgba(255,255,255,0.95)", glassLowlight: "rgba(30,45,75,0.08)", glassShadow: "rgba(25,40,70,0.12)",
   seniorMen: "#A85413", seniorWomen: "#4D7A12", noviceMen: "#0E7C88", noviceWomen: "#B0306A",
-  scrim: "rgba(0,0,0,0.45)", onPhoto: "#FFFFFF", onPhotoFaint: "rgba(255,255,255,0.45)", photoGlass: "rgba(20,21,26,0.55)", photoGround: "#000000",
+  scrim: "rgba(0,0,0,0.45)", onPhoto: "#FFFFFF", onPhotoFaint: "rgba(255,255,255,0.45)", photoGlass: "rgba(20,21,26,0.55)", photoGround: "#000000", photoScrim: "rgba(237,240,245,0.72)",
 };
 
 /** A boat drawn on open water, the same colours as the iPhone and the websites. */
@@ -62,7 +62,7 @@ export const size = {
 /** The profile: its picture, tiles and charts, and the Season Wrapped pages (drawn at one size, then fitted to the phone). */
 export const profile = {
   avatar: 76, avatarBadge: 26, badgeRing: 2, statRule: 30, tile: 90, volumeChart: 156, axis: 34, barRadius: 5, barGap: 4, pastBar: 0.65, shownRing: 1.5, gridRadius: 4, todayRing: 2, ahead: 0.22, legend: 10,
-  gridAcross: 3, gridGap: 4, photo: 12, pbChart: 220, pbLine: 3, pbDot: 5, pbDotShown: 7, thumb: 30, track: 34, wrappedWidth: 360, wrappedHeight: 640, sharedWidth: 1080,
+  gridAcross: 3, gridGap: 4, photo: 12, pbChart: 220, pbLine: 3, pbDot: 5, pbDotShown: 7, thumb: 30, track: 34, wrappedWidth: 360, wrappedHeight: 640, sharedWidth: 1080, sharedHeight: 1920,
 };
 
 /** The rower's month with one week opened. */

@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { BackHandler, View } from "react-native";
-import { clubForCode, joinClub, joinWithCode } from "@web/setup/setupService";
+import { joinClub, joinWithCode } from "@web/setup/setupService";
 import { AuthFrame } from "@/auth/AuthFrame";
 import { useAction } from "@/auth/useAction";
 import { blocksSaving, parsed, rowsFrom, type BestRow } from "@/bests/bestRow";
 import { BestsEditor } from "@/bests/BestsEditor";
 import { saveBests } from "@/bests/bestService";
+import { InviteCodeSheet } from "@/club/InviteCodeSheet";
+import { useCoachNotice } from "@/club/useCoachNotice";
 import { PrimaryButton, TextButton } from "@/design/Buttons";
 import { Choice } from "@/design/Choice";
-import { Group, GroupField } from "@/design/Grouped";
 import { Segmented } from "@/design/Segmented";
 import { Sheet } from "@/design/Sheet";
 import { space } from "@/design/tokens";
@@ -16,13 +17,11 @@ import { Txt } from "@/design/Txt";
 import { useSession } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase";
 import { ClubPicker } from "./ClubPicker";
-import { coachesOf, type ClubCoach, type FoundClub } from "./clubService";
-import { CoachNotice } from "./CoachNotice";
+import type { FoundClub } from "./clubService";
 
 export const SIDES = ["stroke", "bow", "both", "cox"] as const;
 export const SIDE_NAMES = ["Stroke side", "Bow side", "Both", "Cox"] as const;
 type Step = "club" | "about" | "bests";
-type Notice = { clubName: string; coaches: ClubCoach[]; action: string; go: () => void };
 
 /** First-time setup: a club, who you are, and your current bests. Nothing is saved until the last button. */
 export function Onboarding({ userId, onDone }: { userId: string; onDone: () => Promise<void> }) {
@@ -32,8 +31,8 @@ export function Onboarding({ userId, onDone }: { userId: string; onDone: () => P
   const [club, setClub] = useState<FoundClub | null>(null);
   /** Joined already with a code, so there is nothing to join at the end. */
   const [joined, setJoined] = useState<string | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const [code, setCode] = useState<string | null>(null);
+  const notice = useCoachNotice();
+  const [askingCode, setAskingCode] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [coachOnly, setCoachOnly] = useState(false);
   const [gender, setGender] = useState(0);
@@ -54,29 +53,19 @@ export function Onboarding({ userId, onDone }: { userId: string; onDone: () => P
     return () => listening.remove();
   }, [step]);
 
-  /** Says what the club's coaches will see first, when it has any. */
-  const afterNotice = async (clubId: string, clubName: string, action: string, next: () => void) => {
-    const coaches = await coachesOf(getSupabase(), clubId);
-    if (coaches.length === 0) next();
-    else setNotice({ clubName, coaches, action, go: next });
-  };
-  const chooseClub = (chosen: FoundClub, action: string) => run(() => afterNotice(chosen.id, chosen.name, action, () => {
+  const chooseClub = (chosen: FoundClub, action: string) => run(() => notice.ask(chosen, action, () => {
     setJoined(null);
     go("about");
   }));
-  const enterCode = (text: string) => run(async () => {
-    const client = getSupabase();
-    const id = await clubForCode(client, text);
-    const { data } = await client.from("clubs").select("name").eq("id", id).maybeSingle();
-    const name: string = data?.name ?? "this club";
-    setCode(null);
-    await afterNotice(id, name, `Join ${name}`, () => void run(async () => {
-      await joinWithCode(client, text);
-      setJoined(name);
+  const enterCode = async (found: { id: string; name: string }, code: string) => {
+    await notice.ask(found, `Join ${found.name}`, () => void run(async () => {
+      await joinWithCode(getSupabase(), code);
+      setJoined(found.name);
       setClub(null);
       go("about");
     }));
-  });
+    setAskingCode(false);
+  };
 
   const finish = () => run(async () => {
     const client = getSupabase();
@@ -95,13 +84,7 @@ export function Onboarding({ userId, onDone }: { userId: string; onDone: () => P
     await onDone();
   });
 
-  const shownError = error && !code ? <Txt kind="meta" colour="error" accessibilityLiveRegion="polite">{error}</Txt> : null;
-  const noticeSheet = notice ? (
-    <CoachNotice clubName={notice.clubName} coaches={notice.coaches} action={notice.action} onCancel={() => setNotice(null)} onContinue={() => {
-      setNotice(null);
-      notice.go();
-    }} />
-  ) : null;
+  const shownError = error ? <Txt kind="meta" colour="error" accessibilityLiveRegion="polite">{error}</Txt> : null;
 
   if (step === "about") {
     return (
@@ -150,7 +133,7 @@ export function Onboarding({ userId, onDone }: { userId: string; onDone: () => P
       <View>
         <TextButton title="Have an invite code?" onPress={() => {
           setError(null);
-          setCode("");
+          setAskingCode(true);
         }} />
         <TextButton title="I’m not in a club" onPress={() => {
           setClub(null);
@@ -158,15 +141,8 @@ export function Onboarding({ userId, onDone }: { userId: string; onDone: () => P
         }} />
       </View>
       {shownError}
-      {noticeSheet}
-      {code !== null ? (
-        <Sheet title="Have an invite code?" onClose={() => setCode(null)}>
-          <Txt colour="inkSecondary">Enter the code a club admin shared with you.</Txt>
-          <Group><GroupField placeholder="Invite code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} autoFocus /></Group>
-          {error ? <Txt kind="meta" colour="error">{error}</Txt> : null}
-          <PrimaryButton title="Join" busy={busy} disabled={!code.trim()} onPress={() => void enterCode(code.trim())} />
-        </Sheet>
-      ) : null}
+      {notice.sheet}
+      {askingCode ? <InviteCodeSheet onFound={enterCode} onClose={() => setAskingCode(false)} /> : null}
       {leaving ? (
         <Sheet title="Back to sign in?" onClose={() => setLeaving(false)}>
           <Txt colour="inkSecondary">You’ll be signed out. Your account is kept, so sign in again any time to finish setting up.</Txt>

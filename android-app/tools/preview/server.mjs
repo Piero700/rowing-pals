@@ -5,9 +5,9 @@ import path from "node:path";
 
 const dir = path.resolve(import.meta.dirname, "../..");
 const samples = path.resolve(dir, "../docs/ocr-samples");
-const ID = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+export const ID = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const ago = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString();
-const people = ["Test Rower", "Amy Example", "Ben Sample", "Cat Placeholder", "Dan Demo"].map((display_name, i) => ({
+export const people = ["Test Rower", "Amy Example", "Ben Sample", "Cat Placeholder", "Dan Demo"].map((display_name, i) => ({
   id: ID(i + 1), display_name, username: display_name.toLowerCase().replace(" ", "."), category: i % 2 ? "senior" : "novice", gender: i % 2 ? "F" : "M", club_id: ID(100), club_role: "member",
   is_coach: false, is_rower: true, side: "both", avatar_path: null, is_private: false, onboarded_at: ago(900), clubs: { id: ID(100), name: "Example Boat Club", is_verified: true },
 }));
@@ -50,14 +50,14 @@ const answers = {
     club_place: { place: 3, of: 24, group: "senior men" }, trained_with: [{ user_id: ID(3), name: people[2].display_name, sessions: 14 }, { user_id: ID(4), name: people[3].display_name, sessions: 1 }], challenges_done: ["100km in October"],
     zones: [{ zone: "UT2", time_ms: 61_000_000 }, { zone: "UT1", time_ms: 24_000_000 }, { zone: "AT", time_ms: 9_000_000 }, { zone: "TR", time_ms: 4_000_000 }], time_of_day: { morning: 31, afternoon: 8, evening: 19 } },
   my_events: [{ id: ID(630), club_id: ID(100), kind: "race", name: "Norwich Head", first_day: offset(4), last_day: offset(4), place: "River Yare", note: "Trailer loads on Friday at 16:00.", asks_availability: true }, { id: ID(631), club_id: ID(100), kind: "event", name: "Club dinner", first_day: offset(20), last_day: offset(20), place: "The Boathouse", note: null, asks_availability: true }],
-  username_available: true,
+  username_available: true, club_name_is_free: true, club_invite_code: "RIVER7K2", club_verification_status: "none", is_app_admin: false,
   challenge_standings: [[1, 64_000], [2, 101_400], [3, 88_250], [4, 12_000], [5, 0]].map(([who, metres]) => ({ user_id: ID(who), display_name: people[who - 1].display_name, metres, squad_ids: [] })),
   erg_event_board: [[2, 422400], [1, 431000]].map(([who, time_ms]) => ({ user_id: ID(who), display_name: people[who - 1].display_name, gender: "M", category: "senior", distance_m: 2000, time_ms, session_id: ID(201) })),
 };
 /** Rows for a table, before the filters in the address are applied. */
 const tables = {
   profiles: people, sessions: posts, athlete_private: [{ user_id: ID(1), birth_date: "2004-02-01" }], follows: [[1, 2, "accepted"], [3, 1, "accepted"], [4, 1, "accepted"], [5, 1, "pending"]].map(([a, b, status]) => ({ follower_id: ID(a), followee_id: ID(b), status, created_at: ago(a) })), club_join_requests: [], blocks: [], club_tests: [], declared_bests: [],
-  clubs: [{ id: ID(100), name: "Example Boat Club", location: "Norwich", join_policy: "open", is_verified: true, profiles: [{ count: 48 }] }, { id: ID(101), name: "Riverside Rowing Club", location: "York", join_policy: "approval", is_verified: false, profiles: [{ count: 1 }] }, { id: ID(102), name: "Tideway Scullers", location: null, join_policy: "invite", is_verified: false, profiles: [{ count: 12 }] }],
+  clubs: [{ id: ID(100), name: "Example Boat Club", location: "Norwich", description: "A made-up club on the River Yare, for novices and seniors.", focus: "University crew", join_policy: "open", is_verified: true, profiles: [{ count: 48 }] }, { id: ID(101), name: "Riverside Rowing Club", location: "York", join_policy: "approval", is_verified: false, profiles: [{ count: 1 }] }, { id: ID(102), name: "Tideway Scullers", location: null, join_policy: "invite", is_verified: false, profiles: [{ count: 12 }] }],
   session_tags: [{ session_id: ID(201), user_id: ID(3), profiles: people[2] }, { session_id: ID(201), user_id: ID(4), profiles: people[3] }],
   daily_totals: [...Array.from({ length: 80 }, (_, n) => n + 1).filter((n) => n % 7 !== 3 && n % 5 !== 0).map((n) => ({ user_id: ID(1), day: offset(-n), session_count: 1, ...Object.fromEntries(["ranked_erg_distance_m", "ranked_distance_m", "distance_m", "erg_distance_m"].map((key) => [key, 6000 + (n * 1371) % 9000])) })), ...days.map((day) => ({ user_id: ID(2), day, session_count: 1, ranked_erg_distance_m: 9240, ranked_distance_m: 9240, distance_m: 9240, erg_distance_m: 9240 })),
     ...[[1, 14_000], [3, 31_500], [4, 2000], [5, 12_345]].map(([who, m]) => ({ user_id: ID(who), day: days[0], session_count: 1, ranked_erg_distance_m: m, ranked_distance_m: m, distance_m: m, erg_distance_m: m }))],

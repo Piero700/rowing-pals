@@ -6,13 +6,14 @@ import { useColours } from "@/design/theme";
 import { icon, radius, size, space } from "@/design/tokens";
 import { Txt } from "@/design/Txt";
 import { clock, dayLabel, postedDay } from "@/lib/dates";
+import { capitalised } from "@/lib/format";
 import type { Announcement } from "./feedService";
 
 export function AnnouncementCard({ announcement }: { announcement: Announcement }) {
   const colours = useColours();
   const [open, setOpen] = useState(false);
   const day = postedDay(new Date(announcement.created_at));
-  const posted = announcement.author ? `${announcement.author} · ${day}` : day.charAt(0).toUpperCase() + day.slice(1);
+  const posted = announcement.author ? `${announcement.author} · ${day}` : capitalised(day);
   const until = new Date(announcement.expires_at);
   return (
     <View style={{ gap: space.loose, paddingHorizontal: space.card, paddingVertical: space.loose, borderRadius: radius.feedInner, borderWidth: size.hairline, borderColor: colours.cardEdge, backgroundColor: colours.card }}>

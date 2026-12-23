@@ -52,6 +52,17 @@ export function DestructiveButton({ title, onPress, disabled, busy, label }: But
   );
 }
 
+/** A small solid capsule at the end of a row: Follow, Accept, Join. */
+export function RowButton({ title, onPress, prominent = true, busy, disabled, label }: ButtonProps & { prominent?: boolean }) {
+  const colours = useColours();
+  return (
+    <Press disabled={busy || disabled} onPress={onPress} hitSlop={space.chip} accessibilityLabel={label ?? title}
+      style={{ minHeight: size.segment, paddingHorizontal: space.screen, justifyContent: "center", borderRadius: radius.full, opacity: busy || disabled ? 0.6 : 1, backgroundColor: prominent ? colours.brand : colours.raised }}>
+      <Txt kind="metaStrong" colour={prominent ? "onBrand" : "ink"}>{title}</Txt>
+    </Press>
+  );
+}
+
 /** A small capsule: reactions, filters, comment counts. */
 export function Pill({ title, icon, on = false, onPress, label, disabled }: { title?: string; icon?: IconName; on?: boolean; onPress: () => void; label?: string; disabled?: boolean }) {
   const colours = useColours();

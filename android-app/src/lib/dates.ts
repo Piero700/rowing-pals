@@ -36,3 +36,7 @@ export function postedDay(date: Date, now = new Date()): string {
   if (days === 1) return "yesterday";
   return days < 7 ? write(date, { weekday: "short" }) : dayLabel(date);
 }
+
+/** "23 Dec", or "23 Dec 2026" */
+export const shortDate = (iso: string, withYear = false) => write(dayDate(iso), { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) });
+export const monthName = (iso: string) => write(dayDate(iso), { month: "long" });

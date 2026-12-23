@@ -1,4 +1,5 @@
 import path from "node:path";
+import { ID, people } from "./server.mjs";
 
 const sample = (name) => path.resolve(import.meta.dirname, "../../../docs/ocr-samples", name);
 /** Words a monitor could show, one list per photo in the order they're read: [text, centre x, centre y]. */
@@ -22,6 +23,10 @@ const choose = async (page, ...names) => {
   await page.waitForTimeout(2500);
 };
 const newcomer = (page) => ({ signedIn: true, changes: { profiles: [{ id: "00000000-0000-4000-8000-000000000001", display_name: "Test Rower", username: "test.rower", club_id: null, category: "novice", onboarded_at: null }] }, ...page });
+/** The signed-in rower with another role, and an admin who coaches. */
+const as = (role, more = {}) => ({ profiles: people.map((person, i) => (i === 0 ? { ...person, club_role: role, ...more } : i === 1 ? { ...person, club_role: "admin", is_coach: true, club_joined_at: "2025-10-02T10:00:00Z" } : person)) });
+const asking = { club_join_requests: [{ club_id: ID(100), user_id: ID(5), status: "pending", profiles: people[4] }], club_invites: [{ club_id: ID(100), user_id: ID(4), status: "pending", invitee: people[3] }, { club_id: ID(100), user_id: ID(5), status: "declined", invitee: people[4] }] };
+const clubless = { profiles: people.map((person, i) => (i === 0 ? { ...person, club_id: null, clubs: null } : person)), club_join_requests: [{ user_id: ID(1), status: "pending", clubs: { id: ID(101), name: "Riverside Rowing Club" } }], club_invites: [{ user_id: ID(1), status: "pending", clubs: { id: ID(100), name: "Example Boat Club", is_verified: true } }] };
 export const shots = {
   "sign-in": { signedIn: false },
   "sign-up": { signedIn: false, go: (page) => page.getByRole("button", { name: "New here? Create an account" }).click().then(() => page.getByPlaceholder("Display name").fill("Zoë Okafor-Reid")) },
@@ -64,6 +69,24 @@ export const shots = {
   "pb-history-one": { path: "/pbs/5k", height: 1200 },
   rower: { path: "/rower/00000000-0000-4000-8000-000000000002", height: 1000 },
   "rower-private": { path: "/rower/00000000-0000-4000-8000-000000000099", changes: { profiles: [{ id: "00000000-0000-4000-8000-000000000099", display_name: "Eve Private", username: "eve", category: "novice", is_private: true, is_rower: true, clubs: null }, { id: "00000000-0000-4000-8000-000000000001", display_name: "Test Rower", username: "test.rower", club_id: null, category: "novice", onboarded_at: "2025-01-01", clubs: null }] } },
+  "people-find": { path: "/people" },
+  followers: { path: `/people/followers?id=${ID(1)}`, light: true },
+  "follow-requests": { path: "/people/requests" },
+  "club-hub": { path: "/club", height: 1100, changes: as("member") },
+  "club-none": { path: "/club", changes: clubless },
+  "club-find": { path: "/club/find", height: 1000, changes: clubless, go: (page) => page.getByRole("radio", { name: /Example Boat Club/ }).click() },
+  "club-create": { path: "/club/create", light: true },
+  "club-edit": { path: "/club/edit", changes: as("owner"), go: (page) => page.getByRole("button", { name: /^Who can join/ }).click() },
+  "club-manage": { path: "/club/manage", height: 1900, changes: { ...as("owner"), ...asking } },
+  "club-manage-light": { path: "/club/manage", height: 1900, light: true, changes: { ...as("admin"), ...asking } },
+  "club-member": { path: "/club/manage", height: 1200, changes: { ...as("owner"), ...asking }, go: (page) => page.getByRole("button", { name: "Manage Amy Example" }).click() },
+  "club-invite": { path: "/club/invite", changes: { ...as("owner"), ...asking, profiles: [...as("owner").profiles.slice(0, 3), { ...people[3], club_id: null, clubs: null }, { ...people[4], club_id: null, clubs: null }] } },
+  squads: { path: "/club/squads", changes: as("owner") },
+  squad: { path: `/club/squad?id=${ID(401)}`, changes: as("owner") },
+  wrapped: { path: "/wrapped" },
+  ...Object.fromEntries([2, 3, 4, 5, 6].map((n) => [`wrapped-${n}`, { path: "/wrapped", light: n === 4, go: async (page) => { await page.evaluate((at) => { const list = [...document.querySelectorAll("div")].find((d) => d.scrollWidth > d.clientWidth * 3); list.scrollLeft = list.clientWidth * at; }, n - 1); await page.waitForTimeout(600); } }])),
+  "wrapped-dates": { path: "/wrapped", go: async (page) => { await page.getByRole("button", { name: /^Season:/ }).click(); await page.getByRole("radio", { name: "Your dates…" }).click(); } },
+  "wrapped-empty": { path: "/wrapped", rpc: { season_wrapped: {} } },
   log: { path: "/log" },
   "log-light": { path: "/log", light: true },
   "log-help": { path: "/log", go: (page) => page.getByRole("button", { name: "Help" }).click() },
