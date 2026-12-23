@@ -20,7 +20,7 @@ export async function loadPost(client: SupabaseClient, id: string): Promise<Post
 }
 
 export const DELETE_WARNING = "Its photos, splits, any test result, reactions and comments go too, and its metres come off your totals. This can’t be undone.";
-export async function deletePost(client: SupabaseClient, post: PostDetail): Promise<void> {
+export async function deletePost(client: SupabaseClient, post: Pick<PostDetail, "id" | "user_id">): Promise<void> {
   const paths = rowsOf<string[] | null>(await client.rpc("delete_session", { p_session: post.id })) ?? [];
   // Only this rower's own files. A photo left behind can't be seen by anyone, so a failure here isn't shown.
   const own = paths.filter((path) => path.startsWith(`${post.user_id.toLowerCase()}/`) && !path.split("/").includes(".."));

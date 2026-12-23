@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useAction } from "@/auth/useAction";
-import { DestructiveButton, PrimaryButton, TextButton } from "@/design/Buttons";
+import { PrimaryButton, TextButton } from "@/design/Buttons";
 import { Group, GroupButton } from "@/design/Grouped";
 import { MessageCard } from "@/design/MessageCard";
 import { goBack, Page } from "@/design/Page";
@@ -22,6 +22,7 @@ import { CommentRow } from "./CommentRow";
 import { Composer } from "./Composer";
 import { PostHero } from "./PostHero";
 import { PiecesCard, TestCard, TotalsCard } from "./PostNumbers";
+import { Confirm } from "@/shell/Confirm";
 import { blockPerson, DELETE_WARNING, deletePost, removeMyTag, setPostPrivate, setTags } from "./postService";
 import { ReportSheet, type Reported } from "./ReportSheet";
 import { TagPicker } from "./TagPicker";
@@ -136,18 +137,6 @@ function PostMenu({ loaded, onClose, onDelete, onBlock, onReport, onPrivate }: M
         </Group>
       )}
       {error ? <Txt colour="error">{error}</Txt> : null}
-    </Sheet>
-  );
-}
-
-function Confirm({ title, body, action, onConfirm, onClose }: { title: string; body: string; action: string; onConfirm: () => Promise<void>; onClose: () => void }) {
-  const { busy, error, run } = useAction();
-  return (
-    <Sheet title={title} onClose={onClose}>
-      <Txt colour="inkSecondary">{body}</Txt>
-      {error ? <Txt colour="error">{error}</Txt> : null}
-      <DestructiveButton title={action} busy={busy} onPress={() => void run(onConfirm)} />
-      <TextButton title="Cancel" disabled={busy} onPress={onClose} />
     </Sheet>
   );
 }

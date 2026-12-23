@@ -19,8 +19,7 @@ const server = createServer((request, response) => {
 }).listen(0);
 const base = `http://localhost:${server.address().port}`;
 const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
-for (const [name, shot] of Object.entries(shots)) {
-  if (only.length > 0 && !only.includes(name)) continue;
+async function shoot(name, shot) {
   const page = await browser.newPage({ viewport: { width: 412, height: shot.height ?? 915 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(8000);
   page.on("pageerror", (error) => console.log(`${name}: ${error.message}`));
@@ -39,5 +38,10 @@ for (const [name, shot] of Object.entries(shots)) {
   await page.screenshot({ path: path.join(out, `${name}.png`) });
   await page.close();
 }
+/** Three at a time, so a full set takes a third as long. */
+const left = Object.entries(shots).filter(([name]) => only.length === 0 || only.includes(name));
+await Promise.all([1, 2, 3].map(async () => {
+  for (let next = left.shift(); next; next = left.shift()) await shoot(...next);
+}));
 await browser.close();
 server.close();

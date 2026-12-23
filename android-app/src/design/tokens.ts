@@ -59,6 +59,12 @@ export const size = {
   shutterRing: 6, shutterEdge: 2, cameraButton: 48, segmentThumb: 64, segmentThumbWidth: 48, galleryThumb: 84, removeDot: 24, box: 54, toggleRow: 66, caption: 82, repColumn: 20, stripBar: 3, rankRow: 72, rankColumn: 24, rankBar: 3, boardAvatar: 32, groupBest: 150,
 };
 
+/** The profile: its picture, tiles and charts, and the Season Wrapped pages (drawn at one size, then fitted to the phone). */
+export const profile = {
+  avatar: 76, avatarBadge: 26, badgeRing: 2, statRule: 30, tile: 90, volumeChart: 156, axis: 34, barRadius: 5, barGap: 4, pastBar: 0.65, shownRing: 1.5, gridRadius: 4, todayRing: 2, ahead: 0.22, legend: 10,
+  gridAcross: 3, gridGap: 4, photo: 12, pbChart: 220, pbLine: 3, pbDot: 5, pbDotShown: 7, thumb: 30, track: 34, wrappedWidth: 360, wrappedHeight: 640, sharedWidth: 1080,
+};
+
 /** The rower's month with one week opened. */
 export const month = {
   week: 44, weekRadius: 10, dayRadius: 8, number: 30, dotRow: 9, dot: 5, dotGap: 3, chip: 36, chipGap: 4, chipIcon: 12, chipMark: 11, foot: 8,
@@ -80,6 +86,8 @@ const style = (fontSize: number, lineHeight: number, fontWeight: Style["fontWeig
 
 export const type = {
   wrappedNumber: style(56, 62, "700"),
+  figure: style(22, 27, "600"),
+  bigResult: style(34, 41, "700"),
   title: style(32, 39, "700"),
   groupBest: style(27, 33, "700"),
   name: style(21, 26, "700"),

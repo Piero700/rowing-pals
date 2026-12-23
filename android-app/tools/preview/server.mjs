@@ -14,7 +14,7 @@ const people = ["Test Rower", "Amy Example", "Ben Sample", "Cat Placeholder", "D
 const piece = (id, values) => ({ id: ID(id), label: "main", position: 0, distance_m: 2000, time_ms: 422400, split_ms: 105600, rate: 31, monitor_photo_path: `${ID(1)}/m.jpg`, screen_photo_paths: null, is_lead: false, was_edited: false, is_interval: false, rep_times_ms: null, rep_distances_m: null, rep_rates: null, ...values });
 const post = (id, who, hours, values) => ({
   id: ID(id), user_id: people[who].id, caption: null, workout_label: null, total_distance_m: 2000, total_time_ms: 422400, avg_split_ms: 105600, avg_rate: 31, photo_verified: true, logged_late: false, is_new_pb: false, is_private: false,
-  posted_at: ago(hours), profiles: people[who], segments: [piece(id + 500, {})], session_photos: [], reactions: [], comments: [{ count: 0 }], ...values,
+  session_date: ago(hours).slice(0, 10), zone: "AN", rpe: 9, posted_at: ago(hours), profiles: people[who], segments: [piece(id + 500, {})], session_photos: [], reactions: [], comments: [{ count: 0 }], ...values,
 });
 const reps = [105000, 104200, 105800, 103900, 106100, 105500, 104800, 102700];
 const posts = [
@@ -28,7 +28,8 @@ const posts = [
 const days = [0, 1, 2, 4, 5].map((n) => { const d = new Date(Date.now() - n * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
 
 const offset = (n) => { const d = new Date(Date.now() + n * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const own = [["5k", 5000, 1_165_000], ["500m", 500, 98_300]].map(([distance_key, distance_m, time_ms]) => ({ user_id: ID(1), session_id: ID(202), distance_key, distance_m, time_ms, split_ms: time_ms, gender_at_time: "M", category_at_time: "novice", set_at: ago(900), profiles: people[0], segments: null }));
+const own = [["5k", 5000, 1_165_000], ["500m", 500, 98_300]].map(([distance_key, distance_m, time_ms]) => ({ user_id: ID(1), session_id: ID(202), distance_key, distance_m, time_ms, split_ms: time_ms, gender_at_time: "M", category_at_time: "novice", set_at: ago(900), profiles: people[0], segments: null }))
+  .concat([[449_800, 330], [441_200, 214], [444_000, 170], [436_500, 96], [431_600, 12]].map(([time_ms, daysAgo], i) => ({ id: ID(970 + i), user_id: ID(1), session_id: ID(202), distance_key: "2k", distance_m: 2000, time_ms, split_ms: time_ms / 4, gender_at_time: "M", category_at_time: "novice", set_at: ago(daysAgo * 24), profiles: people[0], segments: null })));
 /** This week's days, Monday first, however far through it today is. */
 const at = (dayFromToday, hour, minute = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + dayFromToday, hour, minute).toISOString(); };
 const practice = (id, day, hour, values = {}) => ({ id: ID(id), club_id: ID(100), series_id: ID(500), starts_at: at(day, hour), ends_at: at(day, hour + 2), title: null, place: "Boathouse", remind: true, cancelled: false, created_by: ID(5), kind: "practice", plan: [], rounds: 1, ...values });
@@ -55,10 +56,10 @@ const answers = {
 };
 /** Rows for a table, before the filters in the address are applied. */
 const tables = {
-  profiles: people, sessions: posts, athlete_private: [{ user_id: ID(1), birth_date: "2004-02-01" }], follows: [], club_join_requests: [], blocks: [], club_tests: [], declared_bests: [],
+  profiles: people, sessions: posts, athlete_private: [{ user_id: ID(1), birth_date: "2004-02-01" }], follows: [[1, 2, "accepted"], [3, 1, "accepted"], [4, 1, "accepted"], [5, 1, "pending"]].map(([a, b, status]) => ({ follower_id: ID(a), followee_id: ID(b), status, created_at: ago(a) })), club_join_requests: [], blocks: [], club_tests: [], declared_bests: [],
   clubs: [{ id: ID(100), name: "Example Boat Club", location: "Norwich", join_policy: "open", is_verified: true, profiles: [{ count: 48 }] }, { id: ID(101), name: "Riverside Rowing Club", location: "York", join_policy: "approval", is_verified: false, profiles: [{ count: 1 }] }, { id: ID(102), name: "Tideway Scullers", location: null, join_policy: "invite", is_verified: false, profiles: [{ count: 12 }] }],
   session_tags: [{ session_id: ID(201), user_id: ID(3), profiles: people[2] }, { session_id: ID(201), user_id: ID(4), profiles: people[3] }],
-  daily_totals: [...days.map((day) => ({ user_id: ID(2), day, session_count: 1, ranked_erg_distance_m: 9240, ranked_distance_m: 9240, distance_m: 9240, erg_distance_m: 9240 })),
+  daily_totals: [...Array.from({ length: 80 }, (_, n) => n + 1).filter((n) => n % 7 !== 3 && n % 5 !== 0).map((n) => ({ user_id: ID(1), day: offset(-n), session_count: 1, ...Object.fromEntries(["ranked_erg_distance_m", "ranked_distance_m", "distance_m", "erg_distance_m"].map((key) => [key, 6000 + (n * 1371) % 9000])) })), ...days.map((day) => ({ user_id: ID(2), day, session_count: 1, ranked_erg_distance_m: 9240, ranked_distance_m: 9240, distance_m: 9240, erg_distance_m: 9240 })),
     ...[[1, 14_000], [3, 31_500], [4, 2000], [5, 12_345]].map(([who, m]) => ({ user_id: ID(who), day: days[0], session_count: 1, ranked_erg_distance_m: m, ranked_distance_m: m, distance_m: m, erg_distance_m: m }))],
   challenges: [
     { id: ID(301), club_id: ID(100), kind: "target", title: "100km in December", target_m: 100_000, squad_ids: [], starts_on: offset(-10), ends_on: offset(8) },
