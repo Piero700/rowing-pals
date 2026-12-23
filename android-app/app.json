@@ -15,7 +15,7 @@
       "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#101114" },
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "resize",
-      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "web": { "output": "single" },
     "plugins": [
